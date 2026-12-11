@@ -21,15 +21,21 @@ from models.game_state import GameState
 
 from cast.player_gesture_phrases import get_gesture_phrases
 from interfaces.web.schemas import PlayerGesture
-from interfaces.web.world import build_world_view
+from interfaces.web.errors import PlayerFacingError
+from interfaces.web.views import build_world_view
+
+_HTTP_UNPROCESSABLE_ENTITY = 422
 
 
-class GestureResolutionError(Exception):
+class GestureResolutionError(PlayerFacingError):
     """A gesture's target could not be resolved against current game state.
 
     Raised for an unknown/stale/no-longer-visible ``entity_id`` (or a
-    missing scene). The route layer maps this to HTTP 422.
+    missing scene). The app-wide handler answers it with HTTP 422.
     """
+
+    status_code = _HTTP_UNPROCESSABLE_ENTITY
+    detail = "That is no longer available to interact with."
 
 
 def compose_player_gesture(game_state: GameState, language: str, gesture: PlayerGesture) -> str:

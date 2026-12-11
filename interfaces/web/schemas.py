@@ -1,4 +1,4 @@
-"""Pydantic request/response models for the web API.
+"""Pydantic request/response models for the web API (games, actions, feedback).
 
 This is the contract that any client (web, PWA, native mobile) consumes,
 so keep it small, stable, and free of implementation details. Helpers that
@@ -11,8 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from interfaces.web.character_schemas import CharacterInfo
-from interfaces.web.world_schemas import WorldView
+from interfaces.web.view_schemas import CharacterInfo, WorldView
 
 # Allowed (intent, entity_kind) pairs for a structured player gesture. A
 # tap can only ever mean one verb per target kind, so the matrix is fixed
@@ -33,6 +32,7 @@ _NAME_MAX_CHARS = 128
 _APPEARANCE_MAX_CHARS = 500
 _INVENTORY_MAX_ITEMS = 20
 _INVENTORY_ITEM_MAX_CHARS = 64
+_FEEDBACK_MAX_CHARS = 4000
 
 
 class CharacterCreationInput(BaseModel):
@@ -159,3 +159,22 @@ class ActionResponse(BaseModel):
     turn_count: int
     character: CharacterInfo
     world: WorldView
+
+
+class FeedbackRequest(BaseModel):
+    """Body for ``POST /api/games/{game_id}/feedback``."""
+
+    category: Literal["bug", "confusing", "idea", "praise", "other"]
+    message: str = Field(min_length=1, max_length=_FEEDBACK_MAX_CHARS)
+
+    @field_validator("message", mode="before")
+    @classmethod
+    def strip_message(cls, raw_message: object) -> object:
+        """Normalise direct API submissions before persistence."""
+        return raw_message.strip() if isinstance(raw_message, str) else raw_message
+
+
+class FeedbackResponse(BaseModel):
+    """Acknowledgement for stored beta feedback."""
+
+    feedback_id: str

@@ -10,9 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from config import Config
-from interfaces.web import auth, errors, schemas, service
+from interfaces.web import auth, schemas, service
 from interfaces.web.app import app
-from interfaces.web.auth_models import SupabaseClaims
 from interfaces.web.deps import get_cfg, get_player_id, get_repo
 from interfaces.web.transcript import render_narrator_html
 
@@ -138,7 +137,7 @@ def test_start_game_rejects_uninvited_user_without_calling_service(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     mock_repo.accounts.is_email_invited.return_value = False
-    verify_mock = mock.AsyncMock(return_value=SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
+    verify_mock = mock.AsyncMock(return_value=auth.SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
     monkeypatch.setattr("interfaces.web.auth.verify_supabase_token", verify_mock)
     start_mock = mock.AsyncMock(return_value=_snapshot())
 
@@ -162,8 +161,8 @@ def test_start_game_returns_503_when_invite_check_db_errors(
     ``is_email_invited`` → ``beta_invites`` SELECT throwing at execute) must
     surface as a clean, retryable 503 — never a raw 500 that dumps a
     diagnostic traceback — and must not reach the game service."""
-    mock_repo.accounts.is_email_invited.side_effect = errors.SQLAlchemyError("connection is closed")
-    verify_mock = mock.AsyncMock(return_value=SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
+    mock_repo.accounts.is_email_invited.side_effect = auth.SQLAlchemyError("connection is closed")
+    verify_mock = mock.AsyncMock(return_value=auth.SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
     monkeypatch.setattr("interfaces.web.auth.verify_supabase_token", verify_mock)
     start_mock = mock.AsyncMock(return_value=_snapshot())
 
@@ -181,7 +180,7 @@ def test_me_returns_invited_account_metadata(
     mock_repo: mock.MagicMock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    verify_mock = mock.AsyncMock(return_value=SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
+    verify_mock = mock.AsyncMock(return_value=auth.SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
     monkeypatch.setattr("interfaces.web.auth.verify_supabase_token", verify_mock)
 
     response = client.get("/api/me", headers=_auth_headers())
@@ -204,7 +203,7 @@ def test_start_game_uses_account_id_for_invited_user(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    verify_mock = mock.AsyncMock(return_value=SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
+    verify_mock = mock.AsyncMock(return_value=auth.SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
     monkeypatch.setattr("interfaces.web.auth.verify_supabase_token", verify_mock)
     start_mock = mock.AsyncMock(return_value=_snapshot())
 
@@ -252,7 +251,7 @@ def test_character_template_allows_authenticated_invited_user(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    verify_mock = mock.AsyncMock(return_value=SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
+    verify_mock = mock.AsyncMock(return_value=auth.SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL))
     monkeypatch.setattr("interfaces.web.auth.verify_supabase_token", verify_mock)
 
     response = client.get("/api/character-template", headers=_auth_headers())
@@ -281,7 +280,7 @@ async def test_verify_supabase_token_caches_jwks_client_with_timeout(
     first = await auth.verify_supabase_token(_VALID_TOKEN, auth_cfg)
     second = await auth.verify_supabase_token(_VALID_TOKEN, auth_cfg)
 
-    assert first == second == SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL)
+    assert first == second == auth.SupabaseClaims(sub=_USER_ID, email=_USER_EMAIL)
     client_factory.assert_called_once_with(
         str(auth_cfg.supabase_jwks_url),
         cache_keys=True,

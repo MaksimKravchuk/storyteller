@@ -21,24 +21,27 @@ Moderation, turn logic and persistence rules stay in `safety/`,
 # Contents
 
 - `app.py` — `create_app()`: routers, player-id middleware, `/static` mount,
-  generic 500 handler.
-- `routes*.py` — thin handlers: game/actions (`routes.py`), SSE turn stream
-  (`routes_stream.py`), library, posters, feedback; auth in `auth_routes.py`.
-- `service*.py` — business logic behind routes; `service_helpers.py` owns
-  engine restore and snapshots; `runtime.py` runs start/turn with persistence.
-- `deps.py` — cached `get_cfg`, session factory, `get_repo`, player cookie.
-- `auth.py`, `auth_models.py`, `beta_auth.py`, `beta_policy.py`,
-  `quota_locks.py` — Supabase auth, beta access, quotas and spend budget.
-- `errors.py`, `action_errors.py`, `poster_errors.py` — service errors and
-  their HTTP mapping.
+  player-error handlers, generic 500 handler.
+- `routes.py` — thin handlers: app shell/PWA/probes, game start and actions,
+  SSE turn stream (ADR-0022), beta feedback; `routes_library.py` — story
+  library and posters; `auth_routes.py` — auth and public config.
+- `service.py` — business logic behind routes (start/turn, restore and
+  snapshots, feedback); `service_library.py` — library; `service_poster.py` —
+  poster illustration (ADR-0020); `runtime.py` runs start/turn with
+  persistence.
+- `deps.py` — cached `get_cfg`, session factory, `get_repo`, player cookie,
+  and the beta player-identity dependencies.
+- `auth.py`, `beta_policy.py` — Supabase auth and auth DTOs; beta access,
+  quotas, spend budget and `player_lock`.
+- `errors.py` — `PlayerFacingError` family (each carries its HTTP status and
+  detail) and `handle_player_error`.
 - `action_stream.py` — SSE response for one turn (ADR-0022).
-- `schemas*.py`, `character*.py`, `world*.py` — Pydantic DTOs and builders
-  (`WorldView`, ADR-0006).
+- `schemas.py`, `view_schemas.py` — Pydantic request/response and view DTOs;
+  `views.py` builds `CharacterInfo` / `WorldView` (ADR-0006).
 - `player_gestures.py` — server-side gesture → localized action phrase
   (ADR-0010).
-- `transcript.py`, `playbill.py`, `library_rows.py`, `poster_art.py`,
-  `pwa.py`, `readiness.py` — rendering, library posters (ADR-0020), PWA
-  files, `/readyz`.
+- `transcript.py`, `playbill.py`, `runner.py` — rendering, library playbills
+  and cards (ADR-0020), uvicorn server builder.
 
 # Local Rules
 
@@ -50,16 +53,17 @@ Moderation, turn logic and persistence rules stay in `safety/`,
 
 # Patterns
 
-- Handlers catch the `action_errors.ACTION_ERRORS` tuple in one `except` and
-  call `to_http_exception` (`routes.py`, `routes_poster.py`,
-  `action_stream.py`); add new service errors there, not per route.
+- Service errors subclass `errors.PlayerFacingError` (status + detail on the
+  class); handlers do not catch them — `app.create_app` registers
+  `errors.handle_player_error`, and `action_stream.py` reuses
+  `errors.http_answer`. Add new service errors there, not per route.
 - New per-turn data rides `GameSnapshot` / `ActionResponse` (`WorldView`),
   not a new endpoint (ADR-0006).
 - NPC names shown to the player come only from
   `NPCCard.label_for_player` (ADR-0006, ADR-0010).
-- Restore engines through `service_helpers.restore_engine`, which calls
+- Restore engines through `service.restore_engine`, which calls
   `engine.session_restore.restore_engine_with_admin_settings`.
-- Spend-producing work runs under `quota_locks.player_lock(player_id)`.
+- Spend-producing work runs under `beta_policy.player_lock(player_id)`.
 
 # Anti-patterns
 

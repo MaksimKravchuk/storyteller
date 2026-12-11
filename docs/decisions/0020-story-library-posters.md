@@ -11,10 +11,10 @@ governs:
   - .env.example
   - fly.toml
   - interfaces/web/playbill.py
-  - interfaces/web/schemas_library.py
+  - interfaces/web/view_schemas.py
   - cast
   - db/repo_posters.py
-  - interfaces/web/library_rows.py
+  - interfaces/web/playbill.py
   - llm
   - tests/test_web_playbill.py
   - tests/test_web_poster.py
@@ -26,16 +26,14 @@ governs:
   - interfaces/web
   - fly.test.toml
   - interfaces/web/service.py
-  - interfaces/web/poster_art.py
-  - interfaces/web/poster_errors.py
   - interfaces/web/service_poster.py
-  - interfaces/web/routes_poster.py
+  - interfaces/web/errors.py
+  - interfaces/web/routes_library.py
   - interfaces/web/app.py
   - interfaces/web/auth_routes.py
   - interfaces/web/static/app.js
   - interfaces/web/static/style.css
   - interfaces/web/beta_policy.py
-  - interfaces/web/quota_locks.py
   - db/tables.py
   - db/repo_web_games.py
   - tests/test_model_pricing.py
@@ -52,7 +50,7 @@ Amended: 2026-09-30. The default image model is now `gpt-image-2.5-flare`, and M
 Decision owner: Max. He chose the hybrid variant in session on 2026-09-30: every story gets a playbill generated after the prologue, and a painted illustration is made only when the player asks ("just do it"). Turning paid illustrations on for a deployed beta is a separate operator action; see Consequences. *(Max took that action for the Fly beta on 2026-09-30; see the amendment.)*
 Decision type: Product (player-facing library UX, an optional paid feature) + Architecture (a new image-model client, new web routes) + Persistence (a new `story_posters` table) + Operations (spend, quota, moderation)
 Extends: `docs/decisions/0019-player-ui-stage-visual-language.md` (the "stage" visual language, `PLACE_ICONS` / `DAYPART_ICONS`, name-gated cast chips)
-Related: founder-register D004 (cost budget), D006 (PWA online-required), D007 (privacy posture) and D010 (release approval / material spend) in `docs/studio/09-founder-decision-register.md`; `docs/decisions/0006-content-safety-moderation-pipeline.md`; `interfaces/web/{playbill.py,library_rows.py,poster_art.py,poster_errors.py,service_poster.py,routes_poster.py,schemas_library.py,service.py,auth_routes.py}`, `interfaces/web/static/{app.js,style.css}`, `llm/image_client.py`, `db/{tables.py,repo_posters.py,repo_web_games.py,repo_ai_logs.py}`, `alembic/versions/a9b0c1d2e3f4_add_story_posters.py`, `config.py`, `costs/model_pricing.py`, `.env.example`, `fly.toml`
+Related: founder-register D004 (cost budget), D006 (PWA online-required), D007 (privacy posture) and D010 (release approval / material spend) in `docs/studio/09-founder-decision-register.md`; `docs/decisions/0006-content-safety-moderation-pipeline.md`; `interfaces/web/{playbill.py,errors.py,service_poster.py,routes_library.py,view_schemas.py,service.py,auth_routes.py}`, `interfaces/web/static/{app.js,style.css}`, `llm/image_client.py`, `db/{tables.py,repo_posters.py,repo_web_games.py,repo_ai_logs.py}`, `alembic/versions/a9b0c1d2e3f4_add_story_posters.py`, `config.py`, `costs/model_pricing.py`, `.env.example`, `fly.toml`
 
 ## Context
 
@@ -76,7 +74,7 @@ Three variants were put to Max: typographic playbills only, a painted poster for
 
 ### 1. Every new web story gets a deterministic playbill, captured once after the prologue
 
-`interfaces/web/playbill.py` `build_playbill(game_state)` projects the post-prologue `GameState` into a `Playbill` (`interfaces/web/schemas_library.py`). No LLM is called.
+`interfaces/web/playbill.py` `build_playbill(game_state)` projects the post-prologue `GameState` into a `Playbill` (`interfaces/web/view_schemas.py`). No LLM is called.
 
 | Field | Source |
 | --- | --- |
@@ -106,7 +104,7 @@ Alembic revision `a9b0c1d2e3f4` (revises `e8f9a0b1c2d3`) creates one row per ses
 
 ### 3. The library contract gains an optional playbill
 
-`GET /api/games` outer-joins `story_posters`. Each `GameSummary` gains `playbill: Playbill | None` and `has_poster_image: bool`, where `has_poster_image` is computed in SQL as `image IS NOT NULL`, so listing never loads image bytes. `interfaces/web/library_rows.py` validates the stored JSON. An unreadable playbill logs a warning and falls back to the plain card.
+`GET /api/games` outer-joins `story_posters`. Each `GameSummary` gains `playbill: Playbill | None` and `has_poster_image: bool`, where `has_poster_image` is computed in SQL as `image IS NOT NULL`, so listing never loads image bytes. `interfaces/web/playbill.py` validates the stored JSON. An unreadable playbill logs a warning and falls back to the plain card.
 
 **Legacy stories have no playbill and are not backfilled.** They keep the plain card and cannot be painted: `POST` returns 404.
 
@@ -122,7 +120,7 @@ When `has_poster_image` is true, the client fetches `GET /api/games/{id}/poster`
 
 ### 5. A painted illustration is made only on explicit player request, once per story
 
-`POST /api/games/{game_id}/poster` (`routes_poster.py`) calls `service_poster.illustrate_poster`, which returns `201 {"has_poster_image": true}`. Every check that can refuse runs **before** the paid call. Checks from `BetaPolicy.ensure_open` onward run inside a poster-only lock, `quota_locks.player_lock("poster:" + player_id)`, so a 20–60 s painting never holds up the same player's turns or game starts:
+`POST /api/games/{game_id}/poster` (`routes_library.py`) calls `service_poster.illustrate_poster`, which returns `201 {"has_poster_image": true}`. Every check that can refuse runs **before** the paid call. Checks from `BetaPolicy.ensure_open` onward run inside a poster-only lock, `beta_policy.player_lock("poster:" + player_id)`, so a 20–60 s painting never holds up the same player's turns or game starts:
 
 1. `posters_available(cfg)`: `POSTER_IMAGES_ENABLED` is true **and** an OpenAI key is configured.
 2. `BetaPolicy.ensure_open()`: the beta kill switch and the global budget (D004).
@@ -141,7 +139,7 @@ The library disables a story's Archive button while its poster is being painted.
 | Not owned, no playbill, or illustrations unavailable | 404 `No poster for this story` |
 | Already painted | 409 |
 | Daily poster quota reached | 429 |
-| Moderation flagged | 400 with the moderator's refusal message (`engine.moderation.moderate_input` → `SafetyRejectedError`, mapped by `action_errors` exactly like a flagged player action) |
+| Moderation flagged | 400 with the moderator's refusal message (`engine.moderation.moderate_input` → `SafetyRejectedError`, mapped by `errors.py` exactly like a flagged player action) |
 | Kill switch or global budget (`BetaAccessDeniedError`) | 503 with the beta message |
 | Image provider failure (`PosterFailedError`) | 503 |
 
@@ -155,7 +153,7 @@ This client sits apart from the chat LLM factory. It is not auto-detected from a
 
 ### 7. The prompt paints the hero and the place, never the cast
 
-`poster_art.poster_prompt(playbill)` asks for an illustrated vintage theatre poster built from `setting`, `era`, `region`, `place` (or `region`), `daypart`, `hero_look` (or "a lone traveller") and the tagline as mood. It forbids text, letters, captions and logos. **Cast names and the hero's name are not sent.** The client draws all typography.
+`service_poster.poster_prompt(playbill)` asks for an illustrated vintage theatre poster built from `setting`, `era`, `region`, `place` (or `region`), `daypart`, `hero_look` (or "a lone traveller") and the tagline as mood. It forbids text, letters, captions and logos. **Cast names and the hero's name are not sent.** The client draws all typography.
 
 ### 8. Configuration and cost
 
@@ -369,12 +367,12 @@ What future agents must preserve:
 
 ## Related files
 
-- `interfaces/web/playbill.py`, `interfaces/web/library_rows.py`, `interfaces/web/schemas_library.py`
+- `interfaces/web/playbill.py`, `interfaces/web/view_schemas.py`
 - `interfaces/web/service.py` (`start_game_for_player` → `save_playbill`)
-- `interfaces/web/poster_art.py`, `interfaces/web/poster_errors.py`, `interfaces/web/service_poster.py`, `interfaces/web/routes_poster.py`, `interfaces/web/app.py`
+- `interfaces/web/service_poster.py`, `interfaces/web/errors.py`, `interfaces/web/routes_library.py`, `interfaces/web/app.py`
 - `interfaces/web/auth_routes.py` (`poster_images_enabled` in public config)
 - `interfaces/web/static/app.js`, `interfaces/web/static/style.css`
-- `interfaces/web/beta_policy.py`, `interfaces/web/quota_locks.py`
+- `interfaces/web/beta_policy.py`
 - `llm/image_client.py`
 - `db/tables.py` (`story_posters`), `db/repo_posters.py`, `db/repo_web_games.py`
 - `alembic/versions/a9b0c1d2e3f4_add_story_posters.py`

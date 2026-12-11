@@ -1,4 +1,4 @@
-"""Unit tests for ``interfaces.web.character.build_character_info``."""
+"""Unit tests for ``interfaces.web.views.build_character_info``."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from uuid import UUID
 
 import allure
 
-from interfaces.web.character import _SOURCE_WIRE, build_character_info
+from interfaces.web.views import _SOURCE_WIRE, build_character_info
 from knowledge.node import (
     CanonSource,
     KnowledgeNode,

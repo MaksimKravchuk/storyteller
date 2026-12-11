@@ -10,7 +10,7 @@ import allure
 import pytest
 
 from engine.game_engine import GameEngine
-from interfaces.web.service_helpers import snapshot_from_engine
+from interfaces.web.service import snapshot_from_engine
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 

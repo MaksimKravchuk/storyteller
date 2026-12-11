@@ -4,14 +4,10 @@ from __future__ import annotations
 
 from config import Config
 from db.repository import GameRepository
+from interfaces.web.playbill import game_summary_from_row
 from interfaces.web.schemas import GameSnapshot
-from interfaces.web.schemas_library import GameListResponse
-from interfaces.web.library_rows import game_summary_from_row
-from interfaces.web.service_helpers import (
-    restore_engine,
-    session_language,
-    snapshot_from_engine,
-)
+from interfaces.web.service import restore_engine, session_language, snapshot_from_engine
+from interfaces.web.view_schemas import GameListResponse
 
 
 async def list_games_for_player(repo: GameRepository, player_id: str) -> GameListResponse:

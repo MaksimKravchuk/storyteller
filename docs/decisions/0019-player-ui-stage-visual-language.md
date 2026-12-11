@@ -5,8 +5,8 @@ status: stable
 governs:
   - docs/studio/09-founder-decision-register.md
   - interfaces/web/static/fonts
-  - interfaces/web/world.py
-  - interfaces/web/world_schemas.py
+  - interfaces/web/views.py
+  - interfaces/web/view_schemas.py
   - models/location.py
   - models/game_state.py
   - formatting/entity_markup.py
@@ -38,7 +38,7 @@ Decision owner: Max (player-facing product direction)
 Decision type: Product (player-facing UX / visual identity) + Architecture (web static assets, PWA app shell)
 Extends: `docs/decisions/0006-player-dashboard-gui.md` (vanilla, mobile-first, `WorldView`, precached shell) and `docs/decisions/0010-language-neutral-player-action-contract.md` (tap-to-act entities, `action_html`, no English in the player contract)
 Extended by: `docs/decisions/0020-story-library-posters.md` (library playbill posters drawn with `PLACE_ICONS` / `DAYPART_ICONS` and name-gated cast; optional on-demand painted illustration)
-Related: founder-register D006 (PWA online-required) and D007 (privacy posture) in `docs/studio/09-founder-decision-register.md`; `interfaces/web/static/{style.css,app.js,index.html,sw.js,manifest.webmanifest}`, `interfaces/web/static/fonts/`, `interfaces/web/world.py`, `interfaces/web/world_schemas.py`, `models/location.py`, `models/game_state.py`, `formatting/entity_markup.py`
+Related: founder-register D006 (PWA online-required) and D007 (privacy posture) in `docs/studio/09-founder-decision-register.md`; `interfaces/web/static/{style.css,app.js,index.html,sw.js,manifest.webmanifest}`, `interfaces/web/static/fonts/`, `interfaces/web/views.py`, `interfaces/web/view_schemas.py`, `models/location.py`, `models/game_state.py`, `formatting/entity_markup.py`
 
 ## Context
 
@@ -185,7 +185,7 @@ What future agents must preserve:
 - `interfaces/web/static/sw.js` (`CACHE_NAME`, unchanged `PRECACHE_URLS`)
 - `interfaces/web/static/manifest.webmanifest`
 - `interfaces/web/static/fonts/` (`*.woff2`, `OFL-Literata.txt`, `OFL-Cormorant.txt`)
-- `interfaces/web/world.py`, `interfaces/web/world_schemas.py`
+- `interfaces/web/views.py`, `interfaces/web/view_schemas.py`
 - `formatting/entity_markup.py`
 - `models/location.py`, `models/game_state.py`, `models/npc_card.py`
 - `tests/test_web_api.py`, `tests/test_web_world.py`, `tests/test_web_static_icons.py`

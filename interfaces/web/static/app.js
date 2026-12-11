@@ -937,27 +937,6 @@
     setStatus(els.authStatus, "Logged out.", "info");
   }
 
-  async function loadCurrent() {
-    try {
-      const response = await apiFetch("/api/games/current");
-      if (response.status === 404) {
-        showSettingPanel();
-        return;
-      }
-      if (!response.ok) {
-        throw new Error(await parseError(response));
-      }
-      setOfflineNotice(false);
-      renderSnapshot(await response.json());
-    } catch (err) {
-      if (isNetworkError(err)) setOfflineNotice(true);
-      showSettingPanel();
-      setStatus(els.settingStatus, "Could not load current game: " + err.message);
-    } finally {
-      hide(els.loading);
-    }
-  }
-
   function gatherCharacter() {
     const name = els.charName ? els.charName.value.trim() : "";
     const appearance = els.charAppearance ? els.charAppearance.value.trim() : "";

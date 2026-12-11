@@ -7,17 +7,17 @@ and route wiring — engine behavior is covered by existing engine tests.
 
 from __future__ import annotations
 
-from typing import Iterator
+from collections.abc import Awaitable
+from typing import Any, Iterator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
 from fastapi.testclient import TestClient
 
-from interfaces.web import auth_models, beta_auth, player_gestures, runtime, service, service_feedback
+from interfaces.web import auth, deps, player_gestures, runtime, service
 from interfaces.web.app import app
-from interfaces.web.deps import get_cfg, get_player_id, get_repo
-from interfaces.web.character_schemas import CharacterInfo
+from interfaces.web.view_schemas import CharacterInfo
 from interfaces.web.schemas import (
     ActionRequest,
     ActionResponse,
@@ -71,9 +71,9 @@ def mock_cfg() -> MagicMock:
 @pytest.fixture
 def client(mock_repo, mock_cfg) -> Iterator[TestClient]:
     """FastAPI TestClient with deps overridden. Resets overrides on teardown."""
-    app.dependency_overrides[get_cfg] = lambda: mock_cfg
-    app.dependency_overrides[get_repo] = lambda: mock_repo
-    app.dependency_overrides[get_player_id] = lambda: _FIXED_PLAYER_ID
+    app.dependency_overrides[deps.get_cfg] = lambda: mock_cfg
+    app.dependency_overrides[deps.get_repo] = lambda: mock_repo
+    app.dependency_overrides[deps.get_player_id] = lambda: _FIXED_PLAYER_ID
     try:
         yield TestClient(app)
     finally:
@@ -83,9 +83,9 @@ def client(mock_repo, mock_cfg) -> Iterator[TestClient]:
 @pytest.fixture
 def non_raising_client(mock_repo, mock_cfg) -> Iterator[TestClient]:
     """TestClient that returns 500 responses instead of re-raising server exceptions."""
-    app.dependency_overrides[get_cfg] = lambda: mock_cfg
-    app.dependency_overrides[get_repo] = lambda: mock_repo
-    app.dependency_overrides[get_player_id] = lambda: _FIXED_PLAYER_ID
+    app.dependency_overrides[deps.get_cfg] = lambda: mock_cfg
+    app.dependency_overrides[deps.get_repo] = lambda: mock_repo
+    app.dependency_overrides[deps.get_player_id] = lambda: _FIXED_PLAYER_ID
     try:
         yield TestClient(app, raise_server_exceptions=False)
     finally:
@@ -322,13 +322,13 @@ def test_post_feedback_submits_user_and_game_context(
     mock_repo: AsyncMock,
     mock_cfg: MagicMock,
 ) -> None:
-    app.dependency_overrides[beta_auth.get_beta_player_context] = lambda: auth_models.PlayerFeedbackContext(
+    app.dependency_overrides[deps.get_beta_player_context] = lambda: auth.PlayerFeedbackContext(
         player_id=_FIXED_PLAYER_ID,
         email="friend@example.com",
     )
     submit_mock = AsyncMock(return_value="feedback-123")
 
-    with patch.object(service_feedback, "submit_beta_feedback", new=submit_mock):
+    with patch.object(service, "submit_beta_feedback", new=submit_mock):
         response = client.post(
             "/api/games/game-abc/feedback",
             json={"category": "bug", "message": "The scene repeated after I acted."},
@@ -339,7 +339,7 @@ def test_post_feedback_submits_user_and_game_context(
     submit_mock.assert_awaited_once_with(
         mock_repo,
         mock_cfg,
-        service_feedback.FeedbackSubmission(
+        service.FeedbackSubmission(
             player_id=_FIXED_PLAYER_ID,
             email="friend@example.com",
             game_id="game-abc",
@@ -354,7 +354,7 @@ def test_post_feedback_submits_user_and_game_context(
 def test_post_feedback_rejects_unowned_game(client: TestClient) -> None:
     submit_mock = AsyncMock(side_effect=service.GameNotFoundError(_FIXED_PLAYER_ID))
 
-    with patch.object(service_feedback, "submit_beta_feedback", new=submit_mock):
+    with patch.object(service, "submit_beta_feedback", new=submit_mock):
         response = client.post(
             "/api/games/foreign-game/feedback",
             json={"category": "bug", "message": "This should not attach."},
@@ -383,10 +383,10 @@ async def test_submit_beta_feedback_requires_owned_game(mock_repo: AsyncMock, mo
     mock_repo.feedback.create = AsyncMock()
 
     with pytest.raises(service.GameNotFoundError):
-        await service_feedback.submit_beta_feedback(
+        await service.submit_beta_feedback(
             mock_repo,
             mock_cfg,
-            service_feedback.FeedbackSubmission(
+            service.FeedbackSubmission(
                 player_id=_FIXED_PLAYER_ID,
                 email="friend@example.com",
                 game_id="foreign-game",
@@ -661,10 +661,10 @@ class _OwnedLibraryRepo:
 def owned_library_client(mock_cfg) -> Iterator[tuple[TestClient, _OwnedLibraryRepo]]:
     """Return a client backed by a fake owner-enforcing repository."""
     repo = _OwnedLibraryRepo()
-    app.dependency_overrides[get_cfg] = lambda: mock_cfg
-    app.dependency_overrides[get_repo] = lambda: repo
-    app.dependency_overrides[get_player_id] = lambda: "cookie-player"
-    app.dependency_overrides[beta_auth.get_beta_player_id] = lambda: _FIXED_PLAYER_ID
+    app.dependency_overrides[deps.get_cfg] = lambda: mock_cfg
+    app.dependency_overrides[deps.get_repo] = lambda: repo
+    app.dependency_overrides[deps.get_player_id] = lambda: "cookie-player"
+    app.dependency_overrides[deps.get_beta_player_id] = lambda: _FIXED_PLAYER_ID
     try:
         yield TestClient(app), repo
     finally:
@@ -1126,8 +1126,8 @@ def cookieless_client(mock_repo, mock_cfg) -> Iterator[TestClient]:
 
     Used by cookie-bootstrap tests so the real ``player_id_middleware`` runs.
     """
-    app.dependency_overrides[get_cfg] = lambda: mock_cfg
-    app.dependency_overrides[get_repo] = lambda: mock_repo
+    app.dependency_overrides[deps.get_cfg] = lambda: mock_cfg
+    app.dependency_overrides[deps.get_repo] = lambda: mock_repo
     try:
         yield TestClient(app)
     finally:
@@ -1151,8 +1151,8 @@ def test_cookie_bootstrap_and_reuse(cookieless_client: TestClient) -> None:
 @allure.title("Two TestClients receive different web_player_id cookies so player state is isolated")
 def test_distinct_clients_get_distinct_player_ids(mock_repo, mock_cfg) -> None:
     """Two clients reach the cookie middleware independently and get distinct ids."""
-    app.dependency_overrides[get_cfg] = lambda: mock_cfg
-    app.dependency_overrides[get_repo] = lambda: mock_repo
+    app.dependency_overrides[deps.get_cfg] = lambda: mock_cfg
+    app.dependency_overrides[deps.get_repo] = lambda: mock_repo
     try:
         _hit_two_clients_once()
     finally:
@@ -1211,10 +1211,17 @@ async def test_process_turn_raises_when_no_game() -> None:
         )
 
 
+def _run_action(repo: AsyncMock, engine: Any, action: str) -> Awaitable[ActionResponse]:
+    """Run one turn through the live ``ActionPersistence`` seam with fixed session/language."""
+    return runtime.ActionPersistence(
+        repo=repo, session_id="sess-1", engine=engine, action=action, language="English"
+    ).run()
+
+
 @pytest.mark.asyncio
 @allure.story("Ownership enforcement")
-@allure.title("_act_and_persist raises RuntimeError when the engine is not started")
-async def test_act_and_persist_raises_when_engine_has_no_game_state() -> None:
+@allure.title("ActionPersistence raises RuntimeError when the engine is not started")
+async def test_action_persistence_raises_when_engine_has_no_game_state() -> None:
     """Guards the invariant: an un-started engine raises rather than silently returning 0."""
     repo = AsyncMock()
     engine = MagicMock()
@@ -1222,7 +1229,7 @@ async def test_act_and_persist_raises_when_engine_has_no_game_state() -> None:
     engine.process_action = AsyncMock(return_value="prose")
 
     with pytest.raises(RuntimeError, match="Game not started"):
-        await service._act_and_persist(repo, "sess-1", engine, "look", "English")
+        await _run_action(repo, engine, "look")
 
 
 class _NonMonotonicTurnEngine:
@@ -1252,7 +1259,7 @@ class _NonMonotonicTurnEngine:
 @pytest.mark.asyncio
 @allure.story("Submit action")
 @allure.title("ActionPersistence returns monotonic player-visible turn counts")
-async def test_act_and_persist_returns_monotonic_player_visible_turn_counts() -> None:
+async def test_action_persistence_returns_monotonic_player_visible_turn_counts() -> None:
     repo = AsyncMock()
     game_state = MagicMock()
     game_state.uuid = "game-abc"
@@ -1282,9 +1289,9 @@ async def test_act_and_persist_returns_monotonic_player_visible_turn_counts() ->
     opening_turn_count = service.snapshot_from_engine(snapshot_engine).turn_count
 
     with patch.object(runtime, "persist_engine_state", new=AsyncMock()) as persist_mock:
-        first_response = await service._act_and_persist(repo, "sess-1", engine, "look", "English")
-        second_response = await service._act_and_persist(repo, "sess-1", engine, "think", "English")
-        third_response = await service._act_and_persist(repo, "sess-1", engine, "wait", "English")
+        first_response = await _run_action(repo, engine, "look")
+        second_response = await _run_action(repo, engine, "think")
+        third_response = await _run_action(repo, engine, "wait")
 
     assert opening_turn_count == 0
     assert [first_response.turn_count, second_response.turn_count, third_response.turn_count] == [1, 2, 3]

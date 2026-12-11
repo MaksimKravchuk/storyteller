@@ -1,14 +1,23 @@
-"""Friends beta gates for web gameplay."""
+"""Friends beta gates for web gameplay: kill switch, budget, per-player quotas, and per-player locks."""
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from typing import AsyncIterator
 
 from config import Config
 from costs.reports import build_cost_summary
 from db.repository import GameRepository
-from defaults.entitlements import DEFAULT_USER_PLAN, PlanQuotaSettings, quota_settings_for_plan
+from defaults.entitlements import DEFAULT_USER_PLAN, quota_settings_for_plan
+from interfaces.web.errors import PlayerFacingError
+
+_HARD_STOP_REASONS = ("beta_disabled", "global_budget_exhausted")
+_HTTP_SERVICE_UNAVAILABLE = 503
+_HTTP_TOO_MANY_REQUESTS = 429
+_locks: dict[str, asyncio.Lock] = {}
 
 
 class _BetaLimits:
@@ -22,13 +31,17 @@ class _BetaLimits:
     days_per_week = 7
 
 
-class BetaAccessDeniedError(RuntimeError):
-    """Raised when beta policy blocks gameplay before engine work starts."""
+class BetaAccessDeniedError(PlayerFacingError):
+    """Raised when beta policy blocks gameplay before engine work starts.
+
+    A kill switch or exhausted global budget answers 503; a per-player quota answers 429.
+    """
 
     def __init__(self, message: str, *, reason: str) -> None:
         super().__init__(message)
         self.reason = reason
-        self.message = message
+        self.detail = message
+        self.status_code = _HTTP_SERVICE_UNAVAILABLE if reason in _HARD_STOP_REASONS else _HTTP_TOO_MANY_REQUESTS
 
 
 class BetaPolicy:
@@ -69,10 +82,13 @@ class BetaPolicy:
     async def ensure_turn_quota(self, player_id: str, plan: str = DEFAULT_USER_PLAN) -> None:
         """Block player turns once daily or weekly turn quotas are exhausted."""
         quotas = quota_settings_for_plan(self._cfg, plan)
-        now = datetime.now(UTC)
-        tomorrow = now + timedelta(seconds=_BetaLimits.seconds_per_day)
-        await self._ensure_daily_quota(player_id, now, tomorrow, quotas)
-        await self._ensure_weekly_quota(player_id, now, tomorrow, quotas)
+        await self._ensure_turn_window(player_id, 1, quotas.daily_turn_quota, "daily_turn_quota")
+        await self._ensure_turn_window(
+            player_id,
+            _BetaLimits.days_per_week,
+            quotas.weekly_turn_quota,
+            "weekly_turn_quota",
+        )
 
     async def _estimated_total_spend(self) -> Decimal:
         """Return current estimated beta spend from AI log aggregates."""
@@ -80,47 +96,18 @@ class BetaPolicy:
         summary = build_cost_summary(rows, self._cfg)
         return Decimal(summary["total"]["estimated_cost_usd"])
 
-    async def _ensure_daily_quota(
-        self,
-        player_id: str,
-        now: datetime,
-        end_at: datetime,
-        quotas: PlanQuotaSettings,
-    ) -> None:
-        """Block a player who has reached the daily turn quota."""
-        if quotas.daily_turn_quota is None:
+    async def _ensure_turn_window(self, player_id: str, days: int, quota: int | None, reason: str) -> None:
+        """Block a player who has used the rolling ``days``-day turn quota; a ``None`` quota is unlimited."""
+        if quota is None:
             return
-        daily = await self._repo.ai_logs.turn_count_for_user(
+        now = datetime.now(UTC)
+        turns_used = await self._repo.ai_logs.turn_count_for_user(
             player_id,
-            start_at=_period_start(now, 1),
-            end_at=end_at,
+            start_at=now - timedelta(days=days),
+            end_at=now + timedelta(seconds=_BetaLimits.seconds_per_day),
         )
-        if daily >= quotas.daily_turn_quota:
-            raise BetaAccessDeniedError(
-                _BetaLimits.friendly_quota_message,
-                reason="daily_turn_quota",
-            )
-
-    async def _ensure_weekly_quota(
-        self,
-        player_id: str,
-        now: datetime,
-        end_at: datetime,
-        quotas: PlanQuotaSettings,
-    ) -> None:
-        """Block a player who has reached the weekly turn quota."""
-        if quotas.weekly_turn_quota is None:
-            return
-        weekly = await self._repo.ai_logs.turn_count_for_user(
-            player_id,
-            start_at=_period_start(now, _BetaLimits.days_per_week),
-            end_at=end_at,
-        )
-        if weekly >= quotas.weekly_turn_quota:
-            raise BetaAccessDeniedError(
-                _BetaLimits.friendly_quota_message,
-                reason="weekly_turn_quota",
-            )
+        if turns_used >= quota:
+            raise BetaAccessDeniedError(_BetaLimits.friendly_quota_message, reason=reason)
 
 
 def _decimal_budget(cfg: Config) -> Decimal:
@@ -131,6 +118,13 @@ def _decimal_budget(cfg: Config) -> Decimal:
         return Decimal("0")
 
 
-def _period_start(now: datetime, days: int) -> datetime:
-    """Return a rolling UTC quota-window start."""
-    return now - timedelta(days=days)
+@asynccontextmanager
+async def player_lock(player_id: str) -> AsyncIterator[None]:
+    """Serialize quota checks and spend-producing work per beta player.
+
+    Best-effort and in-process: this prevents local concurrent requests from passing quota
+    checks together before either request has persisted its active game or turn usage.
+    """
+    lock = _locks.setdefault(player_id, asyncio.Lock())
+    async with lock:
+        yield

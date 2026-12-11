@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -10,7 +9,7 @@ import allure
 import pytest
 
 from config import Config, get_api_key_for_provider, load_config
-from interfaces.admin_json import _json_response, _json_serial
+from fastapi.encoders import jsonable_encoder
 from knowledge.node import KnowledgeNode, KnowledgeScope
 from knowledge.query_filters import passes_location
 from prompts.base_template import PromptSection, PromptTemplate
@@ -108,38 +107,22 @@ class TestPromptTemplateBuilder:
 @allure.feature("Admin dashboard")
 class TestAdminJsonSerial:
     @allure.story("JSON serialisation")
-    @allure.title("_json_serial converts datetime objects to ISO-8601 strings")
+    @allure.title("jsonable_encoder converts datetime objects to ISO-8601 strings")
     def test_datetime_serialises_to_isoformat(self):
         moment = datetime(2026, 4, 11, 12, 30, 0)
-        assert _json_serial(moment) == moment.isoformat()
+        assert jsonable_encoder({"when": moment}) == {"when": moment.isoformat()}
 
     @allure.story("JSON serialisation")
-    @allure.title("_json_serial raises TypeError for objects it does not know how to serialise")
-    def test_unknown_type_raises(self):
-        with pytest.raises(TypeError, match="not serializable"):
-            _json_serial(object())
-
-    @allure.story("JSON serialisation")
-    @allure.title("_json_response round-trips datetime values through the custom serializer")
-    def test_json_response_serialises_datetime(self):
-        moment = datetime(2026, 4, 11, 12, 30, 0)
-        resp = _json_response({"when": moment})
-
-        payload = json.loads(resp.body)
-        assert payload == {"when": moment.isoformat()}
-
-    @allure.story("JSON serialisation")
-    @allure.title("_json_serial converts uuid.UUID to its canonical string form")
+    @allure.title("jsonable_encoder converts uuid.UUID to its canonical string form")
     def test_uuid_serialises_to_str(self):
         sample = UUID("fb8f781a-af70-43be-bcca-7c94830a1ca2")
-        assert _json_serial(sample) == str(sample)
+        assert jsonable_encoder({"id": sample}) == {"id": str(sample)}
 
     @allure.story("JSON serialisation")
-    @allure.title("_json_response handles rows that mix UUIDs and datetimes (regression for /api/sessions 500)")
-    def test_json_response_handles_uuid_in_row(self):
+    @allure.title("jsonable_encoder handles rows that mix UUIDs and datetimes (regression for /api/sessions 500)")
+    def test_encoder_handles_uuid_in_row(self):
         row = {"id": uuid4(), "created_at": datetime(2026, 4, 11, 12, 30, 0)}
-        resp = _json_response({"sessions": [row]})
+        payload = jsonable_encoder({"sessions": [row]})
 
-        payload = json.loads(resp.body)
         assert payload["sessions"][0]["id"] == str(row["id"])
         assert payload["sessions"][0]["created_at"] == row["created_at"].isoformat()

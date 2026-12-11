@@ -17,7 +17,7 @@ governs:
   - tests/test_web_api.py
   - interfaces/web
   - interfaces/web/runtime.py
-  - interfaces/web/action_errors.py
+  - interfaces/web/errors.py
 ---
 # ADR-0010: Language-neutral structured player-action contract
 
@@ -109,7 +109,7 @@ What future agents must preserve:
 - `cast/player_gesture_phrases.py`
 - `interfaces/web/service.py`
 - `interfaces/web/runtime.py`
-- `interfaces/web/action_errors.py`
+- `interfaces/web/errors.py`
 - `interfaces/web/static/{index.html,app.js,style.css,sw.js}`
 - `models/npc_card.py`
 - `prompts/locales.py`

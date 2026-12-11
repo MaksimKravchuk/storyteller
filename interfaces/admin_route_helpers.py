@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import json
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator
+from typing import Any, AsyncIterator, Callable, TypeVar
 
 from fastapi import Request
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.responses import JSONResponse
 
 from config import Config
 from db.engine import get_db
 from db.repository import GameRepository
 from interfaces.web import deps
 
-_HTTP_NOT_FOUND = 404
+_HTTP_BAD_REQUEST = 400
 _SESSION_ID_PARAM = "id"
+_BodyT = TypeVar("_BodyT", bound=BaseModel)
 
 
 def _resolve(request: Request, dependency: Any) -> Any:
@@ -47,3 +51,33 @@ async def session_scope(request: Request) -> AsyncIterator[tuple[str, GameReposi
     session_id = request.path_params[_SESSION_ID_PARAM]
     async with open_repo(request) as repo:
         yield session_id, repo
+
+
+def optional_int_param(request: Request, name: str) -> int | None:
+    """Return query param ``name`` as an int, or ``None`` when absent or empty (bad ints raise ``ValueError``)."""
+    raw_value = request.query_params.get(name)
+    return int(raw_value) if raw_value else None
+
+
+def error_response(message: str, status: int) -> JSONResponse:
+    """Return the admin API's ``{"error": message}`` payload with ``status``."""
+    return JSONResponse({"error": message}, status_code=status)
+
+
+async def parse_body(
+    request: Request,
+    model: type[_BodyT],
+    describe_invalid: Callable[[str], str],
+) -> _BodyT | JSONResponse:
+    """Validate a JSON-object body against ``model``, or return a 400 naming the first bad field."""
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError:
+        return error_response("invalid JSON body", _HTTP_BAD_REQUEST)
+    if not isinstance(payload, dict):
+        return error_response("body must be a JSON object", _HTTP_BAD_REQUEST)
+    try:
+        return model.model_validate(payload)
+    except ValidationError as exc:
+        first_invalid_field = str(exc.errors()[0]["loc"][0])
+        return error_response(describe_invalid(first_invalid_field), _HTTP_BAD_REQUEST)

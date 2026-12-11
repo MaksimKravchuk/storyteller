@@ -20,10 +20,9 @@ governs:
   - tests/fixtures/record_moderation_scores.py
   - tests/test_web_mature_content.py
   - tests/db/test_repo_accounts_mature.py
-  - interfaces/web/action_errors.py
+  - interfaces/web/errors.py
   - interfaces/web/service.py
-  - interfaces/web/service_helpers.py
-  - interfaces/web/beta_auth.py
+  - interfaces/web/deps.py
   - interfaces/web/static
   - db/tables.py
   - alembic/versions/b7c8d9e0f1a2_add_mature_content_to_accounts.py
@@ -129,8 +128,8 @@ What future agents must preserve:
 
 - `safety/` (`moderator.py`, `heuristic.py`, `openai_provider.py`, `factory.py`, `result.py`, `thresholds.py`)
 - `engine/moderation.py`, `engine/game_engine.py`, `engine/factory.py`
-- `interfaces/web/routes.py`, `interfaces/web/action_errors.py`
-- `interfaces/web/auth_routes.py`, `interfaces/web/service.py`, `interfaces/web/service_helpers.py`, `interfaces/web/beta_auth.py`, `interfaces/web/static/` (Account dialog)
+- `interfaces/web/routes.py`, `interfaces/web/errors.py`
+- `interfaces/web/auth_routes.py`, `interfaces/web/service.py`, `interfaces/web/deps.py`, `interfaces/web/static/` (Account dialog)
 - `db/tables.py`, `db/repo_accounts.py`, `alembic/versions/b7c8d9e0f1a2_add_mature_content_to_accounts.py`
 - `config.py`
 - `docs/studio/09-founder-decision-register.md`

@@ -18,7 +18,7 @@ from fastapi.responses import StreamingResponse
 from loguru import logger
 from starlette.types import Receive, Scope, Send
 
-from interfaces.web import action_errors
+from interfaces.web import errors
 from interfaces.web.schemas import ActionResponse
 from llm import turn_stream
 
@@ -53,9 +53,9 @@ async def _run_to_queue(run_turn: TurnRunner, queue: asyncio.Queue[_Event | None
     try:
         with turn_stream.bound(_QueueSink(queue)):
             response = await run_turn()
-    except action_errors.ACTION_ERRORS as exc:
-        http_error = action_errors.to_http_exception(exc)
-        await queue.put(("error", {"status": http_error.status_code, "detail": http_error.detail}))
+    except errors.PLAYER_ERRORS as exc:
+        status_code, detail = errors.http_answer(exc)
+        await queue.put(("error", {"status": status_code, "detail": detail}))
     except Exception:
         logger.exception("Streamed player turn failed")
         await queue.put(("error", {"status": _HTTP_INTERNAL_SERVER_ERROR, "detail": _TURN_FAILED_DETAIL}))

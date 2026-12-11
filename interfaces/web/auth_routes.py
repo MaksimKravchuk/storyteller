@@ -9,10 +9,9 @@ from pydantic import BaseModel
 
 from config import Config
 from db.repository import GameRepository
-from interfaces.web.auth import get_current_user
-from interfaces.web.auth_models import AuthenticatedUser
+from interfaces.web.auth import AuthenticatedUser, get_current_user
 from interfaces.web.deps import get_cfg, get_repo
-from interfaces.web.poster_art import posters_available
+from interfaces.web.service_poster import posters_available
 
 router = APIRouter()
 

@@ -1,4 +1,4 @@
-"""Business logic for the web interface.
+"""Business logic for the web interface: game lifecycle, turns, and beta feedback.
 
 Thin layer between FastAPI routes and the underlying engine/repository.
 Keeps route handlers free of engine wiring so they can be trivially tested
@@ -7,42 +7,101 @@ via ``app.dependency_overrides``.
 
 from __future__ import annotations
 
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Mapping
 
 from loguru import logger
 
 from config import Config
 from db.repository import GameRepository
+from engine.game_engine import GameEngine
 from engine.session_ops import begin_session, resume_session
-from interfaces.web import beta_policy, player_gestures, playbill, quota_locks
+from engine.session_restore import restore_engine_with_admin_settings
+from interfaces.web import beta_policy, player_gestures, playbill, runtime, schemas, transcript, views
 from interfaces.web.errors import (
     GameNotFoundError,
     GameStartFailedError,
     GameStartUnavailableError,
     is_provider_auth_error,
 )
-from interfaces.web.runtime import ActionPersistence, StartPersistence
-from interfaces.web.schemas import (
-    ActionRequest,
-    ActionResponse,
-    CharacterCreationInput,
-    GameSnapshot,
-)
-from interfaces.web.service_helpers import (
-    StartGameParams,
-    owned_session_context,
-    player_cfg,
-    restore_engine,
-    session_language,
-    snapshot_from_engine,
-)
 from models.player_character_input import PlayerCharacterInput
 
 _STATE_PLAYING = "playing"
+_DEFAULT_LANGUAGE = "English"
 BetaAccessDeniedError = beta_policy.BetaAccessDeniedError
 
 
-def _to_engine_character(character: CharacterCreationInput | None) -> PlayerCharacterInput | None:
+@dataclass(frozen=True)
+class StartGameParams:
+    """Bundle of parameters for ``service.start_game_for_player``."""
+
+    player_id: str
+    setting: str
+    language: str
+    plan: str = beta_policy.DEFAULT_USER_PLAN
+    character: schemas.CharacterCreationInput | None = None
+    mature_content: bool = False
+
+
+@dataclass(frozen=True)
+class FeedbackSubmission:
+    """Bundle of fields needed to persist one beta feedback item."""
+
+    player_id: str
+    email: str | None
+    game_id: str
+    category: str
+    message: str
+
+
+def player_cfg(cfg: Config, mature_content: bool) -> Config:
+    """Return ``cfg`` with the player's 18+ opt-in applied to content moderation."""
+    return cfg.model_copy(update={"safety_mature_content": True}) if mature_content else cfg
+
+
+def snapshot_from_engine(engine: GameEngine, language: str = _DEFAULT_LANGUAGE) -> schemas.GameSnapshot:
+    """Build a ``schemas.GameSnapshot`` view from a fully-initialised engine.
+
+    ``language`` is forwarded to ``build_transcript`` so history lines can
+    be re-wrapped with language-appropriate entity lemmatisation.
+    """
+    game_state, _, _ = engine.assert_running()
+    return schemas.GameSnapshot(
+        game_id=str(game_state.uuid),
+        setting=game_state.setting.name,
+        transcript=transcript.build_transcript(game_state.conversation_log, language),
+        turn_count=transcript.player_visible_turn_count(game_state.conversation_log),
+        character=views.build_character_info(game_state),
+        world=views.build_world_view(game_state),
+    )
+
+
+def session_language(session_row: Mapping[str, object]) -> str:
+    """Extract a language from a session row, defaulting to English."""
+    return str(session_row.get("language") or _DEFAULT_LANGUAGE)
+
+
+async def owned_session_context(repo: GameRepository, player_id: str, game_id: str) -> tuple[str, str]:
+    """Return the owned session id and language or raise a 404-safe error."""
+    session_row = await repo.web_games.get_by_game(player_id, game_id)
+    if session_row is None:
+        raise GameNotFoundError(player_id)
+    return str(session_row["id"]), session_language(session_row)
+
+
+async def restore_engine(
+    repo: GameRepository,
+    cfg: Config,
+    session_row: dict,
+) -> GameEngine | None:
+    """Load saved state for a session and return a restored engine, or None."""
+    loaded = await repo.load_game_state(session_row["id"])
+    if loaded is None:
+        return None
+    return await restore_engine_with_admin_settings(repo, cfg, loaded, session_language(session_row))
+
+
+def _to_engine_character(character: schemas.CharacterCreationInput | None) -> PlayerCharacterInput | None:
     """Convert wire-side character to engine-layer; return None for blank payloads."""
     if character is None:
         return None
@@ -59,7 +118,7 @@ async def get_current_snapshot(
     repo: GameRepository,
     cfg: Config,
     player_id: str,
-) -> GameSnapshot | None:
+) -> schemas.GameSnapshot | None:
     """Return the current game snapshot for a web player, or ``None`` if none exists."""
     session_row = await repo.sessions.get_latest_web(player_id)
     if session_row is None:
@@ -99,12 +158,12 @@ async def start_game_for_player(
     repo: GameRepository,
     cfg: Config,
     start_request: StartGameParams,
-) -> GameSnapshot:
+) -> schemas.GameSnapshot:
     """Create a fresh session for this web player and return the opening snapshot."""
-    async with quota_locks.player_lock(start_request.player_id):
+    async with beta_policy.player_lock(start_request.player_id):
         session_id, engine = await _prepare_started_engine(repo, cfg, start_request)
         try:
-            await StartPersistence(
+            await runtime.StartPersistence(
                 repo=repo,
                 session_id=session_id,
                 user_id=start_request.player_id,
@@ -122,29 +181,17 @@ async def start_game_for_player(
         return snapshot_from_engine(engine, start_request.language)
 
 
-async def _act_and_persist(*runtime_args: Any, user_id: str | None = None) -> ActionResponse:
-    """Run a player action through the engine and persist the new state."""
-    return await ActionPersistence(
-        repo=runtime_args[0],
-        session_id=runtime_args[1],
-        engine=runtime_args[2],
-        action=runtime_args[3],
-        language=runtime_args[4],
-        user_id=user_id,
-    ).run()
-
-
 async def process_turn_for_player(
     repo: GameRepository,
     cfg: Config,
     player_id: Any,
     game_id: str,
-    request: ActionRequest,
-) -> ActionResponse:
+    request: schemas.ActionRequest,
+) -> schemas.ActionResponse:
     """Process a player turn on an existing game.
 
     ``request`` carries exactly one of a free-text ``action`` or a
-    structured ``gesture`` (enforced by :class:`ActionRequest`); a gesture
+    structured ``gesture`` (enforced by :class:`schemas.ActionRequest`); a gesture
     is resolved against current state and composed into the session-language
     phrase before running the unchanged turn pipeline.
 
@@ -152,11 +199,11 @@ async def process_turn_for_player(
     ``game_id`` doesn't match — both yield 404 to avoid leaking existence.
     """
     player_identifier = player_id if isinstance(player_id, str) else str(player_id.player_id)
-    async with quota_locks.player_lock(player_identifier):
+    async with beta_policy.player_lock(player_identifier):
         await beta_policy.BetaPolicy(repo, cfg).ensure_open()
         await beta_policy.BetaPolicy(repo, cfg).ensure_turn_quota(
             player_identifier,
-            "friend_beta" if isinstance(player_id, str) else str(player_id.plan),
+            beta_policy.DEFAULT_USER_PLAN if isinstance(player_id, str) else str(player_id.plan),
         )
         session_id, language = await owned_session_context(repo, player_identifier, game_id)
         engine = await resume_session(
@@ -169,12 +216,12 @@ async def process_turn_for_player(
             raise GameNotFoundError(player_identifier)
 
         if request.gesture is None:
-            # ActionRequest guarantees a non-blank action whenever no gesture is set.
+            # schemas.ActionRequest guarantees a non-blank action whenever no gesture is set.
             phrase = request.action or ""
         else:
             phrase = player_gestures.compose_player_gesture(engine.assert_running()[0], language, request.gesture)
 
-        return await ActionPersistence(
+        return await runtime.ActionPersistence(
             repo=repo,
             session_id=session_id,
             engine=engine,
@@ -182,3 +229,19 @@ async def process_turn_for_player(
             language=language,
             user_id=player_identifier,
         ).run()
+
+
+async def submit_beta_feedback(repo: GameRepository, cfg: Config, submission: FeedbackSubmission) -> str:
+    """Store feedback for a game only after proving caller ownership."""
+    policy = beta_policy.BetaPolicy(repo, cfg)
+    await policy.ensure_open()
+    await owned_session_context(repo, submission.player_id, submission.game_id)
+    feedback_id = await repo.feedback.create(
+        submission.player_id,
+        submission.email,
+        submission.game_id,
+        submission.category,
+        submission.message,
+    )
+    await repo.commit()
+    return feedback_id

@@ -3,7 +3,7 @@ type: Decision
 title: "Stream Narrator prose to the web player over SSE, moderated sentence by sentence"
 status: draft
 governs:
-  - interfaces/web/routes_stream.py
+  - interfaces/web/routes.py
   - llm/turn_stream.py
   - tests/test_turn_stream.py
   - tests/test_narrator_streaming.py
@@ -20,7 +20,6 @@ governs:
   - engine/moderation.py
   - engine/game_engine.py
   - interfaces/web/action_stream.py
-  - interfaces/web/routes.py
   - interfaces/web/static/app.js
   - interfaces/web/static/style.css
   - tests/_turn_stream_helpers.py
@@ -46,7 +45,7 @@ Three constraints shaped the design:
 
 ## Decision
 
-Add `POST /api/games/{game_id}/actions/stream` (`interfaces/web/routes_stream.py`). It returns `text/event-stream` with these events:
+Add `POST /api/games/{game_id}/actions/stream` (`interfaces/web/routes.py`). It returns `text/event-stream` with these events:
 
 - `stage` — a pipeline stage change: `acting` (Director starts executing the plan) and `narrating` (Narrator starts).
 - `delta` — the next moderated chunk of Narrator prose.
@@ -161,6 +160,6 @@ What future agents must preserve:
 - `llm/turn_stream.py`, `llm/base_client.py`, `llm/openai_client.py`, `llm/anthropic_client.py`
 - `cast/base_performer_class.py`, `cast/narrator.py`, `cast/director.py`, `cast/director_execution.py`
 - `engine/moderation.py`, `engine/game_engine.py`
-- `interfaces/web/routes_stream.py`, `interfaces/web/action_stream.py`, `interfaces/web/routes.py`
+- `interfaces/web/routes.py`, `interfaces/web/action_stream.py`
 - `interfaces/web/static/app.js`, `interfaces/web/static/style.css`
 - `tests/test_turn_stream.py`, `tests/test_narrator_streaming.py`, `tests/test_llm_streaming.py`, `tests/test_web_action_stream.py`, `tests/_turn_stream_helpers.py`

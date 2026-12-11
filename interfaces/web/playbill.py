@@ -1,7 +1,7 @@
-"""Build and store the library playbill for a freshly started story.
+"""Build and store the library playbill for a freshly started story, and the library cards that show it.
 
 The playbill is a deterministic projection of the post-prologue
-``GameState`` (like :mod:`interfaces.web.world`): no LLM call, so every
+``GameState`` (like :func:`interfaces.web.views.build_world_view`): no LLM call, so every
 story gets a poster for free. Cast names route through
 ``build_world_view`` and therefore ``NPCCard.label_for_player``.
 """
@@ -9,11 +9,14 @@ story gets a poster for free. Cast names route through
 from __future__ import annotations
 
 import re
+from typing import Mapping
+
+from loguru import logger
+from pydantic import ValidationError
 
 from db.repository import GameRepository
-from interfaces.web.schemas_library import Playbill, PlaybillCastMember
-from interfaces.web.world import build_world_view
-from interfaces.web.world_schemas import ScenePerson
+from interfaces.web.view_schemas import GameSummary, Playbill, PlaybillCastMember, ScenePerson
+from interfaces.web.views import build_world_view
 from models.game_state import GameState, PlayerState
 
 _TAGLINE_MAX_CHARS = 160
@@ -77,3 +80,32 @@ def build_playbill(game_state: GameState) -> Playbill:
 async def save_playbill(repo: GameRepository, session_id: str, game_state: GameState) -> None:
     """Store the playbill for a new story."""
     await repo.web_games.posters.save_playbill(session_id, build_playbill(game_state).model_dump())
+
+
+def _turn_count(row: Mapping[str, object]) -> int:
+    raw_value = row.get("turn_count")
+    return int(raw_value) if isinstance(raw_value, int) else 0
+
+
+def _playbill(row: Mapping[str, object]) -> Playbill | None:
+    raw_playbill = row.get("playbill")
+    if not isinstance(raw_playbill, dict):
+        return None
+    try:
+        return Playbill.model_validate(raw_playbill)
+    except ValidationError:
+        logger.warning("Library row {0} has an unreadable playbill; showing the plain card", row.get("game_id"))
+        return None
+
+
+def game_summary_from_row(row: Mapping[str, object]) -> GameSummary:
+    """Build a compact library summary from a joined session/game/poster row."""
+    setting = str(row.get("setting") or "Untitled setting")
+    return GameSummary(
+        game_id=str(row["game_id"]),
+        title=str(row.get("title") or setting),
+        setting=setting,
+        turn_count=_turn_count(row),
+        playbill=_playbill(row),
+        has_poster_image=bool(row.get("has_poster_image")),
+    )

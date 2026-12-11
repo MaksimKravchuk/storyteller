@@ -9,10 +9,8 @@ import allure
 import pytest
 from fastapi.testclient import TestClient
 
-from interfaces.web import beta_auth, poster_errors, service_poster
+from interfaces.web import deps, errors, service_poster
 from interfaces.web.app import app
-from interfaces.web.deps import get_cfg, get_repo
-from interfaces.web.errors import GameNotFoundError
 from safety.moderator import SafetyRejectedError
 from tests._poster_helpers import PLAYER, WEBP, fake_cfg, fake_repo
 
@@ -27,9 +25,9 @@ _STORY = "Story posters"
 @pytest.fixture
 def poster_client() -> Iterator[TestClient]:
     cfg, repo = fake_cfg(), fake_repo()
-    app.dependency_overrides[get_cfg] = lambda: cfg
-    app.dependency_overrides[get_repo] = lambda: repo
-    app.dependency_overrides[beta_auth.get_beta_player_id] = lambda: PLAYER
+    app.dependency_overrides[deps.get_cfg] = lambda: cfg
+    app.dependency_overrides[deps.get_repo] = lambda: repo
+    app.dependency_overrides[deps.get_beta_player_id] = lambda: PLAYER
     try:
         yield TestClient(app)
     finally:
@@ -51,13 +49,13 @@ def test_route_paint_created(poster_client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("error", "status_code"),
     [
-        (poster_errors.PosterUnavailableError("off"), 404),
-        (poster_errors.PosterMissingError("s"), 404),
-        (GameNotFoundError(PLAYER), 404),
-        (poster_errors.PosterExistsError("s"), 409),
-        (poster_errors.PosterQuotaError("q"), 429),
+        (errors.PosterUnavailableError("off"), 404),
+        (errors.PosterMissingError("s"), 404),
+        (errors.GameNotFoundError(PLAYER), 404),
+        (errors.PosterExistsError("s"), 409),
+        (errors.PosterQuotaError("q"), 429),
         (SafetyRejectedError("Not that.", MagicMock()), 400),
-        (poster_errors.PosterFailedError("down"), 503),
+        (errors.PosterFailedError("down"), 503),
         (service_poster.beta_policy.BetaAccessDeniedError("Paused.", reason="beta_disabled"), 503),
         (service_poster.beta_policy.BetaAccessDeniedError("Limit.", reason="daily_turn_quota"), 429),
     ],
@@ -84,7 +82,7 @@ def test_route_get_image(poster_client: TestClient) -> None:
 @allure.story(_STORY)
 @allure.title("GET /api/games/{id}/poster is 404 when the player's story has no illustration")
 def test_route_get_image_missing(poster_client: TestClient) -> None:
-    repo = app.dependency_overrides[get_repo]()
+    repo = app.dependency_overrides[deps.get_repo]()
     repo.web_games.posters.get_image_for_player = AsyncMock(return_value=None)
 
     response = poster_client.get("/api/games/game-1/poster")
