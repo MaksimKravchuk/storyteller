@@ -13,12 +13,10 @@ import json
 import allure
 import pytest
 
-from benchmarks.cli import _calibrate, _calibrate_io, _calibrate_persist
-from benchmarks.cli._jobs import RunContext
+from benchmarks.cli import _calibrate, _calibrate_io
+from benchmarks.cli._run import RunContext
 from benchmarks.harness import baselines
-from benchmarks.harness.types._aggregates import ScenarioAggregate
-from benchmarks.harness.types._scenarios import Scenario
-from benchmarks.harness.types._scores import ScenarioReport
+from benchmarks.harness.types import Scenario, ScenarioAggregate, ScenarioReport
 
 
 def _report(scenario_id: str, *, awarded: int) -> ScenarioReport:
@@ -88,7 +86,7 @@ class TestPersistCalibration:
     def test_writes_calibration_json(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
         results = [
-            _calibrate_persist.CalibrationResult(
+            _calibrate_io.CalibrationResult(
                 scenario_id="memory",
                 aggregate=ScenarioAggregate(
                     scenario_id="memory",
@@ -107,7 +105,7 @@ class TestPersistCalibration:
             ),
         ]
 
-        _calibrate_persist.persist_calibration(results)
+        _calibrate_io.persist_calibration(results)
 
         path = _calibrate_io.calibration_path()
         assert path.is_file()
@@ -123,7 +121,7 @@ class TestPersistCalibration:
     def test_high_noise_warning(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
         results = [
-            _calibrate_persist.CalibrationResult(
+            _calibrate_io.CalibrationResult(
                 scenario_id="noisy",
                 aggregate=ScenarioAggregate(
                     scenario_id="noisy",
@@ -142,7 +140,7 @@ class TestPersistCalibration:
             ),
         ]
 
-        _calibrate_persist.persist_calibration(results)
+        _calibrate_io.persist_calibration(results)
         out = capsys.readouterr().out
 
         assert "high noise" in out
@@ -153,7 +151,7 @@ class TestPersistCalibration:
     def test_no_warning_when_quiet(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
         results = [
-            _calibrate_persist.CalibrationResult(
+            _calibrate_io.CalibrationResult(
                 scenario_id="quiet",
                 aggregate=ScenarioAggregate(
                     scenario_id="quiet",
@@ -172,7 +170,7 @@ class TestPersistCalibration:
             ),
         ]
 
-        _calibrate_persist.persist_calibration(results)
+        _calibrate_io.persist_calibration(results)
         out = capsys.readouterr().out
 
         assert "high noise" not in out

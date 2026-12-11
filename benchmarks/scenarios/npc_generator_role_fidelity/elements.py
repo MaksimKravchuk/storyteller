@@ -10,13 +10,13 @@ coherent with the requested role.
 
 from __future__ import annotations
 
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import (
-    KIND_DETERMINISTIC,
-    KIND_EVIDENCE_LLM,
+from benchmarks.harness.types import (
+    CapturedTurn,
     DeterministicResult,
     Element,
     EvidencePromptSpec,
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
 )
 from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET
 from models.game_state import GameState

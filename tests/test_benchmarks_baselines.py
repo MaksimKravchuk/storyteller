@@ -8,7 +8,7 @@ import allure
 import pytest
 
 from benchmarks.harness import baselines
-from benchmarks.harness.types._aggregates import ElementPassRate, PinnedBaseline, ScenarioAggregate
+from benchmarks.harness.types import ElementPassRate, PinnedBaseline, ScenarioAggregate
 
 
 def _aggregate(scenario_id: str = "s1") -> ScenarioAggregate:

@@ -8,7 +8,7 @@ structure). Both turns give the rubric era-grounded prose to judge.
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import ScriptTurn
+from benchmarks.harness.types import ScriptTurn
 
 SCRIPT: tuple[ScriptTurn, ...] = (
     ScriptTurn(

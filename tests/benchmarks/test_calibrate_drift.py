@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from benchmarks.cli._calibrate_drift import (
+from benchmarks.cli._calibrate import (
     DriftRow,
     _DRIFT_THRESHOLD,
     _pct_change,

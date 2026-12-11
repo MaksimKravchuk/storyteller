@@ -16,13 +16,13 @@ Three elements, split exactly as the witness-panel contract demands:
 
 from __future__ import annotations
 
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import (
-    KIND_DETERMINISTIC,
-    KIND_EVIDENCE_LLM,
+from benchmarks.harness.types import (
+    CapturedTurn,
     DeterministicResult,
     Element,
     EvidencePromptSpec,
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
 )
 from benchmarks.scenarios.npc_autonomy_social_befriend.state import (
     DRUSILLA_NAME,

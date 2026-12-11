@@ -21,7 +21,7 @@ from benchmarks.harness.prose_quality import (
     no_invented_inner_states,
     no_purple_prose,
 )
-from benchmarks.harness.types._elements import (
+from benchmarks.harness.types import (
     KIND_EVIDENCE_LLM,
     EvidencePromptSpec,
 )

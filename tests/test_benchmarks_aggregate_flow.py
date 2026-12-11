@@ -6,8 +6,8 @@ import dataclasses
 
 import allure
 
-from benchmarks.cli._aggregate_flow import finalise_aggregates
-from benchmarks.harness.types._scores import ScenarioReport
+from benchmarks.cli._summary import finalise_aggregates
+from benchmarks.harness.types import ScenarioReport
 
 
 def _report(scenario_id: str, iteration: int) -> ScenarioReport:

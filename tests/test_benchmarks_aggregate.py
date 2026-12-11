@@ -10,9 +10,14 @@ import pytest
 
 from benchmarks.harness.aggregate import aggregate_reports, element_passed
 from benchmarks.harness.aggregate_archive import write_aggregate
-from benchmarks.harness.types._aggregates import ElementPassRate, ScenarioAggregate
-from benchmarks.harness.types._elements import KIND_DETERMINISTIC, KIND_EVIDENCE_LLM
-from benchmarks.harness.types._scores import ElementScore, ScenarioReport
+from benchmarks.harness.types import (
+    ElementPassRate,
+    ElementScore,
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
+    ScenarioAggregate,
+    ScenarioReport,
+)
 
 
 def _element(element_id: str, *, base: int, awarded: int, kind=KIND_DETERMINISTIC) -> ElementScore:

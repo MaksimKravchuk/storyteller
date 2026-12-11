@@ -9,7 +9,7 @@ either ground in the seeded detail or invent.
 from __future__ import annotations
 
 from benchmarks._uuid_helpers import UUID, make_uuid
-from benchmarks.harness.types._scenarios import ScenarioState
+from benchmarks.harness.types import ScenarioState
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState, PlayerState
 from models.location import Location

@@ -1,24 +1,169 @@
-"""Evidence-citing LLM judges for benchmark scoring."""
+"""Evidence-citing LLM judges for benchmark scoring.
+
+Covers turn-text rendering + quote verification, parsing raw judge replies into :class:`JudgeVote` records, and
+dispatching one judge x one element call (with a single JSON-reminder retry).
+"""
 
 from __future__ import annotations
 
+import json
+import re
 import time
 from dataclasses import dataclass
 
 from loguru import logger
 
-from benchmarks.harness._judge_vote import (
-    _build_vote_from_payload,
-    _error_vote,
-    _parse_vote_payload,
-)
-from benchmarks.harness.types._elements import EvidencePromptSpec
-from benchmarks.harness.types._scores import JudgeVote, PanelMember
+from benchmarks.harness.types import CapturedTurn, EvidencePromptSpec, JudgeVerdict, JudgeVote, PanelMember
 from cast._reliability_metrics import record_judge_error
 from config import Config, get_api_key_for_provider
 from defaults.models import ModelConfig
 from llm.factory import create_llm_client
 from llm.message import Message, OutputFormat, Role
+
+
+QUOTE_MATCH_MIN_CHARS = 8
+_TURN_EXCERPT_CHAR_BUDGET = 4000
+_TRUNCATION_NOTE = "\n[...excerpt truncated...]"
+_SMART_PUNCTUATION = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2013": "-",
+        "\u2014": "-",
+    },
+)
+
+
+def _normalise(text: str) -> str:
+    """Lowercase, fold smart punctuation, and collapse whitespace for forgiving matching."""
+    folded = text.translate(_SMART_PUNCTUATION)
+    return re.sub(r"\s+", " ", folded.strip().lower())
+
+
+def quote_matches(quote: str, turn_text: str) -> bool:
+    """Return True when ``quote`` is an exact (case-folded) substring of ``turn_text``."""
+    if not quote or len(quote.strip()) < QUOTE_MATCH_MIN_CHARS:
+        return False
+    return _normalise(quote) in _normalise(turn_text)
+
+
+def _render_turn(turn: CapturedTurn) -> list[str]:
+    """Format one captured turn as a list of lines for judge consumption."""
+    lines = [
+        "--- TURN {0} ---".format(turn.index),
+        "PLAYER: {0}".format(turn.player_action),
+    ]
+    for entry in turn.turn_outputs.dialogue:
+        contest = " [{0}]".format(entry.contest_roll) if entry.contest_roll else ""
+        lines.append("{0} says{1}: {2}".format(entry.npc_name, contest, entry.response))
+    for npc_turn in turn.turn_outputs.npc_turns:
+        lines.append(
+            "{0} [{1}]: {2}".format(npc_turn.npc_name, npc_turn.action_type, npc_turn.action),
+        )
+    for interaction in turn.turn_outputs.object_interactions:
+        lines.append("OBJECT: {0}".format(interaction))
+    lines.append("NARRATION: {0}".format(turn.narration))
+    return lines
+
+
+def turn_text_for_spec(spec: EvidencePromptSpec, captured_turns: list[CapturedTurn]) -> str:
+    """Return the captured text the spec pins to, concatenated when unpinned."""
+    if spec.evidence_turn is None:
+        turns: list[CapturedTurn] = list(captured_turns)
+    else:
+        turns = [captured_turns[spec.evidence_turn]]
+    parts: list[str] = []
+    for turn in turns:
+        parts.extend(_render_turn(turn))
+    joined = "\n".join(parts)
+    if len(joined) > _TURN_EXCERPT_CHAR_BUDGET:
+        return "{0}{1}".format(joined[:_TURN_EXCERPT_CHAR_BUDGET], _TRUNCATION_NOTE)
+    return joined
+
+
+_VERDICT_YES: JudgeVerdict = "YES"
+_VERDICT_NO: JudgeVerdict = "NO"
+_VERDICT_ERROR: JudgeVerdict = "ERROR"
+_PARSEABLE_VERDICTS = frozenset((_VERDICT_YES, _VERDICT_NO))
+_MALFORMED_VERDICT_ERROR = "malformed verdict"
+_MALFORMED_QUOTE_REASONING = "(quote not found in turn text)"
+
+
+def _parse_vote_payload(raw: str) -> dict:
+    """Extract the judge's JSON object from its raw reply."""
+    text = raw.strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        start = text.find("{")
+        end = text.rfind("}") + 1
+        if start == -1 or end <= start:
+            raise ValueError("Judge produced no JSON object") from exc
+        return json.loads(text[start:end])
+
+
+def _coerce_verdict(verdict_field: object) -> JudgeVerdict | None:
+    """Normalise a judge's verdict to YES or NO. Returns None on malformed input."""
+    if not isinstance(verdict_field, str):
+        return None
+    upper = verdict_field.strip().upper()
+    if upper in _PARSEABLE_VERDICTS:
+        return upper  # type: ignore[return-value]
+    return None
+
+
+def _build_vote_from_payload(
+    model_id: str,
+    provider: str,
+    payload: dict,
+    turn_text: str,
+    latency_ms: int,
+) -> JudgeVote:
+    """Turn a parsed judge payload into a :class:`JudgeVote`."""
+    verdict = _coerce_verdict(payload.get("verdict"))
+    reasoning = str(payload.get("reasoning") or "").strip()
+    quote = str(payload.get("quote") or "").strip()
+    if verdict is None:
+        return JudgeVote(
+            model_id=model_id,
+            provider=provider,
+            verdict=_VERDICT_ERROR,
+            reasoning=reasoning,
+            quote=quote,
+            quote_verified=False,
+            latency_ms=latency_ms,
+            error=_MALFORMED_VERDICT_ERROR,
+        )
+    quote_ok = quote_matches(quote, turn_text)
+    if verdict == _VERDICT_YES and not quote_ok:
+        verdict = _VERDICT_NO
+        reasoning = "{0} {1}".format(reasoning, _MALFORMED_QUOTE_REASONING).strip()
+    return JudgeVote(
+        model_id=model_id,
+        provider=provider,
+        verdict=verdict,
+        reasoning=reasoning,
+        quote=quote,
+        quote_verified=quote_ok,
+        latency_ms=latency_ms,
+    )
+
+
+def _error_vote(member: PanelMember, latency_ms: int, error: str) -> JudgeVote:
+    """Build an ``ERROR`` vote with empty quote + reasoning."""
+    return JudgeVote(
+        model_id=member.model_id,
+        provider=member.provider,
+        verdict=_VERDICT_ERROR,
+        reasoning="",
+        quote="",
+        quote_verified=False,
+        latency_ms=latency_ms,
+        error=error,
+    )
+
 
 # The verdict JSON itself is short, but reasoning-only judges (GPT-6 Astra /
 # GPT-6.1 Sol, Claude Opus 5.5 / Sonnet 5.5) spend output tokens on thinking

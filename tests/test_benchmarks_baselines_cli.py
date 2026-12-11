@@ -8,7 +8,7 @@ import allure
 
 from benchmarks.cli._baselines import baselines_command
 from benchmarks.harness import baselines
-from benchmarks.harness.types._aggregates import ElementPassRate, PinnedBaseline, ScenarioAggregate
+from benchmarks.harness.types import ElementPassRate, PinnedBaseline, ScenarioAggregate
 
 
 def _seed_baseline(scenario_id: str) -> None:

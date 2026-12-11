@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.npc_generator_role_fidelity.elements import ELEMENTS
 from benchmarks.scenarios.npc_generator_role_fidelity.script import SCRIPT
 from benchmarks.scenarios.npc_generator_role_fidelity.state import build_state

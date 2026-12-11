@@ -5,9 +5,8 @@ from __future__ import annotations
 from dataclasses import asdict
 from pathlib import Path
 
-from benchmarks.harness._archive_naming import current_timestamp, sanitise_filename, sha_fragment
-from benchmarks.harness.archive import write_pair
-from benchmarks.harness.types._aggregates import ScenarioAggregate
+from benchmarks.harness.archive import current_timestamp, sanitise_filename, sha_fragment, write_pair
+from benchmarks.harness.types import ScenarioAggregate
 
 
 def _aggregate_stem(aggregate: ScenarioAggregate, sha: str) -> str:

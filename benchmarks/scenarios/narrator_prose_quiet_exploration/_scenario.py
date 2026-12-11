@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.narrator_prose_quiet_exploration.elements import ELEMENTS
 from benchmarks.scenarios.narrator_prose_quiet_exploration.script import SCRIPT
 from benchmarks.scenarios.narrator_prose_quiet_exploration.state import build_state

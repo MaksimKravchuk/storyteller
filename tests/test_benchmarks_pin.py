@@ -8,10 +8,10 @@ import json
 import allure
 import pytest
 
-from benchmarks.cli import _calibrate_io, _pin
+from benchmarks.cli import _baselines, _calibrate_io
 from benchmarks.harness import baselines
 from benchmarks.harness.aggregate_archive import write_aggregate
-from benchmarks.harness.types._aggregates import ElementPassRate, ScenarioAggregate
+from benchmarks.harness.types import ElementPassRate, ScenarioAggregate
 
 
 def _aggregate_payload(*, scenario_id: str = "memory_follow_up_marcus", stdev: float = 0.75) -> dict:
@@ -53,7 +53,7 @@ class TestPinCommand:
             from_path=str(aggregate_path),
         )
 
-        exit_code = _pin.pin_command(args)
+        exit_code = _baselines.pin_command(args)
 
         assert exit_code == 0
         baseline = baselines.read_baseline("memory_follow_up_marcus")
@@ -77,7 +77,7 @@ class TestPinCommand:
         aggregate_path.write_text(json.dumps(payload), encoding="utf-8")
         args = argparse.Namespace(scenario_id="memory_follow_up_marcus", from_path=str(aggregate_path))
 
-        _pin.pin_command(args)
+        _baselines.pin_command(args)
 
         baseline = baselines.read_baseline("memory_follow_up_marcus")
         assert baseline is not None
@@ -107,7 +107,7 @@ class TestPinCommand:
             from_path=str(aggregate_path),
         )
 
-        _pin.pin_command(args)
+        _baselines.pin_command(args)
 
         baseline = baselines.read_baseline("memory_follow_up_marcus")
         assert baseline is not None
@@ -123,7 +123,7 @@ class TestPinCommand:
         args = argparse.Namespace(scenario_id="memory_follow_up_marcus", from_path=str(aggregate_path))
 
         with pytest.raises(ValueError, match="does not match"):
-            _pin.pin_command(args)
+            _baselines.pin_command(args)
 
     @allure.story("Pin baseline")
     @allure.title("pin raises FileNotFoundError when the aggregate path does not exist")
@@ -132,7 +132,7 @@ class TestPinCommand:
         args = argparse.Namespace(scenario_id="x", from_path=str(tmp_path / "missing.json"))
 
         with pytest.raises(FileNotFoundError, match="Aggregate not found"):
-            _pin.pin_command(args)
+            _baselines.pin_command(args)
 
     @allure.story("Pin baseline")
     @allure.title("pin preserves engine_models written by the real write_aggregate pipeline")
@@ -165,7 +165,7 @@ class TestPinCommand:
             scenario_id="memory_follow_up_marcus",
             from_path=str(json_path),
         )
-        _pin.pin_command(args)
+        _baselines.pin_command(args)
 
         baseline = baselines.read_baseline("memory_follow_up_marcus")
         assert baseline is not None

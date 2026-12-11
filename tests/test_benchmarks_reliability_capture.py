@@ -1,10 +1,10 @@
-"""Tests for benchmarks/harness/_reliability_capture wrappers."""
+"""Tests for benchmarks/harness/_run_execution wrappers."""
 
 from __future__ import annotations
 
 import allure
 
-from benchmarks.harness import _reliability_capture as reliability_capture
+from benchmarks.harness import _run_execution as reliability_capture
 from cast import _reliability_metrics as reliability_metrics
 
 pytestmark = [

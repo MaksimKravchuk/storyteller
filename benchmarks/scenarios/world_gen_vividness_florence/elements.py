@@ -11,7 +11,7 @@ echoed there when the wiring works).
 
 from __future__ import annotations
 
-from benchmarks.harness.types._elements import (
+from benchmarks.harness.types import (
     KIND_EVIDENCE_LLM,
     Element,
     EvidencePromptSpec,

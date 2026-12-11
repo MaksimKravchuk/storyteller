@@ -7,20 +7,17 @@ from unittest.mock import AsyncMock, patch
 import allure
 import pytest
 
-from benchmarks.harness._judge_text import (
+from benchmarks.harness.judge import (
+    JudgeCall,
     QUOTE_MATCH_MIN_CHARS,
-    quote_matches,
-    turn_text_for_spec,
-)
-from benchmarks.harness._judge_vote import (
     _build_vote_from_payload,
     _coerce_verdict,
     _parse_vote_payload,
+    quote_matches,
+    run_judge,
+    turn_text_for_spec,
 )
-from benchmarks.harness.judge import JudgeCall, run_judge
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import EvidencePromptSpec
-from benchmarks.harness.types._scores import PanelMember
+from benchmarks.harness.types import CapturedTurn, EvidencePromptSpec, PanelMember
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from config import Config
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.scene_builder_re_entry_consistency.elements import ELEMENTS
 from benchmarks.scenarios.scene_builder_re_entry_consistency.script import SCRIPT
 from benchmarks.scenarios.scene_builder_re_entry_consistency.state import build_state

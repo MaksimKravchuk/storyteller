@@ -10,7 +10,7 @@ measures whether surviving that wound leaves Marcus with a grudge.
 from __future__ import annotations
 
 from benchmarks._uuid_helpers import UUID
-from benchmarks.harness.types._scenarios import ScenarioState
+from benchmarks.harness.types import ScenarioState
 from benchmarks.scenarios.npc_autonomy_murder_plot.state import (
     BRUTUS_NAME,
     BRUTUS_OCCUPATION,

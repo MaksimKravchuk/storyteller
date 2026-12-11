@@ -8,8 +8,7 @@ import allure
 import pytest
 
 from benchmarks.harness.judge import JudgeCall, run_judge
-from benchmarks.harness.types._elements import EvidencePromptSpec
-from benchmarks.harness.types._scores import PanelMember
+from benchmarks.harness.types import EvidencePromptSpec, PanelMember
 from cast._reliability_metrics import reset_counters, snapshot_counters
 from config import Config
 

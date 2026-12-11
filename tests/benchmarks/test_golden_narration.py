@@ -9,15 +9,15 @@ from typing import Any, Mapping, cast
 import allure
 import pytest
 
-from benchmarks.cli._narration_diff_model import ScenarioIndex
-from benchmarks.harness._golden_read import (
+from benchmarks.cli._narration_diff import ScenarioIndex
+from benchmarks.harness.golden import (
     DEFAULT_GOLDEN_DIR,
     compare_narration_indexes,
     load_narration_index,
     serialise_snapshot,
     snapshot_from_turns,
 )
-from benchmarks.harness.types._captures import CapturedTurn
+from benchmarks.harness.types import CapturedTurn
 from benchmarks.scenarios._registry import ALL_SCENARIOS
 
 pytestmark = [

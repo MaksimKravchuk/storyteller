@@ -9,9 +9,8 @@ from unittest import mock
 import allure
 import pytest
 
-from benchmarks.harness._archive_naming import file_stem
-from benchmarks.harness.archive import current_git_sha, write_report
-from benchmarks.harness.types._scores import (
+from benchmarks.harness.archive import current_git_sha, file_stem, write_report
+from benchmarks.harness.types import (
     ElementScore,
     PanelMember,
     ScenarioReport,

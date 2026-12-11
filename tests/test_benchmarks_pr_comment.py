@@ -8,11 +8,11 @@ from pathlib import Path
 
 import allure
 
-from benchmarks.cli import _main, _pr_comment, _pr_comment_elements, _pr_comment_format, _pr_comment_rows
+from benchmarks.cli import _main, _pr_comment, _pr_comment_tables
 from benchmarks.cli._auto_compare import Verdict, VerdictClassification
 from benchmarks.harness import baselines
 from benchmarks.harness.bayes._report import verdict_for_scenario
-from benchmarks.harness.types._aggregates import ElementPassRate, PinnedBaseline, ScenarioAggregate
+from benchmarks.harness.types import ElementPassRate, PinnedBaseline, ScenarioAggregate
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -106,57 +106,57 @@ class TestHeadlineBadge:
     def test_regression_wins(self):
         verdicts = [_verdict("a", "noise"), _verdict("b", "regression")]
 
-        assert "🔴 Regression detected" in _pr_comment_format.format_headline(verdicts)
+        assert "🔴 Regression detected" in _pr_comment.format_headline(verdicts)
 
     @allure.title("all-noise scenarios read as no regression")
     def test_clean(self):
-        assert "✅ No regression" in _pr_comment_format.format_headline([_verdict("a", "noise")])
+        assert "✅ No regression" in _pr_comment.format_headline([_verdict("a", "noise")])
 
     @allure.title("improvement without regression reads as improvement")
     def test_improvement(self):
         verdicts = [_verdict("a", "noise"), _verdict("b", "improvement")]
 
-        assert "🟢 Improvement" in _pr_comment_format.format_headline(verdicts)
+        assert "🟢 Improvement" in _pr_comment.format_headline(verdicts)
 
     @allure.title("only unpinned scenarios read as no pinned baselines")
     def test_no_baseline(self):
-        assert "⚪ No pinned baselines yet" in _pr_comment_format.format_headline([_verdict("a", "no_baseline")])
+        assert "⚪ No pinned baselines yet" in _pr_comment.format_headline([_verdict("a", "no_baseline")])
 
     @allure.title("no scenarios at all reads as no results")
     def test_empty(self):
-        assert "⚪ No results produced" in _pr_comment_format.format_headline([])
+        assert "⚪ No results produced" in _pr_comment.format_headline([])
 
 
 @allure.story("PR comment")
 class TestSummaryTable:
     @allure.title("a pinned scenario renders mean transition, noise-floor delta, and verdict marker")
     def test_pinned_row(self):
-        summary = _pr_comment_rows.ScenarioSummary(verdict=_verdict("marcus", "noise", base=8.5, cur=8.4), bayes=None)
+        summary = _pr_comment_tables.ScenarioSummary(verdict=_verdict("marcus", "noise", base=8.5, cur=8.4), bayes=None)
 
-        table = _pr_comment_rows.format_summary_table([summary])
+        table = _pr_comment_tables.format_summary_table([summary])
 
         assert "| marcus | 8.50 → 8.40 | -0.10σ | — | ✅ noise |" in table
 
     @allure.title("an unpinned scenario blanks the baseline mean and floor cells")
     def test_no_baseline_row(self):
-        summary = _pr_comment_rows.ScenarioSummary(
+        summary = _pr_comment_tables.ScenarioSummary(
             verdict=_verdict("orphan", "no_baseline", base=float(0), cur=9.0), bayes=None
         )
 
-        table = _pr_comment_rows.format_summary_table([summary])
+        table = _pr_comment_tables.format_summary_table([summary])
 
         assert "| orphan | — → 9.00 | — | — | ⚪ no baseline |" in table
 
     @allure.title("an empty summary degrades to a placeholder")
     def test_empty(self):
-        assert "_No scenarios scored" in _pr_comment_rows.format_summary_table([])
+        assert "_No scenarios scored" in _pr_comment_tables.format_summary_table([])
 
 
 @allure.story("PR comment")
 class TestPortfolioLine:
     @allure.title("no portfolio degrades to a placeholder")
     def test_none(self):
-        assert "_No pinned baselines to pool" in _pr_comment_format.format_portfolio(None)
+        assert "_No pinned baselines to pool" in _pr_comment.format_portfolio(None)
 
 
 @allure.story("PR comment")
@@ -178,9 +178,9 @@ class TestElementsSection:
             rates=[_rate("persona", passes=0, iterations=1)],
         )
         bayes = verdict_for_scenario(baseline, current, noise_floor_stdev=0.5)
-        summary = _pr_comment_rows.ScenarioSummary(verdict=_verdict("s1", "regression"), bayes=bayes)
+        summary = _pr_comment_tables.ScenarioSummary(verdict=_verdict("s1", "regression"), bayes=bayes)
 
-        section = _pr_comment_elements.format_elements_section([summary])
+        section = _pr_comment_tables.format_elements_section([summary])
 
         assert "<details><summary>📊 Per-element deltas</summary>" in section
         assert "#### s1" in section
@@ -188,7 +188,7 @@ class TestElementsSection:
 
     @allure.title("no notable moves degrade to a placeholder inside the section")
     def test_no_notable(self):
-        section = _pr_comment_elements.format_elements_section([])
+        section = _pr_comment_tables.format_elements_section([])
 
         assert "_No notable per-element movements" in section
 

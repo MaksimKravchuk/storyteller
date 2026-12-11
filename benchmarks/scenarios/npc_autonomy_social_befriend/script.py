@@ -7,7 +7,7 @@ BEFRIEND goal autonomously while the clock advances.
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import ScriptTurn
+from benchmarks.harness.types import ScriptTurn
 
 SCRIPT: tuple[ScriptTurn, ...] = (
     ScriptTurn(

@@ -12,7 +12,7 @@ import importlib
 import pkgutil
 
 from benchmarks import scenarios as _scenarios_pkg
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 
 _SCENARIO_MODULE = "{0}.{1}._scenario"
 

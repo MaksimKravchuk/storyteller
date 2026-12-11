@@ -8,7 +8,7 @@ fix every MOVE regenerated the landing's NPCs, so a stranger answered.
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import ScriptTurn
+from benchmarks.harness.types import ScriptTurn
 
 RECALL_TURN_INDEX = 4
 

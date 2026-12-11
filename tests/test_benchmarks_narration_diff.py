@@ -12,8 +12,6 @@ import allure
 import pytest
 
 from benchmarks.cli import _main, _narration_diff
-from benchmarks.cli._narration_diff_format import format_report
-from benchmarks.cli._narration_diff_model import TurnText
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -57,7 +55,7 @@ def test_build_turn_index_extracts_turns(tmp_path: Path) -> None:
 
     index = _narration_diff.build_turn_index(tmp_path)
 
-    assert index == {"scene_a": [TurnText(index=0, player_action="look", narration="A dim hall.")]}
+    assert index == {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="A dim hall.")]}
 
 
 @allure.story("Narration diff")
@@ -103,9 +101,9 @@ def test_build_turn_index_skips_unsuffixed_aggregate(tmp_path: Path) -> None:
 @allure.story("Narration diff")
 @allure.title("format_report flags an unchanged turn")
 def test_format_report_unchanged_turn() -> None:
-    turns = [TurnText(index=0, player_action="look", narration="same")]
+    turns = [_narration_diff.TurnText(index=0, player_action="look", narration="same")]
 
-    report = format_report({"scene_a": turns}, {"scene_a": turns})
+    report = _narration_diff.format_report({"scene_a": turns}, {"scene_a": turns})
 
     assert "_unchanged_" in report
     assert "_previous:_" not in report
@@ -114,10 +112,10 @@ def test_format_report_unchanged_turn() -> None:
 @allure.story("Narration diff")
 @allure.title("format_report shows previous + current blockquotes for a changed turn")
 def test_format_report_changed_turn() -> None:
-    previous = {"scene_a": [TurnText(index=0, player_action="look", narration="old prose")]}
-    current = {"scene_a": [TurnText(index=0, player_action="look", narration="new prose")]}
+    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="old prose")]}
+    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="new prose")]}
 
-    report = format_report(previous, current)
+    report = _narration_diff.format_report(previous, current)
 
     assert "_previous:_" in report
     assert "> old prose" in report
@@ -128,10 +126,10 @@ def test_format_report_changed_turn() -> None:
 @allure.story("Narration diff")
 @allure.title("format_report notes a new scenario absent from the baseline")
 def test_format_report_new_scenario() -> None:
-    previous = {"scene_a": [TurnText(index=0, player_action="look", narration="x")]}
-    current = {"scene_b": [TurnText(index=0, player_action="move", narration="y")]}
+    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="x")]}
+    current = {"scene_b": [_narration_diff.TurnText(index=0, player_action="move", narration="y")]}
 
-    report = format_report(previous, current)
+    report = _narration_diff.format_report(previous, current)
 
     assert "### scene_b" in report
     assert "_New scenario — no prior version to compare._" in report
@@ -140,9 +138,9 @@ def test_format_report_new_scenario() -> None:
 @allure.story("Narration diff")
 @allure.title("format_report emits the no-baseline banner once when previous is empty")
 def test_format_report_no_baseline() -> None:
-    current = {"scene_a": [TurnText(index=0, player_action="look", narration="y")]}
+    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="y")]}
 
-    report = format_report({}, current)
+    report = _narration_diff.format_report({}, current)
 
     assert "_No baseline content available — first run or no prior artifact._" in report
     assert "_New scenario" not in report
@@ -152,15 +150,15 @@ def test_format_report_no_baseline() -> None:
 @allure.story("Narration diff")
 @allure.title("format_report notes a current turn with no prior counterpart")
 def test_format_report_new_turn_index() -> None:
-    previous = {"scene_a": [TurnText(index=0, player_action="look", narration="x")]}
+    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="x")]}
     current = {
         "scene_a": [
-            TurnText(index=0, player_action="look", narration="x"),
-            TurnText(index=1, player_action="move", narration="z"),
+            _narration_diff.TurnText(index=0, player_action="look", narration="x"),
+            _narration_diff.TurnText(index=1, player_action="move", narration="z"),
         ],
     }
 
-    report = format_report(previous, current)
+    report = _narration_diff.format_report(previous, current)
 
     assert "_no prior turn at this index_" in report
 
@@ -170,13 +168,13 @@ def test_format_report_new_turn_index() -> None:
 def test_format_report_removed_turn() -> None:
     previous = {
         "scene_a": [
-            TurnText(index=0, player_action="look", narration="x"),
-            TurnText(index=1, player_action="move", narration="z"),
+            _narration_diff.TurnText(index=0, player_action="look", narration="x"),
+            _narration_diff.TurnText(index=1, player_action="move", narration="z"),
         ],
     }
-    current = {"scene_a": [TurnText(index=0, player_action="look", narration="x")]}
+    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="x")]}
 
-    report = format_report(previous, current)
+    report = _narration_diff.format_report(previous, current)
 
     assert "_turn 1 present in previous version only_" in report
 
@@ -184,10 +182,10 @@ def test_format_report_removed_turn() -> None:
 @allure.story("Narration diff")
 @allure.title("format_report blockquotes each line of multi-line narration")
 def test_format_report_multiline_blockquote() -> None:
-    previous = {"scene_a": [TurnText(index=0, player_action="look", narration="line one\nline two")]}
-    current = {"scene_a": [TurnText(index=0, player_action="look", narration="changed")]}
+    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="line one\nline two")]}
+    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="changed")]}
 
-    report = format_report(previous, current)
+    report = _narration_diff.format_report(previous, current)
 
     assert "> line one" in report
     assert "> line two" in report
@@ -196,10 +194,10 @@ def test_format_report_multiline_blockquote() -> None:
 @allure.story("Narration diff")
 @allure.title("format_report separates the previous and current blockquotes with blank lines")
 def test_format_report_separates_previous_and_current_blocks() -> None:
-    previous = {"scene_a": [TurnText(index=0, player_action="look", narration="old prose")]}
-    current = {"scene_a": [TurnText(index=0, player_action="look", narration="new prose")]}
+    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="old prose")]}
+    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="new prose")]}
 
-    report = format_report(previous, current)
+    report = _narration_diff.format_report(previous, current)
 
     # A blank line must sit between each label and its quote, and between the
     # previous blockquote and the current label — otherwise GitHub-flavoured
@@ -211,7 +209,7 @@ def test_format_report_separates_previous_and_current_blocks() -> None:
 @allure.story("Narration diff")
 @allure.title("format_report renders the empty-current placeholder")
 def test_format_report_empty_current() -> None:
-    report = format_report({}, {})
+    report = _narration_diff.format_report({}, {})
 
     assert "_No current results found._" in report
 

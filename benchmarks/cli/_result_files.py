@@ -1,16 +1,17 @@
-"""Shared helpers for walking per-iteration result archives.
+"""Readers for ``benchmarks/results`` archives.
 
-Both ``reliability-report`` and ``narration-diff`` consume per-iteration
-``benchmarks/results/*.json`` archives and must skip the ``*_aggregate.json``
-siblings, whose shape differs. This module owns that walk so the two
-subcommands agree on what counts as a per-iteration archive.
+Per-iteration archives and ``*_aggregate.json`` siblings share one directory but differ in shape; this module owns
+the walk so every subcommand agrees on which is which. ``reliability-report`` and ``narration-diff`` consume the
+per-iteration files; ``bayes-report`` and ``pr-comment`` consume the aggregates.
 """
 
 from __future__ import annotations
 
 import json
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Iterable
+
 
 _AGGREGATE_SUFFIX = "_aggregate.json"
 _AGGREGATE_KEY = "element_pass_rates"
@@ -41,3 +42,17 @@ def load_per_iteration_payload(path: Path) -> dict[str, Any] | None:
     if not isinstance(raw, dict) or _AGGREGATE_KEY in raw:
         return None
     return raw
+
+
+def latest_aggregates(results_dir: Path) -> list[dict]:
+    """One aggregate dict per scenario_id — the last in sorted order wins.
+
+    An archive directory can hold several aggregate files for the same scenario
+    (multiple runs); deduplicating here keeps a portfolio posterior from
+    double-counting history.
+    """
+    by_scenario: OrderedDict[str, dict] = OrderedDict()
+    for path in sorted(results_dir.glob("*{0}".format(_AGGREGATE_SUFFIX))):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        by_scenario[payload["scenario_id"]] = payload
+    return list(by_scenario.values())

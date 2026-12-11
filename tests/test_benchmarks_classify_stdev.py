@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import allure
 
-from benchmarks.cli._compare_classify import classify_stdev_overlap
+from benchmarks.cli._compare import classify_stdev_overlap
 
 
 @allure.epic("Engine & LLM Infrastructure")

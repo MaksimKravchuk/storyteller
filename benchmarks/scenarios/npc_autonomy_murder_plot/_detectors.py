@@ -8,7 +8,7 @@ use the same vocabulary.
 
 from __future__ import annotations
 
-from benchmarks.harness.types._captures import CapturedTurn
+from benchmarks.harness.types import CapturedTurn
 from benchmarks.scenarios.npc_autonomy_murder_plot.state import BRUTUS_NAME, BRUTUS_UUID, MARCUS_NAME, MARCUS_UUID
 from models.game_state import GameState
 from models.npc_card import NPCCard

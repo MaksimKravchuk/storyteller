@@ -7,7 +7,7 @@ must retrieve facts through the actual memory-retrieval pipeline.
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import ScenarioState
+from benchmarks.harness.types import ScenarioState
 from benchmarks.scenarios.memory_follow_up_marcus.state import (
     _make_location,
     _make_marcus_base,

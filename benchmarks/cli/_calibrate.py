@@ -2,7 +2,9 @@
 
 Calibrate runs N iterations per scenario, computes the per-scenario stdev, and
 writes ``benchmarks/baselines/.calibration.json`` so the operator can pin
-baselines with a noise floor that reflects real engine variance.
+baselines with a noise floor that reflects real engine variance. Drift detection for
+``--compare-to-baselines`` compares fresh stdev values against the previous file; an alert fires when any
+scenario's stdev changes by >= 50% (pure Python — no LLM calls, no filesystem I/O).
 
 Calibrate is intentionally opt-in (CLI-only, never on CI) — it hits paid LLMs.
 """
@@ -11,15 +13,106 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import dataclass
 
-from benchmarks.cli._calibrate_drift import compute_drift_table, format_drift_table, has_drift_alert
-from benchmarks.cli._calibrate_io import CalibrationEntry, read_calibration
-from benchmarks.cli._calibrate_persist import CalibrationResult, persist_calibration
-from benchmarks.cli._jobs import RunContext, build_context, expand_jobs
+from benchmarks.cli._calibrate_io import CalibrationEntry, CalibrationResult, persist_calibration, read_calibration
+from benchmarks.cli._run import RunContext, build_context, expand_jobs
 from benchmarks.harness.aggregate import aggregate_reports
 from benchmarks.harness.runner import RunOptions, run_scenario_once
-from benchmarks.harness.types._scenarios import Scenario
-from benchmarks.harness.types._scores import ScenarioReport
+from benchmarks.harness.types import Scenario, ScenarioReport
+
+
+_DRIFT_THRESHOLD = 0.5
+_SEPARATOR = " | "
+_NO_PRIOR_DATA_MESSAGE = "no prior calibration data to compare against\n"
+_TABLE_HEADER = ("scenario", "stdev_old", "stdev_new", "pct_change", "alert")
+_TABLE_DASHES = ("--------", "---------", "---------", "----------", "-----")
+
+
+@dataclass(frozen=True)
+class DriftRow:
+    """Drift comparison for one scenario."""
+
+    scenario_id: str
+    stdev_old: float
+    stdev_new: float
+    pct_change: float
+
+    @property
+    def drifted(self) -> bool:
+        """Return ``True`` when the absolute %-change meets or exceeds the threshold."""
+        return abs(self.pct_change) >= _DRIFT_THRESHOLD
+
+
+def _pct_change(old: float, new: float) -> float:
+    """Compute signed fractional change ((new - old) / old).
+
+    Returns ``old`` (i.e. ``0.0``) when ``old`` is zero to avoid division-by-zero.
+    """
+    if not old:
+        return old
+    return (new - old) / old
+
+
+def compute_drift_table(
+    old_entries: dict[str, CalibrationEntry],
+    new_results: list[CalibrationResult],
+) -> list[DriftRow]:
+    """Return a drift row for every scenario present in *both* old and new data.
+
+    Scenarios that exist only in the new calibration (no prior baseline) are
+    skipped — there is nothing to compare against.
+    """
+    rows: list[DriftRow] = []
+    for new_result in new_results:
+        old = old_entries.get(new_result.scenario_id)
+        if old is None:
+            continue
+        pct = _pct_change(old.stdev, new_result.aggregate.stdev_awarded)
+        rows.append(
+            DriftRow(
+                scenario_id=new_result.scenario_id,
+                stdev_old=old.stdev,
+                stdev_new=new_result.aggregate.stdev_awarded,
+                pct_change=pct,
+            )
+        )
+    return rows
+
+
+def has_drift_alert(rows: list[DriftRow]) -> bool:
+    """Return ``True`` if any row exceeds the drift threshold."""
+    return any(row.drifted for row in rows)
+
+
+def _row_line(row: DriftRow) -> str:
+    """Render a single drift row as a markdown table line."""
+    alert = "YES" if row.drifted else "no"
+    return _SEPARATOR.join(
+        [
+            row.scenario_id,
+            "{0:.4f}".format(row.stdev_old),
+            "{0:.4f}".format(row.stdev_new),
+            "{0:+.1%}".format(row.pct_change),
+            alert,
+        ]
+    )
+
+
+def _build_table_lines(rows: list[DriftRow]) -> list[str]:
+    """Build a list of formatted table lines (header + data rows + trailing empty string)."""
+    lines = [_SEPARATOR.join(_TABLE_HEADER), _SEPARATOR.join(_TABLE_DASHES)]
+    for row in rows:
+        lines.append(_row_line(row))
+    lines.append("")
+    return lines
+
+
+def format_drift_table(rows: list[DriftRow]) -> str:
+    """Render the drift table as a plain-text string suitable for stdout or a GH issue body."""
+    if not rows:
+        return _NO_PRIOR_DATA_MESSAGE
+    return "\n".join(_build_table_lines(rows))
 
 
 async def _run_one_job(scenario: Scenario, iteration: int, ctx: RunContext) -> ScenarioReport | None:

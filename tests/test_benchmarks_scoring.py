@@ -14,14 +14,15 @@ from benchmarks.harness.scoring import (
     score_evidence_element,
     score_scenario,
 )
-from benchmarks.harness.types._elements import (
-    KIND_DETERMINISTIC,
-    KIND_EVIDENCE_LLM,
+from benchmarks.harness.types import (
     DeterministicResult,
     Element,
     EvidencePromptSpec,
+    JudgeVote,
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
+    PanelMember,
 )
-from benchmarks.harness.types._scores import JudgeVote, PanelMember
 from config import Config
 
 

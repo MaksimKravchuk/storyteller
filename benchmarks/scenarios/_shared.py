@@ -10,8 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import DeterministicResult
+from benchmarks.harness.types import CapturedTurn, DeterministicResult
 from models.game_state import GameState
 
 EVIDENCE_QUOTE_CHAR_BUDGET = 120

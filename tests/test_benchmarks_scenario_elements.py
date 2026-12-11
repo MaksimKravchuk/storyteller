@@ -13,8 +13,7 @@ from typing import Callable
 
 import allure
 
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import DeterministicResult
+from benchmarks.harness.types import CapturedTurn, DeterministicResult
 from benchmarks.scenarios.autonomy_three_guards_tavern.elements import (
     ELEMENTS as AUTONOMY_ELEMENTS,
 )

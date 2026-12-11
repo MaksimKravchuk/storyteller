@@ -6,8 +6,7 @@ import math
 from collections import OrderedDict
 from dataclasses import dataclass
 
-from benchmarks.harness.types._aggregates import ElementPassRate, ScenarioAggregate
-from benchmarks.harness.types._scores import ElementScore, ScenarioReport
+from benchmarks.harness.types import ElementPassRate, ElementScore, ScenarioAggregate, ScenarioReport
 
 
 def _population_stdev(totals: list[int]) -> float:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from benchmarks.model_sets import _score
+from benchmarks.model_sets import _gather
 
 
 @allure.epic("Engine & LLM Infrastructure")
@@ -14,13 +14,13 @@ class TestSetScoreMean:
     @allure.story("Statistical properties")
     @allure.title("Empty iterations report a mean of zero rather than dividing by zero")
     def test_empty_iterations_returns_zero(self) -> None:
-        score = _score.SetScore(iterations=0, total_base=10, iteration_totals=(), engine_models={})
+        score = _gather.SetScore(iterations=0, total_base=10, iteration_totals=(), engine_models={})
         assert score.mean == pytest.approx(0)
 
     @allure.story("Statistical properties")
     @allure.title("Mean is the arithmetic average of iteration totals")
     def test_mean_averages_iteration_totals(self) -> None:
-        score = _score.SetScore(iterations=3, total_base=10, iteration_totals=(6, 8, 7), engine_models={})
+        score = _gather.SetScore(iterations=3, total_base=10, iteration_totals=(6, 8, 7), engine_models={})
         assert score.mean == pytest.approx(7.0)
 
 
@@ -31,7 +31,7 @@ class TestFromAggregate:
     @allure.title("Reads required keys from a well-formed aggregate payload")
     def test_reads_required_keys(self) -> None:
         payload = {"iteration_totals": [6, 8, 7], "total_base": 10, "iterations": 3}
-        score = _score.from_aggregate(payload, engine_models={"director_model": "gpt-5.4"})
+        score = _gather.from_aggregate(payload, engine_models={"director_model": "gpt-5.4"})
         assert score.iterations == 3
         assert score.total_base == 10
         assert score.iteration_totals == (6, 8, 7)
@@ -41,7 +41,7 @@ class TestFromAggregate:
     @allure.title("Iterations defaults to len(iteration_totals) when absent")
     def test_defaults_iterations_to_totals_length(self) -> None:
         payload = {"iteration_totals": [6, 8], "total_base": 10}
-        score = _score.from_aggregate(payload, engine_models={})
+        score = _gather.from_aggregate(payload, engine_models={})
         assert score.iterations == 2
 
     @allure.story("Malformed-payload safety")
@@ -51,7 +51,7 @@ class TestFromAggregate:
         payload = {"iteration_totals": [6, 8], "total_base": 10}
         payload.pop(missing)
         with pytest.raises(KeyError):
-            _score.from_aggregate(payload, engine_models={})
+            _gather.from_aggregate(payload, engine_models={})
 
 
 @allure.epic("Engine & LLM Infrastructure")
@@ -64,7 +64,7 @@ class TestFromIters:
             {"total_awarded": 6, "total_base": 10, "engine_models": {"director_model": "gpt-5.4"}},
             {"total_awarded": 8, "total_base": 10, "engine_models": {"director_model": "gpt-5.4"}},
         ]
-        score = _score.from_iters(iters)
+        score = _gather.from_iters(iters)
         assert score.iterations == 2
         assert score.total_base == 10
         assert score.iteration_totals == (6, 8)
@@ -74,10 +74,10 @@ class TestFromIters:
     @allure.title("Missing total_awarded raises KeyError")
     def test_raises_on_missing_total_awarded(self) -> None:
         with pytest.raises(KeyError):
-            _score.from_iters([{"total_base": 10}])
+            _gather.from_iters([{"total_base": 10}])
 
     @allure.story("Malformed-payload safety")
     @allure.title("Missing total_base raises KeyError")
     def test_raises_on_missing_total_base(self) -> None:
         with pytest.raises(KeyError):
-            _score.from_iters([{"total_awarded": 6}])
+            _gather.from_iters([{"total_awarded": 6}])

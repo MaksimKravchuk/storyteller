@@ -11,7 +11,7 @@ from pathlib import Path
 import allure
 import pytest
 
-from benchmarks.cli import _main, _reliability_report, _reliability_table
+from benchmarks.cli import _main, _reliability_report
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -123,7 +123,7 @@ def test_aggregate_counts_tolerates_non_dict_blob(tmp_path: Path) -> None:
 @allure.story("Table formatting")
 @allure.title("format_table prints headers and rows in (agent, event_type) order")
 def test_format_table_sorted_rows() -> None:
-    rendered = _reliability_table.format_table(
+    rendered = _reliability_report.format_table(
         {
             ("narrator", "silent_fallback"): 1,
             ("dramaturge", "silent_fallback"): 5,
@@ -144,7 +144,7 @@ def test_format_table_sorted_rows() -> None:
 @allure.story("Table formatting")
 @allure.title("format_table renders an empty-state line when counters are empty")
 def test_format_table_empty_state() -> None:
-    rendered = _reliability_table.format_table({})
+    rendered = _reliability_report.format_table({})
 
     assert rendered == "(no reliability counters found)"
 

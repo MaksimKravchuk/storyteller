@@ -8,10 +8,9 @@ from pathlib import Path
 
 import allure
 
-from benchmarks.cli import _bayes_format, _compare
-from benchmarks.cli._bayes_report import bayes_report_command
+from benchmarks.cli import _bayes_report, _compare
 from benchmarks.harness import baselines
-from benchmarks.harness.types._aggregates import (
+from benchmarks.harness.types import (
     ElementPassRate,
     PinnedBaseline,
     ScenarioAggregate,
@@ -88,7 +87,7 @@ class TestBayesFormat:
         current = _aggregate_dict(scenario_id="s1", mean=6.0, iterations=3, total=10, rates=[])
         verdict = verdict_for_scenario(baseline, current, noise_floor_stdev=0.5)
 
-        line = _bayes_format.format_scenario_line(verdict)
+        line = _bayes_report.format_scenario_line(verdict)
 
         assert line.startswith("[bayes] s1:")
         assert "Δ=-4.00" in line
@@ -105,7 +104,7 @@ class TestBayesFormat:
         current = _aggregate_dict(scenario_id="s1", mean=6.0, iterations=1, total=10, rates=rates_cur)
         verdict = verdict_for_scenario(baseline, current, noise_floor_stdev=0.5)
 
-        block = _bayes_format.format_scenario_block(verdict)
+        block = _bayes_report.format_scenario_block(verdict)
 
         assert block[0].startswith("[bayes] s1:")
         assert any("strong" in row for row in block[1:])
@@ -130,7 +129,7 @@ class TestBayesReportCommand:
                 _aggregate_dict(scenario_id=scenario, mean=9.0, iterations=1, total=10, rates=[]),
             )
 
-        exit_code = bayes_report_command(argparse.Namespace(results=str(results), rope=None))
+        exit_code = _bayes_report.bayes_report_command(argparse.Namespace(results=str(results), rope=None))
 
         out = capsys.readouterr().out
         assert exit_code == 0
@@ -157,7 +156,7 @@ class TestBayesReportCommand:
             _aggregate_dict(scenario_id="s0", mean=8.0, iterations=1, total=10, rates=[]),
         )
 
-        exit_code = bayes_report_command(argparse.Namespace(results=str(results), rope=None))
+        exit_code = _bayes_report.bayes_report_command(argparse.Namespace(results=str(results), rope=None))
 
         out = capsys.readouterr().out
         assert exit_code == 0
@@ -175,7 +174,7 @@ class TestBayesReportCommand:
             _aggregate_dict(scenario_id="orphan", mean=9.0, iterations=1, total=10, rates=[]),
         )
 
-        exit_code = bayes_report_command(argparse.Namespace(results=str(results), rope=None))
+        exit_code = _bayes_report.bayes_report_command(argparse.Namespace(results=str(results), rope=None))
 
         out = capsys.readouterr().out
         assert exit_code == 0
@@ -185,7 +184,7 @@ class TestBayesReportCommand:
     @allure.story("Bayesian compare")
     @allure.title("bayes-report returns 1 when the results directory is missing")
     def test_missing_results_dir(self, tmp_path, capsys):
-        exit_code = bayes_report_command(
+        exit_code = _bayes_report.bayes_report_command(
             argparse.Namespace(results=str(tmp_path / "nope"), rope=None),
         )
 

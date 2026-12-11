@@ -5,18 +5,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 
-from benchmarks.harness._judge_text import turn_text_for_spec
-from benchmarks.harness.judge import JudgeCall, run_judge
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import (
-    KIND_DETERMINISTIC,
-    DeterministicResult,
+from benchmarks.harness.judge import JudgeCall, run_judge, turn_text_for_spec
+from benchmarks.harness.types import (
+    CapturedTurn,
     Element,
-    EvidencePromptSpec,
-)
-from benchmarks.harness.types._scores import (
     ElementScore,
+    EvidencePromptSpec,
     JudgeVote,
+    KIND_DETERMINISTIC,
     MajorityVerdict,
     PanelMember,
 )
@@ -39,7 +35,7 @@ def score_deterministic_element(
         raise TypeError(
             "Deterministic element {0!r} must provide a callable check".format(element.id),
         )
-    verdict: DeterministicResult = element.check(captured_turns, snapshots)
+    verdict = element.check(captured_turns, snapshots)
     awarded = min(max(verdict.awarded, 0), element.base_value)
     return ElementScore(
         element_id=element.id,

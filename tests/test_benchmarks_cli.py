@@ -10,8 +10,8 @@ import pytest
 
 from benchmarks.cli._args import parse_args
 from benchmarks.cli._compare import compare_command
-from benchmarks.cli._compare_classify import PassRatePair, classify_pass_rate, classify_range
-from benchmarks.cli._jobs import _parse_judge_overrides
+from benchmarks.cli._compare import PassRatePair, classify_pass_rate, classify_range
+from benchmarks.cli._run import _parse_judge_overrides
 
 
 def _aggregate_payload(*, scenario_id="memory", mean=7.0, low_high=(6, 8), stdev=0.5, element_pass_rates=None):

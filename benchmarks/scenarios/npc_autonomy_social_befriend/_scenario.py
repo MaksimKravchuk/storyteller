@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.npc_autonomy_social_befriend.elements import ELEMENTS
 from benchmarks.scenarios.npc_autonomy_social_befriend.script import SCRIPT
 from benchmarks.scenarios.npc_autonomy_social_befriend.state import build_state

@@ -6,8 +6,7 @@ from the player, so narration is not expected to mention it.
 
 from __future__ import annotations
 
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import KIND_DETERMINISTIC, DeterministicResult, Element
+from benchmarks.harness.types import CapturedTurn, DeterministicResult, Element, KIND_DETERMINISTIC
 from benchmarks.scenarios.npc_autonomy_murder_plot._detectors import EVIDENCE_QUOTE_CHAR_BUDGET
 from benchmarks.scenarios.npc_autonomy_murder_plot._node_checks import node_mentions_both
 from benchmarks.scenarios.npc_autonomy_murder_plot.state import BRUTUS_UUID, MARCUS_UUID

@@ -7,7 +7,7 @@ import pytest
 
 from benchmarks.cli import _auto_compare
 from benchmarks.harness import baselines
-from benchmarks.harness.types._aggregates import PinnedBaseline, ScenarioAggregate
+from benchmarks.harness.types import PinnedBaseline, ScenarioAggregate
 
 
 def _aggregate(

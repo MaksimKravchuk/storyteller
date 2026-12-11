@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from benchmarks.harness.types._captures import CapturedTurn
+from benchmarks.harness.types import CapturedTurn
 from benchmarks.scenarios.npc_autonomy_murder_plot._detectors import (
     scan_turn_for_clash,
     snapshot_harm_reason,

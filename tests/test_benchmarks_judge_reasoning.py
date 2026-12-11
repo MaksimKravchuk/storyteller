@@ -8,8 +8,7 @@ import allure
 import pytest
 
 from benchmarks.harness.judge import JudgeCall, _send_judge_prompt
-from benchmarks.harness.types._elements import EvidencePromptSpec
-from benchmarks.harness.types._scores import PanelMember
+from benchmarks.harness.types import EvidencePromptSpec, PanelMember
 from config import Config
 from tests.test_anthropic_client import _ANTHROPIC_CTOR
 from tests.test_anthropic_client import _install_sdk_mock as _install_anthropic_mock

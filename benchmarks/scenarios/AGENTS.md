@@ -72,5 +72,4 @@ archiving belong in `benchmarks/harness/`.
 
 - [Benchmarks](/benchmarks/AGENTS.md)
 - [Benchmark harness](/benchmarks/harness/AGENTS.md)
-- [Benchmark harness types](/benchmarks/harness/types/AGENTS.md)
 - [Benchmark tests](/tests/benchmarks/AGENTS.md)

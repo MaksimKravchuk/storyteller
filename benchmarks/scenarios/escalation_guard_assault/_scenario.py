@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.escalation_guard_assault.elements import ELEMENTS
 from benchmarks.scenarios.escalation_guard_assault.script import SCRIPT
 from benchmarks.scenarios.escalation_guard_assault.state import build_state

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.memory_return_visit.elements import ELEMENTS
 from benchmarks.scenarios.memory_return_visit.script import SCRIPT
 from benchmarks.scenarios.memory_return_visit.state import build_state

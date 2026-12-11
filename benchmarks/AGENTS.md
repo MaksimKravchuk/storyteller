@@ -51,7 +51,7 @@ the outside (`engine.factory`); it must not hold engine, prompt, or agent logic.
 - Seed fixtures with `make_uuid("npc-marcus-baker")` (see
   `scenarios/memory_follow_up_marcus/state.py`) so ids are stable across runs.
 - Change a baseline only via `benchmarks pin <id> --from <aggregate.json>`
-  (`cli/_pin.py`), which stamps `noise_floor_stdev` from `.calibration.json`.
+  (`cli/_baselines.py`), which stamps `noise_floor_stdev` from `.calibration.json`.
 
 # Anti-patterns
 

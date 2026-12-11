@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.npc_autonomy_grudge_formed.elements import ELEMENTS
 from benchmarks.scenarios.npc_autonomy_grudge_formed.script import SCRIPT
 from benchmarks.scenarios.npc_autonomy_grudge_formed.state import build_state

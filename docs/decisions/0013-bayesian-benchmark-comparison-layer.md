@@ -5,7 +5,6 @@ status: stable
 governs:
   - benchmarks/harness/bayes
   - benchmarks/cli/_bayes_report.py
-  - benchmarks/cli/_bayes_format.py
   - .github/workflows/benchmark-on-pr.yml
   - benchmarks/scenarios/scene_builder_re_entry_consistency/elements.py
   - benchmarks/harness/panel.py
@@ -16,17 +15,14 @@ governs:
   - tests/test_benchmarks_pin.py
   - benchmarks/cli
   - benchmarks/harness/bayes/__init__.py
-  - benchmarks/harness/bayes/_types.py
-  - benchmarks/harness/bayes/_normal.py
-  - benchmarks/harness/bayes/_beta.py
-  - benchmarks/harness/bayes/_beta_quadrature.py
+  - benchmarks/harness/bayes/_posterior.py
   - benchmarks/harness/bayes/_report.py
   - benchmarks/cli/_compare.py
   - benchmarks/cli/_args.py
-  - benchmarks/cli/_pin.py
+  - benchmarks/cli/_baselines.py
   - benchmarks/harness/aggregate.py
-  - benchmarks/harness/types/_aggregates.py
-  - benchmarks/harness/_baselines_codec.py
+  - benchmarks/harness/types.py
+  - benchmarks/harness/baselines.py
   - .github/workflows/noise-floor-recalibration.yml
   - .github/workflows/benchmark-baseline.yml
 ---
@@ -35,7 +31,7 @@ governs:
 Date: 2026-06-20
 Status: Accepted (roster composition in Decision 1 superseded by ADR-0019; the odd cap and everything else stand)
 Decision owner: Max
-Related: ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`), ADR-0003 (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`), ADR-0009 (`docs/decisions/0009-ci-benchmark-version-comparison-comment.md`), `benchmarks/harness/bayes/`, `benchmarks/cli/_bayes_report.py`, `benchmarks/cli/_bayes_format.py`, `.github/workflows/benchmark-on-pr.yml`, `benchmarks/scenarios/scene_builder_re_entry_consistency/elements.py`
+Related: ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`), ADR-0003 (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`), ADR-0009 (`docs/decisions/0009-ci-benchmark-version-comparison-comment.md`), `benchmarks/harness/bayes/`, `benchmarks/cli/_bayes_report.py`, `.github/workflows/benchmark-on-pr.yml`, `benchmarks/scenarios/scene_builder_re_entry_consistency/elements.py`
 
 ## Context
 
@@ -68,7 +64,7 @@ Three coupled changes, all additive to the ADR-0002/ADR-0009 mechanism, all pure
 
 **The frequentist gate is unchanged.** ADR-0002's k-sigma / range classifier still drives the `[auto-compare]` verdict and the CLI exit code; ADR-0009's advisory posture over it is untouched. The Bayesian layer is read-only reporting — it has no exit code and gates nothing. This is augmentation, not replacement.
 
-**The aggregate schema is backward-compatible.** `ElementPassRate` gains `k_yes: int = 0` and `n_votes: int = 0` (defaulted), serialised/deserialised with `.get(..., 0)` in `_baselines_codec.py`. Baselines pinned before judge tallies were retained still load; the Beta-Binomial silently falls back to iteration pass-counts for them.
+**The aggregate schema is backward-compatible.** `ElementPassRate` gains `k_yes: int = 0` and `n_votes: int = 0` (defaulted), serialised/deserialised with `.get(..., 0)` in `benchmarks/harness/baselines.py`. Baselines pinned before judge tallies were retained still load; the Beta-Binomial silently falls back to iteration pass-counts for them.
 
 ## Rationale
 
@@ -146,18 +142,14 @@ The judge-level per-element resolution is only fully realized once `main` is **r
 ## Related files
 
 - `benchmarks/harness/bayes/__init__.py`
-- `benchmarks/harness/bayes/_types.py`
-- `benchmarks/harness/bayes/_normal.py`
-- `benchmarks/harness/bayes/_beta.py`
-- `benchmarks/harness/bayes/_beta_quadrature.py`
-- `benchmarks/harness/bayes/_report.py`
-- `benchmarks/cli/_bayes_report.py`
-- `benchmarks/cli/_bayes_format.py`
+- `benchmarks/harness/bayes/_posterior.py` (result dataclasses + closed-form Normal / Beta posteriors)
+- `benchmarks/harness/bayes/_report.py` (Beta quadrature + verdict assembly)
+- `benchmarks/cli/_bayes_report.py` (verdict formatting + the `bayes-report` subcommand)
 - `benchmarks/cli/_compare.py` (inline Bayesian verdict beneath the frequentist banner)
-- `benchmarks/cli/_args.py` / `benchmarks/cli/_dispatch.py` (`bayes-report` subcommand wiring)
+- `benchmarks/cli/_args.py` / `benchmarks/cli/_main.py` (`bayes-report` subcommand wiring)
 - `benchmarks/harness/panel.py` (`DEFAULT_MAX_JUDGES = 6`, six-candidate roster; CI caps to an odd 5 explicitly)
-- `benchmarks/cli/_pin.py` (reuses `aggregate_from_dict` so a re-pin preserves `k_yes` / `n_votes`)
-- `benchmarks/harness/aggregate.py` / `benchmarks/harness/types/_aggregates.py` / `benchmarks/harness/_baselines_codec.py` (`k_yes` / `n_votes` tallies, backward-compatible codec)
+- `benchmarks/cli/_baselines.py` (`pin`; reuses `aggregate_from_dict` so a re-pin preserves `k_yes` / `n_votes`)
+- `benchmarks/harness/aggregate.py` / `benchmarks/harness/types.py` / `benchmarks/harness/baselines.py` (`k_yes` / `n_votes` tallies, backward-compatible codec)
 - `benchmarks/scenarios/scene_builder_re_entry_consistency/elements.py` (alias-aware deterministic landmark-membership conversion)
 - `.github/workflows/benchmark-on-pr.yml` (`--max-judges 5`, posts the `bayes-report` block)
 - `.github/workflows/noise-floor-recalibration.yml` / `.github/workflows/benchmark-baseline.yml` (`--max-judges 5`, panel cap kept identical to the PR run)

@@ -26,9 +26,9 @@ offline. It reuses `benchmarks run`; it must not run scenarios or judges itself.
   `AI_MODELS`; needs `OPENROUTER_API_KEY`.
 - `compare.py` — offline entry; renders a comparison.md report from
   `benchmarks/results/` (the report and logs dir are git-ignored).
-- `_patterns.py` (archive filename regexes), `_gather.py` (aggregate first,
-  per-iteration fallback), `_score.py` (`SetScore`), `_format.py`,
-  `_render.py` (`Comparison`, `render`).
+- `_gather.py` — archive filename regexes, `SetScore`, and the loaders
+  (aggregate first, per-iteration fallback).
+- `compare.py` also holds the cell formatters and `Comparison` / `render`.
 - No `__init__.py`: imported as a namespace package.
 
 # Local Rules
@@ -41,7 +41,7 @@ offline. It reuses `benchmarks run`; it must not run scenarios or judges itself.
 # Patterns
 
 - Identify archives by filename only, via the anchored regexes in
-  `_patterns.py`; untagged aggregates are the `baseline` column.
+  `_gather.py`; untagged aggregates are the `baseline` column.
 - Fall back to per-iteration JSONs when a set has no aggregate
   (`_gather._set_score`) so partial runs still show their iteration count.
 

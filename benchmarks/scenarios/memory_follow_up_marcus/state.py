@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from benchmarks._uuid_helpers import make_uuid
-from benchmarks.harness.types._scenarios import ScenarioState
+from benchmarks.harness.types import ScenarioState
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models.game_state import GameState, PlayerState

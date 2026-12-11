@@ -9,13 +9,13 @@ from benchmarks.harness.prose_quality import (
     no_purple_prose,
 )
 from benchmarks.harness.snapshots import hostility_level_of
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import (
-    KIND_DETERMINISTIC,
-    KIND_EVIDENCE_LLM,
+from benchmarks.harness.types import (
+    CapturedTurn,
     DeterministicResult,
     Element,
     EvidencePromptSpec,
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
 )
 from benchmarks.scenarios.escalation_guard_assault.state import (
     SENTRY_CHALLENGE_FORMULA,

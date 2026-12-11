@@ -5,13 +5,13 @@ from __future__ import annotations
 from uuid import UUID
 
 from benchmarks.harness.snapshots import conversation_history_len
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import (
-    KIND_DETERMINISTIC,
-    KIND_EVIDENCE_LLM,
+from benchmarks.harness.types import (
+    CapturedTurn,
     DeterministicResult,
     Element,
     EvidencePromptSpec,
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
 )
 from benchmarks.scenarios._shared import NPCSpeaksOn, npc_name_matches
 from models.game_state import GameState

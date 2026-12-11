@@ -5,14 +5,15 @@ from __future__ import annotations
 import allure
 import pytest
 
-from benchmarks.harness.types._elements import (
-    KIND_DETERMINISTIC,
-    KIND_EVIDENCE_LLM,
+from benchmarks.harness.types import (
     DeterministicResult,
     Element,
     EvidencePromptSpec,
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
+    Scenario,
+    ScriptTurn,
 )
-from benchmarks.harness.types._scenarios import Scenario, ScriptTurn
 
 
 def _good_script() -> tuple[ScriptTurn, ...]:

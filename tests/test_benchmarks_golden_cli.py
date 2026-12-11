@@ -11,7 +11,7 @@ import pytest
 
 from benchmarks.cli import _golden_update
 from benchmarks.cli._args import parse_args
-from benchmarks.cli._async_commands import ASYNC_COMMANDS
+from benchmarks.cli._main import ASYNC_COMMANDS
 from benchmarks.harness import golden
 
 

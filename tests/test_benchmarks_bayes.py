@@ -5,15 +5,15 @@ from __future__ import annotations
 import allure
 import pytest
 
-from benchmarks.harness.bayes._beta import element_inferiority
-from benchmarks.harness.bayes._beta_quadrature import prob_below
-from benchmarks.harness.bayes._normal import (
+from benchmarks.harness.bayes._posterior import (
+    BetaParams,
+    Sample,
+    VoteCounts,
     normal_cdf,
     pool_deltas,
     scenario_delta_posterior,
 )
-from benchmarks.harness.bayes._report import portfolio_verdict, verdict_for_scenario
-from benchmarks.harness.bayes._types import BetaParams, Sample, VoteCounts
+from benchmarks.harness.bayes._report import element_inferiority, portfolio_verdict, prob_below, verdict_for_scenario
 
 
 def _rate(element_id: str, *, passes: int, iterations: int, k_yes: int = 0, n_votes: int = 0) -> dict:

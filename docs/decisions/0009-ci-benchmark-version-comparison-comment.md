@@ -15,10 +15,8 @@ governs:
   - benchmarks/baselines/*.json
   - tests/test_benchmarks_narration_diff.py
   - benchmarks/cli
-  - benchmarks/cli/_narration_diff_format.py
-  - benchmarks/cli/_narration_diff_model.py
-  - benchmarks/cli/_iteration_archives.py
-  - benchmarks/cli/_args_subcommands.py
+  - benchmarks/cli/_result_files.py
+  - benchmarks/cli/_args.py
 ---
 # ADR-0009: CI benchmark version-over-version comparison comment (advisory)
 
@@ -109,12 +107,10 @@ What future agents must preserve:
 
 ## Related files
 
-- `benchmarks/cli/_narration_diff.py`
-- `benchmarks/cli/_narration_diff_format.py`
-- `benchmarks/cli/_narration_diff_model.py`
-- `benchmarks/cli/_iteration_archives.py`
-- `benchmarks/cli/_args_subcommands.py`
-- `benchmarks/cli/_dispatch.py`
+- `benchmarks/cli/_narration_diff.py` (model, markdown renderer and subcommand)
+- `benchmarks/cli/_result_files.py`
+- `benchmarks/cli/_args.py`
+- `benchmarks/cli/_main.py`
 - `.github/workflows/benchmark-on-pr.yml`
 - `.github/workflows/benchmark-baseline.yml`
 - `benchmarks/baselines/` (git-tracked pass/fail reference — ADR-0002)

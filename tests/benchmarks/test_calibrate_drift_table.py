@@ -8,15 +8,15 @@ from __future__ import annotations
 
 import pytest
 
-from benchmarks.cli._calibrate_drift import (
+from benchmarks.cli._calibrate import (
     DriftRow,
     compute_drift_table,
     format_drift_table,
     has_drift_alert,
 )
 from benchmarks.cli._calibrate_io import CalibrationEntry
-from benchmarks.cli._calibrate_persist import CalibrationResult
-from benchmarks.harness.types._aggregates import ScenarioAggregate
+from benchmarks.cli._calibrate_io import CalibrationResult
+from benchmarks.harness.types import ScenarioAggregate
 
 _STDEV_LOW = 2.0
 _STDEV_HIGH = 3.0

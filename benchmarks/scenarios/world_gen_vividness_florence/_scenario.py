@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.harness.types._scenarios import Scenario
+from benchmarks.harness.types import Scenario
 from benchmarks.scenarios.world_gen_vividness_florence.elements import ELEMENTS
 from benchmarks.scenarios.world_gen_vividness_florence.script import SCRIPT
 from benchmarks.scenarios.world_gen_vividness_florence.state import build_state
