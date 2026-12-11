@@ -10,8 +10,8 @@ from __future__ import annotations
 import allure
 
 from benchmarks.harness.types import CapturedTurn, DeterministicResult
-from benchmarks.scenarios.scene_builder_re_entry_consistency.elements import ELEMENTS
-from benchmarks.scenarios.scene_builder_re_entry_consistency.state import FORUM_POIS
+from benchmarks.scenarios.scene_builder_re_entry_consistency import ELEMENTS
+from benchmarks.scenarios.scene_builder_re_entry_consistency import FORUM_POIS
 from cast.schemas.turn_outputs import TurnOutputs
 
 

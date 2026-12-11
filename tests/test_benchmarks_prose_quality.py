@@ -25,7 +25,7 @@ from benchmarks.harness.types import (
     KIND_EVIDENCE_LLM,
     EvidencePromptSpec,
 )
-from benchmarks.scenarios.escalation_guard_assault.elements import ELEMENTS
+from benchmarks.scenarios.escalation_guard_assault import ELEMENTS
 
 _BRIEF = "A lone Roman sentry is assaulted repeatedly. Prose quality is under test."
 _PROSE_ELEMENT_IDS = frozenset(

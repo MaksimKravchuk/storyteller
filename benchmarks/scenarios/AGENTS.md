@@ -13,7 +13,7 @@ context for `benchmarks/scenarios/`.
 
 # Boundary
 
-`benchmarks/scenarios/` owns deterministic benchmark scenario packages: seed
+`benchmarks/scenarios/` owns deterministic benchmark scenario modules: seed
 state, scripted player actions, and scoring rubrics. Running, judging, and
 archiving belong in `benchmarks/harness/`.
 
@@ -22,21 +22,27 @@ archiving belong in `benchmarks/harness/`.
 - `_registry.py` — `ALL_SCENARIOS` (auto-discovered, sorted by id) and
   `get_scenario(id)`.
 - `_shared.py` — `NPCSpeaksOn` predicate, `npc_name_matches`,
-  `EVIDENCE_QUOTE_CHAR_BUDGET`.
-- `<scenario_id>/` packages, each with `_scenario.py` (`SCENARIO`),
-  `state.py` (`build_state`), `script.py` (`SCRIPT`), `elements.py`
-  (`ELEMENTS`). Extra private helpers are allowed (`_moods.py`,
-  `npc_autonomy_murder_plot/_detectors.py`).
-- `memory_follow_up_marcus_graph_only/` reuses Marcus's script and elements
+  `EVIDENCE_QUOTE_CHAR_BUDGET`, and the `deterministic(...)` / `judged(...)`
+  `Element` constructors.
+- `_builders.py` — seed-state builders: `Seed` + `seed_state()`,
+  `rome_setting()`, `make_location()`, `make_npc()`, `place_npc()`,
+  `make_scene()`, `add_witnessed_fact()`, `add_open_thread()`.
+- `_autonomy_common.py` / `_autonomy_clash.py` — the Forum Taberna staging and
+  Brutus/Marcus cast, and the clash/outcome detectors, shared by the
+  `npc_autonomy_*` scenarios.
+- `<scenario_id>.py` — one flat module per scenario exposing `SCENARIO`,
+  `build_state()`, `SCRIPT` and `ELEMENTS`. Private rubric helpers stay in the
+  module (e.g. `_LANDMARK_ALIASES`).
+- `memory_follow_up_marcus_graph_only.py` reuses Marcus's script and elements
   and only swaps the seed state.
 
 # Local Rules
 
-- Each scenario should keep state, script, expected elements, and scenario
-  registration explicit.
+- Each scenario module should keep state, script, expected elements, and
+  scenario registration explicit, in that order.
 - Release-relevant scenario additions need an approved run and rubric output.
 - Keep shared scenario helpers generic and deterministic.
-- The package directory name must equal `SCENARIO.id`; baselines and archives
+- The module file name must equal `SCENARIO.id`; baselines and archives
   are keyed by that id.
 - Unit-test deterministic predicates offline
   (`tests/test_benchmarks_scenario_elements.py`,
@@ -44,16 +50,18 @@ archiving belong in `benchmarks/harness/`.
 
 # Patterns
 
-- New scenario: copy `memory_follow_up_marcus/`. Discovery needs only a
-  package exposing `_scenario.SCENARIO`; do not edit `_registry.py`.
+- New scenario: copy `memory_follow_up_marcus.py`. Discovery needs only a
+  public (non-underscore) module exposing `SCENARIO`; do not edit
+  `_registry.py`. Build the seed with `_builders.seed_state(Seed(...))` and the
+  rubric with `_shared.deterministic` / `_shared.judged`.
 - Seed ids with `benchmarks._uuid_helpers.make_uuid("npc-...")`, as in
-  `memory_follow_up_marcus/state.py`.
+  `memory_follow_up_marcus.py`.
 - `build_state()` must build a fresh `GameState` on every call
   (`tests/test_benchmarks_registry.py::test_build_state_is_idempotent`).
 - Prefer deterministic `Element`s over judge calls where a fact can be checked
   in code: `NPCSpeaksOn`, snapshot helpers from `benchmarks/harness/snapshots.py`.
 - Reuse judge specs from `benchmarks/harness/prose_quality.py`
-  (`escalation_guard_assault/elements.py`).
+  (`escalation_guard_assault.py`).
 
 # Anti-patterns
 
@@ -64,7 +72,8 @@ archiving belong in `benchmarks/harness/`.
 - Adding a per-scenario import to `_registry.py`; it defeats discovery and the
   module-import budget.
 - Re-implementing "NPC X spoke on turn N" per scenario instead of
-  `_shared.NPCSpeaksOn`.
+  `_shared.NPCSpeaksOn`, or hand-assembling `Setting`/`Location`/`Scene`/
+  `GameState` boilerplate instead of `_builders`.
 - Changing a pinned scenario's script or rubric without re-pinning: the
   baseline in `benchmarks/baselines/` stops being comparable (ADR-0002).
 

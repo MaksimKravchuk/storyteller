@@ -1,8 +1,8 @@
-"""Scenario registry — discovers :class:`Scenario` definitions from the subpackages.
+"""Scenario registry — discovers :class:`Scenario` definitions from the scenario modules.
 
-Each ``benchmarks/scenarios/<name>/`` package exposes its definition as
-``_scenario.SCENARIO``. They are discovered here so adding a scenario needs no
-edit to this file — and the registry never accretes a per-scenario import that
+Each public ``benchmarks/scenarios/<name>.py`` module exposes its definition as ``SCENARIO``
+(underscore-prefixed modules are shared helpers, not scenarios). They are discovered here so adding a
+scenario needs no edit to this file — and the registry never accretes a per-scenario import that
 would push it past the module-import budget.
 """
 
@@ -14,14 +14,14 @@ import pkgutil
 from benchmarks import scenarios as _scenarios_pkg
 from benchmarks.harness.types import Scenario
 
-_SCENARIO_MODULE = "{0}.{1}._scenario"
+_SCENARIO_MODULE = "{0}.{1}"
 
 
 def _discover_scenarios() -> tuple[Scenario, ...]:
-    """Import every scenario subpackage's ``_scenario.SCENARIO``, ordered by id."""
+    """Import every public scenario module's ``SCENARIO``, ordered by id."""
     discovered: list[Scenario] = []
     for module_info in pkgutil.iter_modules(_scenarios_pkg.__path__):
-        if not module_info.ispkg:
+        if module_info.ispkg or module_info.name.startswith("_"):
             continue
         module_name = _SCENARIO_MODULE.format(_scenarios_pkg.__name__, module_info.name)
         discovered.append(importlib.import_module(module_name).SCENARIO)

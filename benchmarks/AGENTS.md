@@ -26,7 +26,7 @@ the outside (`engine.factory`); it must not hold engine, prompt, or agent logic.
   `pr-comment`, `narration-diff`, ...).
 - `harness/` — runner, judge panel, scoring, archive, reports; `harness/bayes/`
   holds the Bayesian comparison layer.
-- `scenarios/` — one package per scenario, auto-discovered by `_registry.py`.
+- `scenarios/` — one flat module per scenario plus shared builders, auto-discovered by `_registry.py`.
 - `model_sets/` — offline cross-model-set comparison tooling.
 - `baselines/` — git-tracked pinned per-scenario baselines
   (`<scenario_id>.json`) plus `.calibration.json` (noise floor). Written only by
@@ -49,7 +49,7 @@ the outside (`engine.factory`); it must not hold engine, prompt, or agent logic.
 # Patterns
 
 - Seed fixtures with `make_uuid("npc-marcus-baker")` (see
-  `scenarios/memory_follow_up_marcus/state.py`) so ids are stable across runs.
+  `scenarios/memory_follow_up_marcus.py`) so ids are stable across runs.
 - Change a baseline only via `benchmarks pin <id> --from <aggregate.json>`
   (`cli/_baselines.py`), which stamps `noise_floor_stdev` from `.calibration.json`.
 

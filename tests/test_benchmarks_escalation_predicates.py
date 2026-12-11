@@ -7,8 +7,8 @@ from typing import Callable
 import allure
 
 from benchmarks.harness.types import CapturedTurn
-from benchmarks.scenarios.escalation_guard_assault.elements import ELEMENTS
-from benchmarks.scenarios.escalation_guard_assault.state import (
+from benchmarks.scenarios.escalation_guard_assault import ELEMENTS
+from benchmarks.scenarios.escalation_guard_assault import (
     SENTRY_CHALLENGE_FORMULA,
     SENTRY_UUID,
     build_state,

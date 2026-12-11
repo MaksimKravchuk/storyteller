@@ -9,8 +9,8 @@ import allure
 import pytest
 
 from benchmarks.harness.scoring import score_deterministic_element
-from benchmarks.scenarios.npc_autonomy_grudge_formed.elements import ELEMENTS
-from benchmarks.scenarios.npc_autonomy_grudge_formed.state import build_state
+from benchmarks.scenarios.npc_autonomy_grudge_formed import ELEMENTS
+from benchmarks.scenarios.npc_autonomy_grudge_formed import build_state
 from cast.dice import ContestOutcome, ContestRoll, ContestType
 from cast.npc_background_tick import NPCBackgroundTicker
 from knowledge.memory import MemoryManager

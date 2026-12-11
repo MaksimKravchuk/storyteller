@@ -6,7 +6,7 @@ governs:
   - benchmarks/harness/bayes
   - benchmarks/cli/_bayes_report.py
   - .github/workflows/benchmark-on-pr.yml
-  - benchmarks/scenarios/scene_builder_re_entry_consistency/elements.py
+  - benchmarks/scenarios/scene_builder_re_entry_consistency.py
   - benchmarks/harness/panel.py
   - tests/test_benchmarks_bayes.py
   - tests/test_benchmarks_bayes_cli.py
@@ -31,7 +31,7 @@ governs:
 Date: 2026-06-20
 Status: Accepted (roster composition in Decision 1 superseded by ADR-0019; the odd cap and everything else stand)
 Decision owner: Max
-Related: ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`), ADR-0003 (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`), ADR-0009 (`docs/decisions/0009-ci-benchmark-version-comparison-comment.md`), `benchmarks/harness/bayes/`, `benchmarks/cli/_bayes_report.py`, `.github/workflows/benchmark-on-pr.yml`, `benchmarks/scenarios/scene_builder_re_entry_consistency/elements.py`
+Related: ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`), ADR-0003 (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`), ADR-0009 (`docs/decisions/0009-ci-benchmark-version-comparison-comment.md`), `benchmarks/harness/bayes/`, `benchmarks/cli/_bayes_report.py`, `.github/workflows/benchmark-on-pr.yml`, `benchmarks/scenarios/scene_builder_re_entry_consistency.py`
 
 ## Context
 
@@ -150,7 +150,7 @@ The judge-level per-element resolution is only fully realized once `main` is **r
 - `benchmarks/harness/panel.py` (`DEFAULT_MAX_JUDGES = 6`, six-candidate roster; CI caps to an odd 5 explicitly)
 - `benchmarks/cli/_baselines.py` (`pin`; reuses `aggregate_from_dict` so a re-pin preserves `k_yes` / `n_votes`)
 - `benchmarks/harness/aggregate.py` / `benchmarks/harness/types.py` / `benchmarks/harness/baselines.py` (`k_yes` / `n_votes` tallies, backward-compatible codec)
-- `benchmarks/scenarios/scene_builder_re_entry_consistency/elements.py` (alias-aware deterministic landmark-membership conversion)
+- `benchmarks/scenarios/scene_builder_re_entry_consistency.py` (alias-aware deterministic landmark-membership conversion)
 - `.github/workflows/benchmark-on-pr.yml` (`--max-judges 5`, posts the `bayes-report` block)
 - `.github/workflows/noise-floor-recalibration.yml` / `.github/workflows/benchmark-baseline.yml` (`--max-judges 5`, panel cap kept identical to the PR run)
 - `tests/test_benchmarks_bayes.py`

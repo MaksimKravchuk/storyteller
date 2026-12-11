@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import allure
 
-from benchmarks.scenarios.memory_return_visit import elements as rubric
-from benchmarks.scenarios.memory_return_visit.state import EIRA_UUID, build_state
+from benchmarks.scenarios import memory_return_visit as rubric
+from benchmarks.scenarios.memory_return_visit import EIRA_UUID, build_state
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene

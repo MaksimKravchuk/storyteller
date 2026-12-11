@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import allure
 
-from benchmarks.scenarios.autonomy_three_guards_tavern.state import build_state
+from benchmarks.scenarios.autonomy_three_guards_tavern import build_state
 
 _GUARD_NAMES = frozenset(("Aulus", "Bassus", "Cato"))
 

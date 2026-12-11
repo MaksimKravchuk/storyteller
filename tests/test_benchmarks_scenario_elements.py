@@ -14,16 +14,16 @@ from typing import Callable
 import allure
 
 from benchmarks.harness.types import CapturedTurn, DeterministicResult
-from benchmarks.scenarios.autonomy_three_guards_tavern.elements import (
+from benchmarks.scenarios.autonomy_three_guards_tavern import (
     ELEMENTS as AUTONOMY_ELEMENTS,
 )
-from benchmarks.scenarios.autonomy_three_guards_tavern.state import (
+from benchmarks.scenarios.autonomy_three_guards_tavern import (
     build_state as build_autonomy_state,
 )
-from benchmarks.scenarios.memory_follow_up_marcus.elements import (
+from benchmarks.scenarios.memory_follow_up_marcus import (
     ELEMENTS as MEMORY_ELEMENTS,
 )
-from benchmarks.scenarios.memory_follow_up_marcus.state import (
+from benchmarks.scenarios.memory_follow_up_marcus import (
     build_state as build_memory_state,
 )
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs

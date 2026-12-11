@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import allure
 
-from benchmarks.scenarios.memory_follow_up_marcus.state import _MARCUS_UUID
-from benchmarks.scenarios.memory_follow_up_marcus_graph_only.state import build_state
+from benchmarks.scenarios.memory_follow_up_marcus import MARCUS_BAKER_UUID
+from benchmarks.scenarios.memory_follow_up_marcus_graph_only import build_state
 from knowledge.node import EdgeType
 
 
@@ -20,7 +20,7 @@ class TestMemoryGraphOnlyState:
     @allure.story("Graph-only scenario seed")
     @allure.title("Marcus's conversation_history is empty — no pre-seeded recall cues in the Actor prompt")
     def test_marcus_has_empty_conversation_history(self):
-        marcus = build_state().game_state.npcs.get(_MARCUS_UUID)
+        marcus = build_state().game_state.npcs.get(MARCUS_BAKER_UUID)
 
         assert marcus is not None
         assert marcus.conversation_history == []
@@ -31,7 +31,7 @@ class TestMemoryGraphOnlyState:
         state = build_state().game_state
         witnessed = [
             tgt
-            for tgt, edge_type in state.knowledge_graph.get_edges_from(_MARCUS_UUID)
+            for tgt, edge_type in state.knowledge_graph.get_edges_from(MARCUS_BAKER_UUID)
             if edge_type == EdgeType.WITNESSED
         ]
 
@@ -44,4 +44,4 @@ class TestMemoryGraphOnlyState:
         second = build_state()
 
         assert first.game_state is not second.game_state
-        assert first.game_state.npcs.get(_MARCUS_UUID) is not second.game_state.npcs.get(_MARCUS_UUID)
+        assert first.game_state.npcs.get(MARCUS_BAKER_UUID) is not second.game_state.npcs.get(MARCUS_BAKER_UUID)

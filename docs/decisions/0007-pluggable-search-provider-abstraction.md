@@ -21,7 +21,7 @@ governs:
   - tests/test_npc_generator.py
   - tests/test_scene_builder.py
   - tests/test_item_generator.py
-  - benchmarks/scenarios/world_gen_vividness_florence
+  - benchmarks/scenarios/world_gen_vividness_florence.py
   - .env.example
   - cast/npc_generator.py
   - cast/scene_builder.py
@@ -113,7 +113,7 @@ What future agents must preserve:
 - `tests/test_data_miner_search_seam.py` — **consumer-seam** assertions: `search()` results reach the rendered synthesis prompt as title+snippet; untrusted research is wrapped in `<research_data>` with the do-not-obey guard placed before the data; `ensure_fact` concatenates the top-3 snippets into a `WORLD`/`FACT` node on a multi-result backend.
 - `tests/test_config.py`, `tests/test_engine_factory.py` — `SEARCH_PROVIDER`/key/URL config plumbed through to `create_search_client` at the engine seam.
 - `tests/test_npc_generator.py`, `tests/test_scene_builder.py`, `tests/test_item_generator.py` — raised `setting_summary` (1500) / `social_structure` (800) truncation caps.
-- `benchmarks/scenarios/world_gen_vividness_florence/` — narration benchmark scenario for enriched world-gen output.
+- `benchmarks/scenarios/world_gen_vividness_florence.py` — narration benchmark scenario for enriched world-gen output.
 
 ## Related files
 
