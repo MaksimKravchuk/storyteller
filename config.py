@@ -123,7 +123,7 @@ class Config(BaseSettings):
     # always on. Per-category thresholds accept severity names
     # (``NONE`` / ``LOW`` / ``MEDIUM`` / ``HIGH``); unknown values log a
     # warning and fall back to safe defaults — see
-    # ``safety.thresholds.ModerationThresholds``.
+    # ``safety.result.ModerationThresholds``.
     safety_enabled: bool = True
     safety_threshold_violence: str = _SAFETY_HIGH
     safety_threshold_sexual: str = _SAFETY_HIGH
@@ -133,7 +133,7 @@ class Config(BaseSettings):
     safety_threshold_self_harm: str = _SAFETY_MEDIUM
     safety_threshold_illicit: str = _SAFETY_HIGH
     safety_threshold_prompt_injection: str = _SAFETY_MEDIUM
-    # Per-request override for accounts that opted into 18+ (see safety.factory); server-wide when set in env.
+    # Per-request override for accounts that opted into 18+ (see safety.moderator); server-wide when set in env.
     safety_mature_content: bool = False
 
     @property

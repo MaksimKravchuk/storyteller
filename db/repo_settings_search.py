@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
-from research.search_factory import PROVIDER_SEARXNG, PROVIDER_TAVILY, PROVIDER_WIKIPEDIA
+from research.search import PROVIDER_SEARXNG, PROVIDER_TAVILY, PROVIDER_WIKIPEDIA
 
 _COL_KEY = "key"
 _COL_PROVIDER = "provider"

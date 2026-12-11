@@ -26,7 +26,6 @@ governs:
   - models/npc_card.py
   - formatting/entity_short_forms.py
   - cast/visible_entities.py
-  - formatting/entity_ambiguity.py
   - tests/test_entity_markup.py
   - tests/test_visible_entities.py
   - tests/test_watchman_regression.py
@@ -198,7 +197,7 @@ What future agents must preserve:
 
 Decision owner: Max. The stage header no longer shows cast chips; it holds only place and time. Strangers' chips repeated a long `short_descriptor` that the prose never used verbatim, and the chips themselves were not actionable.
 
-People are now addressed where the Narrator mentions them: every NPC mention in the prose is a rose `.poi[data-kind="npc"]` span, and tapping it offers **Look closer**, **Approach & talk**, and **Act…** (→ **Attack**, **Steal**, **Something else…**, the last of which hands off to the composer). To make NPC mentions reliably tappable, `formatting/entity_markup.py` also matches *short forms* of an NPC alias (`formatting/entity_short_forms.py`: the descriptor's head phrase, that head cut after its noun, and the noun alone), and `cast/visible_entities.py` adds the scene `role` as a match alias. A short form is dropped when it is ambiguous — another NPC derives it too, or it occurs inside any other entity's full alias (`formatting/entity_ambiguity.py`) — so a shared word never links the wrong person.
+People are now addressed where the Narrator mentions them: every NPC mention in the prose is a rose `.poi[data-kind="npc"]` span, and tapping it offers **Look closer**, **Approach & talk**, and **Act…** (→ **Attack**, **Steal**, **Something else…**, the last of which hands off to the composer). To make NPC mentions reliably tappable, `formatting/entity_markup.py` also matches *short forms* of an NPC alias (`formatting/entity_short_forms.py`: the descriptor's head phrase, that head cut after its noun, and the noun alone), and `cast/visible_entities.py` adds the scene `role` as a match alias. A short form is dropped when it is ambiguous — another NPC derives it too, or it occurs inside any other entity's full alias (`unambiguous_forms` in `formatting/entity_short_forms.py`) — so a shared word never links the wrong person.
 
 Guardrails:
 - Match aliases only steer which prose words become tappable; they never put text on screen. The gesture target still resolves through `NPCCard.label_for_player` (ADR-0010 §3, ADR-0006 §5).

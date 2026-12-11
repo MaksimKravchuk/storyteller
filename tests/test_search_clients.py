@@ -12,11 +12,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from research.base_search_client import SearchResult
-from research.searxng_search_client import SearXNGSearchClient
-from research.tavily_search_client import TavilySearchClient
+from research.search import SearchResult
+from research.search import SearXNGSearchClient
+from research.search import TavilySearchClient
 from research.wikipedia_client import WikipediaClient
-from research.wikipedia_search_client import WikipediaSearchClient
+from research.search import WikipediaSearchClient
 
 pytestmark = [
     allure.epic("World Setup"),
@@ -109,7 +109,7 @@ async def test_tavily_search_maps_results() -> None:
         ],
     }
     recorder: dict = {}
-    with _patch_httpx("research.tavily_search_client", _FakeResponse(_HTTP_OK, payload), recorder):
+    with _patch_httpx("research.search", _FakeResponse(_HTTP_OK, payload), recorder):
         results = await TavilySearchClient("tvly-x").search("Florence", max_results=2)
     assert results == [
         SearchResult(title="A", url="ua", snippet="snippet a"),
@@ -123,7 +123,7 @@ async def test_tavily_search_maps_results() -> None:
 @allure.title("TavilySearchClient returns an empty list on a non-200 response without raising")
 @pytest.mark.asyncio
 async def test_tavily_search_non_200_returns_empty() -> None:
-    with _patch_httpx("research.tavily_search_client", _FakeResponse(_HTTP_ERROR, None)):
+    with _patch_httpx("research.search", _FakeResponse(_HTTP_ERROR, None)):
         assert await TavilySearchClient("tvly-x").search("Florence") == []
 
 
@@ -140,7 +140,7 @@ def test_tavily_missing_key_raises() -> None:
 async def test_searxng_search_maps_results() -> None:
     payload = {"results": [{"title": "A", "url": "ua", "content": "snippet a"}]}
     recorder: dict = {}
-    with _patch_httpx("research.searxng_search_client", _FakeResponse(_HTTP_OK, payload), recorder):
+    with _patch_httpx("research.search", _FakeResponse(_HTTP_OK, payload), recorder):
         results = await SearXNGSearchClient("http://localhost:8888/").search("Florence")
     assert results == [SearchResult(title="A", url="ua", snippet="snippet a")]
     assert recorder["url"] == "http://localhost:8888/search"
@@ -151,7 +151,7 @@ async def test_searxng_search_maps_results() -> None:
 @allure.title("SearXNGSearchClient returns an empty list on a non-200 response without raising")
 @pytest.mark.asyncio
 async def test_searxng_search_non_200_returns_empty() -> None:
-    with _patch_httpx("research.searxng_search_client", _FakeResponse(_HTTP_ERROR, None)):
+    with _patch_httpx("research.search", _FakeResponse(_HTTP_ERROR, None)):
         assert await SearXNGSearchClient("http://localhost:8888").search("Florence") == []
 
 

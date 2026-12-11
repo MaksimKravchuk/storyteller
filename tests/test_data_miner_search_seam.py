@@ -19,8 +19,8 @@ from config import Config
 from engine.factory import create_engine
 from engine.game_engine import GameEngine
 from knowledge import graph as graph_mod, node as node_mod
-from research.base_search_client import BaseSearchClient, SearchResult
-from research.tavily_search_client import TavilySearchClient
+from research.search import BaseSearchClient, SearchResult
+from research.search import TavilySearchClient
 
 pytestmark = [
     allure.epic("World Setup"),

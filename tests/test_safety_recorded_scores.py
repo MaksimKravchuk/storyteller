@@ -47,7 +47,7 @@ class _RecordedProvider:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("sample", _SAMPLES, ids=[sample["text"][:40] for sample in _SAMPLES])
 async def test_default_moderation_on_recorded_scores(sample: dict[str, Any]) -> None:
-    # Same providers and default thresholds as safety.factory.build_moderator with an OpenAI key.
+    # Same providers and default thresholds as safety.moderator.build_moderator with an OpenAI key.
     moderator = Moderator(providers=[HeuristicProvider(), _RecordedProvider(sample["category_scores"])])
     moderation = await moderator.check(sample["text"], direction=ModerationDirection(sample["direction"]))
     assert moderation.flagged == (sample["expect"] == "block"), moderation.triggering_categories

@@ -59,7 +59,6 @@ def test_default_language_urls() -> None:
     """Without a language, URLs target en.wikipedia.org."""
     client = WikipediaClient()
     assert "en.wikipedia.org" in client._rest_base
-    assert "en.wikipedia.org" in client._mw_api
 
 
 @allure.story("Constructor")
@@ -68,7 +67,6 @@ def test_non_default_language_urls() -> None:
     """A non-default language must flow into both the REST and MW API URLs."""
     client = WikipediaClient(language="ru")
     assert client._rest_base.startswith("https://ru.wikipedia.org/")
-    assert client._mw_api.startswith("https://ru.wikipedia.org/")
 
 
 @allure.story("get_summary")

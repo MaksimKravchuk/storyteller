@@ -27,7 +27,7 @@ from safety.result import (
     ModerationResult,
     ModerationSeverity,
 )
-from safety.thresholds import ModerationThresholds
+from safety.result import ModerationThresholds
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),

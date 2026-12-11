@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
 from config import Config
-from costs.model_pricing import CallCost, calculate_call_cost_usd
+from costs.model_pricing import calculate_call_cost_usd
 
 
 class _Fields:
@@ -49,17 +50,19 @@ class _ReportTotals:
         if unpriced:
             self.unpriced_calls += row.call_count
 
-    def payload(self) -> dict[str, Any]:
-        """Return JSON-friendly total fields."""
-        return {
+    def payload(self, *, with_total_tokens: bool = True) -> dict[str, Any]:
+        """Return JSON-friendly total fields (grouped buckets omit ``total_tokens``)."""
+        payload: dict[str, Any] = {
             _Fields.cost: _money(self.cost),
             _Fields.call_count: self.calls,
             _Fields.prompt_tokens: self.prompt_tokens,
             _Fields.completion_tokens: self.completion_tokens,
-            _Fields.total_tokens: self.prompt_tokens + self.completion_tokens,
-            _Fields.missing_usage: self.missing_usage,
-            _Fields.unpriced_count: self.unpriced_calls,
         }
+        if with_total_tokens:
+            payload[_Fields.total_tokens] = self.prompt_tokens + self.completion_tokens
+        payload[_Fields.missing_usage] = self.missing_usage
+        payload[_Fields.unpriced_count] = self.unpriced_calls
+        return payload
 
 
 @dataclass(frozen=True)
@@ -108,8 +111,8 @@ class _ReportAccumulator:
     """Accumulates row, user, model, and total cost summary data."""
 
     total: _ReportTotals = field(default_factory=_ReportTotals)
-    by_user: dict[str, dict[str, Any]] = field(default_factory=dict)
-    by_model: dict[str, dict[str, Any]] = field(default_factory=dict)
+    by_user: defaultdict[str, _ReportTotals] = field(default_factory=lambda: defaultdict(_ReportTotals))
+    by_model: defaultdict[str, _ReportTotals] = field(default_factory=lambda: defaultdict(_ReportTotals))
     report_rows: list[dict[str, Any]] = field(default_factory=list)
 
     def add(self, row: _UsageRow, cfg: Config) -> None:
@@ -120,44 +123,12 @@ class _ReportAccumulator:
             row.completion_tokens,
             cfg,
         )
-        self.total.add(call_cost.cost_usd, row, unpriced=call_cost.unpriced)
-        self._add_grouped_rows(row, call_cost)
-        self.report_rows.append(row.payload(call_cost.cost_usd, unpriced=call_cost.unpriced))
-
-    def _add_grouped_rows(self, row: _UsageRow, call_cost: CallCost) -> None:
-        """Add one row to user and model grouped report buckets."""
+        unpriced = call_cost.unpriced
         user_key = str(row.source.get("user_id") or "unattributed")
         model_key = str(row.source.get(_Fields.model) or "unknown")
-        self._add_bucket(self.by_user, user_key, row, call_cost)
-        self._add_bucket(self.by_model, model_key, row, call_cost)
-
-    def _add_bucket(
-        self,
-        bucket: dict[str, dict[str, Any]],
-        bucket_key: str,
-        row: _UsageRow,
-        call_cost: CallCost,
-    ) -> None:
-        """Add one row to a grouped report bucket."""
-        entry = bucket.setdefault(bucket_key, self._empty_bucket())
-        entry[_Fields.cost] += call_cost.cost_usd
-        entry[_Fields.call_count] += row.call_count
-        entry[_Fields.prompt_tokens] += row.prompt_tokens
-        entry[_Fields.completion_tokens] += row.completion_tokens
-        entry[_Fields.missing_usage] += row.missing_usage_count
-        if call_cost.unpriced:
-            entry[_Fields.unpriced_count] += row.call_count
-
-    def _empty_bucket(self) -> dict[str, Any]:
-        """Return a fresh grouped report bucket."""
-        return {
-            _Fields.cost: Decimal("0"),
-            _Fields.call_count: 0,
-            _Fields.prompt_tokens: 0,
-            _Fields.completion_tokens: 0,
-            _Fields.missing_usage: 0,
-            _Fields.unpriced_count: 0,
-        }
+        for totals in (self.total, self.by_user[user_key], self.by_model[model_key]):
+            totals.add(call_cost.cost_usd, row, unpriced=unpriced)
+        self.report_rows.append(row.payload(call_cost.cost_usd, unpriced=unpriced))
 
 
 def build_cost_summary(rows: list, cfg: Config) -> dict[str, Any]:
@@ -173,12 +144,11 @@ def build_cost_summary(rows: list, cfg: Config) -> dict[str, Any]:
     }
 
 
-def _serialise_buckets(buckets: dict) -> list[dict[str, Any]]:
-    """Convert internal Decimal bucket maps into JSON-friendly lists."""
-    serialised = []
-    for bucket_key, entry in sorted(buckets.items()):
-        payload = dict(entry)
-        payload["key"] = bucket_key
-        payload[_Fields.cost] = _money(payload[_Fields.cost])
-        serialised.append(payload)
-    return serialised
+def _serialise_buckets(buckets: dict[str, _ReportTotals]) -> list[dict[str, Any]]:
+    """Convert grouped totals into JSON-friendly lists, sorted by key."""
+    return [_bucket_payload(key, buckets[key]) for key in sorted(buckets)]
+
+
+def _bucket_payload(bucket_key: str, totals: _ReportTotals) -> dict[str, Any]:
+    """Grouped entries carry the bucket key and no ``total_tokens``."""
+    return {**totals.payload(with_total_tokens=False), "key": bucket_key}

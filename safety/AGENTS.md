@@ -21,12 +21,11 @@ to [interfaces](/interfaces/AGENTS.md).
 # Contents
 
 - `result.py` — leaf types: `ModerationSeverity`, `ModerationCategory`,
-  `ModerationDirection`, `ModerationResult`, `ModerationProvider` protocol.
+  `ModerationDirection`, `ModerationResult`, `ModerationThresholds` per
+  category plus `exempt`, `ModerationProvider` protocol.
 - `moderator.py` — `Moderator.check`, refusal and fallback text,
-  `SafetyRejectedError`.
-- `thresholds.py` — `ModerationThresholds` per category plus `exempt`.
-- `factory.py` — `build_moderator(cfg)`: heuristic always, OpenAI when keyed,
-  mature-content exemptions.
+  `SafetyRejectedError`, and `build_moderator(cfg)`: heuristic always, OpenAI
+  when keyed, mature-content exemptions.
 - `heuristic.py` — `HeuristicProvider` prompt-injection patterns.
 - `openai_provider.py` — `OpenAIModerationProvider`, score buckets, wire
   category map.

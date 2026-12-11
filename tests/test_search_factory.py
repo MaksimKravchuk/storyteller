@@ -7,16 +7,16 @@ import dataclasses
 import allure
 import pytest
 
-from research.base_search_client import BaseSearchClient, SearchResult
-from research.search_factory import (
+from research.search import BaseSearchClient, SearchResult
+from research.search import (
     PROVIDER_SEARXNG,
     PROVIDER_TAVILY,
     PROVIDER_WIKIPEDIA,
     create_search_client,
 )
-from research.searxng_search_client import SearXNGSearchClient
-from research.tavily_search_client import TavilySearchClient
-from research.wikipedia_search_client import WikipediaSearchClient
+from research.search import SearXNGSearchClient
+from research.search import TavilySearchClient
+from research.search import WikipediaSearchClient
 
 pytestmark = [
     allure.epic("World Setup"),

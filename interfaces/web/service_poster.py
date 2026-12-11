@@ -19,7 +19,7 @@ from interfaces.web import beta_policy, poster_art, poster_errors, quota_locks
 from interfaces.web.schemas_library import Playbill
 from interfaces.web.service_helpers import owned_session_context
 from llm.image_client import GeneratedImage
-from safety.factory import build_moderator
+from safety.moderator import build_moderator
 
 _QUOTA_WINDOW = timedelta(days=1)
 # Painting takes tens of seconds; it gets its own lock so the player's turns

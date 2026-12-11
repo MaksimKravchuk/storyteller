@@ -11,7 +11,7 @@ from engine.moderation import Moderator, moderate_input, moderate_narration
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState, PlayerState
 from models.player_character_input import PlayerCharacterInput
-from research.base_search_client import BaseSearchClient
+from research.search import BaseSearchClient
 from timeline import event as event_mod, event_manager as event_manager_mod
 
 _OPENING_SCENE_PROMPT = (

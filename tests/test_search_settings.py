@@ -10,9 +10,9 @@ import pytest
 from config import Config
 from engine.factory import create_engine
 from engine.search_settings import SearchSettings, load_search_override
-from research.searxng_search_client import SearXNGSearchClient
-from research.tavily_search_client import TavilySearchClient
-from research.wikipedia_search_client import WikipediaSearchClient
+from research.search import SearXNGSearchClient
+from research.search import TavilySearchClient
+from research.search import WikipediaSearchClient
 
 pytestmark = [allure.epic("World Setup"), allure.feature("Search providers")]
 

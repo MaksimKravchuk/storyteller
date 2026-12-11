@@ -39,7 +39,7 @@ governs:
   - db/tables.py
   - db/repo_web_games.py
   - tests/test_model_pricing.py
-  - safety/factory.py
+  - safety/moderator.py
   - tests/test_config.py
   - tests/_poster_helpers.py
   - docs/studio/11-friends-beta-onboarding.md
@@ -129,7 +129,7 @@ When `has_poster_image` is true, the client fetches `GET /api/games/{id}/poster`
 3. `owned_session_context`: the caller owns the story.
 4. A playbill exists and has no image yet (one image per story).
 5. The rolling 24-hour quota: `PosterStore.painted_since` counts this player's `story_posters` rows whose `image_created_at` falls in the window (joined through `sessions.web_player_id`). The call is refused at `POSTER_DAILY_IMAGE_QUOTA`.
-6. Moderation: the prompt goes through `safety.factory.build_moderator(cfg)` as `ModerationDirection.INPUT`, the same moderator and thresholds as the ADR-0006 content-safety pipeline. The check is skipped when `SAFETY_ENABLED=false`. A flag refuses with the moderator's refusal message.
+6. Moderation: the prompt goes through `safety.moderator.build_moderator(cfg)` as `ModerationDirection.INPUT`, the same moderator and thresholds as the ADR-0006 content-safety pipeline. The check is skipped when `SAFETY_ENABLED=false`. A flag refuses with the moderator's refusal message.
 7. Paint, then commit the cost row before storing the image. The call is paid for once it returns, so its cost reaches the budget even if the store is refused or fails. Then store the image and commit.
 
 The library disables a story's Archive button while its poster is being painted. Archiving mid-paint would otherwise hide the paid image along with the story. An image that lands on a story archived from another tab is still stored, and it counts toward the player's quota like any other painting.
@@ -381,7 +381,7 @@ What future agents must preserve:
 - `config.py`, `.env.example`, `costs/model_pricing.py`
 - `fly.toml` (`[env] POSTER_IMAGES_ENABLED`, 2026-09-30 amendment), `fly.test.toml` (must stay without the flag)
 - `tests/test_model_pricing.py` (`test_poster_image_model_price`)
-- `safety/factory.py`
+- `safety/moderator.py`
 - `tests/test_web_playbill.py`, `tests/test_web_poster.py`, `tests/test_web_poster_routes.py`, `tests/test_image_client.py`, `tests/db/test_repo_posters.py`, `tests/test_config.py`, `tests/test_web_auth.py`, `tests/_poster_helpers.py`
 - `docs/decisions/0019-player-ui-stage-visual-language.md`
 - `docs/decisions/0006-content-safety-moderation-pipeline.md`

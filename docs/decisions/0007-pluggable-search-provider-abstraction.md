@@ -3,11 +3,8 @@ type: Decision
 title: "Pluggable search-provider abstraction for world research"
 status: stable
 governs:
-  - research/base_search_client.py
-  - research/search_factory.py
-  - research/wikipedia_search_client.py
-  - research/tavily_search_client.py
-  - research/searxng_search_client.py
+  - research/search.py
+  - research/wikipedia_client.py
   - cast/data_miner.py
   - engine/factory.py
   - config.py
@@ -35,7 +32,7 @@ governs:
 Date: 2026-05-30
 Status: Accepted
 Decision owner: Max
-Related: `research/base_search_client.py`, `research/search_factory.py`, `research/wikipedia_search_client.py`, `research/tavily_search_client.py`, `research/searxng_search_client.py`, `cast/data_miner.py`, `engine/factory.py`, `config.py`, `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`, [ADR-0006](0006-content-safety-moderation-pipeline.md)
+Related: `research/search.py`, `research/wikipedia_client.py`, `cast/data_miner.py`, `engine/factory.py`, `config.py`, `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`, [ADR-0006](0006-content-safety-moderation-pipeline.md)
 
 ## Context
 
@@ -120,8 +117,7 @@ What future agents must preserve:
 
 ## Related files
 
-- `research/base_search_client.py`, `research/search_factory.py`
-- `research/wikipedia_search_client.py`, `research/tavily_search_client.py`, `research/searxng_search_client.py`
+- `research/search.py`, `research/wikipedia_client.py`
 - `cast/data_miner.py`
 - `engine/factory.py`, `config.py`, `.env.example`
 - `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`

@@ -66,42 +66,25 @@ class _StrictSchemaNormalizer:
         # ``"uuid"`` and rejects the request outright otherwise.
         if node.get("format") == "uuid4":
             node["format"] = "uuid"
-        if node.get("type") == "object" or "properties" in node:
-            cls._normalize_object(node)
-        cls._walk_children(node)
-        cls._walk_composites(node)
-
-    @classmethod
-    def _normalize_object(cls, node: dict[str, Any]) -> None:
-        """Apply object-level strict-mode constraints (``additionalProperties``, ``required``)."""
         properties = node.get("properties")
-        if not isinstance(properties, dict):
-            return
-        node["additionalProperties"] = False
-        node["required"] = list(properties.keys())
-        for prop_schema in properties.values():
-            if isinstance(prop_schema, dict):
-                cls._walk(prop_schema)
+        if isinstance(properties, dict):
+            node["additionalProperties"] = False
+            node["required"] = list(properties)
+        for child in cls._child_schemas(node):
+            cls._walk(child)
 
     @classmethod
-    def _walk_children(cls, node: dict[str, Any]) -> None:
-        """Descend into array items and ``$defs`` definitions if present."""
-        array_items = node.get("items")
-        if isinstance(array_items, dict):
-            cls._walk(array_items)
-        defs = node.get("$defs")
-        if isinstance(defs, dict):
-            for def_schema in defs.values():
-                cls._walk(def_schema)
-
-    @classmethod
-    def _walk_composites(cls, node: dict[str, Any]) -> None:
-        """Recurse into ``anyOf`` / ``oneOf`` / ``allOf`` branches if present."""
+    def _child_schemas(cls, node: dict[str, Any]) -> list[Any]:
+        """Collect nested schemas: properties, array ``items``, ``$defs`` and composite branches."""
+        children: list[Any] = [node.get("items")]
+        for container in (node.get("properties"), node.get("$defs")):
+            if isinstance(container, dict):
+                children.extend(container.values())
         for composite_key in cls._composites:
             composite = node.get(composite_key)
             if isinstance(composite, list):
-                for branch in composite:
-                    cls._walk(branch)
+                children.extend(composite)
+        return children
 
 
 def _normalize_tool_parameters(schema: dict[str, Any]) -> dict[str, Any]:

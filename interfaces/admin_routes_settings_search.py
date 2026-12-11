@@ -16,7 +16,7 @@ from interfaces.admin_json import _json_response
 from interfaces import admin_route_helpers as helpers
 from db.repo_settings_search import ALLOWED_SEARCH_PROVIDERS
 from interfaces.admin_routes_settings_validation import error_response, parse_json_body
-from research.search_factory import PROVIDER_SEARXNG, PROVIDER_TAVILY
+from research.search import PROVIDER_SEARXNG, PROVIDER_TAVILY
 
 _HTTP_BAD_REQUEST = 400
 

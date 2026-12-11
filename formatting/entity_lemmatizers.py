@@ -9,7 +9,7 @@ and is logged loudly so operators can trace the break.
 
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import lru_cache, partial
 from typing import Any, Callable
 
 from loguru import logger
@@ -39,35 +39,25 @@ def pick_noun_test(language: str) -> NounTest | None:
     analyzer = _russian_analyzer()
     if analyzer is None:
         return None
-    return _PymorphyNounTest(analyzer)
+    return partial(_pymorphy_is_noun, analyzer)
 
 
 def exact_lowercase(token: str) -> str:
+    """Fallback lemmatizer: case-insensitive exact match."""
     return token.lower()
 
 
-class _PymorphyLemmatizer:
-    """Callable wrapper around a pymorphy3 ``MorphAnalyzer``."""
-
-    def __init__(self, analyzer) -> None:
-        self._analyzer = analyzer
-
-    def __call__(self, token: str) -> str:
-        parses = self._analyzer.parse(token)
-        if not parses:
-            return token.lower()
-        return parses[0].normal_form
+def _pymorphy_lemma(analyzer: Any, token: str) -> str:
+    parses = analyzer.parse(token)
+    if not parses:
+        return token.lower()
+    return parses[0].normal_form
 
 
-class _PymorphyNounTest:
-    """Callable reporting whether pymorphy3's best parse of a token is a noun."""
-
-    def __init__(self, analyzer) -> None:
-        self._analyzer = analyzer
-
-    def __call__(self, token: str) -> bool:
-        parses = self._analyzer.parse(token)
-        return bool(parses) and parses[0].tag.POS == "NOUN"
+def _pymorphy_is_noun(analyzer: Any, token: str) -> bool:
+    """Report whether pymorphy3's best parse of ``token`` is a noun."""
+    parses = analyzer.parse(token)
+    return bool(parses) and parses[0].tag.POS == "NOUN"
 
 
 @lru_cache(maxsize=1)
@@ -85,7 +75,7 @@ def _russian_lemmatizer() -> Lemmatizer:
     analyzer = _russian_analyzer()
     if analyzer is None:
         return exact_lowercase
-    return _PymorphyLemmatizer(analyzer)
+    return partial(_pymorphy_lemma, analyzer)
 
 
 @lru_cache(maxsize=1)

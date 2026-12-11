@@ -20,7 +20,7 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.node import KnowledgeScope, KnowledgeSource
 from models.setting import Setting
 from research.wikipedia_client import WikipediaClient
-from research.wikipedia_search_client import WikipediaSearchClient
+from research.search import WikipediaSearchClient
 
 _SEND_JSON = "_send_json"
 

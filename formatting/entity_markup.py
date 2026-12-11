@@ -24,8 +24,7 @@ from dataclasses import dataclass
 from html import escape
 
 from formatting.entity_lemmatizers import Lemmatizer, NounTest, pick_lemmatizer, pick_noun_test
-from formatting.entity_ambiguity import unambiguous_forms
-from formatting.entity_short_forms import npc_short_forms
+from formatting.entity_short_forms import npc_short_forms, unambiguous_forms
 from models.visible_entity import VisibleEntity
 
 _TAG_RE = re.compile(r"<[^>]+>")

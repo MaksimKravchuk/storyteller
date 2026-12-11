@@ -14,8 +14,8 @@ from defaults.models import (
     ModelConfig,
 )
 from engine.game_engine import GameEngine
-from research.search_factory import create_search_client
-from safety.factory import build_moderator
+from research.search import create_search_client
+from safety.moderator import build_moderator
 
 if TYPE_CHECKING:
     from knowledge.graph import KnowledgeGraph

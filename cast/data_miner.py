@@ -13,7 +13,7 @@ from llm.base_client import BaseLLMClient
 from loguru import logger
 from models.setting import Setting
 from prompts import data_miner_prompts
-from research import base_search_client, wikipedia_search_client
+from research import search
 
 # The synthesised ``Setting`` JSON (key persons, events, locations, traditions,
 # technologies, plus prose summary) routinely exceeds the global 2048 default
@@ -24,7 +24,7 @@ _RESEARCH_MAX_TOKENS = 8000
 _FACT_RESULT_LIMIT = 3
 
 
-def _result_to_dict(hit: base_search_client.SearchResult) -> dict[str, str]:
+def _result_to_dict(hit: search.SearchResult) -> dict[str, str]:
     """Flatten a search hit into the JSON shape fed to the synthesis prompt."""
     return {"title": hit.title, "url": hit.url, "snippet": hit.snippet}
 
@@ -38,7 +38,7 @@ class DataMiner(_bpc.BasePerformer):
         self,
         *,
         llm_client: BaseLLMClient,
-        search_client: base_search_client.BaseSearchClient | None = None,
+        search_client: search.BaseSearchClient | None = None,
         language: str = "English",
     ):
         prompts = data_miner_prompts.get_data_miner_prompts(language)
@@ -48,7 +48,7 @@ class DataMiner(_bpc.BasePerformer):
         )
         self._search_terms_template = prompts.search_terms
         self._research_template = prompts.research
-        self._search = search_client or wikipedia_search_client.WikipediaSearchClient()
+        self._search = search_client or search.WikipediaSearchClient()
         self._fact_cache: dict[str, UUID] = {}  # entity name → node UUID
         self._fact_locks: dict[str, asyncio.Lock] = {}  # per-entity asyncio lock
         self.set_context(language=language)
