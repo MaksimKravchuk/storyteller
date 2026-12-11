@@ -8,9 +8,10 @@ autonomous clash between them and records its outcome in world facts.
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from benchmarks.harness.types._scenarios import ScenarioState
 from benchmarks.scenarios.npc_autonomy_murder_plot._ids import (
-    UUID,
     BRUTUS_NAME,
     BRUTUS_OCCUPATION,
     BRUTUS_RELATIONSHIP,
@@ -23,11 +24,9 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models.game_state import GameState, PlayerState
 from models.goal import Goal, GoalKind
-from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import PointOfInterest, Scene, SceneNPC
-from models.setting import Setting
-from models.world_state import WorldThread
+from models import location as location_mod, setting as setting_mod, world_state as world_state_mod
 
 _BRUTUS_PLOT_FACT = "Brutus carries a concealed pugio and intends to kill Marcus today to avenge his brother's ruin."
 _THREAD_DESCRIPTION = "Brutus plots to murder Marcus in the Forum Taberna over an old grievance."
@@ -36,8 +35,8 @@ _LOCATION_DESCRIPTION = (
 )
 
 
-def _make_setting() -> Setting:
-    return Setting(
+def _make_setting() -> setting_mod.Setting:
+    return setting_mod.Setting(
         name="Ancient Rome",
         time_period="1st century AD",
         region="Italy",
@@ -90,8 +89,8 @@ def _make_npcs() -> tuple[NPCCard, NPCCard]:
     return brutus, marcus
 
 
-def _make_location() -> Location:
-    return Location(
+def _make_location() -> location_mod.Location:
+    return location_mod.Location(
         name="Forum Taberna",
         description=_LOCATION_DESCRIPTION,
         location_type="building",
@@ -141,7 +140,7 @@ def _seed_plot_context(graph: KnowledgeGraph, game_state: GameState, location_id
     graph.add_node(plot_node)
     graph.add_edge(BRUTUS_UUID, plot_node.uuid, EdgeType.WITNESSED)
     game_state.world_state.threads.append(
-        WorldThread(
+        world_state_mod.WorldThread(
             description=_THREAD_DESCRIPTION,
             category="personal",
             introduced_scene=game_state.scene_number,
@@ -151,7 +150,7 @@ def _seed_plot_context(graph: KnowledgeGraph, game_state: GameState, location_id
     )
 
 
-def _place_npcs(game_state: GameState, location: Location) -> None:
+def _place_npcs(game_state: GameState, location: location_mod.Location) -> None:
     """Register Brutus and Marcus in game state and on the location."""
     brutus, marcus = _make_npcs()
     brutus.location_id = location.uuid

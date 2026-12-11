@@ -7,13 +7,7 @@ import time
 from abc import ABC, abstractmethod
 from typing import Any, TypeVar, overload
 
-from cast._performer_retry import (
-    RetryContext as _RetryContext,
-    _strip_markdown_fence,
-    record_validation_retry,
-    validate_strict_json,
-    validate_strict_retry_json,
-)
+from cast import _performer_retry, _reliability_metrics
 from llm import call_logger, turn_stream
 from llm.base_client import BaseLLMClient, LLMJSONError, OutputFormat
 from llm.message import LLMResponse, Message, Role, Tool, ToolCall
@@ -103,7 +97,7 @@ def _record_llm_call(
 
 async def _retry_after_validation_failure(
     performer: BasePerformer,
-    ctx: _RetryContext,
+    ctx: _performer_retry.RetryContext,
     assistant_text: str,
     exc: ValidationError,
 ) -> Any:
@@ -120,7 +114,7 @@ async def _retry_after_validation_failure(
         ctx.retries + 1,
         errors_preview,
     )
-    record_validation_retry(type(performer).__name__, ctx.attempt + 1)
+    _reliability_metrics.record_retry(type(performer).__name__, ctx.attempt + 1)
     if ctx.attempt >= ctx.retries:
         raise LLMJSONError(
             "Agent failed schema validation after {0} attempts. Errors: {1}".format(
@@ -137,7 +131,7 @@ async def _retry_after_validation_failure(
             body=_VALIDATION_FEEDBACK_TEMPLATE.format(exc.errors()),
         ),
     )
-    retry_ctx = _RetryContext(
+    retry_ctx = _performer_retry.RetryContext(
         user_message=ctx.user_message,
         conversation=retry_conversation,
         retries=ctx.retries,
@@ -148,7 +142,7 @@ async def _retry_after_validation_failure(
     return await _send_json_prompt_fallback(performer, retry_ctx)
 
 
-async def _send_json_prompt_fallback(performer: BasePerformer, ctx: _RetryContext) -> Any:
+async def _send_json_prompt_fallback(performer: BasePerformer, ctx: _performer_retry.RetryContext) -> Any:
     """Prompt-based JSON path with validation-only retries (no decode retry).
 
     Module-level helper to keep ``BasePerformer`` from accumulating too many
@@ -161,7 +155,7 @@ async def _send_json_prompt_fallback(performer: BasePerformer, ctx: _RetryContex
         response_format={"type": "json_object"},
         max_tokens=ctx.max_tokens,
     )
-    cleaned = _strip_markdown_fence(raw)
+    cleaned = _performer_retry._strip_markdown_fence(raw)
     try:
         parsed = json.loads(cleaned)
     except json.JSONDecodeError as exc:
@@ -201,7 +195,7 @@ async def _send_json_strict(
         overrides=overrides,
     )
     try:
-        return validate_strict_json(response.body, response_model)
+        return _performer_retry.validate_strict_json(response.body, response_model)
     except json.JSONDecodeError:
         logger.warning(
             "Strict structured output returned malformed JSON on attempt 1/{}; retrying",
@@ -214,7 +208,7 @@ async def _send_json_strict(
         output_format=output_format,
         overrides=overrides,
     )
-    return validate_strict_retry_json(retry_response.body, response_model)
+    return _performer_retry.validate_strict_retry_json(retry_response.body, response_model)
 
 
 async def _call_llm(
@@ -475,7 +469,7 @@ class BasePerformer(ABC):
                     type(self).__name__,
                 )
 
-        ctx = _RetryContext(
+        ctx = _performer_retry.RetryContext(
             user_message=user_message,
             conversation=conversation,
             retries=retries,

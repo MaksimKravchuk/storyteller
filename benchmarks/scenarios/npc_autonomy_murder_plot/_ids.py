@@ -1,8 +1,4 @@
-"""Stable identifiers for the NPC-autonomy murder plot scenario.
-
-Also re-exports :class:`uuid.UUID` so :mod:`state` can import the type
-alongside these identifiers and stay under WPS's import-count cap.
-"""
+"""Stable identifiers for the NPC-autonomy murder plot scenario."""
 
 from __future__ import annotations
 
