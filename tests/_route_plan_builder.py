@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from cast.schemas import action_plan as plan_mod
-from cast.schemas._action_plan_base import Delegate
+from cast.schemas.action_plan import Delegate
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ import allure
 import pytest
 from pydantic import ValidationError
 
-from cast._chronicler_goals import apply_goal_drafts, apply_goal_updates
+from cast.npc_goal_resolution import apply_goal_drafts, apply_goal_updates
 from cast.schemas.chronicler_response import GoalDraft, GoalUpdate, WorldThreadUpdate
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard

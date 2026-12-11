@@ -1,10 +1,10 @@
 """Unit pins for the two narrowing helpers introduced by the UUID migration.
 
-* :func:`cast._scene_location.resolve_scene_location_id` maps the Scene
+* :func:`cast.scene_place.resolve_scene_location_id` maps the Scene
   Builder's ``location_id`` onto a known place, and every other value
   (new snake_case key, ``"unknown"``, empty) onto the all-zero
   ``UUID(int=0)`` sentinel, so a free-form key never fails Scene parsing.
-* :func:`timeline._uuid_coerce.coerce_uuid` narrows JSON-roundtripped
+* :func:`timeline.effect_memory.coerce_uuid` narrows JSON-roundtripped
   ``effect_data`` values into ``uuid.UUID`` at the ``EffectApplier``
   boundary, treating ``None`` and ``""`` as "missing" and parsing real
   strings.
@@ -15,10 +15,10 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast._scene_location import UNKNOWN_SCENE_LOCATION
+from cast.scene_place import UNKNOWN_SCENE_LOCATION
 from cast.scene_place import place_key, resolve_scene_location_id
 from tests._uuid_helpers import make_uuid
-from timeline._uuid_coerce import coerce_uuid
+from timeline.effect_memory import coerce_uuid
 
 _SAMPLE_UUID = make_uuid("uuid-coerce-helpers-sample")
 

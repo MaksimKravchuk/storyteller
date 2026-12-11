@@ -4,7 +4,6 @@ title: "Generalize the off-scene background tick beyond KILL-only"
 status: stable
 governs:
   - cast/npc_background_tick.py
-  - cast/_npc_offscreen_resolvers.py
   - models/goal.py
   - prompts/actor_prompts*.py
   - tests/test_npc_background_tick.py
@@ -13,7 +12,7 @@ governs:
   - tests/prompts/test_consumer_seam_contract.py
   - cast/actor_config.py
   - cast/actor.py
-  - cast/_npc_generator_goals.py
+  - cast/npc_generator.py
   - prompts/actor_prompts.py
   - prompts/actor_prompts_ru.py
   - prompts/npc_generator_prompts.py
@@ -28,7 +27,7 @@ governs:
 Date: 2026-06-22
 Status: Accepted
 Decision owner: Storyteller engineering
-Related: GitHub issue #316, `cast/npc_background_tick.py`, `cast/_npc_offscreen_resolvers.py`, `models/goal.py`, `prompts/actor_prompts*.py`
+Related: GitHub issue #316, `cast/npc_background_tick.py`, `models/goal.py`, `prompts/actor_prompts*.py`
 
 ## Context
 
@@ -57,7 +56,7 @@ Constraints that mattered:
    dispatch table (`_RESOLVERS`). Eligibility is now "the goal kind has a
    registered resolver" instead of "the goal kind is KILL".
 2. Add deterministic, no-LLM resolvers for `PURSUE`, `ACQUIRE`, and `REST`
-   in `cast/_npc_offscreen_resolvers.py`. Each performs a pure-Python state
+   in `cast/npc_background_tick.py`. Each performs a pure-Python state
    step (track/secure/heal) and stamps a one-line `last_outcome` on the goal.
 3. Add `last_outcome: OffSceneOutcome | None` to `models/goal.py` — a
    structured, locale-agnostic record (kind enum + `detail` slot), lighter
@@ -238,11 +237,10 @@ What future agents must preserve:
 ## Related files
 
 - `cast/npc_background_tick.py`
-- `cast/_npc_offscreen_resolvers.py`
 - `models/goal.py`
 - `cast/actor_config.py`
 - `cast/actor.py`
-- `cast/_npc_generator_goals.py`
+- `cast/npc_generator.py`
 - `prompts/actor_prompts.py`
 - `prompts/actor_prompts_ru.py`
 - `prompts/npc_generator_prompts.py`

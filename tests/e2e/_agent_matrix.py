@@ -91,6 +91,7 @@ _DRAMATURGE: frozenset[str] = frozenset((_KEY_DRAMATURGE,))
 _WORLD_CHRONICLER: frozenset[str] = frozenset((_KEY_WORLD_CHRONICLER,))
 _NARRATOR_AND_CHRONICLER: frozenset[str] = frozenset((_KEY_NARRATOR, _KEY_WORLD_CHRONICLER))
 _ACTOR_AND_DIRECTOR: frozenset[str] = frozenset((_KEY_ACTOR, _KEY_DIRECTOR))
+_ACTOR_AND_CHRONICLER: frozenset[str] = frozenset((_KEY_ACTOR, _KEY_WORLD_CHRONICLER))
 
 PATH_TRIGGERS: tuple[Rule, ...] = (
     # ── Cross-cutting: any change here invalidates every agent ──
@@ -119,7 +120,6 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     # ── Director ──
     ("cast/director*.py", _DIRECTOR),
     ("cast/schemas/action_plan*.py", _DIRECTOR),
-    ("cast/schemas/_action_plan*.py", _DIRECTOR),
     ("cast/schemas/plan_access.py", _DIRECTOR),
     ("prompts/director_prompts*.py", _DIRECTOR),
     ("tests/e2e/test_director_agentic_delegation.py", _DIRECTOR),
@@ -133,15 +133,14 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("tests/e2e/test_narrator_real.py", _NARRATOR),
     # ── SceneBuilder ──
     ("cast/scene_builder.py", _SCENE_BUILDER),
-    ("cast/_scene_location.py", _SCENE_BUILDER),
+    ("cast/scene_place.py", _SCENE_BUILDER),
+    ("cast/place_residents.py", _SCENE_BUILDER),
     ("cast/scene_log*.py", _SCENE_BUILDER),
-    ("cast/scene_swap.py", _SCENE_BUILDER),
     ("cast/schemas/scene_response.py", _SCENE_BUILDER),
     ("prompts/scene_builder_prompts*.py", _SCENE_BUILDER),
     ("tests/e2e/test_scene_builder_real.py", _SCENE_BUILDER),
     # ── NPCGenerator ──
     ("cast/npc_generator.py", _NPC_GENERATOR),
-    ("cast/_npc_generator_goals.py", _NPC_GENERATOR),
     ("cast/known_npcs.py", _NPC_GENERATOR),
     ("cast/schemas/npc_response.py", _NPC_GENERATOR),
     ("prompts/npc_generator_prompts*.py", _NPC_GENERATOR),
@@ -156,15 +155,13 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("cast/actor.py", _ACTOR),
     ("cast/actor_config.py", _ACTOR),
     ("cast/hostility.py", _ACTOR_AND_DIRECTOR),
-    ("cast/_npc_active_goal.py", _ACTOR),
-    ("cast/_npc_combat_memory.py", _ACTOR),
-    ("cast/_npc_outcome.py", _ACTOR),
-    ("cast/_npc_tactical_goal.py", _ACTOR),
-    ("cast/_npc_aftermath_chain.py", _ACTOR),
+    ("cast/npc_goals.py", _ACTOR),
+    ("cast/npc_combat.py", _ACTOR),
+    ("cast/npc_common.py", _ACTOR),
     ("cast/npc_turn.py", _ACTOR),
     ("cast/npc_ticker.py", _ACTOR),
     ("cast/npc_background_tick.py", _ACTOR),
-    ("cast/npc_goal_resolution.py", _ACTOR),
+    ("cast/npc_goal_resolution.py", _ACTOR_AND_CHRONICLER),
     ("cast/npc_opportunity.py", _ACTOR),
     ("cast/schemas/actor_reply.py", _ACTOR),
     ("knowledge/query.py", _ACTOR),
@@ -178,7 +175,6 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("tests/e2e/test_dramaturge_real.py", _DRAMATURGE),
     # ── WorldChronicler ──
     ("cast/world_chronicler.py", _WORLD_CHRONICLER),
-    ("cast/_chronicler_goals.py", _WORLD_CHRONICLER),
     ("cast/schemas/chronicler_response.py", _WORLD_CHRONICLER),
     ("prompts/chronicler_prompts*.py", _WORLD_CHRONICLER),
     ("tests/e2e/test_world_chronicler_real.py", _WORLD_CHRONICLER),

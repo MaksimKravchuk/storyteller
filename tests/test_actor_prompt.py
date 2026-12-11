@@ -238,7 +238,7 @@ class TestActorPromptOutputModes:
 class TestActorPromptOffSceneOutcome:
     """Consumer seam: an off-scene ``last_outcome`` must reach the Actor prompt body.
 
-    The producer is the background ticker (``cast._npc_offscreen_resolvers``)
+    The producer is the background ticker (``cast.npc_background_tick``)
     which stamps ``Goal.last_outcome``; the consumer is the rendered Actor
     system prompt. These tests assert the var actually lands in the prompt
     text for non-KILL goals, and is *absent* for KILL so the combat prompt

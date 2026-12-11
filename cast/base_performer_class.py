@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 from abc import ABC, abstractmethod
-from typing import Any, TypeVar, overload
+from typing import Any, TypeVar
 
 from cast import _performer_retry, _reliability_metrics
 from llm import call_logger, turn_stream
@@ -164,9 +164,6 @@ async def _send_json_prompt_fallback(performer: BasePerformer, ctx: _performer_r
             "Agent returned non-JSON response on fallback path: {0}".format(preview),
             raw_response=raw,
         ) from exc
-
-    if ctx.response_model is None:
-        return parsed
 
     try:
         return ctx.response_model.model_validate(parsed)
@@ -409,65 +406,40 @@ class BasePerformer(ABC):
             )
         return response.tool_calls[0]
 
-    @overload
-    async def _send_json(
-        self,
-        user_message: str,
-        conversation: list[Message] | None = ...,
-        retries: int = ...,
-        *,
-        response_model: type[BaseModelT],
-        max_tokens: int | None = ...,
-    ) -> BaseModelT: ...
-
-    @overload
-    async def _send_json(
-        self,
-        user_message: str,
-        conversation: list[Message] | None = ...,
-        retries: int = ...,
-        response_model: None = ...,
-        max_tokens: int | None = ...,
-    ) -> dict: ...
-
     async def _send_json(
         self,
         user_message: str,
         conversation: list[Message] | None = None,
         retries: int = 2,
-        response_model: type[BaseModelT] | None = None,
+        *,
+        response_model: type[BaseModelT],
         max_tokens: int | None = None,
-    ) -> dict | BaseModelT:
+    ) -> BaseModelT:
         """Send a message expecting JSON back, preferring strict structured outputs.
 
-        When ``response_model`` is provided, the strict path runs first: the
-        Pydantic schema is sent to the provider and the response is guaranteed
-        to match the shape (any deviation raises ``LLMJSONError`` with no
-        retry). If the provider raises ``NotImplementedError``, the call
-        degrades to the prompt-based fallback path.
-
-        Without ``response_model`` the prompt-based fallback path runs:
-        ``response_format`` ``{"type": "json_object"}`` is requested, the
-        response is parsed with ``json.loads`` (decode failures raise
-        ``LLMJSONError`` immediately — there is no bracket-extraction recovery
-        anymore), and on ``ValidationError`` the conversation is appended
-        with the assistant's bad response and a user feedback message
-        before retrying.
+        The strict path runs first: the Pydantic schema is sent to the
+        provider and the response is guaranteed to match the shape (any
+        deviation raises ``LLMJSONError`` with no retry). If the provider
+        raises ``NotImplementedError``, the call degrades to the prompt-based
+        fallback path: ``response_format`` ``{"type": "json_object"}`` is
+        requested, the response is parsed with ``json.loads`` (decode
+        failures raise ``LLMJSONError`` immediately), and on
+        ``ValidationError`` the conversation is appended with the assistant's
+        bad response and a user feedback message before retrying.
         """
-        if response_model is not None:
-            try:
-                return await _send_json_strict(
-                    self,
-                    user_message,
-                    conversation,
-                    response_model,
-                    max_tokens=max_tokens,
-                )
-            except NotImplementedError:
-                logger.info(
-                    "Strict structured outputs unavailable for {}; falling back to prompt-based JSON",
-                    type(self).__name__,
-                )
+        try:
+            return await _send_json_strict(
+                self,
+                user_message,
+                conversation,
+                response_model,
+                max_tokens=max_tokens,
+            )
+        except NotImplementedError:
+            logger.info(
+                "Strict structured outputs unavailable for {}; falling back to prompt-based JSON",
+                type(self).__name__,
+            )
 
         ctx = _performer_retry.RetryContext(
             user_message=user_message,

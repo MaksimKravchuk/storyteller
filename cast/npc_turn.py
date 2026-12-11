@@ -24,8 +24,8 @@ from cast.dice import (
     seed_task_dice,
 )
 from cast import (
-    _npc_turn_gate,
     emotional_memory as _em,
+    npc_common,
     npc_goal_resolution as _ngr,
     npc_opportunity as _npo,
     player_context,
@@ -96,15 +96,6 @@ def _build_npc_action(npc: Any, raw_response: str, game_state: GameState) -> NPC
     )
 
 
-def _find_target_npc(target_name: str, game_state: GameState) -> Any | None:
-    """Find an NPC in the game state by name (case-insensitive)."""
-    lower = target_name.lower()
-    for npc in game_state.npcs.values():
-        if npc.name.lower() == lower:
-            return npc
-    return None
-
-
 def _roll_npc_contest(
     npc: Any,
     action_type: str,
@@ -126,7 +117,7 @@ def _roll_npc_contest(
     if target_name.lower() == "player":
         contest_roll = roll_contest(contest_type, actor_skill, 0)
     else:
-        target_npc = _find_target_npc(target_name, game_state)
+        target_npc = npc_common.find_npc_by_name(target_name, game_state)
         if target_npc is None:
             logger.warning("NPC {} attempted {} against unknown target {!r}", npc.name, action_type, target_name)
             return None
@@ -429,7 +420,7 @@ def _drop_routine_npcs(
         npc = entry[1]
         _em.apply_emotional_state(npc, game_state.knowledge_graph, game_state.game_clock, turn=game_state.turn_count)
         witnessed = _pick_incident_for_npc(npc, game_state, witnessed_events) is not None
-        if witnessed or _npc_turn_gate.has_own_reason_to_act(npc, game_state):
+        if witnessed or _npo.has_own_reason_to_act(npc, game_state):
             kept.append(entry)
     return kept
 

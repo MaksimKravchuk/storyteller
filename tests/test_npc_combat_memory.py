@@ -1,4 +1,4 @@
-"""Unit tests for ``cast._npc_combat_memory._format_combat_event``.
+"""Unit tests for ``cast.npc_combat._format_combat_event``.
 
 The combat-memory text seeds witness recall: it must include the
 resolution (who won, severity, lethality), not only the inciting verb,
@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import allure
 
-from cast._npc_combat_memory import CombatEvent, _format_combat_event
-from cast._npc_outcome import OutcomeKind
+from cast.npc_combat import CombatEvent, _format_combat_event
+from cast.npc_combat import OutcomeKind
 from models.npc_card import NPCCard
 
 

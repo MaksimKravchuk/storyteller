@@ -9,7 +9,7 @@ module's import or member count.
 
 from __future__ import annotations
 
-from cast._npc_active_goal import select_active_goal
+from cast.npc_goals import select_active_goal
 from knowledge.node import KnowledgeNode
 from models.goal import Goal, GoalKind, OffSceneOutcome
 from models.npc_card import NPCCard

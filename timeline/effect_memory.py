@@ -3,12 +3,17 @@
 When an EventEffect mutates NPC state (inventory, status, location,
 ...), this module emits graph memories so that co-located NPCs can
 later recall the event via ``KnowledgeQueryEngine.get_memories_held_by``.
+
+Also hosts :func:`coerce_uuid`, the single narrowing point for uuid fields in
+JSON-roundtripped ``EventEffect.effect_data`` payloads, and the per-effect
+structured-slot builders (:func:`slots_for_effect`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from knowledge.memory_slots import EMPTY_SLOTS, MemorySlots, slot_kwargs
@@ -19,13 +24,104 @@ from knowledge.node import (
     KnowledgeScope,
     KnowledgeSource,
 )
-from timeline._uuid_coerce import coerce_uuid
-from timeline.effect_memory_slots import slots_for_effect
 from timeline.event import EventEffect
 
 if TYPE_CHECKING:
     from knowledge.graph import KnowledgeGraph
     from models.game_state import GameState
+
+
+def coerce_uuid(raw: Any) -> UUID | None:
+    """Return ``raw`` as a ``UUID`` (or ``None`` for missing/empty input).
+
+    Asymmetric on purpose: ``None`` and ``""`` are "field omitted" (the
+    common case for optional ``effect_data`` keys) and flow through as
+    ``None``. Any other non-empty unparseable input raises
+    ``ValueError`` from :class:`uuid.UUID` — that signals serialized
+    state corruption and should fail loudly rather than silently
+    collapse to ``None``.
+    """
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, UUID):
+        return raw
+    return UUID(str(raw))
+
+
+_ETYPE_ADD_ITEM = "ADD_ITEM"
+_ETYPE_REMOVE_ITEM = "REMOVE_ITEM"
+_ETYPE_CHANGE_ATTRIBUTE = "CHANGE_ATTRIBUTE"
+_ETYPE_CHANGE_STATUS = "CHANGE_STATUS"
+_ETYPE_MOVE_NPC = "MOVE_NPC"
+_ETYPE_REMOVE_NPC = "REMOVE_NPC"
+
+_DATA_ITEM = "item"
+_DATA_STATUS = "status"
+_DATA_ATTRIBUTE = "attribute"
+_DATA_TO_LOCATION = "to_location_id"
+_STATUS_DEAD = "dead"
+
+_ACTION_BY_EFFECT: MappingProxyType[str, str] = MappingProxyType(
+    {
+        _ETYPE_ADD_ITEM: "acquired",
+        _ETYPE_REMOVE_ITEM: "lost",
+        _ETYPE_CHANGE_ATTRIBUTE: "changed_attribute",
+        _ETYPE_CHANGE_STATUS: "changed_status",
+        _ETYPE_MOVE_NPC: "departed",
+        _ETYPE_REMOVE_NPC: "left_scene",
+    },
+)
+
+
+def _slots_for_status(name: str, action: str | None, edata: dict) -> MemorySlots:
+    status = edata.get(_DATA_STATUS, "").strip().lower()
+    return MemorySlots(
+        subject=name,
+        action="died" if status == _STATUS_DEAD else action,
+        outcome=status or None,
+    )
+
+
+def _slots_for_item(name: str, action: str | None, edata: dict) -> MemorySlots:
+    return MemorySlots(subject=name, action=action, object=edata.get(_DATA_ITEM) or None)
+
+
+def _slots_for_move(name: str, action: str | None, edata: dict) -> MemorySlots:
+    return MemorySlots(subject=name, action=action, outcome=edata.get(_DATA_TO_LOCATION) or None)
+
+
+def _slots_for_attribute(name: str, action: str | None, edata: dict) -> MemorySlots:
+    return MemorySlots(subject=name, action=action, object=edata.get(_DATA_ATTRIBUTE) or None)
+
+
+def _slots_for_remove(name: str, action: str | None, _edata: dict) -> MemorySlots:
+    return MemorySlots(subject=name, action=action)
+
+
+_BUILDER_BY_ETYPE = MappingProxyType(
+    {
+        _ETYPE_ADD_ITEM: _slots_for_item,
+        _ETYPE_REMOVE_ITEM: _slots_for_item,
+        _ETYPE_CHANGE_STATUS: _slots_for_status,
+        _ETYPE_MOVE_NPC: _slots_for_move,
+        _ETYPE_CHANGE_ATTRIBUTE: _slots_for_attribute,
+        _ETYPE_REMOVE_NPC: _slots_for_remove,
+    },
+)
+
+
+def slots_for_effect(effect: EventEffect, name: str) -> MemorySlots:
+    """Derive structured slots from one ``EventEffect``.
+
+    Returns :data:`~knowledge.memory_slots.EMPTY_SLOTS` for effect types
+    we have no slot mapping for; the free-text summary on the
+    ``KnowledgeNode`` remains the primary surface either way.
+    """
+    etype = effect.effect_type.upper()
+    builder = _BUILDER_BY_ETYPE.get(etype)
+    if builder is None:
+        return EMPTY_SLOTS
+    return builder(name, _ACTION_BY_EFFECT.get(etype), effect.effect_data)
 
 
 @dataclass(frozen=True)
@@ -83,7 +179,7 @@ def co_located_witnesses(
 def _plan_text(effect: EventEffect, name: str) -> str | None:
     etype = effect.effect_type.upper()
     edata = effect.effect_data
-    if etype in ("ADD_ITEM", "REMOVE_ITEM") and not edata.get("item"):
+    if etype in ("ADD_ITEM", "REMOVE_ITEM") and not edata.get(_DATA_ITEM):
         return None
     stat = edata.get("status", "")
     if stat.strip().lower() == "dead":
@@ -94,8 +190,8 @@ def _plan_text(effect: EventEffect, name: str) -> str | None:
         status_text = None
     attr = edata.get("attribute")
     return {
-        "ADD_ITEM": "{0} acquired {1}".format(name, edata.get("item")),
-        "REMOVE_ITEM": "{0} lost {1}".format(name, edata.get("item")),
+        "ADD_ITEM": "{0} acquired {1}".format(name, edata.get(_DATA_ITEM)),
+        "REMOVE_ITEM": "{0} lost {1}".format(name, edata.get(_DATA_ITEM)),
         "CHANGE_ATTRIBUTE": "{0}'s {1} changed".format(name, attr) if attr else None,
         "CHANGE_STATUS": status_text,
         "MOVE_NPC": "{0} departed for {1}".format(name, edata.get("to_location_id"))

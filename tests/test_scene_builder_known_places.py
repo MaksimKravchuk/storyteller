@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast._scene_location import UNKNOWN_SCENE_LOCATION
+from cast.scene_place import UNKNOWN_SCENE_LOCATION
 from cast.scene_builder import SceneBuilder
 from cast.scene_place import place_key
 from cast.schemas.scene_response import SceneResponse

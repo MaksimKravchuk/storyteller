@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
+from pydantic import BaseModel
 
 from cast.base_performer_class import BasePerformer
 from llm.call_logger import reset_buffer
@@ -25,9 +26,13 @@ class _RaiserLogging(BasePerformer):
         raise ValueError("boom")
 
 
+class _KeyPayload(BaseModel):
+    key: str
+
+
 class _JsonLogging(BasePerformer):
     async def act(self, input_data, context):
-        return await self._send_json(input_data)
+        return await self._send_json(input_data, response_model=_KeyPayload)
 
 
 @pytest.fixture(autouse=True)
@@ -76,8 +81,12 @@ class TestExecuteLogging:
     @pytest.mark.asyncio
     async def test_send_json_decode_failure_raises_without_warnings(self, loguru_sink):
         performer = _JsonLogging(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT)
-        with patch.object(performer, "_send", new=AsyncMock(return_value="not json")):
+        strict_unavailable = AsyncMock(side_effect=NotImplementedError)
+        with (
+            patch("cast.base_performer_class._send_json_strict", new=strict_unavailable),
+            patch.object(performer, "_send", new=AsyncMock(return_value="not json")),
+        ):
             with pytest.raises(ValueError, match="non-JSON response on fallback path"):
-                await performer._send_json("prompt", retries=1)
+                await performer._send_json("prompt", retries=1, response_model=_KeyPayload)
         warnings = [rec for rec in loguru_sink if rec["level"].name == "WARNING"]
         assert warnings == []

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from cast._npc_social_events import process_remote_event_memories
+from cast.npc_social_events import process_remote_event_memories
 from cast.schemas.chronicler_response import ScheduledEventDraft, ScheduledEventEffectDraft
 from knowledge import memory as memory_mod
 from knowledge import salience as salience_presets

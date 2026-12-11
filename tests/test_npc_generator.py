@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast._scene_location import UNKNOWN_SCENE_LOCATION
+from cast.scene_place import UNKNOWN_SCENE_LOCATION
 from cast.npc_generator import NPCGenerator
 from cast.schemas.npc_response import NPCAttributes, NPCResponse
 from db.converters import npc as npc_conv

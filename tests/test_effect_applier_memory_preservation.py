@@ -1,7 +1,7 @@
 """Regression tests: REMOVE_NPC must preserve session memories as hearsay.
 
 These tests cover the hard-removal path
-(:meth:`timeline.effect_applier.EffectApplier._remove_npc` —
+(:meth:`timeline.effect_applier._apply_remove_npc` —
 deaths, forced moves) and assert that the departing NPC's
 session-canon ``PERSONAL_EXPERIENCE`` memories survive eviction as
 ``HEARSAY`` for same-city non-witnesses, mirroring the soft-removal

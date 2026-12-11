@@ -28,7 +28,6 @@ from cast import (
     npc_turn,
     scene_place,
 )
-from cast._scene_location import UNKNOWN_SCENE_LOCATION
 from knowledge import graph as graph_mod, memory as memory_mod, query as query_mod
 from models import game_state as gs_mod, location as location_mod, npc_card as npc_card_mod, scene as scene_mod
 from tests.director_helpers import make_setting, make_uuid, route_plan
@@ -128,7 +127,7 @@ def _build_executor(world: _World, scenes: list[Scene]) -> director_execution.Pl
 
 def _path_scene() -> Scene:
     return Scene(
-        location_id=UNKNOWN_SCENE_LOCATION,
+        location_id=scene_place.UNKNOWN_SCENE_LOCATION,
         place_name="Upper village path",
         description="A narrow path between turf-roofed houses.",
         npcs_present=[SceneNPC(role="smith")],
@@ -201,7 +200,7 @@ class TestReturningToAPlace:
 
         path_id = world.gs.player.location_id
         assert path_id is not None
-        assert path_id not in {_LANDING, UNKNOWN_SCENE_LOCATION}
+        assert path_id not in {_LANDING, scene_place.UNKNOWN_SCENE_LOCATION}
         path = world.gs.locations[path_id]
         assert path.name == "Upper village path"
         assert _LANDING in path.connected_locations

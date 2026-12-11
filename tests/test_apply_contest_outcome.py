@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import allure
 
-from cast._npc_outcome import OutcomeKind, commit_outcome, predict_contest_outcome
+from cast.npc_combat import OutcomeKind, commit_outcome, predict_contest_outcome
 from cast.dice import ContestOutcome, ContestRoll, ContestType
 from models.goal import GoalKind
 from models.npc_card import NPCCard

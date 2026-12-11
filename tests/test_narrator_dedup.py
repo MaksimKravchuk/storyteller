@@ -1,4 +1,4 @@
-"""Direct unit tests for ``cast.narrator_dedup``.
+"""Direct unit tests for ``cast.narrator`` dedup helpers.
 
 The ``TestNarratorDedup`` class in :mod:`tests.test_narrator_branches`
 exercises dedup through the full ``Narrator.act()`` pipeline, but the
@@ -16,7 +16,7 @@ import pytest
 
 import uuid
 
-from cast.narrator_dedup import dedup_dialogue, dedup_npc_turns
+from cast.narrator import dedup_dialogue, dedup_npc_turns
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry
 
 # Static UUIDs so the dedup tests can pin two distinct NPCs as separate

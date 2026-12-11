@@ -1,9 +1,10 @@
-"""Tests for BasePerformer._send_json — prompt-based fallback path (no schema).
+"""Tests for BasePerformer._send_json — prompt-based fallback path.
 
-The strict-mode path (with ``response_model``) is covered in
-``test_send_json_validation.py``. These tests cover the schema-less branch
-where ``_send_json`` returns a raw dict and decode failures hard-raise (the
-old bracket-extraction recovery has been deleted).
+The strict-mode path is covered in ``test_send_json_validation.py``. These
+tests force the fallback (the provider raises ``NotImplementedError`` for
+strict outputs) where the response is ``json.loads``-ed and validated into
+the ``response_model``; decode failures hard-raise (the old
+bracket-extraction recovery has been deleted).
 
 Also covers ``_strip_markdown_fence`` (cast/_performer_retry.py) unit-level
 edge cases: malformed/unclosed fences and fences without a language specifier.
@@ -15,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
+from pydantic import BaseModel
 
 from cast._performer_retry import _strip_markdown_fence
 from cast.base_performer_class import BasePerformer
@@ -25,9 +27,20 @@ _PROMPT = "prompt"
 _EMPTY_PROMPT = PromptTemplate([])
 
 
+class _KeyPayload(BaseModel):
+    key: str
+
+
 class _JsonPerformer(BasePerformer):
     async def act(self, input_data, context):
-        return await self._send_json(input_data)
+        return await self._send_json(input_data, response_model=_KeyPayload)
+
+
+@pytest.fixture(autouse=True)
+def _strict_unavailable():
+    """Force the prompt-based fallback path by making strict outputs unsupported."""
+    with patch("cast.base_performer_class._send_json_strict", new=AsyncMock(side_effect=NotImplementedError)):
+        yield
 
 
 async def _bad_send(*args, **kwargs):
@@ -38,13 +51,13 @@ async def _bad_send(*args, **kwargs):
 @allure.feature("BasePerformer JSON send")
 class TestSendJson:
     @allure.story("Successful parse")
-    @allure.title("BasePerformer._send_json parses a clean JSON response from the LLM into a dict")
+    @allure.title("BasePerformer._send_json parses a clean JSON response from the LLM into the response model")
     @pytest.mark.asyncio
-    async def test_returns_dict_on_success(self):
+    async def test_returns_model_on_success(self):
         performer = self._make()
         with patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value='{"key": "value"}')):
-            output = await performer._send_json(_PROMPT)
-        assert output == {"key": "value"}
+            output = await performer._send_json(_PROMPT, response_model=_KeyPayload)
+        assert output == _KeyPayload(key="value")
 
     @allure.story("Decode failure")
     @allure.title(
@@ -60,7 +73,7 @@ class TestSendJson:
             new=AsyncMock(return_value="not json at all"),
         ) as mock_send:
             with pytest.raises(ValueError, match="non-JSON response on fallback path"):
-                await performer._send_json(_PROMPT, retries=2)
+                await performer._send_json(_PROMPT, retries=2, response_model=_KeyPayload)
         assert mock_send.call_count == 1
 
     @allure.story("Decode failure")
@@ -74,7 +87,7 @@ class TestSendJson:
         body = 'noise {"extracted": true} noise'
         with patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=body)):
             with pytest.raises(ValueError, match="non-JSON response on fallback path"):
-                await performer._send_json(_PROMPT, retries=0)
+                await performer._send_json(_PROMPT, retries=0, response_model=_KeyPayload)
 
     @allure.story("Error handling")
     @allure.title(
@@ -85,7 +98,7 @@ class TestSendJson:
         performer = self._make()
         with patch.object(performer, _SEND_METHOD, new=_bad_send):
             with pytest.raises(UnicodeDecodeError):
-                await performer._send_json(_PROMPT, retries=0)
+                await performer._send_json(_PROMPT, retries=0, response_model=_KeyPayload)
 
     @allure.story("Markdown fence recovery")
     @allure.title(
@@ -96,8 +109,8 @@ class TestSendJson:
         performer = self._make()
         fenced = '```json\n{"key": "val"}\n```'
         with patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=fenced)):
-            output = await performer._send_json(_PROMPT)
-        assert output == {"key": "val"}
+            output = await performer._send_json(_PROMPT, response_model=_KeyPayload)
+        assert output == _KeyPayload(key="val")
 
     @allure.story("Decode failure")
     @allure.title(
@@ -110,7 +123,7 @@ class TestSendJson:
         fenced = "```json\nnot valid json\n```"
         with patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=fenced)):
             with pytest.raises(ValueError) as exc_info:
-                await performer._send_json(_PROMPT)
+                await performer._send_json(_PROMPT, response_model=_KeyPayload)
         assert exc_info.value.raw_response.startswith("```")
 
     def _make(self) -> _JsonPerformer:

@@ -8,8 +8,7 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast import _place_residents as place_residents, scene_place
-from cast._scene_location import UNKNOWN_SCENE_LOCATION
+from cast import place_residents, scene_place
 from models.location import Location
 from tests.director_helpers import GameState, KnowledgeGraph, NPCCard, Scene, SceneNPC, make_setting, make_uuid
 
@@ -37,7 +36,7 @@ def _resident(gs: GameState, name: str, occupation: str, location_id: UUID = _LA
 
 
 def _new_scene(**fields: Any) -> Scene:
-    return Scene(location_id=UNKNOWN_SCENE_LOCATION, **fields)
+    return Scene(location_id=scene_place.UNKNOWN_SCENE_LOCATION, **fields)
 
 
 @allure.epic("Scene & Exploration")
@@ -66,7 +65,7 @@ class TestEnterScene:
         scene_place.enter_scene(gs, scene, allow_new_place=True)
 
         new_place = gs.locations[scene.location_id]
-        assert scene.location_id not in {_LANDING, UNKNOWN_SCENE_LOCATION}
+        assert scene.location_id not in {_LANDING, scene_place.UNKNOWN_SCENE_LOCATION}
         assert gs.player.location_id == scene.location_id
         assert new_place.name == "Upper path"
         assert new_place.description == "A path. Snow everywhere."

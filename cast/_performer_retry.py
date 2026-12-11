@@ -66,5 +66,5 @@ class RetryContext:
     conversation: list["Message"] | None
     retries: int
     attempt: int
-    response_model: type["BaseModel"] | None
+    response_model: type["BaseModel"]
     max_tokens: int | None = None

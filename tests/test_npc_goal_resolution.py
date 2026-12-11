@@ -5,7 +5,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast._npc_social_goal import maybe_complete_social_goal
+from cast.npc_goals import maybe_complete_social_goal
 from cast.dice import ContestOutcome, ContestRoll, ContestType, NPCAction
 from cast.npc_goal_resolution import (
     ActionAftermath,

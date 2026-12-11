@@ -20,13 +20,11 @@ import pytest
 from typing import Any
 
 from cast import (
-    _npc_combat_memory as combat_mod,
-    _npc_outcome,
+    npc_combat as combat_mod,
     director_dialogue as dlg_mod,
     director_dialogue_helpers as dlg_helpers,
-    director_dialogue_witness as cowitness_mod,
     director_events as events_mod,
-    director_object_witness as obj_witness_mod,
+    director_witness as director_witness_mod,
 )
 from db.converters import knowledge as kn_conv
 from knowledge import (
@@ -40,7 +38,6 @@ from models.npc_card import NPCCard
 from tests import _slots_helpers as helpers
 from timeline import (
     effect_memory as effect_mod,
-    effect_memory_slots as effect_slots_mod,
     event as event_mod,
     event_manager as ev_mgr_mod,
 )
@@ -144,7 +141,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
             actor=actor,
             target=target,
             new_value="dead",
-            kind=_npc_outcome.OutcomeKind.PHYSICAL,
+            kind=combat_mod.OutcomeKind.PHYSICAL,
         )
         await combat_mod.persist_combat_memory(manager, event, state)
 
@@ -167,7 +164,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
             actor=actor,
             target=target,
             new_value="wounded",
-            kind=_npc_outcome.OutcomeKind.PHYSICAL,
+            kind=combat_mod.OutcomeKind.PHYSICAL,
         )
         await combat_mod.persist_combat_memory(manager, event, state)
 
@@ -186,7 +183,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
             actor=actor,
             target=target,
             new_value="frightened",
-            kind=_npc_outcome.OutcomeKind.MOOD,
+            kind=combat_mod.OutcomeKind.MOOD,
         )
         await combat_mod.persist_combat_memory(manager, event, state)
 
@@ -277,7 +274,7 @@ class TestCowitnessSlotsAtConsumerSeam:
         work_items: list[tuple[Any, Any, str, Any]] = [(marcus, object(), "Player: hello\n", None)]
         entries = [{"npc_name": "Marcus", "response": "Hail."}]
 
-        await cowitness_mod.broadcast_cowitness_memories(work_items, entries, "hello", state, manager)
+        await director_witness_mod.broadcast_cowitness_memories(work_items, entries, "hello", state, manager)
 
         # Livia is the only co-witness (Marcus is the target). She should carry an overheard memory
         # tagged with subject=player, object="Marcus", action="said".
@@ -415,7 +412,7 @@ class TestUnknownEffectFallsBackToEmptySlots:
     def test_unknown_effect_returns_empty_slots(self) -> None:
         effect = event_mod.EventEffect(effect_type="GRANT_ANCIENT_BLESSING", target_id="x", effect_data={})
 
-        derived = effect_slots_mod.slots_for_effect(effect, "Marcus")
+        derived = effect_mod.slots_for_effect(effect, "Marcus")
 
         assert derived == slots_mod.EMPTY_SLOTS
 
@@ -426,7 +423,7 @@ class TestUnknownEffectFallsBackToEmptySlots:
         # status must normalise to "" → outcome None, never a placeholder or a crash.
         effect = event_mod.EventEffect(effect_type="CHANGE_STATUS", target_id="x", effect_data={})
 
-        derived = effect_slots_mod.slots_for_effect(effect, "Marcus")
+        derived = effect_mod.slots_for_effect(effect, "Marcus")
 
         assert derived.action == "changed_status"
         assert derived.outcome is None
@@ -449,7 +446,7 @@ class TestObjectInteractionSlotsAtConsumerSeam:
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
         witnesses = [helpers.MARCUS, helpers.LIVIA]
 
-        await obj_witness_mod.emit_witness_memories(manager, state, witnesses, "the window is now shattered")
+        await director_witness_mod.emit_witness_memories(manager, state, witnesses, "the window is now shattered")
 
         nodes = [n for n in state.knowledge_graph.all_nodes() if n.subject == helpers.PLAYER_NAME]
         assert nodes, "object-interaction broadcast must produce witness memories carrying slots"

@@ -12,10 +12,7 @@ governs:
   - tests/test_benchmarks_memory_return_visit.py
   - tests/prompts/_consumer_seam_kwargs.py
   - cast/scene_place.py
-  - cast/_place_registry.py
-  - cast/_place_residents.py
-  - cast/_place_seating.py
-  - cast/_scene_location.py
+  - cast/place_residents.py
   - cast/scene_builder.py
   - cast/schemas/scene_response.py
   - models/scene.py
@@ -62,7 +59,7 @@ One more problem made recall weak even when the right NPC answered. The memory s
 **NPCs are anchored to places.**
 
 - A place's residents are its `Location.npcs_present`. An NPC is added when it is registered (`Director._register_new_npc`, using the scene's `location_id` set by `NPCGenerator`). It is removed when it dies or moves house (`REMOVE_NPC` / `MOVE_NPC` effects). An NPC that walks off on its own autonomous turn (`npc_turn` MOVE) only leaves the current scene. It keeps its home place and is back the next time the place is rebuilt and its schedule has it there. Before, that MOVE also struck the NPC from `npcs_present`, so a resident who followed the player up a path was gone from home for good.
-- When the player arrives, `_place_seating.seat_residents` puts the residents who are there now at the head of `scene.npcs_present`, with their real UUIDs, before any new NPC is generated. "There now" means alive and on shift according to `cast.npc_ticker.get_schedule_for(occupation)` at the current `game_time`.
+- When the player arrives, `place_residents.seat_residents` puts the residents who are there now at the head of `scene.npcs_present`, with their real UUIDs, before any new NPC is generated. "There now" means alive and on shift according to `cast.npc_ticker.get_schedule_for(occupation)` at the current `game_time`.
   - Residents the player has met come first.
   - At most 5 residents are seated.
 - If a Scene Builder role re-describes a resident (the role contains their name, or shares a word of 4 or more letters with their occupation), that role is dropped, so the resident is not duplicated.
@@ -143,10 +140,8 @@ What future agents must preserve:
 ## Related files
 
 - `cast/scene_place.py`: `place_key`, `resolve_scene_location_id`, `enter_scene`, `all_targets_in_scene`, `format_known_places`
-- `cast/_place_registry.py`: registering new places and the links between places
-- `cast/_place_residents.py`: residency, schedule gating, `resident_named`
-- `cast/_place_seating.py`: seating residents and dropping duplicate roles
-- `cast/_scene_location.py`: `UNKNOWN_SCENE_LOCATION` sentinel
+- `cast/scene_place.py` (also): registering new places and the links between places, and the `UNKNOWN_SCENE_LOCATION` sentinel
+- `cast/place_residents.py`: residency, schedule gating, `resident_named`, seating residents and dropping duplicate roles
 - `cast/scene_builder.py`, `cast/schemas/scene_response.py`, `models/scene.py` (`place_name`)
 - `cast/director_execution.py` (`_swap_in_scene`), `cast/director_dialogue.py`, `cast/director.py` (`_register_new_npc`)
 - `cast/npc_generator.py` (`_taken_names`)

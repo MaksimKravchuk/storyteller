@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_dialogue, director_hostility, director_retaliation, hostility
+from cast import director_dialogue, director_retaliation, hostility
 from cast.dice import AggressionRoll
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
@@ -212,7 +212,7 @@ class TestMultiTargetAndRoleResolution:
         guard_b = setup_npc(gs, make_uuid("uuid-b"), name="Bassus", occupation="city guard")
         gs.current_scene.npcs_present.append(SceneNPC(role="city guard", uuid=make_uuid("uuid-b")))
 
-        force_uuids = director_hostility.apply_aggressive_turn(
+        force_uuids = hostility.apply_aggressive_turn(
             gs,
             ["Aulus", "Bassus"],
             "swing at both guards",
@@ -235,7 +235,7 @@ class TestMultiTargetAndRoleResolution:
         gs.current_scene.npcs_present.append(SceneNPC(role="sentry", uuid=make_uuid("uuid-q")))
         quintus = setup_npc(gs, make_uuid("uuid-q"), name="Quintus", occupation="sentry")
 
-        director_hostility.apply_aggressive_turn(gs, ["sentry"], "punch the sentry")
+        hostility.apply_aggressive_turn(gs, ["sentry"], "punch the sentry")
 
         assert quintus.hostility_level == 2
         assert quintus.recent_hostile_actions[0]["action"] == "punch the sentry"

@@ -1,27 +1,26 @@
-"""Deterministic tactical-goal generation, promotion, and expiry.
+"""NPC goal-state predicates and deterministic goal mutations (no LLM).
 
-Three sources of tactical goals:
+NPCs may carry up to two goals: a long-lived ``life_goal`` and a
+short-lived ``tactical_goal``. Both the Actor prompt and the on-turn
+aftermath want "the goal driving this action right now" — that is the
+tactical goal when one is active, otherwise the life goal
+(:func:`select_active_goal`). Off-scene background ticks read
+``life_goal`` directly, because tactical goals are intentionally too
+ephemeral for the between-scene cadence.
 
-1. **Player aggression** — when the player attacks an NPC, the Director
-   stamps a ``DEFEND`` goal on that NPC so the next-turn Actor pass
-   sees a concrete short-term intent ("hit back at the player") in
-   addition to whatever life-tier vendetta the NPC may already carry.
+Tactical goals have three sources:
 
-2. **Life-on-sight promotion** — when an NPC carrying an active
-   life-tier ``KILL`` / ``PURSUE`` enters a scene that contains the
-   target, the same ``kind`` is mirrored to the tactical slot so the
-   on-turn aftermath ticks tactical progress (and a same-turn kill
-   flips both tiers via :func:`cast.npc_goal_resolution.maybe_complete_kill_goal`).
+1. **Player aggression** — :func:`assign_defend_goals_from_aggression`
+   stamps a ``DEFEND`` goal on every NPC the player attacks.
+2. **Life-on-sight promotion** — :func:`promote_life_goals_on_sight`
+   mirrors an active life-tier ``KILL`` / ``PURSUE`` into the tactical
+   slot when the target shares the scene (a same-turn kill flips both
+   tiers via :func:`cast.npc_goal_resolution.maybe_complete_kill_goal`).
+3. **TTL expiry** — :func:`tick_tactical_ttl` abandons tactical goals
+   older than ``ttl`` turns or whose target died.
 
-3. **TTL expiry** — every turn-end the executor calls
-   :func:`tick_tactical_ttl`, which abandons tactical goals whose
-   ``created_on_turn`` is older than ``ttl`` turns or whose target has
-   left the scene / died. Without this, a DEFEND from an attack the
-   player ran away from would linger forever.
-
-Pure functions, no LLM calls — restraint comes from the source gates,
-not the generator. Living entirely in this module keeps
-:mod:`cast.director_execution` from growing another responsibility.
+Social goals (BEFRIEND) complete via :func:`maybe_complete_social_goal`
+once the directed relationship reaches the friend threshold.
 """
 
 from __future__ import annotations
@@ -30,16 +29,56 @@ import types
 from collections.abc import Iterable, Mapping
 from uuid import UUID
 
-from cast._npc_active_goal import select_active_goal
 from models.game_state import GameState
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard
+from models.relationship import Relationship, RelationshipKind
+
+
+def select_active_goal(npc: NPCCard) -> Goal | None:
+    """Return the goal an NPC is currently pursuing, or ``None``.
+
+    Tactical takes precedence over life when both are ACTIVE; either
+    tier alone is returned if it is the only one ACTIVE. Returns
+    ``None`` when neither tier has an ACTIVE goal.
+    """
+    for candidate in (npc.tactical_goal, npc.life_goal):
+        if candidate is not None and candidate.status is GoalStatus.ACTIVE:
+            return candidate
+    return None
+
+
+def _matches_kill_target(goal: Goal | None, target_uuid: UUID | None) -> bool:
+    """True iff ``goal`` is an ACTIVE KILL goal targeting ``target_uuid``.
+
+    A ``None`` ``target_uuid`` means "any target" — used by callers that
+    only care that the actor wants to kill *somebody*, not who.
+    """
+    if goal is None or goal.kind is not GoalKind.KILL:
+        return False
+    if goal.status is not GoalStatus.ACTIVE:
+        return False
+    return target_uuid is None or goal.target_uuid == target_uuid
+
+
+def kill_goals_targeting(actor: NPCCard, target_uuid: UUID | None) -> list[Goal]:
+    """Return every ACTIVE KILL goal on actor whose target matches ``target_uuid``.
+
+    A vengeful NPC may carry both a life-tier KILL and a tactical-tier
+    KILL targeting the same victim (the tactical tier is auto-promoted
+    from the life tier on sight). When the target dies, both must flip
+    to COMPLETED so neither tier keeps ticking.
+    """
+    candidates: tuple[Goal | None, ...] = (actor.tactical_goal, actor.life_goal)
+    return [goal for goal in candidates if goal is not None and _matches_kill_target(goal, target_uuid)]
+
 
 # How many turns a tactical goal is allowed to persist before expiry.
 # Three is enough for "DEFEND while the player is still in scene
 # trading blows" but short enough to retire stale intents the moment
 # the situation moves on (player flees, scene changes).
 TACTICAL_TTL = 3
+_DEAD_STATUS = "dead"
 
 # Tactical kinds that should mirror a life-tier KILL/PURSUE on sight.
 # Mapping is one-to-one because the tactical kind shares the dice path
@@ -138,9 +177,6 @@ def promote_life_goals_on_sight(game_state: GameState) -> None:
         _maybe_promote_at(uuid, game_state, present)
 
 
-_DEAD_STATUS = "dead"
-
-
 def _expiry_reason(goal: Goal, game_state: GameState, current_turn: int, ttl: int) -> str | None:
     """Return a short reason if ``goal`` should expire, ``None`` to keep it alive.
 
@@ -188,3 +224,52 @@ def has_active_tactical_goal(npc: NPCCard) -> bool:
     """
     active = select_active_goal(npc)
     return active is not None and active.scope is GoalScope.TACTICAL
+
+
+_BEFRIEND_INTENSITY_THRESHOLD = 2
+_WARM_RELATIONSHIP_KINDS = frozenset((RelationshipKind.FRIEND, RelationshipKind.ALLY, RelationshipKind.KIN))
+
+
+def _relationship_to(npc: NPCCard, target_uuid: UUID) -> Relationship | None:
+    """Return ``npc``'s directed relationship to ``target_uuid``, if any."""
+    target_key = str(target_uuid)
+    for relationship in npc.relationships:
+        if relationship.target_uuid == target_key:
+            return relationship
+    return None
+
+
+def _is_befriend_satisfied(actor: NPCCard, target: NPCCard) -> bool:
+    """Return whether ``actor`` is warm enough toward ``target`` to be friends."""
+    relationship = _relationship_to(actor, target.uuid)
+    if relationship is None or relationship.kind not in _WARM_RELATIONSHIP_KINDS:
+        return False
+    return relationship.intensity >= _BEFRIEND_INTENSITY_THRESHOLD
+
+
+def _living_befriend_target(goal: Goal | None, game_state: GameState) -> NPCCard | None:
+    """Return the living target of an active BEFRIEND ``goal``, if any."""
+    if goal is None or goal.kind is not GoalKind.BEFRIEND:
+        return None
+    if goal.status is not GoalStatus.ACTIVE or goal.target_uuid is None:
+        return None
+    target = game_state.npcs.get(goal.target_uuid)
+    if target is None or (target.physical_status or "").lower() == _DEAD_STATUS:
+        return None
+    return target
+
+
+def maybe_complete_social_goal(actor: NPCCard, game_state: GameState) -> None:
+    """Complete supported social goals whose deterministic predicate is met.
+
+    BEFRIEND completes when the actor's directed relationship to the goal
+    target is FRIEND, ALLY, or KIN with intensity at least +2. Each goal is
+    checked against its own ``target_uuid`` rather than this turn's action
+    target, and a dead target never completes the goal. Both goal tiers are
+    inspected, matching KILL completion semantics.
+    """
+    for goal in (actor.tactical_goal, actor.life_goal):
+        target = _living_befriend_target(goal, game_state)
+        if goal is not None and target is not None and _is_befriend_satisfied(actor, target):
+            goal.status = GoalStatus.COMPLETED
+            goal.record_progress("relationship reached friend threshold with {0}".format(target.name))

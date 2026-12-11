@@ -41,7 +41,7 @@ class TestSceneBuilder:
         assert isinstance(scene, Scene)
         # SceneResponse.location_id is the LLM-emitted str "forum"; SceneBuilder
         # rewrites it through coerce_scene_location_id to the all-zero sentinel.
-        from cast._scene_location import UNKNOWN_SCENE_LOCATION
+        from cast.scene_place import UNKNOWN_SCENE_LOCATION
 
         assert scene.location_id == UNKNOWN_SCENE_LOCATION
         assert scene.description == "A crowded plaza."
@@ -79,7 +79,7 @@ class TestSceneBuilder:
         builder = SceneBuilder(llm_client=MagicMock())
         with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=SceneResponse())):
             scene = await builder.act("look", {"game_state": game_state})
-        from cast._scene_location import UNKNOWN_SCENE_LOCATION
+        from cast.scene_place import UNKNOWN_SCENE_LOCATION
 
         assert scene.location_id == UNKNOWN_SCENE_LOCATION
         assert scene.description == ""

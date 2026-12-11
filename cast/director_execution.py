@@ -7,16 +7,16 @@ from typing import Any
 from uuid import UUID
 
 from cast import (
-    _chronicler_goals as chronicler_goals,
-    _npc_tactical_goal as tactical_mod,
+    npc_goal_resolution as chronicler_goals,
+    npc_goals as tactical_mod,
     director_events,
-    director_hostility,
     director_object_interaction as doi_mod,
     director_retaliation,
     director_witness,
+    hostility,
     npc_ticker as npc_ticker_mod,
 )
-from cast import _npc_social_events, _reliability_metrics as reliability_metrics, scene_log, scene_place, scene_swap
+from cast import _reliability_metrics as reliability_metrics, npc_social_events, scene_log, scene_place
 from cast.constants import SCENE_CHANGING_ACTIONS, TURN_COUNTING_ACTIONS
 from cast.schemas import (
     chronicler_response as chronicler_schema,
@@ -528,7 +528,7 @@ class PlanExecutor:
         """Partition events, process remote ones, return local events."""
         local, remote = self._events.partition_events(completed_events)
         if local:
-            await _npc_social_events.process_social_effects(local, self._gs, self._memory_manager)
+            await npc_social_events.process_social_effects(local, self._gs, self._memory_manager)
         if remote:
             await self._events.process_remote_events(remote)
         return local
@@ -650,7 +650,7 @@ class PlanExecutor:
         clear deliberately runs regardless of this method's outcome.
         """
         try:
-            await scene_swap.consolidate_outgoing_scene(self._memory_manager, self._gs, outgoing_scene)
+            await scene_log.consolidate_outgoing_scene(self._memory_manager, self._gs, outgoing_scene)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -833,9 +833,7 @@ class PlanExecutor:
         assaults get an offensive counter-attack.
         """
         mood_snapshot = _snapshot_moods(self._gs.npcs)
-        force_uuids = (
-            director_hostility.apply_aggressive_turn(self._gs, target_names, player_action) if is_aggressive else set()
-        )
+        force_uuids = hostility.apply_aggressive_turn(self._gs, target_names, player_action) if is_aggressive else set()
         if is_aggressive and target_names:
             self._publish_npc_attack_witness(target_names, player_action, raw_outputs)
             # Stamp a tactical DEFEND on every NPC that crossed the

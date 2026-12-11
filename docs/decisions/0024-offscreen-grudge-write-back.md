@@ -3,16 +3,16 @@ type: Decision
 title: "Off-screen social write-back uses directed relationships, not `hostility_level`"
 status: stable
 governs:
-  - cast/_npc_social_consequence.py
-  - cast/_npc_outcome.py
-  - cast/_relationship_drift.py
+  - cast/npc_social_events.py
+  - cast/npc_combat.py
+  - cast/emotional_memory.py
 ---
 # ADR-0024: Off-screen social write-back uses directed relationships, not `hostility_level`
 
 Date: 2026-11-04
 Status: Accepted
 Decision owner: Storyteller engineering
-Related: GitHub issue #319, ADR-0011, ADR-0014, `cast/_npc_social_consequence.py`, `cast/_npc_outcome.py`, `cast/_relationship_drift.py`
+Related: GitHub issue #319, ADR-0011, ADR-0014, `cast/npc_social_events.py`, `cast/npc_combat.py`, `cast/emotional_memory.py`
 
 ## Context
 

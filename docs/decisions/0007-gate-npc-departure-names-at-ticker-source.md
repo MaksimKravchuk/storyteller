@@ -6,13 +6,12 @@ governs:
   - cast/npc_ticker.py
   - models/npc_card.py
   - cast/narrator.py
-  - cast/narrator_aliases.py
+  - cast/narrator_labels.py
   - tests/test_npc_ticker.py
   - tests/test_director_npc_ticker.py
   - CLAUDE.md
   - cast/schemas/turn_outputs.py
   - cast/npc_turn.py
-  - cast/narrator_labels.py
   - cast/world_chronicler.py
 ---
 # ADR-0007: Gate NPC departure-line proper names at the ticker source
@@ -20,7 +19,7 @@ governs:
 Date: 2026-05-30
 Status: Accepted
 Decision owner: Max
-Related: `cast/npc_ticker.py`, `models/npc_card.py`, `cast/narrator.py`, `cast/narrator_aliases.py`, `tests/test_npc_ticker.py`, `tests/test_director_npc_ticker.py`, branch `fix/npc-ticker-departure-name-gate`, [ADR-0002 (prompt consumer-seam contract tests)](0002-prompt-consumer-seam-contract-tests.md), [ADR-0001 (feature-factory default workflow)](0001-feature-factory-default-workflow.md)
+Related: `cast/npc_ticker.py`, `models/npc_card.py`, `cast/narrator.py`, `cast/narrator_labels.py`, `tests/test_npc_ticker.py`, `tests/test_director_npc_ticker.py`, branch `fix/npc-ticker-departure-name-gate`, [ADR-0002 (prompt consumer-seam contract tests)](0002-prompt-consumer-seam-contract-tests.md), [ADR-0001 (feature-factory default workflow)](0001-feature-factory-default-workflow.md)
 
 ## Context
 
@@ -33,7 +32,7 @@ occupation = (npc.occupation or "").strip()
 label = "{0} ({1})".format(npc.name, occupation) if occupation else npc.name
 ```
 
-That leaked the NPC's **proper name** even when the player had never met them. Every sibling label producer in the codebase already gates the proper name on `game_state.player.known_npcs` via `NPCCard.label_for_player` / `known_names_for_player` (`models/npc_card.py`): the Narrator's on-shift and "people visible" producers (`cast/narrator_aliases.py`) all read that gate, surfacing an unintroduced NPC as their `short_descriptor` or role fallback, never their name. The ticker was the one structured producer that bypassed it.
+That leaked the NPC's **proper name** even when the player had never met them. Every sibling label producer in the codebase already gates the proper name on `game_state.player.known_npcs` via `NPCCard.label_for_player` / `known_names_for_player` (`models/npc_card.py`): the Narrator's on-shift and "people visible" producers (`cast/narrator_labels.py`) all read that gate, surfacing an unintroduced NPC as their `short_descriptor` or role fallback, never their name. The ticker was the one structured producer that bypassed it.
 
 This is the same regression class called out in `CLAUDE.md` ("Testing") and [ADR-0002](0002-prompt-consumer-seam-contract-tests.md): a supplier emits a value the consumer (Narrator prompt body) renders, but the consumer-side wiring of the gate was never asserted.
 
@@ -119,7 +118,7 @@ What future agents must preserve:
 
 - `cast/npc_ticker.py`
 - `models/npc_card.py`
-- `cast/narrator.py`, `cast/narrator_aliases.py`, `cast/narrator_labels.py`
+- `cast/narrator.py`, `cast/narrator_labels.py`
 - `cast/world_chronicler.py` (second consumer of `npc_departures`)
 - `cast/schemas/turn_outputs.py` (documents the dual-channel pattern departures lack)
 - `tests/test_npc_ticker.py`
