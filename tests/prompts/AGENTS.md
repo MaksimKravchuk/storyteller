@@ -31,6 +31,11 @@ Template-only rendering or locale-parity checks stay in `tests/`
   and Russian.
 - `test_actor_derived_mood_seam.py`, `test_actor_memory_relevance.py` —
   focused seams for single values reaching the Actor prompt.
+- `test_render_golden.py` + `_render_snapshot.py` — SHA-256 golden
+  (`render_golden.json`) of every EN/RU prompt's section names,
+  `required_vars` and full/empty/partial renders. Regenerate with
+  `uv run python -m tests.prompts._render_snapshot` only for intentional
+  prompt edits.
 
 # Local Rules
 

@@ -19,8 +19,11 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
 
 # Contents
 
-- `base_template.py` — `PromptSection` (`name`, `template`, `required_vars`)
-  and `PromptTemplate`, which silently skips sections with missing vars.
+- `base_template.py` — `PromptSection` (`name`, `template`, `required_vars`
+  inferred from `{placeholders}` unless passed explicitly) and
+  `PromptTemplate`, which silently skips sections with missing vars.
+  `PromptTemplate.from_sections` builds one from `PromptSection`s or
+  `(name, text[, required_vars])` tuples, `inspect.cleandoc`-ing tuple text.
 - `locales.py` — `Locale` enum, `resolve_locale` (aliases, English
   fallback) and `make_locale_lookup`.
 - One EN/RU module pair per agent: `actor_prompts`, `anachronism_classifier`,
@@ -31,6 +34,9 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
 # Local Rules
 
 - Prompt-variable changes require consumer-side tests.
+- Every rendered prompt is pinned by `tests/prompts/test_render_golden.py`;
+  after an intentional text change regenerate with
+  `uv run python -m tests.prompts._render_snapshot` and review the diff.
 - Keep EN/RU locale pairs aligned when editing localized prompt behavior.
 - Coordinate response shape assumptions with [cast schemas](/cast/schemas/AGENTS.md).
 - Narrative-affecting prompt changes may require approved benchmark evidence.
@@ -39,6 +45,12 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
 
 # Patterns
 
+- Declare templates with `PromptTemplate.from_sections(("name", "text"), ...)`;
+  multi-line text may be an indented `"""` block. Pass explicit
+  `required_vars` only to gate on a var the text does not interpolate or to
+  pin an order (`task`/`wait_context` in `NARRATOR_NARRATE`). Text that must
+  keep leading indentation goes in a `PromptSection` (`_GOAL_OUTCOME` in
+  `actor_prompts.py`).
 - The EN module defines the templates, imports the `_RU` ones, and exposes a
   frozen bundle dataclass via `make_locale_lookup` (`get_narrator_prompts` in
   `narrator_prompts.py`). New locales plug in there.

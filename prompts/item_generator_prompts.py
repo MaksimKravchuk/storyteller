@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from prompts.base_template import PromptSection, PromptTemplate
+from prompts.base_template import PromptTemplate
 from prompts.item_generator_prompts_ru import (
     ITEM_GENERATOR_BATCH_RU,
     ITEM_GENERATOR_EXAMINE_RU,
@@ -19,39 +19,28 @@ from prompts.item_generator_prompts_ru import (
 )
 from prompts.locales import Locale, make_locale_lookup
 
-ITEM_GENERATOR_SYSTEM = PromptTemplate(
-    [
-        PromptSection(
-            name="role",
-            template=(
-                "You are an Item Generator for an interactive text quest. "
-                "You produce precise, physical descriptions of objects — weapons, tools, "
-                "goods, clothing, containers, and other items.\n"
-                "STRICT RULES:\n"
-                "- Describe ONLY physical properties: material, dimensions, weight, "
-                "condition, wear marks, construction method.\n"
-                "- NO literary flourishes. NO 'beautifully crafted', 'gleaming in the light', "
-                "'ornately decorated'. State facts.\n"
-                "- NO backstory or history unless explicitly requested.\n"
-                "- Use period-appropriate terminology for the setting.\n"
-                "- Format each item as: Name (material, key dimensions, condition, notable features)."
-            ),
-        ),
-        PromptSection(
-            name="setting",
-            template="Setting: {setting_summary}",
-            required_vars=["setting_summary"],
-        ),
-        PromptSection(
-            name="language",
-            template=(
-                "Write every human-readable output field (items, description, "
-                "narration, delta) in {language}. Keep the JSON keys in English "
-                "— they are machine-read."
-            ),
-            required_vars=["language"],
-        ),
-    ]
+ITEM_GENERATOR_SYSTEM = PromptTemplate.from_sections(
+    (
+        "role",
+        "You are an Item Generator for an interactive text quest. "
+        "You produce precise, physical descriptions of objects — weapons, tools, "
+        "goods, clothing, containers, and other items.\n"
+        "STRICT RULES:\n"
+        "- Describe ONLY physical properties: material, dimensions, weight, "
+        "condition, wear marks, construction method.\n"
+        "- NO literary flourishes. NO 'beautifully crafted', 'gleaming in the light', "
+        "'ornately decorated'. State facts.\n"
+        "- NO backstory or history unless explicitly requested.\n"
+        "- Use period-appropriate terminology for the setting.\n"
+        "- Format each item as: Name (material, key dimensions, condition, notable features).",
+    ),
+    ("setting", "Setting: {setting_summary}"),
+    (
+        "language",
+        "Write every human-readable output field (items, description, "
+        "narration, delta) in {language}. Keep the JSON keys in English "
+        "— they are machine-read.",
+    ),
 )
 
 
