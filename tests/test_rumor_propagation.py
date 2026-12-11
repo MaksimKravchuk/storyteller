@@ -7,7 +7,7 @@ from uuid import UUID
 import allure
 
 from knowledge import graph as _graph, node as _node, query as _query, rumor as _rumor
-from knowledge.rumor_scope import non_witness_city_npcs
+from knowledge.rumor import non_witness_city_npcs
 from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard

@@ -13,7 +13,6 @@ from cast.schemas import item_response as _item_resp
 from db.converters.knowledge import knowledge_node_to_row, row_to_knowledge_node
 from knowledge import (
     graph as _graph_mod,
-    graph_serialization,
     memory as _memory_mod,
     node as _node_mod,
     query as _query_mod,
@@ -73,23 +72,6 @@ class TestKnowledgeNodeSubjectIdField:
     def test_subject_id_defaults_to_none(self):
         node = KnowledgeNode(text="anonymous memory")
         assert node.subject_id is None
-
-    @allure.story("Field round-trip")
-    @allure.title("KnowledgeNode.subject_id round-trips through graph_serialization to_dict/from_dict")
-    def test_subject_id_round_trips_through_graph_serialisation(self):
-        graph = KnowledgeGraph()
-        identified = KnowledgeNode(
-            text="seen with Bob",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            subject_id=_BOB,
-        )
-        graph.add_node(identified)
-
-        restored = graph_serialization.from_dict(graph_serialization.to_dict(graph))
-        recovered = restored.get_node(identified.uuid)
-        assert recovered is not None
-        assert recovered.subject_id == _BOB
 
     @allure.story("Field round-trip")
     @allure.title("KnowledgeNode.subject_id round-trips through the knowledge_nodes DB row converter")

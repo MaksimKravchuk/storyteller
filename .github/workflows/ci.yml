@@ -148,8 +148,7 @@ jobs:
             'db/converters/*.py' 'cast/dice.py' 'config.py' \
             ':(exclude)**/__init__.py' \
             ':(exclude)knowledge/memory.py' \
-            ':(exclude)knowledge/scene_consolidation.py' \
-            ':(exclude)knowledge/scene_summary_phase.py')
+            ':(exclude)knowledge/scene_consolidation.py')
           if [ -z "$CHANGED" ]; then
             echo "No mutation-scope files changed; skipping mutation testing."
             echo "in_scope=false" >> "$GITHUB_OUTPUT"

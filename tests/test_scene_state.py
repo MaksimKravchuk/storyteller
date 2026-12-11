@@ -21,7 +21,6 @@ from knowledge.node import (
 from knowledge.scene_state import (
     SCENE_STATE_TAG,
     all_scene_deltas,
-    query_scene_deltas,
     record_scene_delta,
 )
 from models.game_state import INITIAL_GAME_CLOCK
@@ -71,19 +70,17 @@ class TestRecordSceneDelta:
 
 @allure.epic("Scene & Exploration")
 @allure.feature("Scene state persistence")
-class TestQuerySceneDeltas:
+class TestAllSceneDeltasLocationFilter:
     @allure.story("Location filtering")
-    @allure.title("query_scene_deltas returns only nodes whose location_id matches the query")
+    @allure.title("all_scene_deltas keeps each location's deltas under its own location_id")
     def test_filters_by_location(self):
         graph = KnowledgeGraph()
         record_scene_delta(graph, location_id=_TAVERN, delta_text="Window broken.")
         record_scene_delta(graph, location_id=_FORUM, delta_text="Statue toppled.")
-        results = query_scene_deltas(graph, _TAVERN)
-        assert len(results) == 1
-        assert results[0].text == "Window broken."
+        assert all_scene_deltas(graph).get(_TAVERN, []) == ["Window broken."]
 
     @allure.story("Tag filtering")
-    @allure.title("query_scene_deltas ignores nodes that match the location but lack the scene_state tag")
+    @allure.title("all_scene_deltas ignores nodes that match the location but lack the scene_state tag")
     def test_ignores_non_scene_state_nodes(self):
         graph = KnowledgeGraph()
         # An ambient memory that happens to carry a location id but no scene_state tag.
@@ -97,15 +94,13 @@ class TestQuerySceneDeltas:
             ),
         )
         record_scene_delta(graph, location_id=_TAVERN, delta_text="Window broken.")
-        results = query_scene_deltas(graph, _TAVERN)
-        assert len(results) == 1
-        assert results[0].text == "Window broken."
+        assert all_scene_deltas(graph) == {_TAVERN: ["Window broken."]}
 
     @allure.story("Empty graph")
-    @allure.title("query_scene_deltas returns an empty list when no deltas have been recorded")
+    @allure.title("all_scene_deltas returns an empty mapping when no deltas have been recorded")
     def test_empty_graph(self):
         graph = KnowledgeGraph()
-        assert query_scene_deltas(graph, _TAVERN) == []
+        assert all_scene_deltas(graph) == {}
 
 
 @allure.epic("Scene & Exploration")

@@ -11,7 +11,7 @@ import pytest
 from config import Config, get_api_key_for_provider, load_config
 from fastapi.encoders import jsonable_encoder
 from knowledge.node import KnowledgeNode, KnowledgeScope
-from knowledge.query_filters import passes_location
+from knowledge.query import passes_location
 from prompts.base_template import PromptSection, PromptTemplate
 from tests._uuid_helpers import make_uuid
 

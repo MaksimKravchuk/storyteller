@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import allure
 
-from knowledge.scene_summary_phase import _first_appearance_index, _presence_start_index
+from knowledge.scene_consolidation import _first_appearance_index, _presence_start_index
 from models.scene_action_log import ActorKind, SceneActionEntry
 from tests._uuid_helpers import make_uuid
 

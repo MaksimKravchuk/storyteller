@@ -66,7 +66,7 @@ class Location(StorytellerBase):
     @field_validator("location_type", mode="before")
     @classmethod
     def _coerce_location_type(cls, raw: Any) -> str:
-        # `location_type` is a categorical slug — `knowledge.rumor_scope` compares it to "city"
+        # `location_type` is a categorical slug — `knowledge.rumor` compares it to "city"
         # to anchor city-scoped rumor walks. DataMiner can emit freeform phrases (esp. in
         # non-English settings, e.g. "религиозное общественное сооружение") that both overflow
         # the varchar(32) DB column and silently misroute that walk. Collapse anything outside

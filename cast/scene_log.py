@@ -28,7 +28,7 @@ def render_scene_log_entry_body(
     appearance is supplied; otherwise the entry falls back to the bare
     ``{speaker}: {desc}`` form. Shared by the NPC turn prompt
     (:mod:`cast.npc_turn`) and the scene-end summariser transcript
-    (:mod:`knowledge.scene_summary_phase`) so the two surfaces cannot
+    (:mod:`knowledge.scene_consolidation`) so the two surfaces cannot
     drift. ``max_desc_chars`` truncates the description for the
     length-capped NPC prompt; the summariser passes ``None`` to keep
     the full text.

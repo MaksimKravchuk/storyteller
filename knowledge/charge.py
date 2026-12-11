@@ -100,11 +100,19 @@ def decayed_intensity(charge_intensity: float, timestamp: float | None, now: flo
     passed game clock ``now`` (not the freshest-pool reference the query
     engine uses), so an absolute-clock read is stable and reproducible.
     """
+    return charge_intensity * recency_factor(timestamp, now)
+
+
+def recency_factor(timestamp: float | None, now: float) -> float:
+    """Linear recency in ``[0, 1]`` over :data:`RECENCY_TAU_HOURS`; ``None`` timestamps score zero.
+
+    Shared by :func:`decayed_intensity` and the query engine's
+    salience+recency ranking so both decay on the same curve.
+    """
     if timestamp is None:
         return _FLOAT_ZERO
     age = max(_FLOAT_ZERO, now - timestamp)
-    recency = max(_FLOAT_ZERO, _FULL_RECENCY - age / RECENCY_TAU_HOURS)
-    return charge_intensity * recency
+    return max(_FLOAT_ZERO, _FULL_RECENCY - age / RECENCY_TAU_HOURS)
 
 
 def values_adjusted_valence(base_valence: float, category: str, value_weights: object) -> float:

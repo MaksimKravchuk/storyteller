@@ -150,5 +150,4 @@ do_not_mutate = [
   # for imports but kept out of the mutation surface.
   "knowledge/memory.py",
   "knowledge/scene_consolidation.py",
-  "knowledge/scene_summary_phase.py",
 ]

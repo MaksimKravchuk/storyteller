@@ -19,9 +19,7 @@ class KnowledgeGraph:
 
     Each node is a ``KnowledgeNode``; edges carry an ``EdgeType`` and
     optional metadata.  The graph lives in-memory during a session and
-    can be serialised to / from a dict for save/load.
-
-    Serialisation helpers live in ``knowledge.graph_serialization``.
+    is persisted node-by-node through :mod:`db.converters`.
 
     A side-index ``_witness_memory_index`` maps each witness NPC's
     UUID to the set of ``PERSONAL_EXPERIENCE`` memory node UUIDs they
@@ -188,25 +186,6 @@ class KnowledgeGraph:
             memory.subject_id = subject_id
             updated += 1
         return updated
-
-    def rebuild_witness_memory_index(self) -> None:
-        """Rebuild the witness-memory index from the current graph state.
-
-        Used after deserialisation (``graph_serialization.from_dict``)
-        and exposed for tests that mutate ``digraph`` directly.
-        """
-        rebuilt: dict[UUID, set[UUID]] = {}
-        for source_id, target_id, edge_attrs in self.digraph.out_edges(data=True):
-            if not self._is_witnessed_personal_memory(target_id, edge_attrs):
-                continue
-            rebuilt.setdefault(source_id, set()).add(target_id)
-        self._witness_memory_index = rebuilt
-
-    def _is_witnessed_personal_memory(self, target_id: UUID, edge_attrs: dict[str, Any]) -> bool:
-        if _edge_type_from_attrs(edge_attrs) != EdgeType.WITNESSED:
-            return False
-        target_node = self.get_node(target_id)
-        return target_node is not None and target_node.source == KnowledgeSource.PERSONAL_EXPERIENCE
 
     # ------------------------------------------------------------------
     # Internal index maintenance

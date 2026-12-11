@@ -13,7 +13,6 @@ governs:
   - tests/prompts/test_actor_memory_relevance.py
   - tests/prompts/test_consumer_seam_contract.py
   - tests/test_prompt_localization.py
-  - knowledge/query_filters.py
   - db/converters/knowledge.py
   - cast/actor.py
 ---
@@ -122,7 +121,6 @@ What future agents must preserve:
 
 - `knowledge/graph.py`
 - `knowledge/query.py`
-- `knowledge/query_filters.py`
 - `db/converters/knowledge.py`
 - `db/repo_saver.py`
 - `cast/actor.py`

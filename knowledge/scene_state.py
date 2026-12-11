@@ -39,11 +39,6 @@ if TYPE_CHECKING:
 SCENE_STATE_TAG = "scene_state"
 
 
-def _is_scene_state_for_location(node: KnowledgeNode, location_id: UUID) -> bool:
-    """Return True when ``node`` is a scene-state delta for ``location_id``."""
-    return node.location_id == location_id and SCENE_STATE_TAG in node.tags
-
-
 def record_scene_delta(
     graph: KnowledgeGraph,
     *,
@@ -67,19 +62,6 @@ def record_scene_delta(
         tags=[SCENE_STATE_TAG, str(location_id)],
     )
     return graph.add_node(node)
-
-
-def query_scene_deltas(
-    graph: KnowledgeGraph,
-    location_id: UUID,
-) -> list[KnowledgeNode]:
-    """Return every scene-state delta recorded for ``location_id``.
-
-    Nodes are filtered by both the ``scene_state`` tag and the
-    ``location_id`` field so ambient memory nodes that happen to carry
-    a location id do not leak into the scene rebuild prompt.
-    """
-    return [node for node in graph.all_nodes() if _is_scene_state_for_location(node, location_id)]
 
 
 def all_scene_deltas(graph: KnowledgeGraph) -> dict[UUID, list[str]]:
