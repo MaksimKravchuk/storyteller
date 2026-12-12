@@ -165,7 +165,7 @@ class PlayerMemory:
     tags: list[str] = field(default_factory=list)
 
 
-async def write_player_memory(
+def write_player_memory(
     memory_manager: MemoryManager,
     game_state: GameState,
     memory: PlayerMemory,
@@ -176,7 +176,7 @@ async def write_player_memory(
     ``subject_id`` is the player's UUID.
     """
     scene = game_state.current_scene
-    return await memory_manager.create_memory_from_event(
+    return memory_manager.create_memory_from_event(
         MemoryEvent(
             event_description=memory.description,
             witness_ids=memory.witness_ids,
@@ -191,7 +191,7 @@ async def write_player_memory(
     )
 
 
-async def emit_witness_memories(
+def emit_witness_memories(
     memory_manager: MemoryManager,
     game_state: GameState,
     witness_ids: list[UUID],
@@ -209,7 +209,7 @@ async def emit_witness_memories(
         salience=salience_presets.OBJECT_INTERACTION,
         action="interacted_with",
     )
-    memory_result = await write_player_memory(memory_manager, game_state, memory)
+    memory_result = write_player_memory(memory_manager, game_state, memory)
     record_player_learned_fact(game_state.player, memory_result.canonical_id)
     scene_log.append_event(
         game_state,
@@ -252,7 +252,7 @@ def format_overheard_text(
     ).strip()
 
 
-async def broadcast_cowitness_memories(
+def broadcast_cowitness_memories(
     work_items: list[WorkItem],
     dialogue_entries: list[DialogueEntry],
     player_action: str,
@@ -279,5 +279,5 @@ async def broadcast_cowitness_memories(
         action="said",
         object_name=targeted_names or None,
     )
-    memory_result = await write_player_memory(memory_manager, game_state, memory)
+    memory_result = write_player_memory(memory_manager, game_state, memory)
     record_player_learned_fact(game_state.player, memory_result.canonical_id)

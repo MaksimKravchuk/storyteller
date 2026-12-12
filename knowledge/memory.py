@@ -111,7 +111,7 @@ class MemoryManager:
             if isinstance(outcome, BaseException):
                 logger.opt(exception=outcome).error("Per-NPC interaction summary failed (npc={})", split[0])
 
-    async def create_memory_from_event(self, event: MemoryEvent) -> MemoryEventResult:
+    def create_memory_from_event(self, event: MemoryEvent) -> MemoryEventResult:
         """Create memory nodes for all witnesses of an event (see :func:`write_event_memory`)."""
         return write_event_memory(self._graph, event)
 

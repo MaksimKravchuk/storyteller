@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Sequence
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
+from cast.dice import CONTEST_SKILL_MAP, ContestRoll, ContestType, roll_contest
 from cast.wait_detection import is_incapacitated
 
 if TYPE_CHECKING:
+    import random
     from uuid import UUID
 
     from models.game_state import GameState
     from models.npc_card import NPCCard
-
-_ItemT = TypeVar("_ItemT")
 
 STATUS_DEAD = "dead"
 
@@ -65,9 +64,22 @@ def co_located_witness_ids(
     return list(witnesses)
 
 
-async def run_sequential(pending: Sequence[_ItemT], step: Callable[[_ItemT], Awaitable[None]]) -> None:
-    """Await ``step(entry)`` for each entry in order, never concurrently (avoids races on shared victims)."""
-    if not pending:
-        return
-    await step(pending[0])
-    await run_sequential(pending[1:], step)
+def _contest_skill(npc: NPCCard | None, attribute: str, default_skill: int) -> int:
+    """The NPC's contest skill; the player (``None``) always rolls with 0."""
+    return 0 if npc is None else npc.get_attribute(attribute, default_skill)
+
+
+def roll_skill_contest(
+    contest_type: ContestType,
+    combatants: tuple[NPCCard | None, NPCCard | None],
+    default_skill: int = 0,
+    _rng: random.Random | None = None,
+) -> ContestRoll:
+    """Roll ``(actor, target)`` on their ``CONTEST_SKILL_MAP`` skills; ``None`` is the player (skill 0)."""
+    actor_attr, target_attr = CONTEST_SKILL_MAP[contest_type]
+    return roll_contest(
+        contest_type,
+        _contest_skill(combatants[0], actor_attr, default_skill),
+        _contest_skill(combatants[1], target_attr, default_skill),
+        _rng=_rng,
+    )

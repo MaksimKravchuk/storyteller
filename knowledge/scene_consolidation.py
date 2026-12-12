@@ -50,7 +50,7 @@ async def consolidate_scene(manager: MemoryManager, request: SceneConsolidationR
     if not request.entries or not request.present_npc_uuids:
         return
     await run_summary_phase(manager, request)
-    await _significant_phase(manager, request)
+    _significant_phase(manager, request)
 
 
 async def run_summary_phase(manager: MemoryManager, request: SceneConsolidationRequest) -> None:
@@ -132,16 +132,22 @@ def _render_log_for_summariser(
     return "\n".join(render_scene_log_entry_body(entry, player_appearance) for entry in entries)
 
 
-async def _significant_phase(manager: MemoryManager, request: SceneConsolidationRequest) -> None:
+def _significant_phase(manager: MemoryManager, request: SceneConsolidationRequest) -> None:
     """Phase 2 — write one shared LOCAL node per significant entry."""
+    for entry in request.entries:
+        if entry.significant and not entry.metadata.get("already_persisted"):
+            _write_significant_entry(manager, request, entry)
+
+
+def _write_significant_entry(
+    manager: MemoryManager,
+    request: SceneConsolidationRequest,
+    entry: SceneActionEntry,
+) -> None:
+    """Best-effort: one failing write must not abort its siblings; the caller clears the log anyway."""
     from knowledge.memory import MemoryEvent
 
-    significant = [
-        entry for entry in request.entries if entry.significant and not entry.metadata.get("already_persisted")
-    ]
-    if not significant:
-        return
-    coros = [
+    try:
         manager.create_memory_from_event(
             MemoryEvent(
                 event_description=entry.description,
@@ -154,24 +160,16 @@ async def _significant_phase(manager: MemoryManager, request: SceneConsolidation
                 subject_id=entry.actor_uuid,
             ),
         )
-        for entry in significant
-    ]
-    # Best-effort: one failing write must not abort its siblings; the caller clears the log anyway.
-    # ``CancelledError`` still propagates.
-    write_outcomes = await asyncio.gather(*coros, return_exceptions=True)
-    for entry, outcome in zip(significant, write_outcomes):
-        if isinstance(outcome, asyncio.CancelledError):
-            raise outcome
-        if isinstance(outcome, BaseException):
-            logger.opt(exception=outcome).error(
-                "Significant-event consolidation failed (action={} actor={} target={} location={} clock={} desc={!r})",
-                entry.action_type,
-                entry.actor_name or "event",
-                entry.target_name,
-                request.location_id,
-                entry.game_clock,
-                entry.description[:_DESC_PREVIEW_CHARS],
-            )
+    except Exception:
+        logger.exception(
+            "Significant-event consolidation failed (action={} actor={} target={} location={} clock={} desc={!r})",
+            entry.action_type,
+            entry.actor_name or "event",
+            entry.target_name,
+            request.location_id,
+            entry.game_clock,
+            entry.description[:_DESC_PREVIEW_CHARS],
+        )
 
 
 def _salience_for_entry(entry: SceneActionEntry) -> float:

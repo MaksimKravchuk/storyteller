@@ -68,14 +68,13 @@ class TestKnowledgeNodeSubjectIdField:
 
 
 @allure.story("Subject stamping at creation")
-@pytest.mark.asyncio
 class TestMemoryManagerStampsSubjectId:
     @allure.title("create_memory_from_event stamps subject_id on the shared LOCAL node every witness sees")
-    async def test_local_event_stamps_subject_id_on_every_witness(self):
+    def test_local_event_stamps_subject_id_on_every_witness(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
 
-        memory_result = await manager.create_memory_from_event(
+        memory_result = manager.create_memory_from_event(
             MemoryEvent(
                 event_description="Bob handed me a coin",
                 witness_ids=[_HOLDER_A, _HOLDER_B],
@@ -97,11 +96,11 @@ class TestMemoryManagerStampsSubjectId:
             assert [mem.uuid for mem in graph.personal_memories_for(witness_id)] == [memory_result.canonical_id]
 
     @allure.title("create_memory_from_event stamps subject_id on the broadcast node and per-witness copies for CITY")
-    async def test_broadcast_event_stamps_subject_id_on_every_node(self):
+    def test_broadcast_event_stamps_subject_id_on_every_node(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
 
-        memory_result = await manager.create_memory_from_event(
+        memory_result = manager.create_memory_from_event(
             MemoryEvent(
                 event_description="Bob shouted at the prefect",
                 witness_ids=[_HOLDER_A],
@@ -119,11 +118,11 @@ class TestMemoryManagerStampsSubjectId:
             assert node.subject_id == _BOB
 
     @allure.title("Omitting subject_id on the MemoryEvent leaves the resulting nodes anonymous")
-    async def test_omitting_subject_leaves_nodes_anonymous(self):
+    def test_omitting_subject_leaves_nodes_anonymous(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
 
-        memory_result = await manager.create_memory_from_event(
+        memory_result = manager.create_memory_from_event(
             MemoryEvent(
                 event_description="something happened",
                 witness_ids=[_HOLDER_A],
@@ -138,6 +137,7 @@ class TestMemoryManagerStampsSubjectId:
         assert node is not None
         assert node.subject_id is None
 
+    @pytest.mark.asyncio
     @allure.title("summarize_interactions_batch stamps subject_id onto the summarised personal memory")
     async def test_summarize_batch_stamps_subject_id(self):
         graph = KnowledgeGraph()

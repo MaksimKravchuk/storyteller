@@ -9,14 +9,14 @@ record an :class:`~models.goal.OffSceneOutcome` the Actor prompt renders later.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 from uuid import UUID
 
 from cast import npc_combat, npc_common, npc_goal_resolution
-from cast.dice import CONTEST_SKILL_MAP, ContestRoll, ContestType, roll_contest
+from cast.dice import ContestType
 from models.game_state import GameState
 from models.goal import GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.npc_card import NPCCard
@@ -43,7 +43,7 @@ class TickContext:
 
 
 # A goal-kind resolver: one deterministic off-scene step for an eligible NPC.
-Resolver = Callable[[TickContext, NPCCard, float], Awaitable[None]]
+Resolver = Callable[[TickContext, NPCCard, float], None]
 
 
 def _goal_target_npc(actor: NPCCard, game_state: GameState) -> NPCCard | None:
@@ -81,7 +81,7 @@ def record_offscreen_progress(
     goal.record_progress("offscreen wait ({0:.1f}h): {1}".format(hours_advanced, note_suffix))
 
 
-async def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
+def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
     """Advance a PURSUE goal: caught up, still tracking, or quarry dead."""
     quarry = _goal_target_npc(actor, ctx.game_state)
     if quarry is None:
@@ -104,7 +104,7 @@ async def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float
     record_offscreen_progress(actor, hours_advanced, "still tracking {0}".format(quarry.name), outcome=outcome)
 
 
-async def resolve_acquire(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
+def resolve_acquire(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
     """Advance an ACQUIRE goal; secure + complete it after enough steps."""
     goal = actor.life_goal
     if goal is None:
@@ -119,7 +119,7 @@ async def resolve_acquire(ctx: TickContext, actor: NPCCard, hours_advanced: floa
     record_offscreen_progress(actor, hours_advanced, note, outcome=outcome)
 
 
-async def resolve_rest(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
+def resolve_rest(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
     """Advance a REST goal: heal a recoverable status, else log the lull."""
     goal = actor.life_goal
     if goal is None:
@@ -147,16 +147,7 @@ def _scene_present_uuids(game_state: GameState) -> set[UUID]:
     return {snpc.uuid for snpc in scene.npcs_present if snpc.uuid is not None}
 
 
-def _roll_offscreen_contest(actor: NPCCard, target: NPCCard, contest_type: ContestType) -> ContestRoll:
-    actor_attr, target_attr = CONTEST_SKILL_MAP[contest_type]
-    return roll_contest(
-        contest_type=contest_type,
-        actor_skill=int(actor.get_attribute(actor_attr, 1)),
-        target_skill=int(target.get_attribute(target_attr, 1)),
-    )
-
-
-async def resolve_kill(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
+def resolve_kill(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
     """Contest a co-located target, else record a wait.
 
     Never writes ``last_outcome`` so the combat vendetta benchmarks stay identical.
@@ -165,8 +156,8 @@ async def resolve_kill(ctx: TickContext, actor: NPCCard, hours_advanced: float) 
     if target is None:
         record_offscreen_progress(actor, hours_advanced, "no co-located target")
         return
-    contest_roll = _roll_offscreen_contest(actor, target, ContestType.COMBAT)
-    await npc_combat.apply_contest_aftermath(
+    contest_roll = npc_common.roll_skill_contest(ContestType.COMBAT, (actor, target), default_skill=1)
+    npc_combat.apply_contest_aftermath(
         (actor, target),
         contest_roll,
         ctx.game_state,
@@ -204,11 +195,8 @@ class NPCBackgroundTicker:
     def __init__(self, game_state: GameState, memory_manager: object) -> None:
         self._ctx = TickContext(game_state=game_state, memory=memory_manager)
 
-    async def tick(self, hours_advanced: float) -> None:
-        """Run one off-scene tick across every eligible NPC.
-
-        Sequential so two actors targeting the same victim can't race on ``physical_status``.
-        """
+    def tick(self, hours_advanced: float) -> None:
+        """Run one off-scene tick across every eligible NPC, in order."""
         if hours_advanced < _MIN_HOURS:
             return
         game_state = self._ctx.game_state
@@ -216,9 +204,10 @@ class NPCBackgroundTicker:
             return
         present = _scene_present_uuids(game_state)
         eligible = [npc for npc in game_state.npcs.values() if _is_eligible(npc, present)]
-        await npc_common.run_sequential(eligible, lambda actor: self._tick_one(actor, hours_advanced))
+        for actor in eligible:
+            self._tick_one(actor, hours_advanced)
 
-    async def _tick_one(self, actor: NPCCard, hours_advanced: float) -> None:
+    def _tick_one(self, actor: NPCCard, hours_advanced: float) -> None:
         # ``eligible`` is a snapshot: an earlier KILL resolver may have killed this actor mid-tick.
         if not npc_common.can_act(actor):
             return
@@ -228,4 +217,4 @@ class NPCBackgroundTicker:
         resolver = _RESOLVERS.get(goal.kind)
         if resolver is None:
             return
-        await resolver(self._ctx, actor, hours_advanced)
+        resolver(self._ctx, actor, hours_advanced)

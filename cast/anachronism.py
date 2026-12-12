@@ -126,7 +126,7 @@ def perceived_action(assessment: AnachronismAssessment | None, player_action: st
     return assessment.perceived_rewrite or player_action
 
 
-async def record_encounter(
+def record_encounter(
     memory_manager: Any,
     game_state: GameState,
     assessment: AnachronismAssessment | None,
@@ -143,4 +143,4 @@ async def record_encounter(
         action="said",
         tags=list(assessment.unfamiliar_concepts),
     )
-    await director_witness.write_player_memory(memory_manager, game_state, memory)
+    director_witness.write_player_memory(memory_manager, game_state, memory)

@@ -13,7 +13,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 import allure
-import pytest
 
 from cast.npc_combat import CombatEvent, persist_combat_memory
 from cast.npc_combat import OutcomeKind
@@ -32,20 +31,19 @@ pytestmark = [
 
 @allure.story("Combat de-dup")
 @allure.title("persist_combat_memory leaves one already_persisted COMBAT_WITNESS scene-log entry")
-@pytest.mark.asyncio
-async def test_combat_hook_appends_already_persisted_event() -> None:
+def test_combat_hook_appends_already_persisted_event() -> None:
     actor = NPCCard(name="Brutus", occupation="legionary")
     target = NPCCard(name="Marcus", occupation="merchant")
     game_state = make_game_state()
     memory_manager = AsyncMock(spec=MemoryManager)
 
-    await persist_combat_memory(
+    persist_combat_memory(
         memory_manager,
         CombatEvent(actor=actor, target=target, new_value="wounded", kind=OutcomeKind.PHYSICAL),
         game_state,
     )
 
-    memory_manager.create_memory_from_event.assert_awaited_once()
+    memory_manager.create_memory_from_event.assert_called_once()
     events = [entry for entry in game_state.scene_action_log if entry.actor_kind == ActorKind.EVENT]
     assert len(events) == 1
     assert events[0].action_type == "COMBAT_WITNESS"
@@ -57,22 +55,21 @@ async def test_combat_hook_appends_already_persisted_event() -> None:
 
 @allure.story("Witness de-dup")
 @allure.title("emit_witness_memories leaves one already_persisted WITNESS scene-log entry")
-@pytest.mark.asyncio
-async def test_witness_hook_appends_already_persisted_event() -> None:
+def test_witness_hook_appends_already_persisted_event() -> None:
     game_state = make_game_state()
     memory_manager = AsyncMock(spec=MemoryManager)
-    memory_manager.create_memory_from_event = AsyncMock(
+    memory_manager.create_memory_from_event = MagicMock(
         return_value=MagicMock(canonical_id=make_uuid("fact")),
     )
 
-    await emit_witness_memories(
+    emit_witness_memories(
         memory_manager,
         game_state,
         [make_uuid("guard")],
         "The front shutter hangs splintered and broken.",
     )
 
-    memory_manager.create_memory_from_event.assert_awaited_once()
+    memory_manager.create_memory_from_event.assert_called_once()
     events = [entry for entry in game_state.scene_action_log if entry.actor_kind == ActorKind.EVENT]
     assert len(events) == 1
     assert events[0].action_type == "WITNESS"
@@ -81,14 +78,13 @@ async def test_witness_hook_appends_already_persisted_event() -> None:
 
 @allure.story("Witness de-dup")
 @allure.title("A no-op witness broadcast (no witnesses) writes no node and appends nothing")
-@pytest.mark.asyncio
-async def test_witness_hook_no_witnesses_is_a_no_op() -> None:
+def test_witness_hook_no_witnesses_is_a_no_op() -> None:
     game_state = make_game_state()
     memory_manager = AsyncMock(spec=MemoryManager)
 
-    await emit_witness_memories(memory_manager, game_state, [], "ignored")
+    emit_witness_memories(memory_manager, game_state, [], "ignored")
 
-    memory_manager.create_memory_from_event.assert_not_awaited()
+    memory_manager.create_memory_from_event.assert_not_called()
     assert game_state.scene_action_log == []
 
 

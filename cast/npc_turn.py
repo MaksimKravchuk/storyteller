@@ -9,12 +9,10 @@ from uuid import UUID
 from loguru import logger
 
 from cast.dice import (
-    CONTEST_SKILL_MAP,
     ContestRoll,
     ContestType,
     NPCAction,
     record_npc_contest_event,
-    roll_contest,
     seed_task_dice,
 )
 from cast import (
@@ -79,21 +77,18 @@ def _roll_npc_contest(
         return None
 
     contest_type = _ACTION_TO_CONTEST[action_type]
-    skill_pair = CONTEST_SKILL_MAP[contest_type]
-    actor_skill = npc.get_attribute(skill_pair[0], 0)
 
     # NPC turns roll concurrently under asyncio.gather; give this task its own
     # base-derived RNG (no-op outside benchmark mode) so the contest outcome is
     # independent of which gathered LLM call finishes first.
     seed_task_dice(str(npc.uuid))
-    if target_name.lower() == "player":
-        contest_roll = roll_contest(contest_type, actor_skill, 0)
-    else:
+    target_npc = None
+    if target_name.lower() != "player":
         target_npc = npc_common.find_npc_by_name(target_name, game_state)
         if target_npc is None:
             logger.warning("NPC {} attempted {} against unknown target {!r}", npc.name, action_type, target_name)
             return None
-        contest_roll = roll_contest(contest_type, actor_skill, target_npc.get_attribute(skill_pair[1], 0))
+    contest_roll = npc_common.roll_skill_contest(contest_type, (npc, target_npc))
 
     record_npc_contest_event(contest_roll, npc, action_type, target_name)
     return contest_roll

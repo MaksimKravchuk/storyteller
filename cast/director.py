@@ -125,7 +125,7 @@ class Director(base_performer_class.BasePerformer):
         self._game_state.pending_clarification = None
         await turn_stream.emit_stage("acting")
         known_npcs.mark_player_text_introductions(input_data, self._game_state)
-        completed = await self._advance_clock_and_tick_background(plan.action_type, plan.time_cost_override)
+        completed = self._advance_clock_and_tick_background(plan.action_type, plan.time_cost_override)
         narrated = await self._executor.execute_plan(plan, input_data, completed, run_npc_turns=not is_opening)
 
         self._ctx.append_turn_logs(input_data, narrated, plan.action_type)
@@ -135,7 +135,7 @@ class Director(base_performer_class.BasePerformer):
         """Register an Actor agent for an NPC."""
         self._actors[npc_uuid] = actor
 
-    async def _advance_clock_and_tick_background(
+    def _advance_clock_and_tick_background(
         self,
         action_type: str,
         time_override: float | None,
@@ -154,7 +154,7 @@ class Director(base_performer_class.BasePerformer):
             },
             agent_name="Director",
         )
-        await self._background_ticker.tick(hours_advanced)
+        self._background_ticker.tick(hours_advanced)
         return completed
 
     def _check_forced_wait(self, input_data: str) -> action_plan.WaitPlan | None:

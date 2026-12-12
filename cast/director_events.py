@@ -65,9 +65,9 @@ class EventProcessor:
                 remote.append(ev)
         return local, remote
 
-    async def process_remote_events(self, events: list[GameEvent]) -> None:
+    def process_remote_events(self, events: list[GameEvent]) -> None:
         """Feed remote events into memory, then apply social write-backs."""
-        await process_remote_event_memories(events, self._gs, self._memory_mgr, self.build_memory_event)
+        process_remote_event_memories(events, self._gs, self._memory_mgr, self.build_memory_event)
 
     def propagate_rumors_for_turn(self, events: list[GameEvent]) -> list[UUID]:
         """Fan completed CITY+ events out to non-witness NPCs in the same city."""

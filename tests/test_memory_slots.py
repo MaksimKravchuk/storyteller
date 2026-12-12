@@ -12,7 +12,7 @@ node carries the expected slots.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import allure
 import pytest
@@ -107,10 +107,9 @@ class TestKnowledgeConverterSlotRoundTrip:
 
 
 @allure.story("Combat slots")
-@pytest.mark.asyncio
 class TestCombatMemorySlotsAtConsumerSeam:
     @allure.title("persist_combat_memory writes a node carrying subject=attacker, object=target, action=killed")
-    async def test_lethal_combat_writes_killed_action_slot(self) -> None:
+    def test_lethal_combat_writes_killed_action_slot(self) -> None:
         state, actor, target = helpers.make_combat_state()
         graph = state.knowledge_graph
         manager = mem_mod.MemoryManager(graph=graph, llm_client=AsyncMock())
@@ -121,7 +120,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
             new_value="dead",
             kind=combat_mod.OutcomeKind.PHYSICAL,
         )
-        await combat_mod.persist_combat_memory(manager, event, state)
+        combat_mod.persist_combat_memory(manager, event, state)
 
         nodes = [n for n in graph.all_nodes() if n.source == node_mod.KnowledgeSource.PERSONAL_EXPERIENCE]
         assert nodes, "combat memory must produce at least one personal-experience node"
@@ -129,7 +128,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
             assert _slots_of(node) == ("Brutus", "Marcus", "killed", "dead")
 
     @allure.title("Non-lethal physical combat writes action=attacked, outcome=wounded")
-    async def test_wounded_combat_writes_attacked_action_slot(self) -> None:
+    def test_wounded_combat_writes_attacked_action_slot(self) -> None:
         state, actor, target = helpers.make_combat_state()
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
 
@@ -139,14 +138,14 @@ class TestCombatMemorySlotsAtConsumerSeam:
             new_value="wounded",
             kind=combat_mod.OutcomeKind.PHYSICAL,
         )
-        await combat_mod.persist_combat_memory(manager, event, state)
+        combat_mod.persist_combat_memory(manager, event, state)
 
         nodes = [n for n in state.knowledge_graph.all_nodes() if n.action == "attacked"]
         assert nodes
         assert all(node.outcome == "wounded" for node in nodes)
 
     @allure.title("Mood-based intimidation writes action=intimidated, outcome=frightened")
-    async def test_intimidation_writes_intimidated_action_slot(self) -> None:
+    def test_intimidation_writes_intimidated_action_slot(self) -> None:
         state, actor, target = helpers.make_combat_state()
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
 
@@ -156,7 +155,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
             new_value="frightened",
             kind=combat_mod.OutcomeKind.MOOD,
         )
-        await combat_mod.persist_combat_memory(manager, event, state)
+        combat_mod.persist_combat_memory(manager, event, state)
 
         nodes = [n for n in state.knowledge_graph.all_nodes() if n.action == "intimidated"]
         assert nodes
@@ -230,8 +229,7 @@ class TestSummariserWritesSlotsOntoNode:
 class TestCowitnessSlotsAtConsumerSeam:
     @allure.story("Overheard slots")
     @allure.title("broadcast_cowitness_memories writes node with subject=player, object=targeted, action=said")
-    @pytest.mark.asyncio
-    async def test_cowitness_node_carries_speech_slots(self) -> None:
+    def test_cowitness_node_carries_speech_slots(self) -> None:
         state = helpers.make_cowitness_state()
         marcus = state.npcs[helpers.MARCUS]
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
@@ -239,7 +237,7 @@ class TestCowitnessSlotsAtConsumerSeam:
         work_items: list[tuple[Any, Any, str, Any]] = [(marcus, object(), "Player: hello\n", None)]
         entries = [{"npc_name": "Marcus", "response": "Hail."}]
 
-        await director_witness_mod.broadcast_cowitness_memories(work_items, entries, "hello", state, manager)
+        director_witness_mod.broadcast_cowitness_memories(work_items, entries, "hello", state, manager)
 
         # Livia is the only co-witness (Marcus is the target). She should carry an overheard memory
         # tagged with subject=player, object="Marcus", action="said".
@@ -266,7 +264,7 @@ class TestEventProcessorSlots:
         state = helpers.make_event_state()
         event_mgr = ev_mgr_mod.EventManager(state, state.knowledge_graph)
         memory_mgr = AsyncMock()
-        memory_mgr.create_memory_from_event = AsyncMock(
+        memory_mgr.create_memory_from_event = MagicMock(
             return_value=mem_mod.MemoryEventResult(canonical_id=None, all_ids=()),
         )
         processor = events_mod.EventProcessor(state, event_mgr, memory_mgr)
@@ -394,13 +392,12 @@ class TestUnknownEffectFallsBackToEmptySlots:
 class TestObjectInteractionSlotsAtConsumerSeam:
     @allure.story("Object-interaction slots")
     @allure.title("apply_object_interactions writes subject=player, action=interacted_with onto every witness node")
-    @pytest.mark.asyncio
-    async def test_object_interaction_carries_player_subject(self) -> None:
+    def test_object_interaction_carries_player_subject(self) -> None:
         state = helpers.make_cowitness_state()
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
         witnesses = [helpers.MARCUS, helpers.LIVIA]
 
-        await director_witness_mod.emit_witness_memories(manager, state, witnesses, "the window is now shattered")
+        director_witness_mod.emit_witness_memories(manager, state, witnesses, "the window is now shattered")
 
         nodes = [n for n in state.knowledge_graph.all_nodes() if n.subject == helpers.PLAYER_NAME]
         assert nodes, "object-interaction broadcast must produce witness memories carrying slots"

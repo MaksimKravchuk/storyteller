@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_dialogue, director_retaliation, hostility
+from cast import director_retaliation, hostility, npc_common
 from cast.dice import AggressionRoll
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
@@ -55,8 +55,7 @@ def _force_attack(mood: str, _rng: Any = None) -> AggressionRoll:
 def force_attack_rolls(monkeypatch):
     """Pin aggression + combat rolls so the retaliation phase is deterministic."""
     monkeypatch.setattr(director_retaliation, "roll_aggression", _force_attack)
-    monkeypatch.setattr(director_retaliation, "roll_contest", _fixed_combat)
-    monkeypatch.setattr(director_dialogue, "roll_contest", _fixed_combat, raising=False)
+    monkeypatch.setattr(npc_common, "roll_contest", _fixed_combat)
 
 
 def _make_actor_returning(*responses: str) -> AsyncMock:

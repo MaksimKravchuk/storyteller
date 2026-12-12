@@ -6,8 +6,7 @@ NPC wronged away from the player forms the same grudge either way.
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Callable
 from dataclasses import dataclass
 from types import MappingProxyType
 from uuid import UUID
@@ -131,7 +130,7 @@ def _tags_for(event: SocialMemoryEvent, outcome: str) -> list[str]:
     return tags
 
 
-async def persist_social_memory_and_goal(
+def persist_social_memory_and_goal(
     memory_manager: memory_mod.MemoryManager,
     event: SocialMemoryEvent,
     game_state: GameState,
@@ -142,7 +141,7 @@ async def persist_social_memory_and_goal(
         return
     location_id = _location_id_for(event, game_state)
     charge = spec.charge
-    await memory_manager.create_memory_from_event(
+    memory_manager.create_memory_from_event(
         memory_mod.MemoryEvent(
             event_description="{0} formed a {1} after {2} {3} them off-screen.".format(
                 event.target.name,
@@ -198,7 +197,7 @@ def _resolve_social_effect(
     )
 
 
-async def _process_social_effect(
+def _process_social_effect(
     event_effect: tuple[event_mod.GameEvent, event_mod.EventEffect],
     game_state: GameState,
     memory_manager: memory_mod.MemoryManager,
@@ -209,36 +208,27 @@ async def _process_social_effect(
     social_event = _resolve_social_effect(effect, source_event.location_id, source_event.uuid, game_state)
     if social_event is None:
         return
-    await persist_social_memory_and_goal(memory_manager, social_event, game_state)
+    persist_social_memory_and_goal(memory_manager, social_event, game_state)
 
 
-async def process_social_effects(
+def process_social_effects(
     events: list[event_mod.GameEvent],
     game_state: GameState,
     memory_manager: memory_mod.MemoryManager,
 ) -> None:
     """Persist social memory effects carried by completed remote events, one at a time."""
-    pairs = [(ev, effect) for ev in events for effect in ev.effects]
-    await npc_common.run_sequential(
-        pairs,
-        lambda event_effect: _process_social_effect(event_effect, game_state, memory_manager),
-    )
+    for ev in events:
+        for effect in ev.effects:
+            _process_social_effect((ev, effect), game_state, memory_manager)
 
 
-def _remote_memory_writes(
-    events: list[event_mod.GameEvent],
-    memory_manager: memory_mod.MemoryManager,
-    build_memory_event: MemoryEventBuilder,
-) -> Iterator[Awaitable[object]]:
-    return (memory_manager.create_memory_from_event(build_memory_event(ev)) for ev in events)
-
-
-async def process_remote_event_memories(
+def process_remote_event_memories(
     events: list[event_mod.GameEvent],
     game_state: GameState,
     memory_manager: memory_mod.MemoryManager,
     build_memory_event: MemoryEventBuilder,
 ) -> None:
     """Persist ordinary remote memories and social follow-on effects."""
-    await asyncio.gather(*_remote_memory_writes(events, memory_manager, build_memory_event))
-    await process_social_effects(events, game_state, memory_manager)
+    for ev in events:
+        memory_manager.create_memory_from_event(build_memory_event(ev))
+    process_social_effects(events, game_state, memory_manager)

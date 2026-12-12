@@ -37,14 +37,13 @@ make_mock_actor = director_helpers_mod.make_mock_actor
 @allure.feature("Director orchestration")
 @allure.story("Clock-advance telemetry")
 @allure.title("_advance_clock_and_tick_background records exactly one clock_advance turn event")
-@pytest.mark.asyncio
-async def test_clock_advance_emits_turn_event():
+def test_clock_advance_emits_turn_event():
     director = make_director()
     current_session_id.set("sess-clock")
     reset_events()
     clock_before = director._game_state.game_clock
 
-    await director._advance_clock_and_tick_background("EXPLORE", None)
+    director._advance_clock_and_tick_background("EXPLORE", None)
 
     clock_events = [e for e in get_and_clear_events() if e["event_type"] == "clock_advance"]
     assert len(clock_events) == 1
@@ -62,8 +61,7 @@ async def test_clock_advance_emits_turn_event():
 @allure.feature("Director orchestration")
 @allure.story("Clock-advance telemetry")
 @allure.title("clock_advance payload lists the names of events completed by the advance")
-@pytest.mark.asyncio
-async def test_clock_advance_lists_completed_events():
+def test_clock_advance_lists_completed_events():
     director = make_director()
     from timeline.event import GameEvent
 
@@ -75,7 +73,7 @@ async def test_clock_advance_lists_completed_events():
     reset_events()
 
     # WAIT advances the clock far enough to complete the 0.5h event.
-    await director._advance_clock_and_tick_background("WAIT", 1.0)
+    director._advance_clock_and_tick_background("WAIT", 1.0)
 
     clock_events = [e for e in get_and_clear_events() if e["event_type"] == "clock_advance"]
     assert len(clock_events) == 1

@@ -38,8 +38,7 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
   social goal state), `npc_goal_resolution.py` (aftermath + Chronicler goal
   drafts), `npc_combat.py` (contest outcome + combat memory),
   `npc_social_events.py` (social consequences + memory), and
-  `npc_common.py` (`find_npc_by_name`, `co_located_witness_ids`,
-  `run_sequential`).
+  `npc_common.py` (`find_npc_by_name`, `co_located_witness_ids`).
 - Places and scenes: `scene_place.py`, `place_residents.py`,
   `scene_log.py` (append API, significance, scene-swap consolidation),
   `visible_entities.py`.
@@ -74,8 +73,8 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
   (`narrator_labels.py`, `player_gesture_phrases.py`), never inline strings.
 - Keep a feature in one cohesive module up to the 15-member budget; split
   only past it, into underscore-private helper modules.
-- Await per-NPC mutations strictly in order with `npc_common.run_sequential`
-  (WPS forbids `await` in loops; `asyncio.gather` would race on shared targets).
+- Graph memory writes and per-NPC state mutations are synchronous: apply them
+  in a plain `for` loop, never via `async`/`asyncio.gather`.
 
 # Anti-patterns
 

@@ -8,13 +8,8 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast import dice as dice_mod, director_context, known_npcs
-from cast.dice import (
-    ContestOutcome,
-    ContestRoll,
-    ContestType,
-    roll_contest,
-)
+from cast import dice as dice_mod, director_context, known_npcs, npc_common
+from cast.dice import ContestOutcome, ContestRoll, ContestType
 from knowledge.memory import DialoguePair
 from knowledge.memory_slots import MemorySlots
 from llm.turn_event_logger import record_turn_event
@@ -128,8 +123,7 @@ def _roll_and_format(
     _rng: random.Random | None = None,
 ) -> tuple[str, ContestRoll]:
     """Roll a contest and format the action text with the result."""
-    _actor_attr, target_attr = dice_mod.CONTEST_SKILL_MAP[contest_type]
-    contest_roll = roll_contest(contest_type, 0, npc.get_attribute(target_attr, default_skill), _rng=_rng)
+    contest_roll = npc_common.roll_skill_contest(contest_type, (None, npc), default_skill, _rng=_rng)
     status_hint = combat_status_hint(contest_roll.outcome) if contest_type == ContestType.COMBAT else ""
     record_turn_event(
         "dice_contest",

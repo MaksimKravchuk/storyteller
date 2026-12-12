@@ -16,7 +16,7 @@ boundary (I2).
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import allure
 import pytest
@@ -45,7 +45,6 @@ SceneActionEntry = sal_mod.SceneActionEntry
 pytestmark = [
     allure.epic("NPC short-term memory"),
     allure.feature("Consolidation diagnostics"),
-    pytest.mark.asyncio,
 ]
 
 _UNREGISTERED_NPC = make_uuid("npc-never-registered")
@@ -70,6 +69,7 @@ def _warnings(sink: list) -> list[str]:
 
 @allure.story("C1")
 @allure.title("Phase-1 summary for an unregistered NPC logs an error instead of silently dropping the edge")
+@pytest.mark.asyncio
 async def test_unregistered_npc_summary_logs_error(loguru_sink) -> None:
     manager, graph = _manager_with_summary()
 
@@ -84,9 +84,9 @@ async def test_unregistered_npc_summary_logs_error(loguru_sink) -> None:
 
 @allure.story("I1")
 @allure.title("Phase-2 failure log carries enough context to identify the lost memory")
-async def test_significant_phase_failure_log_is_actionable(loguru_sink) -> None:
+def test_significant_phase_failure_log_is_actionable(loguru_sink) -> None:
     manager = AsyncMock(spec=MemoryManager)
-    manager.create_memory_from_event = AsyncMock(side_effect=RuntimeError("graph write failed"))
+    manager.create_memory_from_event = MagicMock(side_effect=RuntimeError("graph write failed"))
     loc = make_uuid("loc-forum")
     request = scene_consolidation.SceneConsolidationRequest(
         entries=[
@@ -107,7 +107,7 @@ async def test_significant_phase_failure_log_is_actionable(loguru_sink) -> None:
         player_subject_id=make_uuid("player"),
     )
 
-    await scene_consolidation._significant_phase(manager, request)
+    scene_consolidation._significant_phase(manager, request)
 
     errors = _errors(loguru_sink)
     assert errors, "a failed significant-event write must log an ERROR"
@@ -121,9 +121,9 @@ async def test_significant_phase_failure_log_is_actionable(loguru_sink) -> None:
 
 @allure.story("I1")
 @allure.title("A runaway description is truncated in the failure log, not dumped whole")
-async def test_significant_phase_failure_log_truncates_description(loguru_sink) -> None:
+def test_significant_phase_failure_log_truncates_description(loguru_sink) -> None:
     manager = AsyncMock(spec=MemoryManager)
-    manager.create_memory_from_event = AsyncMock(side_effect=RuntimeError("graph write failed"))
+    manager.create_memory_from_event = MagicMock(side_effect=RuntimeError("graph write failed"))
     long_desc = "X" * 500
     request = scene_consolidation.SceneConsolidationRequest(
         entries=[
@@ -143,7 +143,7 @@ async def test_significant_phase_failure_log_truncates_description(loguru_sink) 
         player_subject_id=make_uuid("player"),
     )
 
-    await scene_consolidation._significant_phase(manager, request)
+    scene_consolidation._significant_phase(manager, request)
 
     failure = _errors(loguru_sink)[0]
     cap = scene_consolidation._DESC_PREVIEW_CHARS
@@ -188,6 +188,7 @@ def _gs_with_log_no_present_npcs() -> tuple[GameState, scene_mod.Scene]:
 
 @allure.story("I2")
 @allure.title("A non-empty log dropped because zero witnesses resolved logs a warning")
+@pytest.mark.asyncio
 async def test_non_empty_log_zero_witnesses_warns(loguru_sink) -> None:
     gs, outgoing = _gs_with_log_no_present_npcs()
     manager = AsyncMock(spec=MemoryManager)
@@ -201,6 +202,7 @@ async def test_non_empty_log_zero_witnesses_warns(loguru_sink) -> None:
 
 @allure.story("I2")
 @allure.title("An empty log is a silent no-op — no warning")
+@pytest.mark.asyncio
 async def test_empty_log_no_warning(loguru_sink) -> None:
     gs, outgoing = _gs_with_log_no_present_npcs()
     gs.scene_action_log = []
@@ -216,6 +218,7 @@ _GHOST_UUID = make_uuid("npc-never-registered-2")
 
 @allure.story("I3")
 @allure.title("A partial present-NPC drop warns with the dropped UUID but still consolidates the survivors")
+@pytest.mark.asyncio
 async def test_partial_present_npc_drop_warns_and_continues(loguru_sink) -> None:
     gs, outgoing = _gs_with_scene_npcs(
         [
@@ -230,14 +233,15 @@ async def test_partial_present_npc_drop_warns_and_continues(loguru_sink) -> None
     warnings = _warnings(loguru_sink)
     assert any(str(_GHOST_UUID) in msg and str(outgoing.location_id) in msg for msg in warnings)
     # Survivors still consolidate rather than the whole scene being dropped.
-    manager.create_memory_from_event.assert_awaited()
-    event = manager.create_memory_from_event.await_args.args[0]
+    manager.create_memory_from_event.assert_called()
+    event = manager.create_memory_from_event.call_args.args[0]
     assert _MARCUS_UUID in event.witness_ids
     assert _GHOST_UUID not in event.witness_ids
 
 
 @allure.story("I3")
 @allure.title("No partial-drop warning when every present NPC is registered")
+@pytest.mark.asyncio
 async def test_no_partial_drop_warning_when_all_registered(loguru_sink) -> None:
     gs, outgoing = _gs_with_scene_npcs([scene_mod.SceneNPC(role="npc", uuid=_MARCUS_UUID)])
     manager = AsyncMock(spec=MemoryManager)

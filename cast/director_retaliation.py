@@ -12,8 +12,8 @@ from cast.dice import (
     aggression_roll_to_dict,
     contest_roll_to_dict,
     roll_aggression,
-    roll_contest,
 )
+from cast import npc_common
 from cast.director_dialogue_helpers import actor_reply_entry, combat_status_hint
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
@@ -120,7 +120,7 @@ def _build_retaliation_work(
         return None
     gates.retaliated_names.add(npc.name.lower())
 
-    contest_roll = roll_contest(ContestType.COMBAT, 0, npc.get_attribute("combat_skill", 3))
+    contest_roll = npc_common.roll_skill_contest(ContestType.COMBAT, (None, npc), default_skill=3)
     record_turn_event(
         "dice_combat",
         {**contest_roll_to_dict(contest_roll), "npc_name": npc.name},

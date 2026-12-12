@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import random
+
 import allure
 
 from cast.npc_combat import OutcomeKind, commit_outcome, predict_contest_outcome
-from cast.dice import ContestOutcome, ContestRoll, ContestType
+from cast.dice import ContestOutcome, ContestRoll, ContestType, roll_contest
+from cast.npc_common import roll_skill_contest
 from models.goal import GoalKind
 from models.npc_card import NPCCard
 from models.relationship import RelationshipKind
@@ -134,3 +137,28 @@ class TestCommitOutcomeGrudge:
         target = _commit_against_fresh_target(_combat_roll(ContestOutcome.ACTOR_DOMINATES))
         assert target.relationships == []
         assert target.life_goal is None
+
+
+@allure.story("Skill contest roll")
+class TestRollSkillContest:
+    """``roll_skill_contest`` is the single skill-lookup + roll shared by every contest path."""
+
+    @allure.title("Each side rolls with its CONTEST_SKILL_MAP attribute (STEALTH is opposed by perception)")
+    def test_npc_vs_npc_uses_mapped_skills(self) -> None:
+        actor = NPCCard(name="Fur", occupation="thief", attributes={"stealth_skill": 7, "perception_skill": 1})
+        target = NPCCard(name="Vigil", occupation="watchman", attributes={"stealth_skill": 2, "perception_skill": 4})
+
+        roll = roll_skill_contest(ContestType.STEALTH, (actor, target), _rng=random.Random(1))
+
+        assert (roll.actor_bonus, roll.target_bonus) == (7, 4)
+        assert roll == roll_contest(ContestType.STEALTH, 7, 4, _rng=random.Random(1))
+
+    @allure.title("The player side (None) rolls with 0; a missing NPC skill falls back to default_skill")
+    def test_player_side_is_zero_and_missing_skill_uses_default(self) -> None:
+        npc = NPCCard(name="Guard", occupation="guard")
+
+        player_attacks = roll_skill_contest(ContestType.COMBAT, (None, npc), default_skill=3)
+        npc_attacks = roll_skill_contest(ContestType.COMBAT, (npc, None), default_skill=3)
+
+        assert (player_attacks.actor_bonus, player_attacks.target_bonus) == (0, 3)
+        assert (npc_attacks.actor_bonus, npc_attacks.target_bonus) == (3, 0)

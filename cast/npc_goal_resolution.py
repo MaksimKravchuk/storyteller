@@ -84,7 +84,7 @@ def build_aftermath(action: NPCAction, game_state: GameState) -> ActionAftermath
     )
 
 
-async def resolve_one_aftermath(
+def resolve_one_aftermath(
     aftermath: ActionAftermath,
     game_state: GameState,
     memory_manager: Any,
@@ -95,7 +95,7 @@ async def resolve_one_aftermath(
     """
     target = npc_common.find_npc_by_name(aftermath.target_name, game_state)
     if target is not None:
-        await npc_combat.apply_contest_aftermath(
+        npc_combat.apply_contest_aftermath(
             (aftermath.actor, target),
             aftermath.contest_roll,
             game_state,
@@ -107,21 +107,16 @@ async def resolve_one_aftermath(
     npc_goals.maybe_complete_social_goal(aftermath.actor, game_state)
 
 
-async def resolve_actions_aftermath(
+def resolve_actions_aftermath(
     actions: list[NPCAction],
     game_state: GameState,
     memory_manager: Any,
 ) -> None:
-    """Run the aftermath pipeline once per action.
-
-    Sequential so a second attacker can't overwrite a lethal ``physical_status`` across an await.
-    """
-    optional_aftermaths = [build_aftermath(action, game_state) for action in actions]
-    aftermaths = [aftermath for aftermath in optional_aftermaths if aftermath is not None]
-    await npc_common.run_sequential(
-        aftermaths,
-        lambda aftermath: resolve_one_aftermath(aftermath, game_state, memory_manager),
-    )
+    """Run the aftermath pipeline once per action, in order (a later attacker sees an earlier kill)."""
+    for action in actions:
+        aftermath = build_aftermath(action, game_state)
+        if aftermath is not None:
+            resolve_one_aftermath(aftermath, game_state, memory_manager)
 
 
 # Status names the Chronicler may emit.

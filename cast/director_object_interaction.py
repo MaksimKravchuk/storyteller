@@ -124,8 +124,7 @@ async def apply_object_interactions(
     deltas = [resp.delta for resp in responses]
     _persist_and_record(game_state, object_targets, player_action, responses)
     witnesses = initialised_scene_witnesses(game_state)
-    await asyncio.gather(
-        *(emit_witness_memories(memory_manager, game_state, witnesses, delta) for delta in deltas),
-    )
+    for delta in deltas:
+        emit_witness_memories(memory_manager, game_state, witnesses, delta)
     narrations = [resp.narration for resp in responses if resp.narration]
     return ObjectInteractionResult(narrations=narrations, deltas=deltas)

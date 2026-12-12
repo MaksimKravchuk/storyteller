@@ -28,7 +28,7 @@ class RecordingMemoryManager:
 
     calls: list[dict[str, Any]] = field(default_factory=list)
 
-    async def create_memory_from_event(self, event: MemoryEvent) -> MemoryEventResult:
+    def create_memory_from_event(self, event: MemoryEvent) -> MemoryEventResult:
         self.calls.append(
             {
                 "event_description": event.event_description,

@@ -1,5 +1,6 @@
-"""Contest outcomes for autonomous NPC actions: dice, not the LLM, decide hurt/killed/unmoved.
+"""Contest outcomes: dice, not the LLM, decide hurt/killed/unmoved.
 
+Every contest is rolled by :func:`cast.npc_common.roll_skill_contest`;
 :func:`apply_contest_aftermath` predicts, persists the witness memory, then commits — the only safe order.
 """
 
@@ -101,7 +102,7 @@ def _format_combat_event(event: CombatEvent) -> str:
     return "{0} {1}; {2} is now {3}.".format(event.actor.name, clause, event.target.name, event.new_value)
 
 
-async def persist_combat_memory(
+def persist_combat_memory(
     memory_manager: MemoryManager,
     event: CombatEvent,
     game_state: GameState,
@@ -113,7 +114,7 @@ async def persist_combat_memory(
         location_id = scene.location_id if scene else None
     description = _format_combat_event(event)
     witness_ids = npc_common.co_located_witness_ids(event.actor, event.target, game_state, location_id)
-    await memory_manager.create_memory_from_event(
+    memory_manager.create_memory_from_event(
         MemoryEvent(
             event_description=description,
             witness_ids=witness_ids,
@@ -146,7 +147,7 @@ async def persist_combat_memory(
     )
 
 
-async def apply_contest_aftermath(
+def apply_contest_aftermath(
     combatants: tuple[NPCCard, NPCCard],
     contest_roll: ContestRoll | None,
     game_state: GameState,
@@ -169,5 +170,5 @@ async def apply_contest_aftermath(
             kind=predicted.kind,
             location_id=location_id,
         )
-        await persist_combat_memory(memory_manager, event, game_state)
+        persist_combat_memory(memory_manager, event, game_state)
     commit_outcome(actor, target, predicted, game_state.turn_count)

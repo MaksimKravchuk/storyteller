@@ -161,14 +161,14 @@ class DialogueHandler:
             location_id=scene.location_id if scene else None,
             subject_id=self._gs.player.uuid,
         )
-        await anachronism.record_encounter(
+        anachronism.record_encounter(
             self._memory_manager,
             self._gs,
             assessment,
             player_action,
             [work_item[0].uuid for work_item in work_items],
         )
-        await director_witness.broadcast_cowitness_memories(
+        director_witness.broadcast_cowitness_memories(
             work_items,
             dialogue_entries,
             player_action,

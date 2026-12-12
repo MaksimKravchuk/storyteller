@@ -127,7 +127,7 @@ def _make_executor(gs: GameState, monkeypatch) -> director_execution.PlanExecuto
     )
     # Stub collaborators irrelevant to log-ordering so the real
     # execute_plan / _prepare_scene path runs without external I/O.
-    monkeypatch.setattr(executor, "_process_events", AsyncMock(return_value=[]))
+    monkeypatch.setattr(executor, "_process_events", Mock(return_value=[]))
     monkeypatch.setattr(executor, "_process_target_npcs", AsyncMock(return_value=set()))
     monkeypatch.setattr(executor, "_run_action_handler", AsyncMock())
     monkeypatch.setattr(executor, "_narrate", AsyncMock(return_value="narrated"))

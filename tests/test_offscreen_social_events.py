@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
-from typing import Any, cast
+from typing import cast
 
 import allure
 import pytest
@@ -39,26 +38,12 @@ def _remote_event(effect: event_mod.EventEffect, location_id) -> event_mod.GameE
     )
 
 
-class DelayedSocialMemoryManager(RecordingMemoryManager):
-    """Capture calls while making one social memory write finish later."""
-
-    def __init__(self, delayed_outcome: str) -> None:
-        super().__init__()
-        self._delayed_outcome = delayed_outcome
-
-    async def create_memory_from_event(self, event: Any):
-        if event.slots.outcome == self._delayed_outcome:
-            await asyncio.sleep(0.01)
-        return await super().create_memory_from_event(event)
-
-
 class TestOffScreenSocialEvents:
     """Remote social event effects persist memories and seed follow-on goals."""
 
-    @pytest.mark.asyncio
     @allure.story("Grudge event")
     @allure.title("Off-screen harm creates a grudge memory and KILL follow-on goal")
-    async def test_harm_event_creates_memory_and_kill_goal(self) -> None:
+    def test_harm_event_creates_memory_and_kill_goal(self) -> None:
         state, actor, target, location = make_actor_target_state()
         target.life_goal = None
         memory = RecordingMemoryManager()
@@ -69,7 +54,7 @@ class TestOffScreenSocialEvents:
         )
         event = _remote_event(effect, location.uuid)
 
-        await _processor_with_memory(state, memory).process_remote_events([event])
+        _processor_with_memory(state, memory).process_remote_events([event])
 
         assert len(memory.calls) == 2
         social_call = memory.calls[1]
@@ -94,10 +79,9 @@ class TestOffScreenSocialEvents:
         assert target.life_goal.kind is goal_mod.GoalKind.KILL
         assert target.life_goal.target_uuid == actor.uuid
 
-    @pytest.mark.asyncio
     @allure.story("Debt event")
     @allure.title("Off-screen kindness creates a debt memory and HELP follow-on goal")
-    async def test_kindness_event_creates_memory_and_help_goal(self) -> None:
+    def test_kindness_event_creates_memory_and_help_goal(self) -> None:
         state, actor, target, location = make_actor_target_state()
         target.life_goal = None
         memory = RecordingMemoryManager()
@@ -107,7 +91,7 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "kindness"},
         )
 
-        await _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
+        _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
 
         assert len(memory.calls) == 2
         social_call = memory.calls[1]
@@ -118,10 +102,9 @@ class TestOffScreenSocialEvents:
         assert target.life_goal.kind is goal_mod.GoalKind.HELP
         assert target.life_goal.target_uuid == actor.uuid
 
-    @pytest.mark.asyncio
     @allure.story("Compatibility")
     @allure.title("Social follow-on goals do not overwrite an active vendetta")
-    async def test_social_event_does_not_overwrite_active_life_goal(self) -> None:
+    def test_social_event_does_not_overwrite_active_life_goal(self) -> None:
         state, actor, target, location = make_actor_target_state()
         existing = goal_mod.Goal(kind=goal_mod.GoalKind.PURSUE, description="track someone else")
         target.life_goal = existing
@@ -132,15 +115,14 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "kindness"},
         )
 
-        await _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
+        _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
 
         assert len(memory.calls) == 2
         assert target.life_goal is existing
 
-    @pytest.mark.asyncio
     @allure.story("Local completion")
     @allure.title("Local SOCIAL_MEMORY completions still persist social write-back")
-    async def test_local_social_event_creates_memory_and_goal(self) -> None:
+    def test_local_social_event_creates_memory_and_goal(self) -> None:
         state, actor, target, location = make_actor_target_state()
         target.life_goal = None
         memory = RecordingMemoryManager()
@@ -150,7 +132,7 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "harm"},
         )
 
-        await npc_social_events.process_social_effects(
+        npc_social_events.process_social_effects(
             [_remote_event(effect, location.uuid)], state, cast(memory_mod.MemoryManager, memory)
         )
 
@@ -159,13 +141,12 @@ class TestOffScreenSocialEvents:
         assert target.life_goal is not None
         assert target.life_goal.kind is goal_mod.GoalKind.KILL
 
-    @pytest.mark.asyncio
     @allure.story("Deterministic ordering")
     @allure.title("Earlier SOCIAL_MEMORY events choose the follow-on goal deterministically")
-    async def test_social_goal_uses_event_order_not_memory_completion_order(self) -> None:
+    def test_social_goal_uses_event_order_not_memory_completion_order(self) -> None:
         state, actor, target, location = make_actor_target_state()
         target.life_goal = None
-        memory = DelayedSocialMemoryManager(delayed_outcome="debt")
+        memory = RecordingMemoryManager()
         kindness = event_mod.EventEffect(
             effect_type=_SOCIAL_EFFECT,
             target_id=str(target.uuid),
@@ -177,7 +158,7 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "harm"},
         )
 
-        await _processor_with_memory(state, memory).process_remote_events(
+        _processor_with_memory(state, memory).process_remote_events(
             [_remote_event(kindness, location.uuid), _remote_event(harm, location.uuid)],
         )
 
@@ -230,7 +211,7 @@ async def _relationship_after(kind: str) -> relationship_mod.Relationship:
         effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": kind},
     )
     memory = RecordingMemoryManager()
-    await _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
+    _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
     return next(rel for rel in target.relationships if rel.target_uuid == str(actor.uuid))
 
 

@@ -168,7 +168,7 @@ class PlanExecutor:
         # clears the outgoing scene (a MOVE/SLEEP trigger belongs to the scene it ends).
         scene_log.append_player_action(self._gs, action_type, player_action, is_aggressive=is_aggressive)
 
-        local_events = await self._process_events(completed_events)
+        local_events = self._process_events(completed_events)
         new_uuids = await self._dispatch_plan(plan, action_type, player_action, raw_outputs)
 
         if local_events:
@@ -393,7 +393,7 @@ class PlanExecutor:
             is_aggressive=is_aggressive,
             player_action_type=action_type,
         )
-        await chronicler_goals.resolve_actions_aftermath(npc_actions, self._gs, self._memory_manager)
+        chronicler_goals.resolve_actions_aftermath(npc_actions, self._gs, self._memory_manager)
         if npc_actions:
             raw_outputs.npc_turns = [
                 turn_outputs.NPCTurnEntry(
@@ -405,13 +405,13 @@ class PlanExecutor:
                 for npc_act in npc_actions
             ]
 
-    async def _process_events(self, completed_events: list[GameEvent]) -> list[GameEvent]:
+    def _process_events(self, completed_events: list[GameEvent]) -> list[GameEvent]:
         """Partition events, process remote ones, return local events."""
         local, remote = self._events.partition_events(completed_events)
         if local:
-            await npc_social_events.process_social_effects(local, self._gs, self._memory_manager)
+            npc_social_events.process_social_effects(local, self._gs, self._memory_manager)
         if remote:
-            await self._events.process_remote_events(remote)
+            self._events.process_remote_events(remote)
         return local
 
     async def _process_target_npcs(

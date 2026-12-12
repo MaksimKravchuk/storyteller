@@ -10,7 +10,7 @@ import allure
 import pytest
 
 from cast.dice import ContestOutcome, ContestRoll, ContestType
-from cast import director_retaliation as ret_module
+from cast import director_retaliation as ret_module, npc_common
 from models.npc_card import NPCCard
 from tests._cast_helpers import aggressive_route
 from tests.director_helpers import (
@@ -38,7 +38,7 @@ async def _run_patched(replacement, coro, combat_replacement=None):
     with ExitStack() as stack:
         stack.enter_context(patch.object(ret_module, "roll_aggression", replacement))
         if combat_replacement:
-            stack.enter_context(patch.object(ret_module, "roll_contest", combat_replacement))
+            stack.enter_context(patch.object(npc_common, "roll_contest", combat_replacement))
         return await coro
 
 
