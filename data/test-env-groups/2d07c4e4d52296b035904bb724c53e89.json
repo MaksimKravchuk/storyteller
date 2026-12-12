@@ -1,1 +1,1 @@
-{"id":"2d07c4e4d52296b035904bb724c53e89","fullName":"tests.test_admin_routes_settings_search#test_validate_payload_rejects","name":"SetSearchRequest rejects an unknown provider and non-string credentials","status":"passed","testResultsByEnv":{"default":"207ecb64c3468d07725853e3501c8c3a"}}
+{"id":"2d07c4e4d52296b035904bb724c53e89","fullName":"tests.test_admin_routes_settings_search#test_validate_payload_rejects","name":"SetSearchRequest rejects an unknown provider and non-string credentials","status":"passed","testResultsByEnv":{"default":"609d8ed397c115bd495ffe0d0e0c14bc"}}

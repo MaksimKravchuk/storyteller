@@ -1,1 +1,0 @@
-{"id":"77e67eba7dbdd69cd333ab00980ff695","fullName":"tests.test_director_object_interaction.TestApplyObjectInteractions#test_uninitialised_scene_stub_skipped","name":"apply_object_interactions does not emit witness memories for uninitialised scene NPC stubs","status":"passed","testResultsByEnv":{"default":"b31977b7ae2129e6bf1e45547fa7ac12"}}

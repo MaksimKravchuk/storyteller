@@ -1,1 +1,1 @@
-{"id":"fae0d1cde16ffb186067bfc3d4d84221","fullName":"tests.test_benchmarks_judge#test_coerce_verdict","name":"_coerce_verdict maps None to None","status":"passed","testResultsByEnv":{"default":"e3ef1b313992647b1f397b206de56cba"}}
+{"id":"fae0d1cde16ffb186067bfc3d4d84221","fullName":"tests.test_benchmarks_judge#test_coerce_verdict","name":"_coerce_verdict maps 'yes, but' to None","status":"passed","testResultsByEnv":{"default":"f1584ee6595c68568fda5ba065ee6686"}}

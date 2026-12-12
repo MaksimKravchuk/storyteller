@@ -1,1 +1,1 @@
-{"id":"f291b1d660f51a8c22be8223d8acb0c3","fullName":"tests.test_safety_moderator#test_refusal_message_per_category","name":"refusal_message returns a tailored self-harm line including a support hint","status":"passed","testResultsByEnv":{"default":"c0e9d99710027e0a8568d125ffdac41a"}}
+{"id":"f291b1d660f51a8c22be8223d8acb0c3","fullName":"tests.test_safety_moderator#test_refusal_message_per_category","name":"refusal_message returns the generic refusal when no tailored entry exists","status":"passed","testResultsByEnv":{"default":"0a6f15aa43c0de73771178be0ddfe2e6"}}

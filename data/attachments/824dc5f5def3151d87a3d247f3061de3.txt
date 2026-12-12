@@ -1,4 +1,0 @@
-2026-12-12 14:02:34.797 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 14:02:34.799 | INFO     | cast.base_performer_class:execute:295 - agent=ItemGenerator parent=None | start
-2026-12-12 14:02:34.800 | INFO     | cast.base_performer_class:execute:308 - agent=ItemGenerator parent=None | done | duration_ms=0
-2026-12-12 14:02:34.800 | WARNING  | cast.director_object_interaction:_persist_delta:77 - _persist_delta: scene.location_id=732d18e7-1a68-4741-bbb8-52aed581cf2f not in game_state.locations; typed channel skipped

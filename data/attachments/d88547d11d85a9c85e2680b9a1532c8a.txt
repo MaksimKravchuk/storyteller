@@ -1,0 +1,4 @@
+2026-12-12 19:42:14.874 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 19:42:14.876 | WARNING  | cast.scene.visible_entities:_make_npc_entity:42 - visible_entities._npc_entities: scene uuid=792a856e-9e36-48fa-8e87-16ff514f50d4 role=soldier missing from game_state.npcs
+2026-12-12 19:42:14.876 | WARNING  | cast.performers.narrator_labels:format_scene_npc_label:194 - narrator_labels.format_scene_npc_label: scene uuid=792a856e-9e36-48fa-8e87-16ff514f50d4 role=soldier missing from game_state.npcs
+2026-12-12 19:42:14.876 | INFO     | cast.performers.base:_record_llm_call:89 - LLM | agent=Narrator model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0

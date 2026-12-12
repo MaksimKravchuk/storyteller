@@ -1,1 +1,1 @@
-{"id":"6361f3f82ee2394c81e484c99c6466dc","fullName":"tests.test_anthropic_client#test_haiku_keeps_temperature","name":"Haiku 4.5 keeps its temperature and gets no effort setting","status":"passed","testResultsByEnv":{"default":"3e60436a3b7a23d29196e209822fd856"}}
+{"id":"6361f3f82ee2394c81e484c99c6466dc","fullName":"tests.test_anthropic_client#test_haiku_keeps_temperature","name":"Haiku 4.5 keeps its temperature and gets no effort setting","status":"passed","testResultsByEnv":{"default":"0dd3f3d415bf0c19580a7eae4e13e13a"}}

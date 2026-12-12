@@ -1,1 +1,1 @@
-{"id":"4198142a96b56ba20808459f8d6be254","fullName":"tests.test_admin#test_admin_api_gated_in_player_app","name":"Admin /api/* is gated by auth in the player app, while the player /healthz stays open","status":"passed","testResultsByEnv":{"default":"0547ecad6c1b995615c132a765101dd3"}}
+{"id":"4198142a96b56ba20808459f8d6be254","fullName":"tests.test_admin#test_admin_api_gated_in_player_app","name":"Admin /api/* is gated by auth in the player app, while the player /healthz stays open","status":"passed","testResultsByEnv":{"default":"ea957c725fc6e86d240b0be0a088ea71"}}

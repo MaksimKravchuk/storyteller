@@ -1,1 +1,0 @@
-{"id":"65020e57801c059ad7f19d01ada45c8d","fullName":"tests.test_dramaturge.TestPlanExecutorDramaturgeGate#test_dramaturge_skipped_when_absent","name":"PlanExecutor skips Dramaturge entirely when the cast does not wire one","status":"passed","testResultsByEnv":{"default":"858ab9ca4b4a2e65f8f3b918dc3d2bfa"}}

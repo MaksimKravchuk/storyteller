@@ -1,1 +1,1 @@
-{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"list_sessions route surfaces account_email and account_id from the repository payload","status":"passed","testResultsByEnv":{"default":"e883685cda1919edabce166c35b1b1c2"}}
+{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"session_detail route surfaces account_email inside the session sub-dict","status":"passed","testResultsByEnv":{"default":"2ba6782e439732dee010febd50ee3064"}}

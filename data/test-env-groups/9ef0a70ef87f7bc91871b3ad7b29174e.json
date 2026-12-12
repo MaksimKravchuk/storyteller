@@ -1,1 +1,1 @@
-{"id":"9ef0a70ef87f7bc91871b3ad7b29174e","fullName":"tests.test_benchmarks_compare#test_classify_range","name":"classify_range: overlapping ranges are noise (current above)","status":"passed","testResultsByEnv":{"default":"df98e77701fb8fe0bd96e292b129a53d"}}
+{"id":"9ef0a70ef87f7bc91871b3ad7b29174e","fullName":"tests.test_benchmarks_compare#test_classify_range","name":"classify_range: identical ranges are noise","status":"passed","testResultsByEnv":{"default":"56db51fde930cdfe68cae7e6af96db59"}}

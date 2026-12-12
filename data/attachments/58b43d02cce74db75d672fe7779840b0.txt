@@ -1,2 +1,0 @@
-2026-12-12 14:02:34.760 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 14:02:34.761 | ERROR    | knowledge.memory_slots:_link_witnesses:113 - WITNESSED edge for unregistered witness e86b05a2-2483-46cb-b247-69f06987554a on memory 8e4ce481-d1b4-4d58-b248-7bac88f4d703; auto-creating a phantom actor node (graph pollution) — NPC registration is out of sync

@@ -1,1 +1,1 @@
-{"id":"13b8eb8774ef79fea22de49c897f4b0a","fullName":"tests.test_known_npcs.TestKnownNamesForPlayer#test_introduced_without_occupation","name":"Introduced NPC without an occupation returns only the name","status":"passed","testResultsByEnv":{"default":"c1b58fa13f71f27b2fe8945acdd1bedb"}}
+{"id":"13b8eb8774ef79fea22de49c897f4b0a","fullName":"tests.test_known_npcs.TestKnownNamesForPlayer#test_introduced_without_occupation","name":"Introduced NPC without an occupation returns only the name","status":"passed","testResultsByEnv":{"default":"623d17a1f4d2dd06b68036b76f362f6e"}}

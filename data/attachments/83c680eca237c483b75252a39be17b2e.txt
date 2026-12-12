@@ -1,0 +1,2 @@
+2026-12-12 19:42:11.081 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 19:42:11.082 | WARNING  | cast.performers.data_miner:_fetch_and_store_fact:115 - ensure_fact: empty search result for 'Nowhere'

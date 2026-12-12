@@ -1,1 +1,1 @@
-{"id":"17ce59c3bdb7f48d47ba3cdb2c432aa2","fullName":"tests.test_visible_entities.TestWatchmanRegression#test_after_introduction","name":"Once known, both 'Tony' and 'the watchman' wrap to the same NPC id","status":"passed","testResultsByEnv":{"default":"8a29bb8b232a7e153f9fde145f720421"}}
+{"id":"17ce59c3bdb7f48d47ba3cdb2c432aa2","fullName":"tests.test_visible_entities.TestWatchmanRegression#test_after_introduction","name":"Once known, both 'Tony' and 'the watchman' wrap to the same NPC id","status":"passed","testResultsByEnv":{"default":"f507f0c99863b82b426134f3f1a5224c"}}

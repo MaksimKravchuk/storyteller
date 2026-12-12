@@ -1,1 +1,1 @@
-{"id":"fa5e73d5885d71afd99331df1a57b1ae","fullName":"tests.test_web_poster#test_route_paint_errors","name":"POST /api/games/{id}/poster maps each refusal to a player-safe status","status":"passed","testResultsByEnv":{"default":"66c8cc817ab72b0b2a58b431bc9d216b"}}
+{"id":"fa5e73d5885d71afd99331df1a57b1ae","fullName":"tests.test_web_poster#test_route_paint_errors","name":"POST /api/games/{id}/poster maps each refusal to a player-safe status","status":"passed","testResultsByEnv":{"default":"4ebedd0a50d634b9f14b04b0bceb87c1"}}

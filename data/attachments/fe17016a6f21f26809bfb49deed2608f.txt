@@ -1,0 +1,5 @@
+2026-12-12 19:42:22.365 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 19:42:22.374 | INFO     | cast.performers.base:execute:295 - agent=WorldReactor parent=None | start
+2026-12-12 19:42:22.374 | INFO     | cast.performers.base:execute:308 - agent=WorldReactor parent=None | done | duration_ms=0
+2026-12-12 19:42:22.374 | INFO     | cast.performers.base:execute:295 - agent=WorldReactor parent=None | start
+2026-12-12 19:42:22.374 | INFO     | cast.performers.base:execute:308 - agent=WorldReactor parent=None | done | duration_ms=0

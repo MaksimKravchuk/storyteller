@@ -1,1 +1,0 @@
-2026-12-12 14:02:37.039 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector

@@ -1,0 +1,1 @@
+{"id":"22df4033da9632f1603a58dbae7c047e","fullName":"tests.test_world_reactor.TestApplyWorldEffects#test_no_world_reactor_returns_empty","name":"apply_world_effects returns early when the cast has no world_reactor","status":"passed","testResultsByEnv":{"default":"06d123b187c81a9d0df80dd5aede0c7e"}}

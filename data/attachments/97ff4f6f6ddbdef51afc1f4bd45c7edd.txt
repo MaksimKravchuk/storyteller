@@ -1,2 +1,0 @@
-2026-12-12 14:02:35.970 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 14:02:35.972 | INFO     | cast.director_routing:route_action:125 - Director route | tool=explore

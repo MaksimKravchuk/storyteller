@@ -1,2 +1,0 @@
-2026-12-12 14:02:34.456 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 14:02:34.457 | INFO     | cast.base_performer_class:_record_llm_call:89 - LLM | agent=Narrator model=chunked parent=None | prompt_tokens=None completion_tokens=None duration_ms=0

@@ -1,1 +1,1 @@
-{"id":"874a8308daff2ae5cbff94543114d547","fullName":"tests.test_beta_web_policy#test_policy_does_not_bypass_checks_for_mock_config","name":"BetaPolicy no longer skips the kill switch for a mock config","status":"passed","testResultsByEnv":{"default":"4ea3e74d6bd00f6f71d60c5b82ae66c2"}}
+{"id":"874a8308daff2ae5cbff94543114d547","fullName":"tests.test_beta_web_policy#test_policy_does_not_bypass_checks_for_mock_config","name":"BetaPolicy no longer skips the kill switch for a mock config","status":"passed","testResultsByEnv":{"default":"8f18111bef0bc05beb7463ab1b76b338"}}

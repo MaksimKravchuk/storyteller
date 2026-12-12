@@ -1,0 +1,1 @@
+{"id":"8faf7861ce6e156d898e9a9b35706971","fullName":"tests.test_world_reactor.TestWorldEffectChannels#test_delayed_event_scheduled_locally","name":"A delayed event is scheduled as a LOCAL timeline event at the scene's place","status":"passed","testResultsByEnv":{"default":"edce6ebb4c3f9307467c6ac559e1f8ac"}}

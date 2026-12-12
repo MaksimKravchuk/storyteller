@@ -1,0 +1,1 @@
+{"id":"248ef0119198d6ae1829cc443803557d","fullName":"tests.test_director_dialogue_anachronism.TestDialogueAnachronism#test_no_assessment","name":"Without an assessment (ordinary line, no classifier, or a failed one) the action and memories stay untouched","status":"passed","testResultsByEnv":{"default":"2fa5043313d936e647f89b885ff6731f"}}

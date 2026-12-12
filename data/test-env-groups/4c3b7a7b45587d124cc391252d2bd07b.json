@@ -1,1 +1,1 @@
-{"id":"4c3b7a7b45587d124cc391252d2bd07b","fullName":"tests.benchmarks.test_calibrate_drift#test_drift_row_drifted","name":"test_drift_row_drifted[below_threshold]","status":"passed","testResultsByEnv":{"default":"cc690d75f05b534510f0e0d7662065f5"}}
+{"id":"4c3b7a7b45587d124cc391252d2bd07b","fullName":"tests.benchmarks.test_calibrate_drift#test_drift_row_drifted","name":"test_drift_row_drifted[exact_threshold]","status":"passed","testResultsByEnv":{"default":"32956d8b7f754276148a125d46fe720c"}}

@@ -1,0 +1,1 @@
+{"id":"778fe01dcfcd5b4b825eb7ad111ccc71","fullName":"tests.test_world_reactor.TestApplyWorldEffects#test_empty_targets_returns_empty","name":"apply_world_effects returns early when the target list is empty","status":"passed","testResultsByEnv":{"default":"094146fc864f51d2c7eb328b83472e69"}}

@@ -1,1 +1,0 @@
-{"id":"fcacd739399b9746b0eda0b7d682fafa","fullName":"tests.test_director_object_interaction.TestApplyObjectInteractions#test_persists_delta_and_returns_narration","name":"apply_object_interactions returns narration strings and writes a scene_state delta to the graph","status":"passed","testResultsByEnv":{"default":"2fe442e6f37f7ed8f527acdea59cf28b"}}

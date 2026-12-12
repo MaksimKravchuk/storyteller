@@ -1,0 +1,1 @@
+{"id":"fea33d40dba35ee7780736c0f96b857a","fullName":"tests.test_engine_factory#test_create_engine_resolves_only_core_roles","name":"create_engine resolves exactly the director, agent and narrator models","status":"passed","testResultsByEnv":{"default":"feed7351ced06997f804bb285b6c2833"}}

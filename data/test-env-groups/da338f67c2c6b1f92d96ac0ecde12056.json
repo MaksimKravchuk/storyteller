@@ -1,1 +1,1 @@
-{"id":"da338f67c2c6b1f92d96ac0ecde12056","fullName":"tests.test_dice.TestDiceSeedBase#test_same_base_reproduces_rolls","name":"Re-installing the same base reproduces the exact roll sequence","status":"passed","testResultsByEnv":{"default":"1dcedefc26872a91312bd865946a0072"}}
+{"id":"da338f67c2c6b1f92d96ac0ecde12056","fullName":"tests.test_dice.TestDiceSeedBase#test_same_base_reproduces_rolls","name":"Re-installing the same base reproduces the exact roll sequence","status":"passed","testResultsByEnv":{"default":"2e850992ce177ce790373548fda6313f"}}

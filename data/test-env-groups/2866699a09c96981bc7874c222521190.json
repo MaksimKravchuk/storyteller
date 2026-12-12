@@ -1,1 +1,1 @@
-{"id":"2866699a09c96981bc7874c222521190","fullName":"tests.test_benchmarks_compare#test_classify_pass_rate","name":"classify_pass_rate: 2/3 baseline → 3/3 current is noise — both sides in the majority","status":"passed","testResultsByEnv":{"default":"5fd29af5bb1cb58f248f9524a6348c96"}}
+{"id":"2866699a09c96981bc7874c222521190","fullName":"tests.test_benchmarks_compare#test_classify_pass_rate","name":"classify_pass_rate: zero-iteration inputs render as - rather than claiming noise","status":"passed","testResultsByEnv":{"default":"f0411583fe9ec7d38d4f7c86dafb2055"}}

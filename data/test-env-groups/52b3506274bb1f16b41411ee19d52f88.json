@@ -1,1 +1,1 @@
-{"id":"52b3506274bb1f16b41411ee19d52f88","fullName":"tests.test_call_logger.TestResetBuffer#test_clears_agent_stack","name":"reset_buffer clears the agent_stack context variable back to empty","status":"passed","testResultsByEnv":{"default":"7edca0b2235c0df8a3995a74dc5b8a3b"}}
+{"id":"52b3506274bb1f16b41411ee19d52f88","fullName":"tests.test_call_logger.TestResetBuffer#test_clears_agent_stack","name":"reset_buffer clears the agent_stack context variable back to empty","status":"passed","testResultsByEnv":{"default":"bd5540df397093a097c282710d0c1c4b"}}

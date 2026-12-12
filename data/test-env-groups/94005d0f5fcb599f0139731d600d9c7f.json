@@ -1,1 +1,0 @@
-{"id":"94005d0f5fcb599f0139731d600d9c7f","fullName":"tests.test_dramaturge.TestPlanExecutorDramaturgeGate#test_dramaturge_runs_on_new_scene","name":"PlanExecutor calls Dramaturge and returns its corrected narration on a new-scene turn","status":"passed","testResultsByEnv":{"default":"e998df5f95e9e46f6bf017fd0a180958"}}

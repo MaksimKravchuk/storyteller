@@ -1,0 +1,1 @@
+{"id":"1c073526928d31c979707cbb1235298f","fullName":"tests.test_director_npc_ticker.TestSceneEntrySeating#test_scene_entry_skips_off_shift_resident","name":"Entering a place at night seats the fresh bartender but not the off-shift resident guard","status":"passed","testResultsByEnv":{"default":"26641d2d074fcbbaf4a0cd3032a2d4c9"}}

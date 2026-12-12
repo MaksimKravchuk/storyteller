@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Empty input returns an empty list","status":"passed","testResultsByEnv":{"default":"cc20e32822a790a50b08cf96e207c4a3"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"When both entries carry a contest_roll, the first-seen wins","status":"passed","testResultsByEnv":{"default":"9ca9b811fd52cf23beaa9384d3e20693"}}

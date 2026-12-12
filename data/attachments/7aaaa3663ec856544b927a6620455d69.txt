@@ -1,4 +1,0 @@
-2026-12-12 14:02:38.187 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 14:02:38.191 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: GET http://testserver/api/games/current "HTTP/1.1 404 Not Found"
-2026-12-12 14:02:38.192 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 14:02:38.195 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: GET http://testserver/api/games/current "HTTP/1.1 404 Not Found"

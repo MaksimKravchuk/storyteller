@@ -1,1 +1,1 @@
-{"id":"84945a00b016eb8ce34513365b7ef123","fullName":"tests.test_web_api#test_route_rejects_invalid_body","name":"POST /api/games rejects an empty setting with HTTP 422","status":"passed","testResultsByEnv":{"default":"69595ef7b079a5fe5690801153f91b9f"}}
+{"id":"84945a00b016eb8ce34513365b7ef123","fullName":"tests.test_web_api#test_route_rejects_invalid_body","name":"POST /api/games/{game_id}/feedback rejects blank messages with HTTP 422","status":"passed","testResultsByEnv":{"default":"586e073a5c09667d19448556f5875a43"}}

@@ -1,0 +1,1 @@
+{"id":"361c4e373bccc8d43c8009b510e61d0a","fullName":"tests.test_director_narration_stream#test_new_scene_narration_streams_live","name":"The turn cycle asks the Narrator to stream live even on a new-scene turn","status":"passed","testResultsByEnv":{"default":"ea18e5e7bb626eff781250d4ad5eb953"}}

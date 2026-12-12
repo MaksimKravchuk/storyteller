@@ -1,1 +1,1 @@
-{"id":"e4db628d0f2c2e41953653e7dfd5cc45","fullName":"tests.test_narrator.TestNarratorPromptBody#test_world_mood","name":"Narrator system prompt omits world_mood on non-scene turns when it is 'tense and restless'","status":"passed","testResultsByEnv":{"default":"358b47707ed45e6f04559b4c186b90ab"}}
+{"id":"e4db628d0f2c2e41953653e7dfd5cc45","fullName":"tests.test_narrator.TestNarratorPromptBody#test_world_mood","name":"Narrator system prompt omits world_mood on non-scene turns when it is None","status":"passed","testResultsByEnv":{"default":"8e4c634f03a17af185fa54682b9aedaa"}}

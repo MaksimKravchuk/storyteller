@@ -1,1 +1,0 @@
-{"id":"fba54415652fcf216299010594557878","fullName":"tests.test_dramaturge.TestDramaturgeHelpers#test_format_historical_facts_empty","name":"_format_historical_facts returns a placeholder when the graph has no historical nodes","status":"passed","testResultsByEnv":{"default":"1be44246cf8620b4ca83e26946783dba"}}

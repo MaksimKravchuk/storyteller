@@ -1,1 +1,1 @@
-{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"action_type is preserved from the first-seen entry when two entries merge","status":"passed","testResultsByEnv":{"default":"e7c00dcde6e307291abdb4b15d08e33d"}}
+{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"Distinct actions for one NPC merge into one entry joined by ' / '","status":"passed","testResultsByEnv":{"default":"d988610ac250c018bd8652e2714b5fae"}}

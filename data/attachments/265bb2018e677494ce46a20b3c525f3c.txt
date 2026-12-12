@@ -1,3 +1,0 @@
-2026-12-12 14:02:36.354 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 14:02:36.356 | WARNING  | cast.scene_builder:_current_object_states:133 - SceneBuilder._current_object_states: location_id=e83249bd-3ba7-4932-a16f-b1fb5100dafa not in game_state.locations
-2026-12-12 14:02:36.356 | WARNING  | cast.scene_builder:_current_object_states:133 - SceneBuilder._current_object_states: location_id=e83249bd-3ba7-4932-a16f-b1fb5100dafa not in game_state.locations

@@ -1,1 +1,1 @@
-{"id":"b4ff7019162d870b7d64b987c270f858","fullName":"tests.test_scene_place.TestFormatKnownPlaces#test_empty","name":"No known places renders an empty string so the prompt section is dropped","status":"passed","testResultsByEnv":{"default":"0f44013ffb3ded75f45a41bbbd7cb5e6"}}
+{"id":"b4ff7019162d870b7d64b987c270f858","fullName":"tests.test_scene_place.TestFormatKnownPlaces#test_empty","name":"No known places renders an empty string so the prompt section is dropped","status":"passed","testResultsByEnv":{"default":"7e6dac08dc64ff29df7498cc09893eb6"}}

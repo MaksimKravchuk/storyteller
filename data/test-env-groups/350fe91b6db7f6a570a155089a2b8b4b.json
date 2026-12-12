@@ -1,1 +1,1 @@
-{"id":"350fe91b6db7f6a570a155089a2b8b4b","fullName":"tests.test_benchmarks_baselines#test_should_ratchet","name":"should_ratchet is False when the verdict is noise, not improvement","status":"passed","testResultsByEnv":{"default":"340f77dbd2ac8c19eca8713e91e691c6"}}
+{"id":"350fe91b6db7f6a570a155089a2b8b4b","fullName":"tests.test_benchmarks_baselines#test_should_ratchet","name":"should_ratchet is False when the verdict is regression, not improvement","status":"passed","testResultsByEnv":{"default":"a9f7794f753df817a42c50b8d8131ff1"}}

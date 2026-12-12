@@ -1,1 +1,1 @@
-{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"Social and neutral kinds get the social bank: GoalKind.GOSSIP","status":"passed","testResultsByEnv":{"default":"ff4b5470c191fb34168c28d5283790b1"}}
+{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"Social and neutral kinds get the social bank: GoalKind.TRADE","status":"passed","testResultsByEnv":{"default":"ba2a3b7a66cd5b5a3c7b035add2f7ba5"}}

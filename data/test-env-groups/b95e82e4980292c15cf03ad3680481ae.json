@@ -1,1 +1,1 @@
-{"id":"b95e82e4980292c15cf03ad3680481ae","fullName":"tests.test_npc_turn.TestBuildTurnPromptTacticalClause#test_tactical_clause","name":"Peaceful peer sees no TACTICAL CHOICE clause","status":"passed","testResultsByEnv":{"default":"47c8f1523640ffc06f2aceae3ae3b0ce"}}
+{"id":"b95e82e4980292c15cf03ad3680481ae","fullName":"tests.test_npc_turn.TestBuildTurnPromptTacticalClause#test_tactical_clause","name":"Hostile opportunity fires both OPPORTUNITY and TACTICAL CHOICE clauses","status":"passed","testResultsByEnv":{"default":"5347c7429fc09330d73e26e92c664807"}}

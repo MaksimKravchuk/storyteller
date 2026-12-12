@@ -1,0 +1,1 @@
+{"id":"faf4bc70288e5387294c075ba1cf9500","fullName":"tests.test_director_npc_ticker.TestTurnCycleTickerGate#test_bartender_evicted_on_talk_in_morning","name":"An unintroduced evicted NPC reaches the Narrator as a descriptor, never a proper name","status":"passed","testResultsByEnv":{"default":"27d7790748ed9ea4260ce0583ebc516c"}}

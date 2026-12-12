@@ -1,1 +1,1 @@
-{"id":"e1902d3112c2dae01aba9ad7fae9dc70","fullName":"tests.test_benchmarks_baselines.TestEvaluate#test_classification","name":"evaluate classifies improvement on a clean upward shift","status":"passed","testResultsByEnv":{"default":"a8c27da32393f499fa1b57819097db1c"}}
+{"id":"e1902d3112c2dae01aba9ad7fae9dc70","fullName":"tests.test_benchmarks_baselines.TestEvaluate#test_classification","name":"evaluate classifies regression when stdev bands do not overlap (N>=3)","status":"passed","testResultsByEnv":{"default":"d096dd6a04d7c88bfd72ac1a4b2ff492"}}
