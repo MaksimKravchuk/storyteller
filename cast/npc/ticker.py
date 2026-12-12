@@ -1,7 +1,8 @@
 """Deterministic schedule-driven NPC movement between turns.
 
 Evicts scene NPCs whose occupation schedule marks them absent at the current
-``game_time``; departures land in :attr:`TurnOutputs.npc_departures`.
+``game_time`` (lines land in :attr:`TurnOutputs.npc_departures`), and seats
+residents whose shift has just begun (lines land in :attr:`TurnOutputs.new_npcs`).
 """
 
 from __future__ import annotations
@@ -11,10 +12,12 @@ from typing import Any
 from uuid import UUID
 
 from cast.npc.goals import has_active_tactical_goal
-from cast.scene.schedule import NPCScheduleSlot, get_schedule_for
+from cast.scene.residents import present_residents
+from cast.scene.schedule import NPCScheduleSlot, get_schedule_for, is_on_shift
 from cast.schemas import turn_outputs
 from knowledge.memory_preservation import preserve_departing_npc_memories
 from models.game_state import GameState
+from models.scene import Scene, SceneNPC
 
 
 def _departure_line(npc: Any, slot: NPCScheduleSlot, game_state: GameState) -> str:
@@ -34,14 +37,29 @@ class NPCTicker:
         self,
         raw_outputs: turn_outputs.TurnOutputs,
         skip_uuids: set[UUID] | None = None,
+        shift_start_since: str | None = None,
     ) -> None:
-        """Evict schedule-absent NPCs from the scene and append their departure lines.
+        """Evict schedule-absent NPCs, then seat residents whose shift began since ``shift_start_since``.
 
         ``skip_uuids`` shields NPCs generated this turn, so a freshly placed
         bartender isn't evicted before the Narrator ever describes them.
+        ``shift_start_since`` is the time of day before the clock advanced; without it nobody arrives.
         """
         scene = self._gs.current_scene
-        if scene is None or not scene.npcs_present:
+        if scene is None:
+            return
+        self._evict(scene, raw_outputs, skip_uuids)
+        if shift_start_since is not None:
+            self._seat_arrivals(scene, raw_outputs, shift_start_since)
+
+    def _evict(
+        self,
+        scene: Scene,
+        raw_outputs: turn_outputs.TurnOutputs,
+        skip_uuids: set[UUID] | None,
+    ) -> None:
+        """Remove schedule-absent NPCs from the scene and append their departure lines."""
+        if not scene.npcs_present:
             return
 
         remaining, departures, departing_uuids = self._partition(
@@ -64,6 +82,19 @@ class NPCTicker:
 
         scene.npcs_present = remaining
         raw_outputs.npc_departures.extend(departures)
+
+    def _seat_arrivals(self, scene: Scene, raw_outputs: turn_outputs.TurnOutputs, since: str) -> None:
+        """Seat living residents of the scene's place who were off shift at ``since`` and are on shift now.
+
+        Only a shift change brings someone in: a resident who walked out of the scene stays out.
+        """
+        seated = {snpc.uuid for snpc in scene.npcs_present}
+        for npc in present_residents(self._gs, scene.location_id):
+            if npc.uuid in seated or is_on_shift(npc.occupation, since):
+                continue
+            seat = SceneNPC(role=npc.occupation or npc.name, uuid=npc.uuid)
+            scene.npcs_present.append(seat)
+            raw_outputs.new_npcs.append(npc.label_for_player(self._gs, npc.occupation))
 
     def _partition(
         self,

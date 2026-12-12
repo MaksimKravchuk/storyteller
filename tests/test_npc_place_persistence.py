@@ -5,7 +5,7 @@ missing brother's story, walked up the village path, came back to the
 landing and asked her about it. Every MOVE rebuilt the scene from
 free-text roles, so the landing was repopulated with freshly generated
 NPCs (including a second "Eira") and the original Eira — who held the
-memory — never came back. These tests drive ``PlanExecutor`` through
+memory — never came back. These tests drive the turn phases through
 TALK → MOVE away → MOVE back → TALK and read the returning NPC's Actor
 prompt (the consumer seam), not just the supplier-side graph.
 """
@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.director import dialogue as director_dialogue, execution as director_execution
+from cast.director import dialogue as director_dialogue, stage as stage_mod
 from cast.npc import turn as npc_turn
 from cast.performers import actor as actor_mod
 from cast.scene import place as scene_place
@@ -92,12 +92,12 @@ def _generate_cards(world: _World, input_data: list[str]) -> list[NPCCard]:
     return cards
 
 
-def _build_executor(world: _World, scenes: list[Scene]) -> director_execution.PlanExecutor:
+def _build_executor(world: _World, scenes: list[Scene]) -> stage_mod.Stage:
     scene_builder = AsyncMock()
     scene_builder.execute = AsyncMock(side_effect=scenes)
     npc_generator = AsyncMock()
     npc_generator.execute = AsyncMock(side_effect=lambda input_data, context: _generate_cards(world, input_data))
-    return _cast_helpers.build_plan_executor(
+    stage = _cast_helpers.build_stage(
         world.gs,
         actors=world.actors,
         memory_manager=memory_mod.MemoryManager(
@@ -108,6 +108,9 @@ def _build_executor(world: _World, scenes: list[Scene]) -> director_execution.Pl
         npc_generator=npc_generator,
         register_npc_fn=world.register,
     )
+    # Bystander NPC turns are out of scope: only the addressed Actor's prompt is read.
+    stage.npc_turns.resolve_npc_turns = AsyncMock(return_value=[])
+    return stage
 
 
 def _path_scene() -> Scene:
@@ -129,11 +132,11 @@ def _landing_return_scene() -> Scene:
     )
 
 
-async def _play(executor: director_execution.PlanExecutor, plan, action: str) -> None:
-    await executor.execute_plan(plan=plan, player_action=action, completed_events=[], run_npc_turns=False)
+async def _play(executor: stage_mod.Stage, plan, action: str) -> None:
+    await _cast_helpers.run_turn(executor, plan, action)
 
 
-async def _leave_and_return(executor: director_execution.PlanExecutor) -> None:
+async def _leave_and_return(executor: stage_mod.Stage) -> None:
     await _play(
         executor,
         director_helpers.route_plan("TALK", targets=["Eira"], delegate=["actor"]),

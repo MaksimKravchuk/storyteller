@@ -16,7 +16,7 @@ governs:
   - cast/performers/scene_builder.py
   - cast/schemas/responses.py
   - models/scene.py
-  - cast/director/execution.py
+  - cast/director/scene_entry.py
   - cast/director/dialogue.py
   - cast/director/director.py
   - cast/performers/npc_generator.py

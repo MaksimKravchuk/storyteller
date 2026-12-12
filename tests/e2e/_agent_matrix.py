@@ -36,6 +36,7 @@ AgentKey = Literal[
     "data_miner",
     "actor",
     "world_chronicler",
+    "world_reactor",
 ]
 
 # Per-agent key constants. Each string literal lives here once, so the
@@ -49,6 +50,7 @@ _KEY_NPC_GENERATOR: AgentKey = "npc_generator"
 _KEY_DATA_MINER: AgentKey = "data_miner"
 _KEY_ACTOR: AgentKey = "actor"
 _KEY_WORLD_CHRONICLER: AgentKey = "world_chronicler"
+_KEY_WORLD_REACTOR: AgentKey = "world_reactor"
 
 # A single (glob, agent-set) rule in the matrix.
 Rule = tuple[str, frozenset[str]]
@@ -67,6 +69,7 @@ AGENT_TO_TEST_FILE: Mapping[str, str] = MappingProxyType(
         _KEY_DATA_MINER: "tests/e2e/test_data_miner_real.py",
         _KEY_ACTOR: "tests/e2e/test_actor_real.py",
         _KEY_WORLD_CHRONICLER: "tests/e2e/test_world_chronicler_real.py",
+        _KEY_WORLD_REACTOR: "tests/e2e/test_world_reactor_real.py",
     },
 )
 
@@ -85,6 +88,7 @@ _NPC_GENERATOR: frozenset[str] = frozenset((_KEY_NPC_GENERATOR,))
 _DATA_MINER: frozenset[str] = frozenset((_KEY_DATA_MINER,))
 _ACTOR: frozenset[str] = frozenset((_KEY_ACTOR,))
 _WORLD_CHRONICLER: frozenset[str] = frozenset((_KEY_WORLD_CHRONICLER,))
+_WORLD_REACTOR: frozenset[str] = frozenset((_KEY_WORLD_REACTOR,))
 _NARRATOR_AND_CHRONICLER: frozenset[str] = frozenset((_KEY_NARRATOR, _KEY_WORLD_CHRONICLER))
 _ACTOR_AND_DIRECTOR: frozenset[str] = frozenset((_KEY_ACTOR, _KEY_DIRECTOR))
 _ACTOR_AND_CHRONICLER: frozenset[str] = frozenset((_KEY_ACTOR, _KEY_WORLD_CHRONICLER))
@@ -175,6 +179,12 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("prompts/chronicler_prompts*.py", _WORLD_CHRONICLER),
     ("prompts/*/chronicler.md", _WORLD_CHRONICLER),
     ("tests/e2e/test_world_chronicler_real.py", _WORLD_CHRONICLER),
+    # ── WorldReactor ──
+    ("cast/performers/world_reactor.py", _WORLD_REACTOR),
+    ("cast/schemas/world_effect.py", _WORLD_REACTOR),
+    ("prompts/world_reactor_prompts*.py", _WORLD_REACTOR),
+    ("prompts/*/world_reactor.md", _WORLD_REACTOR),
+    ("tests/e2e/test_world_reactor_real.py", _WORLD_REACTOR),
 )
 
 

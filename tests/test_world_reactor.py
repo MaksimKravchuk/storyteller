@@ -1,11 +1,12 @@
-"""Tests for cast.director.object_interaction — KER-13 regression.
+"""Tests for the World Reactor and :func:`cast.director.world_effects.apply_world_effects` — KER-13 regression.
 
 These cover the INTERACT-with-object path that gives actions like
 "break the window" a real handler: LLM-backed narration, a persistent
-``scene_state`` delta in the knowledge graph, and witness memories
-for every initialised scene NPC. Also includes the cross-rebuild
-regression that asserts a delta survives a MOVE away + MOVE back
-cycle and reaches the Scene Builder's prompt on the second visit.
+``scene_state`` delta in the knowledge graph, player inventory changes,
+delayed timeline consequences, and witness memories for every initialised
+scene NPC. Also includes the cross-rebuild regression that asserts a delta
+survives a MOVE away + MOVE back cycle and reaches the Scene Builder's
+prompt on the second visit.
 """
 
 from __future__ import annotations
@@ -16,14 +17,21 @@ import allure
 import pytest
 
 from cast.scene.place import place_key
-from cast.director import object_interaction as doi_mod
-from cast.performers import scene_builder as sb_mod
-from cast.schemas import responses as resp_mod
+from cast.director import world_effects
+from cast.performers import scene_builder as sb_mod, world_reactor as wr_mod
+from cast.schemas import responses as resp_mod, world_effect
 from knowledge import query as _kq, salience as salience_presets, scene_state
+from llm import call_logger, turn_event_logger
 from models import location as location_mod, scene as scene_mod
-from tests._cast_helpers import memory_manager_with_stub_llm, stub_item_generator
-from tests.director_helpers import make_game_state, make_uuid, setup_npc
+from tests import _cast_helpers, director_helpers
 
+
+build_stage = _cast_helpers.build_stage
+memory_manager_with_stub_llm = _cast_helpers.memory_manager_with_stub_llm
+stub_world_reactor = _cast_helpers.stub_world_reactor
+make_game_state = director_helpers.make_game_state
+make_uuid = director_helpers.make_uuid
+setup_npc = director_helpers.setup_npc
 
 pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Object interaction persistence"), pytest.mark.asyncio]
 
@@ -63,26 +71,27 @@ def _tavern(
     return gs
 
 
-async def _interact(gs, targets: list[str], player_action: str, *responses, item_gen=None):
-    """Run ``apply_object_interactions`` with an ItemGenerator answering ``responses`` in order."""
-    if item_gen is None:
-        item_gen = stub_item_generator(None)
-        item_gen._send_json.side_effect = list(responses)
-    memory_manager = memory_manager_with_stub_llm(gs.knowledge_graph)
-    return await doi_mod.apply_object_interactions(item_gen, targets, player_action, gs, memory_manager)
+async def _interact(gs, targets: list[str], player_action: str, *responses, reactor=None):
+    """Run ``apply_world_effects`` with a World Reactor answering ``responses`` in order."""
+    stage = build_stage(
+        gs,
+        memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph),
+        world_reactor=reactor or stub_world_reactor(*responses),
+    )
+    return await world_effects.apply_world_effects(stage, targets, player_action)
 
 
-def _response(narration: str, delta: str = _BROKEN) -> resp_mod.ObjectInteractionResponse:
-    return resp_mod.ObjectInteractionResponse(narration=narration, delta=delta)
+def _response(narration: str, delta: str = _BROKEN, **fields) -> world_effect.WorldEffect:
+    return world_effect.WorldEffect(narration=narration, delta=delta, **fields)
 
 
 def _memories(gs) -> list:
     return KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC_UUID)
 
 
-class TestApplyObjectInteractions:
+class TestApplyWorldEffects:
     @allure.story("Narration + delta")
-    @allure.title("apply_object_interactions returns narration strings and writes a scene_state delta to the graph")
+    @allure.title("apply_world_effects returns narration strings and writes a scene_state delta to the graph")
     async def test_persists_delta_and_returns_narration(self):
         gs = _tavern(description="The Rusty Anchor, dim and smoky.")
 
@@ -94,7 +103,7 @@ class TestApplyObjectInteractions:
         assert _deltas_at(gs.knowledge_graph, _TAVERN) == [_BROKEN]
 
     @allure.story("Witness memories")
-    @allure.title("apply_object_interactions emits a personal memory for every initialised scene NPC")
+    @allure.title("apply_world_effects emits a personal memory for every initialised scene NPC")
     async def test_emits_witness_memories_for_scene_npcs(self):
         gs = _tavern(livia=True)
 
@@ -106,7 +115,7 @@ class TestApplyObjectInteractions:
         assert memories[0].salience == pytest.approx(salience_presets.OBJECT_INTERACTION)
 
     @allure.story("Empty delta")
-    @allure.title("apply_object_interactions skips the graph write when the LLM returns an empty delta")
+    @allure.title("apply_world_effects skips the graph write when the LLM returns an empty delta")
     async def test_empty_delta_skips_graph_write(self):
         gs = _tavern(livia=True)
 
@@ -122,7 +131,7 @@ class TestApplyObjectInteractions:
         assert _memories(gs) == []
 
     @allure.story("Witness memories")
-    @allure.title("apply_object_interactions adds the witness-memory node UUID to player.learned_facts")
+    @allure.title("apply_world_effects adds the witness-memory node UUID to player.learned_facts")
     async def test_records_learned_fact_for_player(self):
         gs = _tavern(livia=True)
 
@@ -133,28 +142,28 @@ class TestApplyObjectInteractions:
         assert node is not None
         assert "window is broken" in node.text.lower()
 
-    @allure.story("No item generator wired")
-    @allure.title("apply_object_interactions returns early when the cast has no item_generator")
-    async def test_no_item_generator_returns_empty(self):
+    @allure.story("No World Reactor wired")
+    @allure.title("apply_world_effects returns early when the cast has no world_reactor")
+    async def test_no_world_reactor_returns_empty(self):
         gs = make_game_state()
-        memory_manager = memory_manager_with_stub_llm(gs.knowledge_graph)
-        result = await doi_mod.apply_object_interactions(None, ["window"], "break the window", gs, memory_manager)
+        stage = build_stage(gs, memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph))
+        result = await world_effects.apply_world_effects(stage, ["window"], "break the window")
         assert result.narrations == []
         assert result.deltas == []
 
     @allure.story("Empty target list")
-    @allure.title("apply_object_interactions returns early when the target list is empty")
+    @allure.title("apply_world_effects returns early when the target list is empty")
     async def test_empty_targets_returns_empty(self):
-        item_gen = stub_item_generator(resp_mod.ObjectInteractionResponse())
+        reactor = stub_world_reactor(world_effect.WorldEffect())
 
-        result = await _interact(make_game_state(), [], "break everything", item_gen=item_gen)
+        result = await _interact(make_game_state(), [], "break everything", reactor=reactor)
 
         assert result.narrations == []
         assert result.deltas == []
-        item_gen._send_json.assert_not_awaited()
+        reactor._send_json.assert_not_awaited()
 
     @allure.story("Uninitialised scene stubs")
-    @allure.title("apply_object_interactions does not emit witness memories for uninitialised scene NPC stubs")
+    @allure.title("apply_world_effects does not emit witness memories for uninitialised scene NPC stubs")
     async def test_uninitialised_scene_stub_skipped(self):
         gs = _tavern(stub=True)
         nodes_before = len(gs.knowledge_graph.digraph.nodes)
@@ -231,7 +240,7 @@ class TestSceneBuilderDeltaInjection:
 
 
 @allure.story("Dual-sink persistence")
-class TestApplyObjectInteractionsDualSink:
+class TestApplyWorldEffectsDualSink:
     """KER-16 — ``_persist_delta`` must write the knowledge-graph delta
     and the typed ``Location.object_states`` entry in lockstep so the
     Narrator's ``Prior damage:`` line and the SceneBuilder's
@@ -243,21 +252,21 @@ class TestApplyObjectInteractionsDualSink:
         ("scenario", "targets", "responses", "expected_states"),
         [
             pytest.param(
-                "apply_object_interactions writes the delta into Location.object_states alongside the graph delta",
+                "apply_world_effects writes the delta into Location.object_states alongside the graph delta",
                 ["window"],
                 [_response("Glass shatters.")],
                 {"window": _BROKEN},
                 id="typed-and-graph",
             ),
             pytest.param(
-                "apply_object_interactions normalizes paraphrased object keys to a single object_states slot",
+                "apply_world_effects normalizes paraphrased object keys to a single object_states slot",
                 ["Wooden_Shutter"],
                 [_response("You hit the shutter.", "The wooden shutter is splintered.")],
                 {"wooden shutter": "The wooden shutter is splintered."},
                 id="normalized-key",
             ),
             pytest.param(
-                "apply_object_interactions pairs multi-target deltas with their object keys in order",
+                "apply_world_effects pairs multi-target deltas with their object keys in order",
                 ["window", "door"],
                 [
                     _response("Glass shatters.", "The window is broken."),
@@ -267,7 +276,7 @@ class TestApplyObjectInteractionsDualSink:
                 id="multi-target",
             ),
             pytest.param(
-                "apply_object_interactions skips both sinks when the resolved object_key is empty",
+                "apply_world_effects skips both sinks when the resolved object_key is empty",
                 [""],
                 [_response("Nothing happens.", "Wall is cracked.")],
                 {},
@@ -283,7 +292,7 @@ class TestApplyObjectInteractionsDualSink:
         assert gs.locations[_TAVERN].object_states == expected_states
         assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == len(expected_states)
 
-    @allure.title("apply_object_interactions keeps the graph write loud when the scene's location is unregistered")
+    @allure.title("apply_world_effects keeps the graph write loud when the scene's location is unregistered")
     async def test_missing_location_logs_but_writes_graph(self):
         gs = make_game_state()
         gs.current_scene = scene_mod.Scene(location_id=_GHOST, description="Nowhere.")
@@ -293,3 +302,140 @@ class TestApplyObjectInteractionsDualSink:
         # Graph write still fires — the dangling location only blocks the typed channel.
         assert len(_deltas_at(gs.knowledge_graph, _GHOST)) == 1
         assert _GHOST not in gs.locations
+
+
+_GUARD_UUID = make_uuid("npc-guard")
+
+
+@allure.story("World effect channels")
+class TestWorldEffectChannels:
+    @allure.title("inventory_add / inventory_remove edit the player's inventory (case-insensitive removal)")
+    async def test_inventory_add_and_remove(self):
+        gs = _tavern()
+        gs.player.inventory = ["Torch", "Rope"]
+        effect = _response(
+            "You toss the torch onto the straw.", inventory_add=["Glass shard"], inventory_remove=["torch"]
+        )
+
+        await _interact(gs, ["straw"], "throw the torch onto the straw", effect)
+
+        assert gs.player.inventory == ["Rope", "Glass shard"]
+
+    @allure.title("An inventory_remove naming an item the player does not carry is ignored")
+    async def test_unknown_inventory_remove_ignored(self):
+        gs = _tavern()
+        gs.player.inventory = ["Rope"]
+
+        await _interact(gs, ["door"], "kick the door", _response("Thud.", inventory_remove=["lantern"]))
+
+        assert gs.player.inventory == ["Rope"]
+
+    @allure.title("A delayed event is scheduled as a LOCAL timeline event at the scene's place")
+    async def test_delayed_event_scheduled_locally(self):
+        gs = _tavern()
+        gs.game_clock = 10.0
+        delayed = world_effect.DelayedEventDraft(
+            name="The fire spreads to the rafters",
+            hours_from_now=0.25,
+            on_complete_description="Flames lick the rafters.",
+        )
+        stage = build_stage(
+            gs,
+            memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph),
+            world_reactor=stub_world_reactor(_response("The straw catches.", delayed_events=[delayed])),
+        )
+
+        await world_effects.apply_world_effects(stage, ["straw"], "set the straw alight")
+
+        pending_events = stage.event_manager.get_pending_events()
+        assert len(pending_events) == 1
+        pending = pending_events[0]
+        assert pending.name == "The fire spreads to the rafters"
+        assert pending.location_id == _TAVERN
+        assert pending.scope == "local"
+        assert pending.completes_at == pytest.approx(10.25)
+        assert pending.on_complete_description == "Flames lick the rafters."
+
+    @allure.title("A witnessed delta appends a WITNESS entry to the scene action log")
+    async def test_witness_entry_in_scene_log(self):
+        gs = _tavern(livia=True)
+
+        await _interact(gs, ["window"], "break the window", _response("Shards clatter to the boards."))
+
+        witness_entries = [entry for entry in gs.scene_action_log if entry.action_type == "WITNESS"]
+        assert [entry.description for entry in witness_entries] == [_BROKEN]
+
+    @allure.title("Every target emits one object_interaction turn event with the admin-dashboard payload shape")
+    async def test_object_interaction_turn_event_shape(self):
+        gs = _tavern()
+        call_logger.current_session_id.set("sess-world-reactor")
+        turn_event_logger.reset_events()
+
+        await _interact(gs, ["window"], "break the window", _response("Glass shatters."))
+
+        events = [e for e in turn_event_logger.get_and_clear_events() if e["event_type"] == "object_interaction"]
+        assert [e["payload"] for e in events] == [
+            {
+                "object_name": "window",
+                "player_action": "break the window",
+                "narration": "Glass shatters.",
+                "delta": _BROKEN,
+            },
+        ]
+
+
+@allure.story("Aggressive witness broadcast")
+class TestAggressiveObjectInteractInScene:
+    """InSceneTurn: an aggressive INTERACT that changes an object alarms neutral guards."""
+
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "is_aggressive", "delta", "expected_mood", "expected_records"),
+        [
+            pytest.param("Aggressive smash bumps a neutral guard", True, _BROKEN, "threatened", 1, id="smash"),
+            pytest.param("Peaceful interaction leaves the guard calm", False, _BROKEN, "neutral", 0, id="peaceful"),
+            pytest.param(
+                "Aggressive action with no lasting change is no incident", True, "", "neutral", 0, id="no-delta"
+            ),
+        ],
+    )
+    async def test_guard_reaction(self, scenario, is_aggressive, delta, expected_mood, expected_records):
+        gs = _tavern()
+        setup_npc(gs, _GUARD_UUID, name="Brutus", occupation="guard")
+        gs.current_scene.npcs_present.append(scene_mod.SceneNPC(role="guard", uuid=_GUARD_UUID))
+        stage = build_stage(
+            gs,
+            memory_manager=MagicMock(),
+            world_reactor=stub_world_reactor(_response("Glass flies.", delta)),
+        )
+        stage.npc_turns.resolve_npc_turns = AsyncMock(return_value=[])
+        plan = director_helpers.route_plan("INTERACT", targets=("window",), is_aggressive=is_aggressive)
+
+        await _cast_helpers.run_turn(stage, plan, "smash the window")
+
+        awaited = stage.cast.narrator.execute.await_args
+        outputs = awaited.kwargs["input_data"]
+        assert len(outputs.witnessed_events) == expected_records
+        assert gs.npcs[_GUARD_UUID].current_mood == expected_mood
+        assert outputs.object_interactions == ["Glass flies."]
+        stage.cast.scene_builder.execute.assert_not_awaited()
+
+
+@allure.story("Performer prompt")
+class TestWorldReactorPerformer:
+    @allure.title("{language} World Reactor prompt carries the action, object, scene and player inventory")
+    @pytest.mark.parametrize(("language", "marker"), [("English", "Player inventory"), ("Russian", "Инвентарь игрока")])
+    async def test_prompt_renders_inputs(self, language, marker):
+        gs = _tavern(description="The Rusty Anchor, dim and smoky.")
+        gs.player.inventory = ["Flint"]
+        reactor = wr_mod.WorldReactor(llm_client=MagicMock(), language=language)
+        reactor._send_json = AsyncMock(return_value=_response("Sparks fly."))
+
+        effect = await reactor.execute(input_data="hearth", context={"game_state": gs, "player_action": "strike flint"})
+
+        assert effect.narration == "Sparks fly."
+        prompt = reactor._send_json.await_args.args[0]
+        for expected in ("strike flint", "hearth", "The Rusty Anchor, dim and smoky.", "Flint", marker):
+            assert expected in prompt
+        system = reactor.system_prompt_template.render(**reactor._system_prompt_vars)
+        assert language in system

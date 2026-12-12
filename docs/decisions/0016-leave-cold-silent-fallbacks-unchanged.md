@@ -6,7 +6,7 @@ governs:
   - cast/_reliability_metrics.py
   - cast/performers/narrator.py
   - cast/performers/data_miner.py
-  - cast/director/execution.py
+  - cast/director/reflect.py
   - tests/test_reliability_metrics.py
   - benchmarks/cli/_reliability_report.py
   - tests/test_benchmarks_reliability.py

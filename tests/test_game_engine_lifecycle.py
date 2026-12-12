@@ -239,7 +239,10 @@ async def test_process_action_delegates_to_director(simple_setting) -> None:
         await engine.start_game("Any setting")
         harness.director.execute = AsyncMock(return_value=_PLAYER_ACTION_REPLY)
         reply = await engine.process_action("go north")
-        harness.director.execute.assert_awaited_once_with("go north")
+        harness.director.execute.assert_awaited_once()
+        assert harness.director.execute.await_args.args == ("go north",)
+        awaited = harness.director.execute.await_args
+        assert "moderate_input" in awaited.kwargs["context"]
 
     assert reply == _PLAYER_ACTION_REPLY
 

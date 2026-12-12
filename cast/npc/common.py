@@ -144,3 +144,19 @@ def resolve_target_uuids(target_names: list[str], game_state: GameState) -> list
     targets_lower = {target.lower() for target in target_names}
     matched = role_matched_uuids(targets_lower, game_state) | name_matched_uuids(targets_lower, game_state)
     return deduplicate_by_name(matched, game_state)
+
+
+def known_npc_targets(targets: list[str], game_state: GameState) -> list[str]:
+    """Keep targets naming a known NPC (name or occupation) or a role in the current scene.
+
+    The rest are objects: item names like "меч" must never turn into NPCs.
+    """
+    known: set[str] = set()
+    for npc in game_state.npcs.values():
+        known.add(npc.name.lower())
+        if npc.occupation:
+            known.add(npc.occupation.lower())
+    scene = game_state.current_scene
+    if scene is not None:
+        known.update(snpc.role.lower() for snpc in scene.npcs_present)
+    return [target for target in targets if target.lower() in known]

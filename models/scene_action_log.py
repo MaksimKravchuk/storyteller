@@ -6,8 +6,8 @@ witnessed event. The list is kept on
 :attr:`models.game_state.GameState.scene_action_log`. At scene swap
 :func:`cast.scene.log.consolidate_outgoing_scene` hands it to
 :func:`knowledge.scene_consolidation.consolidate_scene` for long-term
-memory, then :mod:`cast.director.execution` clears the list (the
-consolidate-then-clear ordering lives there, not in ``consolidate_outgoing_scene``).
+memory: :mod:`cast.director.scene_entry` snapshots and clears the list, and
+:mod:`cast.director.reflect` consolidates the snapshot after narration.
 
 NPCs see a chronological render of the log on every turn so they can
 react to what happened earlier in the scene instead of just the last

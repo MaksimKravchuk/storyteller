@@ -16,7 +16,7 @@ governs:
   - cast/performers/base.py
   - cast/performers/narrator.py
   - cast/director/director.py
-  - cast/director/execution.py
+  - cast/director/reflect.py
   - engine/moderation.py
   - engine/game_engine.py
   - interfaces/web/action_stream.py

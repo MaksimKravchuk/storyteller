@@ -44,14 +44,24 @@ this list (`schemas → scene → npc → performers → director`).
   plus the JSON retry helpers), `actor.py`, `actor_config.py`,
   `actor_memory.py`, `narrator.py` (also per-NPC dialogue dedup),
   `scene_builder.py`, `npc_generator.py` (also goal emission),
-  `data_miner.py`, `world_chronicler.py`, `item_generator.py`,
-  `anachronism.py` (Director-side assess); locale table `narrator_labels.py`
-  (also WAIT and alias raw-material lines).
-- `director/` (layer 4) — `director.py` (`Director`), split by concern:
-  `routing.py` (also the verb tool definitions), `execution.py`
-  (`PlanExecutor`), `dialogue.py`, `dialogue_helpers.py`, `events.py`,
-  `context.py`, `object_interaction.py`, `retaliation.py`. `witness.py` owns
-  witnessed-aggression records, the anachronism encounter memory
+  `data_miner.py`, `world_chronicler.py`, `item_generator.py` (`batch` and
+  `examine` only), `world_reactor.py` (`WorldReactor`: physical outcome of an
+  INTERACT on a scene object), `anachronism.py` (Director-side assess); locale
+  table `narrator_labels.py` (also WAIT and alias raw-material lines).
+- `director/` (layer 4) — `director.py` (`Director`, `perform_turn`) runs the
+  turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect`:
+  `stage.py` (`Stage` deps bundle, `Performers`, `Turn`), `decide.py`
+  (moderation + router + anachronism in one parallel round trip, then the
+  sync time tick and `is_scene_entry_turn`), `scene_entry.py` (build/pin the
+  scene, retire the outgoing one, materialise only new NPCs; no Actor, NPC
+  turn or World Reactor), `in_scene.py` (World Reactor, examination, addressed
+  Actors, bystander NPC turns, ticker; never Scene Builder or NPC Generator),
+  `wait_context.py`, `reflect.py` (after narration: outgoing-scene
+  consolidation + World Chronicler, concurrently, best-effort),
+  `world_effects.py` (`apply_world_effects`), plus `routing.py` (also the
+  verb tool definitions), `dialogue.py`, `dialogue_helpers.py`, `events.py`,
+  `context.py`, `retaliation.py`. `witness.py` owns witnessed-aggression
+  records (`publish_witnesses`), the anachronism encounter memory
   (`record_anachronism_encounter`) and every LOCAL memory about the player
   (`write_player_memory`: co-witness overhearing, object-interaction
   witnesses).

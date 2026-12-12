@@ -2,7 +2,7 @@
 
 The World Chronicler is deliberately conservative: most scenes it
 should return an empty ``ChroniclerResponse`` (defaults), and the
-applier in :mod:`cast.director.execution` treats every field as
+applier in :mod:`cast.director.reflect` treats every field as
 optional. All string identifiers (``thread_uuid``, ``location_id``,
 ``npc_uuid``, ``target_uuid``) reference existing UUIDs on
 :class:`models.game_state.GameState` — the Chronicler never invents
@@ -73,7 +73,7 @@ class GoalDraft(BaseModel):
 
     Always references an existing NPC by ``npc_uuid``; ``target_uuid``
     is optional but, when present, must also reference an existing NPC.
-    The applier in :mod:`cast.director.execution` rejects drafts that
+    The applier in :mod:`cast.director.reflect` rejects drafts that
     point at unknown UUIDs and refuses to overwrite an NPC's existing
     ACTIVE life goal — the Chronicler never erases a vendetta in
     progress; only the actor's death or a paired ``GoalUpdate`` does.

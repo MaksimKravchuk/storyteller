@@ -41,6 +41,7 @@ AGENT_TO_MODEL_ATTR: Mapping[AgentKey, str] = MappingProxyType(
         "actor": _AGENT_MODEL_ATTR,
         "data_miner": _AGENT_MODEL_ATTR,
         "world_chronicler": _AGENT_MODEL_ATTR,
+        "world_reactor": _AGENT_MODEL_ATTR,
     },
 )
 

@@ -38,6 +38,22 @@ def _known_scene_identifiers(scene: Any, game_state: GameState) -> set[str]:
     return known
 
 
+def _seat_for_target(game_state: GameState, scene: Any, target: str, allow_strangers: bool) -> Any:
+    """Return the SceneNPC a named target brings in, or ``None``.
+
+    Calling out to someone who lives here brings *them* in. A name that
+    belongs to someone elsewhere must not spawn a stranger under it.
+    """
+    from models.scene import SceneNPC
+
+    resident = place_residents.resident_named(game_state, scene.location_id, target)
+    if resident is not None:
+        return SceneNPC(role=target, uuid=resident.uuid)
+    if allow_strangers and not place_residents.is_known_name(game_state, target):
+        return SceneNPC(role=target)
+    return None
+
+
 async def _execute_npc_dialogue(
     npc: Any,
     actor: Any,
@@ -113,9 +129,7 @@ class DialogueHandler:
         game_state: GameState,
         actors: dict[UUID, Any],
         memory_manager: MemoryManager,
-        anachronism_classifier: Any | None = None,
     ) -> None:
-        self._anachronism_classifier = anachronism_classifier
         self._gs = game_state
         self._actors = actors
         self._memory_manager = memory_manager
@@ -126,6 +140,7 @@ class DialogueHandler:
         target_names: list[str],
         is_aggressive: bool = False,
         contest_info: dict | None = None,
+        anachronism_assessment: anachronism.AnachronismAssessment | None = None,
     ) -> DialogueResult:
         """Route dialogue to the targeted Actors and persist the resulting memories.
 
@@ -133,9 +148,9 @@ class DialogueHandler:
         overheard transcript at no LLM cost. All writes finish before returning so
         the next Actor call can read them. Returns ``(entries, combat_engaged_uuids)``;
         the latter skip a redundant retaliation prompt because their combat dice
-        already resolved the aggression.
+        already resolved the aggression. ``anachronism_assessment`` comes precomputed from Decide.
         """
-        assessment = await anachronism.assess(self._anachronism_classifier, self._gs, player_action)
+        assessment = anachronism_assessment
         player_action = anachronism.perceived_action(assessment, player_action)
         work_items = self._collect_targets(target_names, player_action, is_aggressive, contest_info)
         dialogue_entries = list(
@@ -183,10 +198,11 @@ class DialogueHandler:
         targets_lower = {target.lower() for target in target_names}
         return any(_snpc_matches(snpc, targets_lower, self._gs) for snpc in scene.npcs_present)
 
-    def ensure_targets_in_scene(self, target_names: list[str]) -> None:
-        """Make sure every target is represented as a SceneNPC."""
-        from models.scene import SceneNPC
+    def ensure_targets_in_scene(self, target_names: list[str], *, allow_strangers: bool = True) -> None:
+        """Make sure every target is represented as a SceneNPC.
 
+        ``allow_strangers=False`` (in-scene turns, which generate no NPCs) only seats named residents.
+        """
         scene = self._gs.current_scene
         if not scene:
             return
@@ -194,13 +210,9 @@ class DialogueHandler:
         for target in target_names:
             if target.lower() in known:
                 continue
-            # Calling out to someone who lives here brings *them* in. A name that
-            # belongs to someone elsewhere must not spawn a stranger under it.
-            resident = place_residents.resident_named(self._gs, scene.location_id, target)
-            if resident is not None:
-                scene.npcs_present.append(SceneNPC(role=target, uuid=resident.uuid))
-            elif not place_residents.is_known_name(self._gs, target):
-                scene.npcs_present.append(SceneNPC(role=target))
+            seat = _seat_for_target(self._gs, scene, target, allow_strangers)
+            if seat is not None:
+                scene.npcs_present.append(seat)
 
     async def init_scene_npcs(
         self,

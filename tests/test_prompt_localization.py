@@ -34,7 +34,7 @@ from prompts import (
     npc_generator_prompts,
     scene_builder_prompts,
 )
-from prompts import locales as _locales
+from prompts import locales as _locales, world_reactor_prompts
 from tests._uuid_helpers import make_uuid
 
 
@@ -55,6 +55,7 @@ get_item_generator_prompts = item_generator_prompts.get_item_generator_prompts
 get_narrator_prompts = narrator_prompts.get_narrator_prompts
 get_npc_generator_prompts = npc_generator_prompts.get_npc_generator_prompts
 get_scene_builder_prompts = scene_builder_prompts.get_scene_builder_prompts
+get_world_reactor_prompts = world_reactor_prompts.get_world_reactor_prompts
 
 _MESSAGES = "messages"
 
@@ -260,7 +261,8 @@ _CATALOGS = (
     ("npc_generator", get_npc_generator_prompts, ("system", "create"), "Esperanto"),
     ("actor", get_actor_prompts, ("system_dialogue", "system_action"), "Klingon"),
     ("scene_builder", get_scene_builder_prompts, ("system", "generate"), "Klingon"),
-    ("item_generator", get_item_generator_prompts, ("system", "batch", "examine", "interact"), "Esperanto"),
+    ("item_generator", get_item_generator_prompts, ("system", "batch", "examine"), "Esperanto"),
+    ("world_reactor", get_world_reactor_prompts, ("system", "react"), "Klingon"),
     ("chronicler", get_chronicler_prompts, ("system", "advance"), "Klingon"),
     ("data_miner", get_data_miner_prompts, ("system", "search_terms", "research"), "Klingon"),
     ("director", get_director_prompts, ("system", "action_routing"), "Klingon"),

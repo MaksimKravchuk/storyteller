@@ -5,11 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from cast.performers.base import BasePerformer
-from cast.schemas.responses import (
-    ItemExamineResponse,
-    ItemListResponse,
-    ObjectInteractionResponse,
-)
+from cast.schemas.responses import ItemExamineResponse, ItemListResponse
 from llm.turn_event_logger import record_turn_event
 from prompts.item_generator_prompts import get_item_generator_prompts
 
@@ -27,7 +23,6 @@ class ItemGenerator(BasePerformer):
         )
         self._batch_template = prompts.batch
         self._examine_template = prompts.examine
-        self._interact_template = prompts.interact
         self.set_context(language=language)
 
     async def act(self, input_data: Any, context: dict) -> Any:
@@ -35,19 +30,13 @@ class ItemGenerator(BasePerformer):
 
         - ``"batch"``: expand a list of bare item names (uses ``owner_context``).
         - ``"examine"``: describe one item (uses ``context_hint``).
-        - ``"interact"``: resolve an INTERACT on an object (uses ``player_action``,
-          ``context_hint``); returns an :class:`ObjectInteractionResponse`.
+
+        Physical INTERACTs belong to :class:`cast.performers.world_reactor.WorldReactor`.
         """
         mode = context.get("mode", "batch")
         self.set_context(setting_summary=context["game_state"].setting.summary[:_SETTING_SUMMARY_MAX])
         if mode == "examine":
             return await self._examine_item(item_name=input_data, context_hint=context.get("context_hint", ""))
-        if mode == "interact":
-            return await self._interact_with_object(
-                object_name=input_data,
-                player_action=context.get("player_action", ""),
-                context_hint=context.get("context_hint", ""),
-            )
         return await self._expand_inventory(inventory=input_data, owner_context=context.get("owner_context", ""))
 
     async def _expand_inventory(
@@ -92,17 +81,3 @@ class ItemGenerator(BasePerformer):
             },
         )
         return response.description or item_name
-
-    async def _interact_with_object(
-        self,
-        object_name: str,
-        player_action: str,
-        context_hint: str,
-    ) -> ObjectInteractionResponse:
-        """Resolve an INTERACT against a scene object: narration plus a persistent ``delta`` (empty = no change)."""
-        prompt = self._interact_template.format(
-            player_action=player_action,
-            object_name=object_name,
-            context_hint=context_hint,
-        )
-        return await self._send_json(prompt, response_model=ObjectInteractionResponse)

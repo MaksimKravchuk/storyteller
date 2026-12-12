@@ -132,8 +132,10 @@ class GameEngine:
         director = self._director
         if not director:
             raise RuntimeError("Game not started. Call start_game() first.")
-        await moderate_input(self._moderator, player_action)
-        return await moderate_narration(self._moderator, lambda: director.execute(player_action))
+        # Inbound moderation runs inside the Director's Decide phase, in parallel with routing.
+        moderator = self._moderator
+        context = {"moderate_input": lambda action: moderate_input(moderator, action)}
+        return await moderate_narration(self._moderator, lambda: director.execute(player_action, context=context))
 
     def assert_running(self) -> tuple[GameState, KnowledgeGraph, event_manager_mod.EventManager]:
         """Return (game_state, knowledge_graph, event_manager), raising if not started."""

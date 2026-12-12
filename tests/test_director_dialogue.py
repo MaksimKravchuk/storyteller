@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from llm.message import LLMResponse
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
@@ -161,17 +160,38 @@ class TestDuplicateNPCNames:
 
 @allure.story("NPC generator integration")
 class TestNPCGeneratorDeduplication:
-    @allure.title("Talking to a brand new target NPC calls the NPCGenerator exactly once")
+    @allure.title("Entering a scene to find a brand new target NPC calls the NPCGenerator exactly once")
     async def test_new_target_npc_generates_exactly_once(self):
         from knowledge.graph import KnowledgeGraph
 
         gs = GameState(setting=make_setting(), knowledge_graph=KnowledgeGraph())
-        gs.current_scene = Scene(location_id=_MARKET, description="The market.", npcs_present=[])
         generated = NPCCard(name="Blacksmith", occupation="blacksmith")
         generated.uuid = _GEN_1
 
         npc_gen = AsyncMock()
         npc_gen.execute = AsyncMock(return_value=[generated])
+        director = make_director(
+            game_state=gs,
+            route_response={
+                _ACTION_TYPE: _MOVE,
+                _TARGETS: ["blacksmith"],
+                _NEEDS_CLARIFICATION: False,
+                _DELEGATE_TO: ["scene_builder", "npc_generator", _NARRATOR],
+            },
+        )
+        director._stage.cast.scene_builder = make_mock_agent(
+            Scene(location_id=_MARKET, description="The market.", npcs_present=[]),
+        )
+        director._stage.cast.npc_generator = npc_gen
+        await director.act("go find the blacksmith")
+        assert npc_gen.execute.call_count == 1
+
+    @allure.title("Talking to someone missing from the current scene never calls the NPCGenerator (in-scene turn)")
+    async def test_in_scene_talk_never_generates(self):
+        from knowledge.graph import KnowledgeGraph
+
+        gs = GameState(setting=make_setting(), knowledge_graph=KnowledgeGraph())
+        gs.current_scene = Scene(location_id=_MARKET, description="The market.", npcs_present=[])
         director = make_director(
             game_state=gs,
             route_response={
@@ -181,12 +201,13 @@ class TestNPCGeneratorDeduplication:
                 _DELEGATE_TO: ["npc_generator", _ACTOR, _NARRATOR],
             },
         )
-        director._executor._npc_generator = npc_gen
-        director.llm_client.send_message = AsyncMock(
-            return_value=LLMResponse(body='{"narration": "I\'m the blacksmith!"}', model="test", usage={})
-        )
+
         await director.act("talk to the blacksmith")
-        assert npc_gen.execute.call_count == 1
+
+        performers = director._stage.cast
+        performers.npc_generator.execute.assert_not_called()
+        performers.scene_builder.execute.assert_not_called()
+        assert gs.current_scene.npcs_present == []
 
     @allure.title("Talking to an NPC already in game state does not call the NPCGenerator at all")
     async def test_existing_npc_no_generator_call(self):
@@ -206,7 +227,7 @@ class TestNPCGeneratorDeduplication:
                 _DELEGATE_TO: ["npc_generator", _ACTOR, _NARRATOR],
             },
         )
-        director._executor._npc_generator = npc_gen
+        director._stage.cast.npc_generator = npc_gen
         mock_actor = make_mock_actor("Hello!")
         director._actors[_NPC_A] = mock_actor
         await director.act("talk to the guard")
@@ -230,7 +251,7 @@ class TestNPCGeneratorDeduplication:
                 _DELEGATE_TO: [_ACTOR, _NARRATOR],
             },
         )
-        director._executor._npc_generator = npc_gen
+        director._stage.cast.npc_generator = npc_gen
         director._actors[_NPC_A] = make_mock_actor("*blocks*")
 
         await director.act("grab his sword")
@@ -244,7 +265,6 @@ class TestNPCGeneratorDeduplication:
         from knowledge.graph import KnowledgeGraph
 
         gs = GameState(setting=make_setting(), knowledge_graph=KnowledgeGraph())
-        gs.current_scene = Scene(location_id=_MARKET, description="The market.", npcs_present=[])
         generated = NPCCard(
             name="Cassia",
             occupation="cloth merchant",
@@ -254,18 +274,19 @@ class TestNPCGeneratorDeduplication:
         director = make_director(
             game_state=gs,
             route_response={
-                _ACTION_TYPE: _TALK,
+                _ACTION_TYPE: _MOVE,
                 _TARGETS: ["merchant"],
                 _NEEDS_CLARIFICATION: False,
                 _DELEGATE_TO: ["npc_generator", _NARRATOR],
             },
         )
-        director._executor._npc_generator = make_mock_agent([generated])
-        director.llm_client.send_message = AsyncMock(
-            return_value=LLMResponse(body='{"narration": "Fine silks!"}', model="test", usage={})
+        director._stage.cast.scene_builder = make_mock_agent(
+            Scene(location_id=_MARKET, description="The market.", npcs_present=[]),
         )
-        await director.act("talk to the merchant")
-        narrator_call = director._executor._narrator.execute.call_args
+        director._stage.cast.npc_generator = make_mock_agent([generated])
+        await director.act("go to the merchant's stall")
+        performers = director._stage.cast
+        narrator_call = performers.narrator.execute.call_args
         input_data = narrator_call.kwargs.get("input_data") or narrator_call.args[0]
         assert input_data.new_npcs
         assert any("bolt-laden stall" in desc for desc in input_data.new_npcs)
@@ -298,6 +319,7 @@ class TestMoveToExistingNPCNoSceneRebuild:
         await director.act("walk to the guard")
 
         # SceneBuilder must NOT be called — the target NPC is already here
-        director._executor._scene_builder.execute.assert_not_called()
+        performers = director._stage.cast
+        performers.scene_builder.execute.assert_not_called()
         # NPCGenerator must NOT be called — no new NPCs needed
-        director._executor._npc_generator.execute.assert_not_called()
+        performers.npc_generator.execute.assert_not_called()

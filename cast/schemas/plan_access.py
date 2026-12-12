@@ -38,7 +38,7 @@ def contest_as_dict(plan: Any) -> dict[str, Any] | None:
     :class:`cast.director.dialogue.DialogueHandler.handle_dialogue` still
     accepts the pre-typed-plan ``dict`` shape. Centralising the
     ``model_dump()`` call here keeps that conversion out of the hot path
-    in :mod:`cast.director.execution`.
+    in :mod:`cast.director.in_scene`.
     """
     contested = contest(plan)
     return None if contested is None else contested.model_dump()

@@ -1,7 +1,7 @@
 """Typed contract for the outputs of a single Director turn.
 
-``TurnOutputs`` is the payload the :class:`cast.director.execution.PlanExecutor`
-hands to the :class:`cast.performers.narrator.Narrator`. It replaces an ad-hoc
+``TurnOutputs`` is the payload a Director turn (:mod:`cast.director.scene_entry` or
+:mod:`cast.director.in_scene`) hands to the :class:`cast.performers.narrator.Narrator`. It replaces an ad-hoc
 ``dict[str, Any]`` that previously carried the same fields and was probed
 with ``.get(key, default)`` calls scattered across the narrator.
 
@@ -75,7 +75,7 @@ class NPCTurnEntry(BaseModel):
 class WaitContext(BaseModel):
     """Structured ambient material surfaced on WAIT turns.
 
-    Populated by :meth:`cast.director.execution.PlanExecutor._refresh_scene_ambience`
+    Populated by :func:`cast.director.wait_context.build_wait_context`
     so the Narrator can render real world motion (active threads,
     on-shift NPCs, soon-firing events) instead of the pre-KER-20 stub
     line ``"The player waits and observes the surroundings."``.
@@ -105,14 +105,14 @@ class TurnOutputs(BaseModel):
     by the upcoming ``NPCTicker`` (PR B, NPC Autonomy), and the Narrator
     already renders each entry so no further plumbing is needed then.
 
-    ``wait_context`` is attached by the PlanExecutor on WAIT turns
+    ``wait_context`` is attached by the InSceneTurn phase on WAIT turns
     (KER-20) so the Narrator can render grounded ambient prose instead
     of a hard-coded stub. Non-WAIT turns leave it ``None``.
 
     ``witnessed_events`` carries proximity-witness records for
     aggressive player actions against inanimate targets (KER-18). The
     field is populated inside the object-interaction branch of
-    :class:`cast.director.execution.PlanExecutor` and consumed by
+    :mod:`cast.director.in_scene` and consumed by
     :class:`cast.npc.turn.NPCTurnResolver` to inject an incident clause
     into the guard NPC-turn prompt. It is intentionally **not** rendered
     by the Narrator — the guard reaction surfaces via ``npc_turns`` and

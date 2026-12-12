@@ -15,7 +15,7 @@ INTERACT witnesses, and :func:`record_anachronism_encounter`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 from uuid import UUID
 
 from cast.npc import common as npc_common
@@ -31,7 +31,7 @@ from knowledge import memory_slots as slots_mod, node as node_mod, salience as s
 from knowledge.memory import MemoryEvent, MemoryEventResult, MemoryManager, record_player_learned_fact
 
 if TYPE_CHECKING:
-    from cast.schemas.responses import AnachronismAssessment
+    from cast.schemas import responses as response_schemas, turn_outputs
     from models.game_state import GameState
 
 WorkItem = tuple[Any, Any, str, Any]
@@ -111,6 +111,29 @@ def bump_guard_moods(
         npc.current_mood = new_mood
         bumped.append(uuid)
     return bumped
+
+
+def publish_witnesses(
+    game_state: GameState,
+    raw_outputs: turn_outputs.TurnOutputs,
+    build_records: Callable[[UUID | None], list[WitnessedAggression]],
+) -> None:
+    """Broadcast :class:`WitnessedAggression` records into the turn and bump neutral guard witnesses.
+
+    Records reach the same-turn NPC prompt. An attacked NPC target is already past
+    ``"neutral"``, so :func:`bump_guard_moods` skips it.
+    """
+    scene = game_state.current_scene
+    if scene is None:
+        return
+    raw_outputs.witnessed_events.extend(build_records(scene.location_id))
+    if raw_outputs.witnessed_events:
+        guards = [
+            uuid
+            for uuid in npc_common.initialised_scene_witnesses(game_state)
+            if npc_common.is_guard_occupation(game_state.npcs[uuid].occupation)
+        ]
+        bump_guard_moods(game_state, guards)
 
 
 @dataclass(frozen=True)
@@ -252,7 +275,7 @@ def broadcast_cowitness_memories(
 def record_anachronism_encounter(
     memory_manager: Any,
     game_state: GameState,
-    assessment: AnachronismAssessment | None,
+    assessment: response_schemas.AnachronismAssessment | None,
     player_action: str,
     npc_uuids: list[Any],
 ) -> None:

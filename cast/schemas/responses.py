@@ -6,7 +6,7 @@ strict structured-output JSON Schema, so edit them as prompt text.
 
 from __future__ import annotations
 
-from typing import Any, NamedTuple
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -138,44 +138,6 @@ class ItemExamineResponse(BaseModel):
     """
 
     description: str = ""
-
-
-class ObjectInteractionResponse(BaseModel):
-    """Typed view of the object-interaction response (KER-13).
-
-    ``narration`` is the short physical description of what the player
-    did to the object — handed to the Narrator as part of the turn
-    raw material. ``delta`` is the persistent state change that lives
-    on as a ``scene_state``-tagged :class:`knowledge.node.KnowledgeNode`
-    so future visits to the same location reflect the change.
-
-    Both fields default to the empty string; the caller treats an
-    empty ``delta`` as "no persistent change" and skips the graph
-    write in that case.
-    """
-
-    narration: str = ""
-    delta: str = ""
-
-
-class ObjectInteractionResult(NamedTuple):
-    """Bundled outputs of :func:`cast.director.object_interaction.apply_object_interactions`.
-
-    ``narrations`` are the short physical descriptions routed into
-    ``TurnOutputs.object_interactions`` so the Narrator inlines them
-    with the scene. ``deltas`` are the parallel list of persistent
-    state-change strings the ItemGenerator produced; they are already
-    written to the knowledge graph, but the caller keeps them in memory
-    so the KER-18 witness broadcast can quote the delta in its prompt
-    description without re-running the LLM.
-
-    Both lists are aligned with ``object_targets`` — entry *i* is the
-    result for target *i* — so the caller can ``zip`` them with the
-    original target names.
-    """
-
-    narrations: list[str]
-    deltas: list[str]
 
 
 class AnachronismAssessment(BaseModel):

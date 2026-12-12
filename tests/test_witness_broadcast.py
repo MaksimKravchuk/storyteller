@@ -18,23 +18,23 @@ scene that contains a guard, the pipeline must:
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import allure
 import pytest
 
-from cast.npc import turn as npc_turn_mod
-from cast.npc.dice import roll_aggression
+from cast.npc import common as npc_common, dice as npc_dice, turn as npc_turn_mod
 from cast.director.witness import build_npc_attack_witness, build_object_smash_witness, bump_guard_moods
-from cast.npc.common import is_guard_occupation
 from cast.schemas.witness import (
     WITNESS_KIND_NPC_ATTACK,
     WITNESS_KIND_OBJECT_SMASH,
     WITNESS_MOOD_THREATENED,
     WitnessedAggression,
 )
-from cast.schemas import responses as resp_mod, turn_outputs as to_mod
+from cast.schemas import turn_outputs as to_mod, world_effect
 from models.scene import SceneNPC
-from tests._cast_helpers import assert_markers, memory_manager_with_stub_llm, stub_item_generator
-from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid, setup_npc
+from tests._cast_helpers import assert_markers, memory_manager_with_stub_llm, run_turn, stub_world_reactor
+from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid, route_plan, setup_npc
 
 pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("Proximity witness broadcast")]
 
@@ -50,11 +50,11 @@ _SPLINTERS = "Wood splinters fly across the paving stones."
 _SMASH_DESCRIPTION = "smash the shutter. The front shutter hangs splintered and broken."
 
 
-def _wire_item_generator(director, gs, narration: str = _SPLINTERS, delta: str = _SPLINTERED) -> None:
-    """Give the director's executor a real ItemGenerator answering fixed text and a stub-LLM MemoryManager."""
-    response = resp_mod.ObjectInteractionResponse(narration=narration, delta=delta)
-    director._executor._item_generator = stub_item_generator(response)
-    director._executor._memory_manager = memory_manager_with_stub_llm(gs.knowledge_graph)
+def _wire_world_reactor(director, gs, narration: str = _SPLINTERS, delta: str = _SPLINTERED) -> None:
+    """Give the director's stage a real WorldReactor answering fixed text and a stub-LLM MemoryManager."""
+    response = world_effect.WorldEffect(narration=narration, delta=delta)
+    director._stage.cast.world_reactor = stub_world_reactor(response)
+    director._stage.memory_manager = memory_manager_with_stub_llm(gs.knowledge_graph)
 
 
 def _seed_guard(gs) -> None:
@@ -92,7 +92,7 @@ class TestDirectorWitnessHelpers:
     )
     def test_is_guard_occupation(self, scenario, occupations, expected):
         for occupation in occupations:
-            assert bool(is_guard_occupation(occupation)) is expected
+            assert bool(npc_common.is_guard_occupation(occupation)) is expected
 
     @allure.story("Witness record")
     @allure.title("build_object_smash_witness combines the player action with the ItemGenerator delta")
@@ -157,7 +157,7 @@ class TestDirectorWitnessHelpers:
         silently return ``None`` and the retaliation check will drop the
         witness. Catch that drift here rather than in a flaky e2e run.
         """
-        assert roll_aggression(WITNESS_MOOD_THREATENED) is not None
+        assert npc_dice.roll_aggression(WITNESS_MOOD_THREATENED) is not None
 
 
 async def _interact(
@@ -168,20 +168,19 @@ async def _interact(
     is_aggressive: bool = True,
     **kwargs,
 ):
-    """Run ``_interact_with_objects`` over a guard-seeded scene; return ``(gs, raw_outputs)``."""
+    """Play an in-scene INTERACT over a guard-seeded scene; return ``(gs, raw_outputs)`` the Narrator received."""
     gs = make_game_state()
     _seed_guard(gs)
     if tailor:
         _seed_tailor(gs)
     director = make_director(game_state=gs)
-    _wire_item_generator(director, gs, **kwargs)
-    raw_outputs = to_mod.TurnOutputs()
-    await director._executor._interact_with_objects(
-        targets=list(targets),
-        player_action=player_action,
-        is_aggressive=is_aggressive,
-        raw_outputs=raw_outputs,
-    )
+    _wire_world_reactor(director, gs, **kwargs)
+    stage = director._stage
+    stage.npc_turns.resolve_npc_turns = AsyncMock(return_value=[])
+    plan = route_plan("INTERACT", targets=tuple(targets), is_aggressive=is_aggressive)
+    await run_turn(stage, plan, player_action)
+    awaited = stage.cast.narrator.execute.await_args
+    raw_outputs: to_mod.TurnOutputs = awaited.kwargs["input_data"]
     return gs, raw_outputs
 
 
@@ -326,7 +325,7 @@ class TestShutterSmashRegression:
             "delegate_to": [],
         }
         director = make_director(game_state=gs, route_response=route_response)
-        _wire_item_generator(director, gs)
+        _wire_world_reactor(director, gs)
         guard_actor = make_mock_actor(
             '{"action": "The guard raises the alarm and rushes toward the player.", '
             '"type": "INTIMIDATE", "target": "player"}',

@@ -188,9 +188,14 @@ async def consolidate_outgoing_scene(
     memory_manager: MemoryManager,
     game_state: GameState,
     outgoing_scene: Any,
+    entries: list[SceneActionEntry] | None = None,
 ) -> None:
-    """Persist the outgoing scene's action log, if any; the caller clears the log afterwards."""
-    if outgoing_scene is None or not game_state.scene_action_log:
+    """Persist the outgoing scene's action log, if any.
+
+    ``entries`` is the retired scene's log snapshot; without it the live ``scene_action_log`` is used.
+    """
+    log_entries = game_state.scene_action_log if entries is None else entries
+    if outgoing_scene is None or not log_entries:
         return
     present_npc_uuids = _present_npc_uuids(outgoing_scene, game_state)
     if not present_npc_uuids:
@@ -199,12 +204,12 @@ async def consolidate_outgoing_scene(
         logger.warning(
             "Scene action log has {} entries but no present NPC resolved at swap "
             "(location={}); scene memory will be dropped",
-            len(game_state.scene_action_log),
+            len(log_entries),
             outgoing_scene.location_id,
         )
         return
     request = scene_consolidation.SceneConsolidationRequest(
-        entries=game_state.scene_action_log,
+        entries=log_entries,
         present_npc_uuids=present_npc_uuids,
         game_time=game_state.game_clock,
         location_id=outgoing_scene.location_id,

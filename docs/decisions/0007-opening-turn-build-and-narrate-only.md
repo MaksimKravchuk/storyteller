@@ -5,7 +5,8 @@ status: stable
 governs:
   - engine/game_engine.py
   - cast/director/director.py
-  - cast/director/execution.py
+  - cast/director/decide.py
+  - cast/director/scene_entry.py
   - cast/director/routing.py
   - tests/test_game_engine_lifecycle.py
 ---

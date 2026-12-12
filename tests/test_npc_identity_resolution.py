@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.director import dialogue as _dlg_mod, object_interaction as _doi_mod
-from cast.schemas import responses as _resp_mod
+from cast.director import dialogue as _dlg_mod, world_effects as _world_effects
+from cast.schemas import world_effect as _world_effect
 from db.converters.knowledge import knowledge_node_to_row, row_to_knowledge_node
 from knowledge import (
     graph as _graph_mod,
@@ -16,7 +16,7 @@ from knowledge import (
     node as _node_mod,
     query as _query_mod,
 )
-from tests._cast_helpers import memory_manager_with_stub_llm, seat_graph_actors, stub_item_generator
+from tests._cast_helpers import build_stage, memory_manager_with_stub_llm, seat_graph_actors, stub_world_reactor
 from tests._memory_helpers import attach_memory
 from tests.director_helpers import make_mock_actor, make_uuid
 
@@ -316,14 +316,18 @@ class TestSubjectStampingConsumerSeams:
         assert _subjects(gs, _HOLDER_B) == [gs.player.uuid]
 
     @allure.story("Object-interaction consumer seam")
-    @allure.title("apply_object_interactions persists a witness memory whose subject_id is the player's UUID")
+    @allure.title("apply_world_effects persists a witness memory whose subject_id is the player's UUID")
     async def test_object_interaction_witness_subject_is_player(self):
         gs, _ = seat_graph_actors((_HOLDER_A, "Livia", "innkeeper"))
-        item_gen = stub_item_generator(
-            _resp_mod.ObjectInteractionResponse(narration="Glass shatters.", delta="The front window is broken."),
+        reactor = stub_world_reactor(
+            _world_effect.WorldEffect(narration="Glass shatters.", delta="The front window is broken."),
         )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=AsyncMock())
+        stage = build_stage(
+            gs,
+            memory_manager=MemoryManager(graph=gs.knowledge_graph, llm_client=AsyncMock()),
+            world_reactor=reactor,
+        )
 
-        await _doi_mod.apply_object_interactions(item_gen, ["window"], "break the window", gs, memory_manager)
+        await _world_effects.apply_world_effects(stage, ["window"], "break the window")
 
         assert _subjects(gs, _HOLDER_A) == [gs.player.uuid]

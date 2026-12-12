@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from unittest.mock import AsyncMock, MagicMock
+from typing import Any
 
 import allure
 import pytest
@@ -46,12 +46,24 @@ class _ScriptedProvider:
         return self.plan.get(text, self.default)
 
 
+class _ModeratingDirector:
+    """Stand-in Director that, like the real Decide phase, awaits ``context["moderate_input"]`` before narrating."""
+
+    def __init__(self, narration: str) -> None:
+        self.narration = narration
+        self.narrated: list[str] = []
+
+    async def execute(self, player_action: str, context: dict) -> str:
+        await context["moderate_input"](player_action)
+        self.narrated.append(self.narration)
+        return self.narration
+
+
 def _engine_with_moderator(moderator: Moderator, narration: str = "A clean narration.") -> GameEngine:
-    """Return an engine whose Director is a mock so we control narrator output."""
+    """Return an engine whose Director is a :class:`_ModeratingDirector` so we control narrator output."""
     engine = GameEngine(moderator=moderator)
-    director_mock = MagicMock()
-    director_mock.execute = AsyncMock(return_value=narration)
-    engine._director = director_mock
+    director: Any = _ModeratingDirector(narration)
+    engine._director = director
     return engine
 
 
@@ -73,7 +85,9 @@ async def test_process_action_rejects_flagged_input() -> None:
 
     assert ModerationCategory.PROMPT_INJECTION in captured.value.moderation.triggering_categories
     # The narrator must never run when input is rejected.
-    engine._director.execute.assert_not_awaited()  # type: ignore[union-attr]
+    director = engine._director
+    assert isinstance(director, _ModeratingDirector)
+    assert director.narrated == []
 
 
 @allure.story("Engine wiring")

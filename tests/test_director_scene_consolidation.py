@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.director import execution as director_execution
+from cast.scene import log as scene_log
 from knowledge.memory import MemoryManager
 from models import scene as scene_mod, scene_action_log as scene_action_log_mod
 from models.game_state import GameState
@@ -65,38 +65,20 @@ def _make_gs_with_outgoing_scene() -> GameState:
     return gs
 
 
-def _make_executor() -> tuple[director_execution.PlanExecutor, GameState, AsyncMock]:
-    gs = _make_gs_with_outgoing_scene()
-    memory_manager = AsyncMock(spec=MemoryManager)
-
-    executor = director_execution.PlanExecutor(
-        game_state=gs,
-        events=AsyncMock(),
-        event_manager=AsyncMock(),
-        dialogue=AsyncMock(),
-        retaliation=AsyncMock(),
-        npc_turns=AsyncMock(),
-        npc_ticker=AsyncMock(),
-        memory_manager=memory_manager,
-        scene_builder=AsyncMock(),
-        narrator=AsyncMock(),
-        npc_generator=AsyncMock(),
-        data_miner=AsyncMock(),
-        item_generator=AsyncMock(),
-    )
-    return executor, gs, memory_manager
+def _make_state() -> tuple[GameState, AsyncMock]:
+    return _make_gs_with_outgoing_scene(), AsyncMock(spec=MemoryManager)
 
 
 @allure.title("Outgoing scene's action log is handed to scene_consolidation.consolidate_scene")
 async def test_consolidate_called_on_outgoing_scene(monkeypatch) -> None:
-    executor, gs, memory_manager = _make_executor()
+    gs, memory_manager = _make_state()
     consolidate_spy = AsyncMock(return_value=None)
     monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate_spy)
 
     outgoing_scene = gs.current_scene
     outgoing_log = list(gs.scene_action_log)
 
-    await executor._consolidate_outgoing_scene(outgoing_scene)
+    await scene_log.consolidate_outgoing_scene(memory_manager, gs, outgoing_scene)
 
     consolidate_spy.assert_awaited_once()
     await_args = consolidate_spy.await_args
@@ -111,35 +93,35 @@ async def test_consolidate_called_on_outgoing_scene(monkeypatch) -> None:
 
 @allure.title("Empty outgoing log is a no-op — consolidate_scene is not called")
 async def test_empty_log_skips_consolidation(monkeypatch) -> None:
-    executor, gs, _ = _make_executor()
+    gs, memory_manager = _make_state()
     consolidate_spy = AsyncMock(return_value=None)
     monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate_spy)
     gs.scene_action_log.clear()
 
-    await executor._consolidate_outgoing_scene(gs.current_scene)
+    await scene_log.consolidate_outgoing_scene(memory_manager, gs, gs.current_scene)
 
     consolidate_spy.assert_not_awaited()
 
 
 @allure.title("None outgoing scene (first turn) is a no-op")
 async def test_none_outgoing_scene_skips_consolidation(monkeypatch) -> None:
-    executor, _gs, _ = _make_executor()
+    gs, memory_manager = _make_state()
     consolidate_spy = AsyncMock(return_value=None)
     monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate_spy)
 
-    await executor._consolidate_outgoing_scene(None)
+    await scene_log.consolidate_outgoing_scene(memory_manager, gs, None)
 
     consolidate_spy.assert_not_awaited()
 
 
 @allure.title("Outgoing scene swap forwards the player's visible appearance to the consolidator")
 async def test_player_appearance_forwarded_when_set(monkeypatch) -> None:
-    executor, gs, _ = _make_executor()
+    gs, memory_manager = _make_state()
     gs.player.appearance = "190 cm Slav in dark furs"
     consolidate_spy = AsyncMock(return_value=None)
     monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate_spy)
 
-    await executor._consolidate_outgoing_scene(gs.current_scene)
+    await scene_log.consolidate_outgoing_scene(memory_manager, gs, gs.current_scene)
 
     await_args = consolidate_spy.await_args
     assert await_args is not None
@@ -149,14 +131,29 @@ async def test_player_appearance_forwarded_when_set(monkeypatch) -> None:
 
 @allure.title("Unremarkable appearance is normalised to None so the summariser falls back to the bare form")
 async def test_unremarkable_appearance_passes_none(monkeypatch) -> None:
-    executor, gs, _ = _make_executor()
+    gs, memory_manager = _make_state()
     # gs.player.appearance defaults to "" → format_player_appearance returns "unremarkable".
     consolidate_spy = AsyncMock(return_value=None)
     monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate_spy)
 
-    await executor._consolidate_outgoing_scene(gs.current_scene)
+    await scene_log.consolidate_outgoing_scene(memory_manager, gs, gs.current_scene)
 
     await_args = consolidate_spy.await_args
     assert await_args is not None
     request = await_args.args[1]
     assert request.player_appearance is None
+
+
+@allure.title("A retired-scene snapshot is consolidated instead of the live (new-scene) log")
+async def test_snapshot_entries_win_over_live_log(monkeypatch) -> None:
+    gs, memory_manager = _make_state()
+    consolidate_spy = AsyncMock(return_value=None)
+    monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate_spy)
+    snapshot = list(gs.scene_action_log)
+    gs.scene_action_log = []
+
+    await scene_log.consolidate_outgoing_scene(memory_manager, gs, gs.current_scene, entries=snapshot)
+
+    await_args = consolidate_spy.await_args
+    assert await_args is not None
+    assert await_args.args[1].entries == snapshot

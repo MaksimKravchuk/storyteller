@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import zlib
 
 import allure
@@ -149,8 +151,10 @@ class _StubNarrator:
 
 
 class _StubDirector:
+    """Mirrors where the real Director keeps its Narrator: ``_stage.cast.narrator``."""
+
     def __init__(self, narrator: _StubNarrator) -> None:
-        self._narrator = narrator
+        self._stage = SimpleNamespace(cast=SimpleNamespace(narrator=narrator))
 
 
 class _StubEngine:

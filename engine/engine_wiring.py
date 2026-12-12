@@ -13,6 +13,7 @@ from cast.performers import (
     npc_generator as npc_gen_mod,
     scene_builder as scene_builder_mod,
     world_chronicler as world_chronicler_mod,
+    world_reactor as world_reactor_mod,
 )
 from defaults.models import ModelConfig
 from knowledge import memory as memory_mod
@@ -70,8 +71,10 @@ def wire_director(
         npc_generator=npc_gen_mod.NPCGenerator(llm_client=clients.agent, language=language),
         data_miner=data_miner,
         item_generator=item_gen_mod.ItemGenerator(llm_client=clients.agent, language=language),
+        world_reactor=world_reactor_mod.WorldReactor(llm_client=clients.agent, language=language),
         world_chronicler=world_chronicler_mod.WorldChronicler(llm_client=clients.agent, language=language),
-        anachronism_classifier=anachronism_mod.AnachronismClassifier(llm_client=clients.agent, language=language),
+        # Decision model: it runs inside Decide's parallel round trip alongside the router.
+        anachronism_classifier=anachronism_mod.AnachronismClassifier(llm_client=clients.director, language=language),
         language=language,
     )
 

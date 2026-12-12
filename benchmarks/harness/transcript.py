@@ -20,7 +20,7 @@ class NarratorCapture:
         director = engine._director
         if director is None:
             raise RuntimeError("NarratorCapture.attach requires a running engine")
-        narrator = director._narrator
+        narrator = director._stage.cast.narrator
         narrator.execute = self._wrap(narrator.execute)
 
     def pop_next(self) -> TurnOutputs:

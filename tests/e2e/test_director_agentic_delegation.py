@@ -136,7 +136,7 @@ class TestDirectorRealModelDelegation:
             "The messenger asks for water before speaking.",
             '{"action":"The messenger clutches his side.","type":"IDLE","target":null}',
         )
-        director._executor._register_npc = functools.partial(_register_mock_actor, director=director, actor=actor)
+        director._stage.register_npc = functools.partial(_register_mock_actor, director=director, actor=actor)
 
         await director.act("Ask the wounded messenger what happened on the road.")
 

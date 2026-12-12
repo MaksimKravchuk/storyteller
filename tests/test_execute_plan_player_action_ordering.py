@@ -20,19 +20,19 @@ first-turn edge case:
   clear the log (otherwise the next swap re-consolidates and
   double-writes).
 
-These drive the real :meth:`PlanExecutor.execute_plan`; only
-collaborators irrelevant to log ordering are stubbed.
+These drive the real turn phases (SceneEntry / InSceneTurn → Narrator →
+Reflect); only collaborators irrelevant to log ordering are stubbed.
 """
 
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
-from cast.director import execution as director_execution
+from cast.director import stage as stage_mod
 from knowledge.memory import MemoryManager
 from models import (
     game_state as gs_mod,
@@ -40,6 +40,7 @@ from models import (
     scene as scene_mod,
     scene_action_log as sal_mod,
 )
+from tests import _cast_helpers
 from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
@@ -61,13 +62,13 @@ pytestmark = [
 
 
 class _NpcTurnRecorder:
-    """Stand-in for ``_resolve_npc_turns`` recording the log at call time."""
+    """Stand-in for ``NPCTurnResolver.resolve_npc_turns`` recording the log at call time."""
 
     def __init__(self, game_state: GameState) -> None:
         self._gs = game_state
         self.kinds_at_call: list[list] = []
 
-    async def __call__(self, *_args, **_kwargs) -> None:
+    async def __call__(self, *_args, **_kwargs) -> list:
         self.kinds_at_call.append([entry.actor_kind for entry in self._gs.scene_action_log])
         self._gs.scene_action_log.append(
             SceneActionEntry(
@@ -79,6 +80,7 @@ class _NpcTurnRecorder:
                 game_clock=self._gs.game_clock,
             ),
         )
+        return []
 
 
 class _ConsolidateSpy:
@@ -109,32 +111,8 @@ def _make_gs(*, with_scene: bool) -> GameState:
     return gs
 
 
-def _make_executor(gs: GameState, monkeypatch) -> director_execution.PlanExecutor:
-    executor = director_execution.PlanExecutor(
-        game_state=gs,
-        events=AsyncMock(),
-        event_manager=AsyncMock(),
-        dialogue=AsyncMock(),
-        retaliation=AsyncMock(),
-        npc_turns=AsyncMock(),
-        npc_ticker=AsyncMock(),
-        memory_manager=AsyncMock(spec=MemoryManager),
-        scene_builder=AsyncMock(),
-        narrator=AsyncMock(),
-        npc_generator=AsyncMock(),
-        data_miner=AsyncMock(),
-        item_generator=AsyncMock(),
-    )
-    # Stub collaborators irrelevant to log-ordering so the real
-    # execute_plan / _prepare_scene path runs without external I/O.
-    monkeypatch.setattr(executor, "_process_events", Mock(return_value=[]))
-    monkeypatch.setattr(executor, "_process_target_npcs", AsyncMock(return_value=set()))
-    monkeypatch.setattr(executor, "_run_action_handler", AsyncMock())
-    monkeypatch.setattr(executor, "_narrate", AsyncMock(return_value="narrated"))
-    monkeypatch.setattr(executor._npc_ticker, "tick", Mock())
-    monkeypatch.setattr(executor._events, "propagate_rumors_for_turn", Mock())
-    monkeypatch.setattr(executor._dialogue, "init_scene_npcs", AsyncMock(return_value=[]))
-    return executor
+def _make_stage(gs: GameState) -> stage_mod.Stage:
+    return _cast_helpers.build_stage(gs, memory_manager=AsyncMock(spec=MemoryManager))
 
 
 def _plan(action_type: str, *, is_aggressive: bool = False) -> SimpleNamespace:
@@ -151,11 +129,11 @@ def _plan(action_type: str, *, is_aggressive: bool = False) -> SimpleNamespace:
 @allure.title("C1 — player action is logged before the same turn's NPC reactions")
 async def test_player_action_logged_before_npc_turns(monkeypatch) -> None:
     gs = _make_gs(with_scene=True)
-    executor = _make_executor(gs, monkeypatch)
+    stage = _make_stage(gs)
     recorder = _NpcTurnRecorder(gs)
-    monkeypatch.setattr(executor, "_resolve_npc_turns", recorder)
+    monkeypatch.setattr(stage.npc_turns, "resolve_npc_turns", recorder)
 
-    await executor.execute_plan(_plan("TALK"), "I greet Marcus.", [])
+    await _cast_helpers.run_turn(stage, _plan("TALK"), "I greet Marcus.")
 
     assert recorder.kinds_at_call == [[ActorKind.PLAYER]], "NPC turns ran before the player entry was logged"
     kinds = [entry.actor_kind for entry in gs.scene_action_log]
@@ -167,9 +145,10 @@ async def test_player_action_logged_before_npc_turns(monkeypatch) -> None:
 @allure.title("C3 — aggressive player action reaches the log flagged significant")
 async def test_aggressive_player_action_is_significant(monkeypatch) -> None:
     gs = _make_gs(with_scene=True)
-    executor = _make_executor(gs, monkeypatch)
+    stage = _make_stage(gs)
+    monkeypatch.setattr(stage.npc_turns, "resolve_npc_turns", AsyncMock(return_value=[]))
 
-    await executor.execute_plan(_plan("OTHER", is_aggressive=True), "I punch Marcus.", [])
+    await _cast_helpers.run_turn(stage, _plan("OTHER", is_aggressive=True), "I punch Marcus.")
 
     player_entries = [entry for entry in gs.scene_action_log if entry.actor_kind == ActorKind.PLAYER]
     assert len(player_entries) == 1
@@ -182,13 +161,13 @@ async def test_aggressive_player_action_is_significant(monkeypatch) -> None:
 @allure.title("C2 — scene-change trigger action is consolidated with the outgoing scene, not leaked")
 async def test_scene_change_consolidates_player_trigger_action(monkeypatch) -> None:
     gs = _make_gs(with_scene=True)
-    executor = _make_executor(gs, monkeypatch)
+    stage = _make_stage(gs)
     new_scene = Scene(location_id=_NEW_LOC, description="A new road.", npcs_present=[])
-    executor._scene_builder.execute = AsyncMock(return_value=new_scene)
+    stage.cast.scene_builder.execute = AsyncMock(return_value=new_scene)
     spy = _ConsolidateSpy()
     monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", spy)
 
-    await executor.execute_plan(_plan("MOVE"), "I leave for the road.", [])
+    await _cast_helpers.run_turn(stage, _plan("MOVE"), "I leave for the road.")
 
     assert any(
         entry.actor_kind == ActorKind.PLAYER and entry.description == "I leave for the road." for entry in spy.entries
@@ -203,11 +182,11 @@ async def test_scene_change_consolidates_player_trigger_action(monkeypatch) -> N
 @allure.title("First turn — player action survives the initial scene build (no outgoing scene)")
 async def test_first_turn_player_action_survives_scene_build(monkeypatch) -> None:
     gs = _make_gs(with_scene=False)
-    executor = _make_executor(gs, monkeypatch)
+    stage = _make_stage(gs)
     new_scene = Scene(location_id=_NEW_LOC, description="A clearing.", npcs_present=[])
-    executor._scene_builder.execute = AsyncMock(return_value=new_scene)
+    stage.cast.scene_builder.execute = AsyncMock(return_value=new_scene)
 
-    await executor.execute_plan(_plan("MOVE"), "I step into the clearing.", [])
+    await _cast_helpers.run_turn(stage, _plan("MOVE"), "I step into the clearing.")
 
     player_entries = [entry for entry in gs.scene_action_log if entry.actor_kind == ActorKind.PLAYER]
     assert [entry.description for entry in player_entries] == ["I step into the clearing."]
@@ -217,12 +196,13 @@ async def test_first_turn_player_action_survives_scene_build(monkeypatch) -> Non
 @allure.title("C4 — consolidation failure does not lose the turn and still clears the log")
 async def test_consolidation_failure_does_not_lose_turn(monkeypatch, loguru_sink) -> None:
     gs = _make_gs(with_scene=True)
-    executor = _make_executor(gs, monkeypatch)
+    stage = _make_stage(gs)
+    stage.cast.narrator.execute = AsyncMock(return_value="narrated")
     new_scene = Scene(location_id=_NEW_LOC, description="A new road.", npcs_present=[])
-    executor._scene_builder.execute = AsyncMock(return_value=new_scene)
+    stage.cast.scene_builder.execute = AsyncMock(return_value=new_scene)
     monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", _raise_llm_timeout)
 
-    result = await executor.execute_plan(_plan("MOVE"), "I leave for the road.", [])
+    result = await _cast_helpers.run_turn(stage, _plan("MOVE"), "I leave for the road.")
 
     assert result == "narrated"
     assert gs.current_scene is new_scene

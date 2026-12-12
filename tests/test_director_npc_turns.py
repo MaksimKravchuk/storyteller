@@ -155,7 +155,7 @@ class TestDirectorCallsNPCTurns:
         director._actors[_NPC_A] = mock_actor
 
         resolve_mock = AsyncMock(return_value=[])
-        director._npc_turns.resolve_npc_turns = resolve_mock  # type: ignore[method-assign]
+        director._stage.npc_turns.resolve_npc_turns = resolve_mock
 
         await director.act("punch the guard")
 
@@ -181,7 +181,7 @@ class TestDirectorThreadsIsAggressive:
         director._actors[_NPC_A] = mock_actor
 
         resolve_mock = AsyncMock(return_value=[])
-        director._npc_turns.resolve_npc_turns = resolve_mock  # type: ignore[method-assign]
+        director._stage.npc_turns.resolve_npc_turns = resolve_mock
 
         await director.act("talk to the guard")
 
@@ -203,7 +203,8 @@ class TestNPCTurnsPassedToNarrator:
 
         await director.act("/wait")
 
-        narrator_call = director._executor._narrator.execute.call_args
+        performers = director._stage.cast
+        narrator_call = performers.narrator.execute.call_args
         raw_outputs = narrator_call.kwargs.get("input_data") or narrator_call.args[0]
         assert raw_outputs.npc_turns
         assert len(raw_outputs.npc_turns) == 1

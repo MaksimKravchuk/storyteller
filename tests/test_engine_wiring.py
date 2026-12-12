@@ -88,19 +88,37 @@ def test_wire_director_builds_director_with_deps(game_state, populated_graph) ->
 
     assert isinstance(director, Director)
     assert director._game_state is game_state
-    assert director._event_manager is event_manager
-    assert director._executor._memory_manager._graph is populated_graph
+    assert director._stage.event_manager is event_manager
+    assert director._stage.memory_manager._graph is populated_graph
 
 
 @allure.story("wire_director")
-@allure.title("wire_director gives the dialogue handler a real AnachronismClassifier")
+@allure.title("wire_director gives Decide a real AnachronismClassifier on the decision (director) model")
 def test_wire_director_wires_anachronism_classifier(game_state, populated_graph) -> None:
-    """The classifier must reach the DialogueHandler, not just be constructed."""
+    """The classifier must reach the Decide phase's cast, bound to the director LLM client."""
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
+    clients = _fake_llm_clients()
 
-    director = wire_director(_fake_llm_clients(), game_state, event_manager, "English", MagicMock())
+    director = wire_director(clients, game_state, event_manager, "English", MagicMock())
 
-    assert isinstance(director._dialogue._anachronism_classifier, AnachronismClassifier)
+    classifier = director._stage.cast.anachronism_classifier
+    assert isinstance(classifier, AnachronismClassifier)
+    assert classifier.llm_client is clients.director
+
+
+@allure.story("wire_director")
+@allure.title("wire_director gives the stage a real WorldReactor on the agent model")
+def test_wire_director_wires_world_reactor(game_state, populated_graph) -> None:
+    from cast.performers.world_reactor import WorldReactor
+
+    event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
+    clients = _fake_llm_clients()
+
+    director = wire_director(clients, game_state, event_manager, "Russian", MagicMock())
+
+    reactor = director._stage.cast.world_reactor
+    assert isinstance(reactor, WorldReactor)
+    assert reactor.llm_client is clients.agent
 
 
 @allure.story("wire_director")
@@ -113,7 +131,7 @@ def test_wire_director_uses_injected_data_miner(game_state, populated_graph) -> 
 
     director = wire_director(clients, game_state, event_manager, "English", data_miner=injected_miner)
 
-    assert director._executor._data_miner is injected_miner
+    assert director._stage.cast.data_miner is injected_miner
 
 
 class _ActorRecorder:

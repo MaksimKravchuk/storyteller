@@ -40,11 +40,9 @@
  "item_generator_prompts.ITEM_GENERATOR_BATCH_RU": "d335bb9a7ef0e6d1c28742352a3f655d4680aec907e6e9af7e7cdf8aa0315ab9",
  "item_generator_prompts.ITEM_GENERATOR_EXAMINE": "ccb363cb6f113ed039ce88e203b0089233f69cfc785a776d2f5bf2f131ec1454",
  "item_generator_prompts.ITEM_GENERATOR_EXAMINE_RU": "938f43c353f17fa670cfe74a4e020a4374489fd805650fb1b141e556950f30b5",
- "item_generator_prompts.ITEM_GENERATOR_INTERACT": "b6fa4f755f72a05d6624feb8d64b6f9a0d5ba8abacf4dd52d332767bbf63977c",
- "item_generator_prompts.ITEM_GENERATOR_INTERACT_RU": "c541323bc257ee91d8a8401ffa5c26c285383b87c2980e7908fe6bb585ca1c65",
- "item_generator_prompts.ITEM_GENERATOR_SYSTEM": "7ab1c35c82c1169d1ab9c7d321540df637ebbe8840a783c005bc5df765c10a42",
- "item_generator_prompts.ITEM_GENERATOR_SYSTEM_RU": "a8a775d1106844178430d2ed6508faa1071d53b6727c1240fbac0a39026c456b",
- "item_generator_prompts.get_item_generator_prompts": "f03e8b1b60b7766edb39914d4fb663b45818bb0c32696ab4d0b769d388935946",
+ "item_generator_prompts.ITEM_GENERATOR_SYSTEM": "9eb2e4d8cddb66acde29261189255b0926f29dd4970eafa99b8b4327cb59ceb9",
+ "item_generator_prompts.ITEM_GENERATOR_SYSTEM_RU": "f3036cde1346dc202cc02e73077cbfc1badcc830bd3507d7c7e31251e85b501c",
+ "item_generator_prompts.get_item_generator_prompts": "6932ca50aaca47739215dcdecf422e82c4a4ee3b76c3442aa12d08fbae4e6100",
  "locales.DEFAULT_LOCALE": "938072ba0a28a6260ecffb2aafdb4348bb954372b4ffb56f96a3e95f6fcebd4e",
  "narrator_prompts.NARRATOR_NARRATE": "a406290e6cebaaf0e1de27d473a814ce3b2e6576ef5c70ce8edee444fae02242",
  "narrator_prompts.NARRATOR_NARRATE_RU": "dc890af675f8e078d3c621609f472d184a6a2824144d039fc4f800d202152a86",
@@ -60,5 +58,10 @@
  "scene_builder_prompts.SCENE_BUILDER_GENERATE_RU": "e1720cc6792b6cd1dcf169c6ce81fca260694a6778969e1b94e24e09b3d86894",
  "scene_builder_prompts.SCENE_BUILDER_SYSTEM": "c8500e34802d5b37a7f0c93d7ba06c0e4835ee6059d55e02119d7c3b3109dbbd",
  "scene_builder_prompts.SCENE_BUILDER_SYSTEM_RU": "d22ae4b565a54adcd799c1b2d493e2f7021c87c2af6885b959280c435b80e191",
- "scene_builder_prompts.get_scene_builder_prompts": "672b84733c97fd117f2efc4810c7fef4de3afff188f14f5f5fe25ed9945ad170"
+ "scene_builder_prompts.get_scene_builder_prompts": "672b84733c97fd117f2efc4810c7fef4de3afff188f14f5f5fe25ed9945ad170",
+ "world_reactor_prompts.WORLD_REACTOR_REACT": "29bb82ab2d97e42e09982d9c790e39cf1ee8b997ee3a3587fb377a53db194383",
+ "world_reactor_prompts.WORLD_REACTOR_REACT_RU": "dd381e79ce19999dfadf91f1de779fd449c63bd201bfa5d00526efbf3bd61ea0",
+ "world_reactor_prompts.WORLD_REACTOR_SYSTEM": "0da86acd6225dad0180822c25122ec743839017f415d50666a5e014f26948f48",
+ "world_reactor_prompts.WORLD_REACTOR_SYSTEM_RU": "891ed7f063ae487657f83cd63cb659d7b8ed746d79eef5af3dff488fe1fd4444",
+ "world_reactor_prompts.get_world_reactor_prompts": "740d7158c35e44159d4c130935edbee6a448d321af8fc64c5d63017ed3879123"
 }

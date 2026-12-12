@@ -16,7 +16,7 @@ Setting: {setting_summary}
 
 ## language
 
-Write every human-readable output field (items, description, narration, delta) in {language}. Keep the JSON keys in English — they are machine-read.
+Write every human-readable output field (items, description) in {language}. Keep the JSON keys in English — they are machine-read.
 
 # batch
 
@@ -48,18 +48,3 @@ Output ONLY valid JSON:
 }}
 
 Be precise and factual. 2-4 sentences maximum.
-
-# interact
-
-The player physically interacts with an object in the current scene. Describe what happens to the object, and produce the persistent state change.
-Player action: "{player_action}"
-Object: {object_name}
-Scene context: {context_hint}
-
-Output ONLY valid JSON:
-{{
-  "narration": "Short factual description of what physically happens (2-3 sentences, no literary flourishes).",
-  "delta": "One factual sentence describing the persistent state change (e.g. 'The window is broken.', 'The torch is lit.'). Empty string if the interaction leaves no lasting change (e.g. bumping into a wall)."
-}}
-
-Be strictly physical — describe changes a later observer could detect.

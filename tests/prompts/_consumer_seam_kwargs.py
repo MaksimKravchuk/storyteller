@@ -26,6 +26,7 @@ from tests.prompts import _consumer_seam_state as state_mod
 _TRUNCATE_SETTING_SUMMARY = 500
 _TRUNCATE_SCENE_DESCRIPTION = 200
 _TRUNCATE_SOCIAL_STRUCTURE = 300
+_TRUNCATE_WORLD_REACTOR_SETTING = 1500
 
 NPC_RESPONSE_JSON = (
     '{"name": "Quintus", "biography": "A retired soldier.", '
@@ -46,6 +47,8 @@ SCENE_RESPONSE_JSON = (
     '"ambient_description": "The crackle of flames.", '
     '"time_of_day": "morning"}'
 )
+WORLD_EFFECT_JSON = '{"narration": "Glass shatters.", "delta": "The window is broken."}'
+
 ACTOR_REPLY_JSON = '{"narration": "Halt.", "mood": null, "status": null, "revealed_names": []}'
 
 
@@ -173,6 +176,11 @@ def scene_builder_system_kwargs(game_state: GameState, language: str) -> dict[st
         "known_object_states": object_state_lines,
         "known_places": scene_place.format_known_places(game_state),
     }
+
+
+def world_reactor_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:
+    """Mirror ``cast.performers.world_reactor.WorldReactor`` ``set_context`` calls."""
+    return {"setting_summary": game_state.setting.summary[:_TRUNCATE_WORLD_REACTOR_SETTING], "language": language}
 
 
 def director_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:

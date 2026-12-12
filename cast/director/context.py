@@ -7,19 +7,20 @@ from uuid import UUID
 
 from cast.scene import log as scene_log_mod
 from cast.scene.player_context import format_player_appearance, format_player_inventory
-from models.game_state import GameState
+from cast.schemas.turn_outputs import TurnOutputs
+from models.game_state import GameState, PlayerState
 
 _SCENE_SUMMARY_CHARS = 500
 _UNKNOWN_SETTING_DETAIL = "unknown"
+
+# Cap on ``PlayerState.player_event_log``; older entries are trimmed so the Character sidebar stays bounded.
+_PLAYER_EVENT_LOG_CAP = 30
 
 _KEY_PLAYER_ACTION = "player_action"
 _KEY_ACTION_TYPE = "action_type"
 
 # Actions that increment the turn counter.
 TURN_COUNTING_ACTIONS: frozenset[str] = frozenset(("EXPLORE", "MOVE", "INTERACT", "TALK", "SLEEP", "WAIT"))
-
-# Actions that trigger a scene rebuild. Not EXPLORE / LOOK: rebuilding would orphan the scene's NPCs.
-SCENE_CHANGING_ACTIONS: frozenset[str] = frozenset(("MOVE", "SLEEP"))
 
 
 def _format_scene_entry(entry: Any, game_state: GameState | None = None) -> str:
@@ -77,6 +78,18 @@ def format_scene_history(game_state: GameState) -> str | None:
     entry_state = game_state if game_state.scene_action_log else None
     lines = [_format_scene_entry(entry, entry_state) for entry in source_log[-5:]]
     return "\n".join(lines)
+
+
+def append_player_event_log(player: PlayerState, raw_outputs: TurnOutputs) -> None:
+    """Append this turn's narrator-consumed highlights to the capped player event log.
+
+    Reuses the Narrator's strings so the Character sidebar mirrors the prose.
+    """
+    player.player_event_log.extend(raw_outputs.new_npcs)
+    player.player_event_log.extend(raw_outputs.completed_events)
+    player.player_event_log.extend(raw_outputs.object_interactions)
+    if len(player.player_event_log) > _PLAYER_EVENT_LOG_CAP:
+        player.player_event_log = player.player_event_log[-_PLAYER_EVENT_LOG_CAP:]
 
 
 def get_location_name(location_id: UUID | None, game_state: GameState) -> str:

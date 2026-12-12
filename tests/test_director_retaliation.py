@@ -208,7 +208,7 @@ class TestNPCRetaliation:
 
         entries = await _run_patched(
             _make_aggression_stub(True),
-            director._retaliation.check_retaliation({_BANDIT_FIRST: _NEUTRAL, _BANDIT_SECOND: _NEUTRAL}),
+            director._stage.retaliation.check_retaliation({_BANDIT_FIRST: _NEUTRAL, _BANDIT_SECOND: _NEUTRAL}),
             combat_replacement=_fixed_combat,
         )
         assert len(entries) == 1

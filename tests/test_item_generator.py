@@ -8,11 +8,7 @@ import allure
 import pytest
 
 from cast.performers.item_generator import ItemGenerator
-from cast.schemas.responses import (
-    ItemExamineResponse,
-    ItemListResponse,
-    ObjectInteractionResponse,
-)
+from cast.schemas.responses import ItemExamineResponse, ItemListResponse
 
 pytestmark = [pytest.mark.asyncio, allure.epic("NPC Interaction"), allure.feature("Item Generator")]
 
@@ -106,23 +102,10 @@ class TestItemGenerator:
         rendered_prompt = stub.call_args.args[0]
         assert "- sword\n- shield" in rendered_prompt
 
-    @allure.story("Interact mode")
-    @allure.title("ItemGenerator interact prompt embeds the player action, object name, and scene hint")
-    async def test_interact_prompt_contains_player_action_and_object(self, game_state) -> None:
-        gen = ItemGenerator(llm_client=MagicMock())
-        payload = ObjectInteractionResponse(narration="n", delta="d")
-        stub = AsyncMock(return_value=payload)
-        with patch.object(gen, _SEND_JSON, new=stub):
-            await gen.act(
-                "torch",
-                {
-                    "game_state": game_state,
-                    "mode": "interact",
-                    "player_action": "light the torch",
-                    "context_hint": "dark cellar",
-                },
-            )
-        rendered_prompt = stub.call_args.args[0]
-        assert "light the torch" in rendered_prompt
-        assert "torch" in rendered_prompt
-        assert "dark cellar" in rendered_prompt
+    @allure.story("Interact mode removed")
+    @allure.title("ItemGenerator prompt bundle has no interact template: physical INTERACTs belong to the WorldReactor")
+    async def test_no_interact_template(self) -> None:
+        from prompts.item_generator_prompts import get_item_generator_prompts
+
+        for language in ("English", "Russian"):
+            assert not hasattr(get_item_generator_prompts(language), "interact")
