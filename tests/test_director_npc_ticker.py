@@ -32,6 +32,9 @@ from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scen
 from tests.director_helpers import make_uuid, route_plan
 from timeline.event_manager import EventManager
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomy wiring")]
+
 chronicler_schema = _cast_schemas.chronicler_response
 turn_outputs = _cast_schemas.turn_outputs
 
@@ -126,8 +129,6 @@ def _seed_tavern_scene(gs: gs_mod.GameState, *npc_uuids: UUID) -> scene_mod.Scen
     return scene
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomy wiring")
 class TestPlanExecutorTickerGate:
     @allure.story("Ticker gate")
     @allure.title("PlanExecutor populates npc_departures with schedule-evicted NPCs on a TALK turn")
@@ -238,8 +239,6 @@ class TestPlanExecutorTickerGate:
         assert "Lucia" in outputs_sent.npc_departures[0]
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomy wiring")
 class TestPlanExecutorSameTurnEvictionSkip:
     """Verify the ticker does not evict NPCs generated this very turn."""
 

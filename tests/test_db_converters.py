@@ -27,11 +27,12 @@ from models.values_vector import ValuesVector
 from tests._uuid_helpers import make_uuid
 from timeline import event as timeline_event
 
+
+pytestmark = [allure.epic("Persistence"), allure.feature("Domain↔row converters")]
+
 GAME_STATE_ID = "gs-1"
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestSettingConverter:
     @allure.story("Round-trip")
     @allure.title("Setting survives a domain→row→domain round-trip preserving every field")
@@ -65,8 +66,6 @@ class TestSettingConverter:
         assert restored.social_structure == original.social_structure
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestLocationConverter:
     @allure.story("Round-trip")
     @allure.title("Location round-trips including npcs_present, points_of_interest, and object_states")
@@ -102,8 +101,6 @@ class TestLocationConverter:
         assert restored.object_states == {"shutter": "splintered; frame torn loose"}
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestNPCConverter:
     @allure.story("Round-trip")
     @allure.title("NPCCard round-trips with all identity, state, and history fields")
@@ -132,7 +129,7 @@ class TestNPCConverter:
 
         row = npc_conv.npc_to_row(npc, GAME_STATE_ID)
         assert row["game_state_id"] == GAME_STATE_ID
-        # relationships_to_row dumps with mode="json": the relationship's own UUID must be a
+        # npc_to_row dumps relationships with mode="json": the relationship's own UUID must be a
         # plain JSON str, not a UUID object — mode=None/other modes leave it a UUID.
         rel_row = row["relationships"][0]
         assert isinstance(rel_row["uuid"], str)
@@ -308,8 +305,6 @@ class TestNPCConverter:
         assert restored_missing.values_vector.honor == pytest.approx(0)
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestPlayerConverter:
     @allure.story("Round-trip")
     @allure.title("PlayerState round-trips including inventory and known NPCs")
@@ -341,8 +336,6 @@ class TestPlayerConverter:
         assert restored.learned_facts == {make_uuid("fact-a"), make_uuid("fact-b")}
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestSceneConverter:
     @allure.story("Round-trip")
     @allure.title("Scene round-trips preserving SceneNPC role/uuid pairs via to_dict serialization")
@@ -395,8 +388,6 @@ class TestSceneConverter:
         assert restored.npcs_present[0].uuid == make_uuid("npc-legacy-uuid")
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestKnowledgeConverter:
     @allure.story("Round-trip")
     @allure.title("KnowledgeNode round-trips preserving scope, source, canon, education, and salience")
@@ -432,24 +423,18 @@ class TestKnowledgeConverter:
         assert restored.salience == pytest.approx(0.85)
 
     @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults canon to HISTORICAL on legacy rows missing the column")
-    def test_canon_defaults_on_legacy_row(self):
+    @allure.title("row_to_knowledge_node defaults {column} on legacy rows missing the column")
+    @pytest.mark.parametrize(
+        ("column", "expected"),
+        [("canon", CanonSource.HISTORICAL), ("salience", pytest.approx(0.5))],
+    )
+    def test_canon_and_salience_default_on_legacy_row(self, column, expected):
         node = KnowledgeNode(text="Legacy fact")
         row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop("canon")
+        row.pop(column)
 
         restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.canon == CanonSource.HISTORICAL
-
-    @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults salience to 0.5 on legacy rows missing the column")
-    def test_salience_defaults_on_legacy_row(self):
-        node = KnowledgeNode(text="Legacy fact")
-        row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop("salience")
-
-        restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.salience == pytest.approx(0.5)
+        assert getattr(restored, column) == expected
 
     @allure.story("Round-trip")
     @allure.title("KnowledgeNode emotional charge round-trips preserving valence, intensity, and category")
@@ -480,8 +465,6 @@ class TestKnowledgeConverter:
         assert restored.charge_category == ""
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestGameEventConverter:
     @allure.story("Round-trip")
     @allure.title("GameEvent round-trips preserving effects, status, and completes_at")
@@ -577,3 +560,23 @@ class TestGameEventConverter:
 
         restored = ev_conv.row_to_game_event(row)
         assert restored.effects[0].effect_data == {}
+
+
+class TestTransientFieldsNotPersisted:
+    @allure.story("Transient fields")
+    @allure.title("Transient per-turn fields never reach a DB row and do not survive a reload")
+    def test_transient_fields_excluded(self):
+        npc = npc_card.NPCCard(name="Marcus", emotional_mood_floor="wary")
+        npc_row = npc_conv.npc_to_row(npc, GAME_STATE_ID)
+        assert "emotional_mood_floor" not in npc_row
+        assert npc_conv.row_to_npc(npc_row).emotional_mood_floor is None
+
+        scene_obj = scene.Scene(location_id=make_uuid("loc-1"), place_name="The Forum")
+        scene_row = sc_conv.scene_to_row(scene_obj, GAME_STATE_ID)
+        assert "place_name" not in scene_row
+        assert sc_conv.row_to_scene(scene_row).place_name == ""
+
+        player = game_state.PlayerState(name="Hero", origin_era="1920s")
+        player_row = pl_conv.player_to_row(player, GAME_STATE_ID)
+        assert "origin_era" not in player_row
+        assert pl_conv.row_to_player(player_row).origin_era == ""

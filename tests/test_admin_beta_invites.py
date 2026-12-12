@@ -36,7 +36,7 @@ async def test_admin_beta_invites_returns_invites_envelope() -> None:
     async with admin_client(_make_app()) as client:
         with (
             patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_routes_beta_invites.BetaInviteStore", return_value=mock_store),
+            patch("interfaces.admin_routes_beta.BetaInviteStore", return_value=mock_store),
         ):
             db_session = _prime_get_db(mock_get_db)
             resp = await client.get("/api/admin/beta/invites")
@@ -66,7 +66,7 @@ async def test_admin_beta_invites_returns_account_id_field() -> None:
     async with admin_client(_make_app()) as client:
         with (
             patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_routes_beta_invites.BetaInviteStore", return_value=mock_store),
+            patch("interfaces.admin_routes_beta.BetaInviteStore", return_value=mock_store),
         ):
             _prime_get_db(mock_get_db)
             resp = await client.get("/api/admin/beta/invites")
@@ -87,7 +87,7 @@ async def test_admin_beta_invites_post_normalizes_and_commits() -> None:
     async with admin_client(_make_app()) as client:
         with (
             patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_routes_beta_invites.BetaInviteStore", return_value=mock_store),
+            patch("interfaces.admin_routes_beta.BetaInviteStore", return_value=mock_store),
         ):
             db_session = _prime_get_db(mock_get_db)
             resp = await client.post("/api/admin/beta/invites", json={"email": " Tester@Example.COM "})
@@ -108,7 +108,7 @@ async def test_admin_beta_invites_post_rejects_invalid_email() -> None:
     async with admin_client(_make_app()) as client:
         with (
             patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_routes_beta_invites.BetaInviteStore", return_value=mock_store),
+            patch("interfaces.admin_routes_beta.BetaInviteStore", return_value=mock_store),
         ):
             _prime_get_db(mock_get_db)
             resp = await client.post("/api/admin/beta/invites", json={"email": "not-an-email"})

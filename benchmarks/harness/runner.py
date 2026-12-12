@@ -7,8 +7,7 @@ from dataclasses import dataclass
 
 from benchmarks.harness._run_execution import _ExecutionResult, execute_scenario
 from benchmarks.harness.panel import DEFAULT_MAX_JUDGES, PanelAssembly, assemble_panel
-from benchmarks.harness.types._scenarios import Scenario
-from benchmarks.harness.types._scores import ScenarioReport
+from benchmarks.harness.types import Scenario, ScenarioReport
 from cast.dice import set_dice_seed_base
 from config import Config
 

@@ -1,4 +1,4 @@
-"""Implementation of the ``benchmarks run`` subcommand."""
+"""Implementation of the ``benchmarks run`` subcommand, plus the job-list helpers shared with ``calibrate``."""
 
 from __future__ import annotations
 
@@ -7,13 +7,53 @@ import sys
 from dataclasses import dataclass
 from typing import AsyncIterator
 
-from benchmarks.cli._aggregate_flow import finalise_aggregates
-from benchmarks.cli._jobs import RunContext, build_context, expand_jobs
-from benchmarks.cli._run_compare import auto_compare_exit_code
-from benchmarks.cli._summary import print_summary_table
-from benchmarks.harness.archive import write_report
+from benchmarks.cli._auto_compare import auto_compare_exit_code
+from benchmarks.cli._summary import finalise_aggregates, print_summary_table
+from benchmarks.harness.archive import current_git_sha, write_report
 from benchmarks.harness.runner import RunOptions, run_scenario_once
-from benchmarks.harness.types import _scenarios, _scores
+from benchmarks.harness.types import Scenario, ScenarioReport
+from benchmarks.scenarios._registry import ALL_SCENARIOS, get_scenario
+from config import Config, load_config
+
+
+@dataclass(frozen=True)
+class RunContext:
+    """Parameters shared across every iteration in one ``run`` invocation."""
+
+    cfg: Config
+    overrides: list[str] | None
+    sha: str
+    max_judges: int | None
+
+
+def _parse_judge_overrides(raw: str | None) -> list[str] | None:
+    """Split the ``--judges`` argument on commas, stripping whitespace."""
+    if not raw:
+        return None
+    return [alias.strip() for alias in raw.split(",") if alias.strip()]
+
+
+def _scenarios_for(args: argparse.Namespace) -> list[Scenario]:
+    """Pick the scenarios to run from the ``--scenario`` flags."""
+    if args.scenario:
+        return [get_scenario(sid) for sid in args.scenario]
+    return list(ALL_SCENARIOS)
+
+
+def build_context(args: argparse.Namespace) -> RunContext:
+    """Build the immutable context from parsed CLI arguments."""
+    return RunContext(
+        cfg=load_config(),
+        overrides=_parse_judge_overrides(args.judges),
+        sha=current_git_sha(),
+        max_judges=args.max_judges,
+    )
+
+
+def expand_jobs(args: argparse.Namespace) -> list[tuple[Scenario, int]]:
+    """Expand scenarios × iterations into a flat job list."""
+    iterations = args.iterations
+    return [(scenario, iteration) for scenario in _scenarios_for(args) for iteration in range(iterations)]
 
 
 @dataclass(frozen=True)
@@ -25,14 +65,14 @@ class _CompletedIteration:
     surfacing the failure in the progress log.
     """
 
-    scenario: _scenarios.Scenario
+    scenario: Scenario
     iteration: int
-    report: _scores.ScenarioReport | None
+    report: ScenarioReport | None
     error: str | None = None
 
 
 async def _run_one(
-    scenario: _scenarios.Scenario,
+    scenario: Scenario,
     iteration: int,
     options: RunOptions,
 ) -> _CompletedIteration:
@@ -54,7 +94,7 @@ async def _run_one(
 
 
 async def _iterate_runs(
-    jobs: list[tuple[_scenarios.Scenario, int]],
+    jobs: list[tuple[Scenario, int]],
     ctx: RunContext,
 ) -> AsyncIterator[_CompletedIteration]:
     """Yield completed iterations in sequential order."""
@@ -95,11 +135,11 @@ def _record_iteration(done: _CompletedIteration) -> None:
 
 
 async def _collect_reports(
-    jobs: list[tuple[_scenarios.Scenario, int]],
+    jobs: list[tuple[Scenario, int]],
     ctx: RunContext,
-) -> tuple[list[_scores.ScenarioReport], int]:
+) -> tuple[list[ScenarioReport], int]:
     """Drive every iteration, returning (surviving reports, failure count)."""
-    completed: list[_scores.ScenarioReport] = []
+    completed: list[ScenarioReport] = []
     failures = 0
     async for done in _iterate_runs(jobs, ctx):
         _record_iteration(done)

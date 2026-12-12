@@ -9,7 +9,7 @@ import allure
 import pytest
 
 from cast import _reliability_metrics as reliability_metrics
-from engine import session_ops, session_restore
+from engine import session_ops
 from llm import call_logger, turn_event_logger
 
 pytestmark = [
@@ -95,12 +95,12 @@ async def test_resume_session_applies_admin_overrides(monkeypatch: pytest.Monkey
     repo = MagicMock()
     repo.load_game_state = AsyncMock(return_value=(MagicMock(), MagicMock(), []))
     role_overrides, search = {"narrator": MagicMock()}, MagicMock()
-    monkeypatch.setattr(session_restore, "load_role_overrides", AsyncMock(return_value=role_overrides))
-    monkeypatch.setattr(session_restore, "load_search_override", AsyncMock(return_value=search))
+    monkeypatch.setattr(session_ops, "load_role_overrides", AsyncMock(return_value=role_overrides))
+    monkeypatch.setattr(session_ops, "load_search_override", AsyncMock(return_value=search))
     engine = MagicMock()
     engine.restore_session = AsyncMock()
     create = MagicMock(return_value=engine)
-    monkeypatch.setattr(session_restore, "create_engine", create)
+    monkeypatch.setattr(session_ops, "create_engine", create)
 
     await session_ops.resume_session(repo, MagicMock(), "sid")
 

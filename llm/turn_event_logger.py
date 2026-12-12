@@ -17,47 +17,29 @@ Event shape (dict built by :func:`record_turn_event`)::
 
 from __future__ import annotations
 
-import contextvars
 from typing import Any
 from uuid import UUID
 
+from llm._context_buffer import ContextBuffer
 from llm.call_logger import agent_stack, current_session_id
 
 _TurnEventEntry = dict[str, Any]
 
-# Accumulates structured turn events during a turn; flushed to DB afterward.
-turn_event_buffer: contextvars.ContextVar[list[_TurnEventEntry] | None] = contextvars.ContextVar(
-    "turn_event_buffer",
-    default=None,
-)
-
-# Auto-incrementing counter for ordering events within a turn.
-# Mutable one-element list so asyncio.gather tasks share the counter.
-turn_event_sequence_counter: contextvars.ContextVar[list[int]] = contextvars.ContextVar(
-    "turn_event_sequence_counter",
-    default=[0],
-)
-
-
-def _next_event_sequence() -> int:
-    """Atomically read and increment the turn-event sequence counter."""
-    counter = turn_event_sequence_counter.get([0])
-    seq = counter[0]
-    counter[0] = seq + 1
-    return seq
+# Accumulates structured turn events during a turn (flushed to DB afterward),
+# plus a counter for ordering events within a turn.
+_events = ContextBuffer("turn_event_buffer", "turn_event_sequence_counter")
+turn_event_buffer = _events.buffer
+turn_event_sequence_counter = _events.counter
 
 
 def reset_events() -> None:
     """Clear the turn-event buffer and sequence counter for a new turn."""
-    turn_event_buffer.set([])
-    turn_event_sequence_counter.set([0])
+    _events.reset()
 
 
 def get_and_clear_events() -> list[_TurnEventEntry]:
     """Return accumulated turn events and reset the buffer."""
-    buf = turn_event_buffer.get(None) or []
-    turn_event_buffer.set([])
-    return list(buf)
+    return _events.drain()
 
 
 def _current_agent_name() -> str | None:
@@ -82,16 +64,12 @@ def record_turn_event(
     """
     if current_session_id.get(None) is None:
         return
-    buf = turn_event_buffer.get(None)
-    if buf is None:
-        buf = []
-    buf.append(
+    _events.append(
         {
             "event_type": event_type,
             "agent_name": agent_name or _current_agent_name(),
             "npc_id": None if npc_id is None else str(npc_id),
             "payload": payload,
-            "sequence": _next_event_sequence(),
+            "sequence": _events.next_sequence(),
         },
     )
-    turn_event_buffer.set(buf)

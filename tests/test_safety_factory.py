@@ -15,7 +15,7 @@ import allure
 
 from config import Config
 
-from safety.factory import build_moderator
+from safety.moderator import build_moderator
 from safety.moderator import Moderator
 from safety.heuristic import HeuristicProvider
 from safety.openai_provider import OpenAIModerationProvider

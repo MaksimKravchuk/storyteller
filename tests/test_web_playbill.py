@@ -8,7 +8,6 @@ import allure
 import pytest
 
 from interfaces.web import playbill, service
-from interfaces.web.library_rows import game_summary_from_row
 from models.game_state import GameState, PlayerState
 from models.location import Location
 from models.npc_card import NPCCard
@@ -180,7 +179,7 @@ async def test_start_game_saves_playbill_before_commit(game_state: GameState) ->
 
 
 @allure.story(_STORY)
-@allure.title("game_summary_from_row carries a stored playbill and illustration flag to the card")
+@allure.title("playbill.game_summary_from_row carries a stored playbill and illustration flag to the card")
 def test_summary_row_carries_playbill(game_state: GameState) -> None:
     stored = playbill.build_playbill(_staged_state(game_state)).model_dump()
     row = {
@@ -192,7 +191,7 @@ def test_summary_row_carries_playbill(game_state: GameState) -> None:
         "has_poster_image": True,
     }
 
-    summary = game_summary_from_row(row)
+    summary = playbill.game_summary_from_row(row)
 
     assert summary.playbill is not None
     assert summary.playbill.hero == "Gaius"
@@ -200,10 +199,10 @@ def test_summary_row_carries_playbill(game_state: GameState) -> None:
 
 
 @allure.story(_STORY)
-@allure.title("game_summary_from_row shows the plain card for a missing or unreadable playbill")
+@allure.title("playbill.game_summary_from_row shows the plain card for a missing or unreadable playbill")
 def test_summary_row_tolerates_bad_playbill() -> None:
     base = {"game_id": "g1", "title": "Ides", "setting": "Rome", "turn_count": 3}
 
-    assert game_summary_from_row(base).playbill is None
-    assert game_summary_from_row({**base, "playbill": {"tagline": "only"}}).playbill is None
-    assert game_summary_from_row(base).has_poster_image is False
+    assert playbill.game_summary_from_row(base).playbill is None
+    assert playbill.game_summary_from_row({**base, "playbill": {"tagline": "only"}}).playbill is None
+    assert playbill.game_summary_from_row(base).has_poster_image is False

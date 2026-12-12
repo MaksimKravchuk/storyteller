@@ -5,21 +5,22 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from cast.base_performer_class import BasePerformer
-from cast import director_context, director_dialogue, director_events
-from cast import director_execution, director_retaliation, director_routing
-from cast.director_tools import RouteResult
-from cast.known_npcs import mark_player_text_introductions
-from cast import npc_background_tick
-from cast.npc_ticker import NPCTicker
-from cast.npc_turn import NPCTurnResolver
-from cast.schemas.action_plan import ClarificationRequest, ExplorePlan, WaitPlan
-from cast.wait_detection import build_forced_wait_plan, detect_wait_intent, is_incapacitated
+from cast import (
+    base_performer_class,
+    director_context,
+    director_dialogue,
+    director_events,
+    director_execution,
+    director_retaliation,
+    director_routing,
+    director_tools,
+)
+from cast import actor as actor_mod, known_npcs, npc_background_tick, npc_ticker, npc_turn, wait_detection
+from cast.schemas import action_plan
 from knowledge import memory as memory_mod
-from llm import turn_stream
-from llm.turn_event_logger import record_turn_event
+from llm import turn_event_logger, turn_stream
 from models import game_state as gs_mod
-from prompts.director_prompts import get_director_prompts
+from prompts import director_prompts
 from timeline import event as event_mod, event_manager as event_manager_mod
 
 _DEFAULT_CLARIFICATION = "Could you be more specific about what you want to do?"
@@ -30,7 +31,7 @@ _DEFAULT_CLARIFICATION = "Could you be more specific about what you want to do?"
 _OPENING_SCENE_INTENT = "Survey and describe the opening scene."
 
 
-def _build_opening_plan() -> ExplorePlan:
+def _build_opening_plan() -> action_plan.ExplorePlan:
     """Return the fixed no-target EXPLORE plan for the synthetic opening turn.
 
     Bypassing the LLM router keeps the opening deterministic and inert on
@@ -40,10 +41,10 @@ def _build_opening_plan() -> ExplorePlan:
     NPC. NPC autonomous turns are suppressed separately via the
     ``run_npc_turns`` flag on :meth:`PlanExecutor.execute_plan`.
     """
-    return ExplorePlan(intent=_OPENING_SCENE_INTENT)
+    return action_plan.ExplorePlan(intent=_OPENING_SCENE_INTENT)
 
 
-class Director(BasePerformer):
+class Director(base_performer_class.BasePerformer):
     """Central orchestrator.
 
     Receives player input, classifies the action, advances game time,
@@ -69,7 +70,7 @@ class Director(BasePerformer):
         actors: dict[UUID, Any] | None = None,
         language: str = "English",
     ):
-        prompts = get_director_prompts(language)
+        prompts = director_prompts.get_director_prompts(language)
         super().__init__(
             llm_client=llm_client,
             system_prompt_template=prompts.system,
@@ -94,9 +95,9 @@ class Director(BasePerformer):
             anachronism_classifier,
         )
         self._retaliation = director_retaliation.RetaliationHandler(game_state, self._actors)
-        self._npc_turns = NPCTurnResolver(game_state, self._actors)
+        self._npc_turns = npc_turn.NPCTurnResolver(game_state, self._actors)
         self._background_ticker = npc_background_tick.NPCBackgroundTicker(game_state, memory_manager)
-        self._npc_ticker = NPCTicker(game_state)
+        self._npc_ticker = npc_ticker.NPCTicker(game_state)
         self._executor = director_execution.PlanExecutor(
             game_state=game_state,
             events=self._events,
@@ -136,15 +137,17 @@ class Director(BasePerformer):
         is_opening = bool((context or {}).get("opening"))
 
         forced_plan = _build_opening_plan() if is_opening else self._check_forced_wait(input_data)
-        plan: RouteResult = await self._router.route_action(input_data) if forced_plan is None else forced_plan
+        plan: director_tools.RouteResult = (
+            await self._router.route_action(input_data) if forced_plan is None else forced_plan
+        )
 
-        if isinstance(plan, ClarificationRequest):
+        if isinstance(plan, action_plan.ClarificationRequest):
             self._router.save_pending_clarification(input_data, plan)
             return plan.question or _DEFAULT_CLARIFICATION
 
         self._game_state.pending_clarification = None
         await turn_stream.emit_stage("acting")
-        mark_player_text_introductions(input_data, self._game_state)
+        known_npcs.mark_player_text_introductions(input_data, self._game_state)
         completed = await self._advance_clock_and_tick_background(plan.action_type, plan.time_cost_override)
         narrated = await self._executor.execute_plan(plan, input_data, completed, run_npc_turns=not is_opening)
 
@@ -167,7 +170,7 @@ class Director(BasePerformer):
         """Advance the clock, run the off-scene NPC goal tick, and return completed events."""
         clock_before = self._game_state.game_clock
         completed, hours_advanced = self._events.advance_and_resolve(action_type, time_override)
-        record_turn_event(
+        turn_event_logger.record_turn_event(
             "clock_advance",
             {
                 "action_type": action_type,
@@ -181,18 +184,17 @@ class Director(BasePerformer):
         await self._background_ticker.tick(hours_advanced)
         return completed
 
-    def _check_forced_wait(self, input_data: str) -> WaitPlan | None:
+    def _check_forced_wait(self, input_data: str) -> action_plan.WaitPlan | None:
         """Short-circuit to WAIT if player is incapacitated or typed a wait keyword."""
         player_status = self._game_state.player.physical_status
-        if is_incapacitated(player_status):
-            return build_forced_wait_plan(player_status)
-        if detect_wait_intent(input_data, self._language):
-            return build_forced_wait_plan("voluntary")
+        if wait_detection.is_incapacitated(player_status):
+            return wait_detection.build_forced_wait_plan(player_status)
+        if wait_detection.detect_wait_intent(input_data, self._language):
+            return wait_detection.build_forced_wait_plan("voluntary")
         return None
 
     def _register_new_npc(self, npc: Any) -> None:
         """Register a new NPC in the game state and create an Actor."""
-        from cast.actor import Actor
         from knowledge.query import KnowledgeQueryEngine
 
         self._game_state.npcs[npc.uuid] = npc
@@ -208,7 +210,7 @@ class Director(BasePerformer):
             label="{0} ({1})".format(npc.name, npc.occupation),
         )
 
-        actor = Actor(
+        actor = actor_mod.Actor(
             llm_client=self.llm_client,
             npc=npc,
             knowledge_query=KnowledgeQueryEngine(self._game_state.knowledge_graph),

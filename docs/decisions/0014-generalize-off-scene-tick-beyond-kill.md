@@ -4,23 +4,21 @@ title: "Generalize the off-scene background tick beyond KILL-only"
 status: stable
 governs:
   - cast/npc_background_tick.py
-  - cast/_npc_offscreen_resolvers.py
   - models/goal.py
   - prompts/actor_prompts*.py
   - tests/test_npc_background_tick.py
-  - tests/test_goal_prompt_vars.py
+  - tests/test_actor_prompt.py
   - tests/test_npc_generator_goals.py
   - tests/prompts/test_consumer_seam_contract.py
   - cast/actor_config.py
   - cast/actor.py
-  - cast/_npc_generator_goals.py
+  - cast/npc_generator.py
   - prompts/actor_prompts.py
   - prompts/actor_prompts_ru.py
   - prompts/npc_generator_prompts.py
   - prompts/npc_generator_prompts_ru.py
   - prompts/chronicler_prompts.py
   - prompts/chronicler_prompts_ru.py
-  - tests/test_actor_prompt.py
   - tests/test_prompt_localization.py
 ---
 # ADR-0014: Generalize the off-scene background tick beyond KILL-only
@@ -28,7 +26,7 @@ governs:
 Date: 2026-06-22
 Status: Accepted
 Decision owner: Storyteller engineering
-Related: GitHub issue #316, `cast/npc_background_tick.py`, `cast/_npc_offscreen_resolvers.py`, `models/goal.py`, `prompts/actor_prompts*.py`
+Related: GitHub issue #316, `cast/npc_background_tick.py`, `models/goal.py`, `prompts/actor_prompts*.py`
 
 ## Context
 
@@ -57,7 +55,7 @@ Constraints that mattered:
    dispatch table (`_RESOLVERS`). Eligibility is now "the goal kind has a
    registered resolver" instead of "the goal kind is KILL".
 2. Add deterministic, no-LLM resolvers for `PURSUE`, `ACQUIRE`, and `REST`
-   in `cast/_npc_offscreen_resolvers.py`. Each performs a pure-Python state
+   in `cast/npc_background_tick.py`. Each performs a pure-Python state
    step (track/secure/heal) and stamps a one-line `last_outcome` on the goal.
 3. Add `last_outcome: OffSceneOutcome | None` to `models/goal.py` — a
    structured, locale-agnostic record (kind enum + `detail` slot), lighter
@@ -212,7 +210,7 @@ What future agents must preserve:
 - `tests/test_actor_prompt.py::TestActorPromptOffSceneOutcome`: consumer
   seam — a non-KILL `last_outcome` reaches the rendered Actor prompt; a KILL
   goal renders no outcome section.
-- `tests/test_goal_prompt_vars.py`: `goal_outcome_var` is gated on an
+- `tests/test_actor_prompt.py`: `goal_outcome_var` is gated on an
   outcome being present, renders localized (EN + RU), and survives goal
   completion.
 - `tests/test_npc_background_tick.py`: dead-quarry PURSUE abandons,
@@ -238,11 +236,10 @@ What future agents must preserve:
 ## Related files
 
 - `cast/npc_background_tick.py`
-- `cast/_npc_offscreen_resolvers.py`
 - `models/goal.py`
 - `cast/actor_config.py`
 - `cast/actor.py`
-- `cast/_npc_generator_goals.py`
+- `cast/npc_generator.py`
 - `prompts/actor_prompts.py`
 - `prompts/actor_prompts_ru.py`
 - `prompts/npc_generator_prompts.py`
@@ -251,7 +248,7 @@ What future agents must preserve:
 - `prompts/chronicler_prompts_ru.py`
 - `tests/test_npc_background_tick.py`
 - `tests/test_actor_prompt.py`
-- `tests/test_goal_prompt_vars.py`
+- `tests/test_actor_prompt.py`
 - `tests/test_npc_generator_goals.py`
 - `tests/test_prompt_localization.py`
 - `tests/prompts/test_consumer_seam_contract.py`

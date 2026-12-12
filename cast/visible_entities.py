@@ -55,7 +55,7 @@ def _make_npc_entity(snpc: Any, game_state: Any, all_npcs: dict, shared_roles: s
 
     Uninitialised stubs (no uuid) and stale uuids that no longer match a
     registered ``NPCCard`` both yield ``None``; the latter logs a warning
-    that mirrors :func:`cast.narrator_aliases.format_scene_npc_label` so
+    that mirrors :func:`cast.narrator_labels.format_scene_npc_label` so
     operators see the divergence from both render paths.
     """
     if snpc.uuid is None:

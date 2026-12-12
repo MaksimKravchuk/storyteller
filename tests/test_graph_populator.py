@@ -1,4 +1,4 @@
-"""Tests for engine.graph_populator.
+"""Tests for engine.setting_seed graph population.
 
 Exercises each branch of populate_graph_from_setting so we catch regressions in
 the Setting→KnowledgeGraph seeding path used by the engine factory.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import allure
 
-from engine.graph_populator import populate_graph_from_setting
+from engine.setting_seed import populate_graph_from_setting
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, KnowledgeScope, KnowledgeSource
 from models.setting import Setting

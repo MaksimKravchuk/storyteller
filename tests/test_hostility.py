@@ -9,6 +9,9 @@ from cast import dice, hostility
 from models.npc_card import NPCCard
 
 
+pytestmark = [allure.epic("NPC behavior"), allure.feature("Hostility escalation")]
+
+
 @pytest.fixture
 def guard() -> NPCCard:
     return NPCCard(
@@ -19,8 +22,6 @@ def guard() -> NPCCard:
     )
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestMoodFloor:
     @allure.story("Level mapping")
     @allure.title("mood_floor returns None for hostility 0 and maps every non-zero level to a known mood")
@@ -52,8 +53,6 @@ class TestMoodFloor:
             assert mood in dice.AGGRESSION_THRESHOLDS
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestBumpHostility:
     @allure.story("Counter increments")
     @allure.title("bump_hostility increments level by severity weight and caps at 10")
@@ -119,8 +118,6 @@ class TestBumpHostility:
         assert guard.current_mood == "threatened"
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestApplyLLMMoodUpdate:
     @allure.story("Mood-update guard")
     @allure.title("LLM can freely pick any mood when the NPC's hostility_level is zero")
@@ -191,8 +188,6 @@ class TestApplyLLMMoodUpdate:
         assert guard.current_mood == "hostile"
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestFormatSummary:
     @allure.story("Prompt rendering")
     @allure.title("format_hostile_actions_summary yields an empty string for empty input")

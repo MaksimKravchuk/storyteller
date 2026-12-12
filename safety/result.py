@@ -4,21 +4,30 @@ These types are consumed by every provider and by the moderator itself.
 Keeping them in a leaf module avoids the import cycle that would
 otherwise form between :mod:`safety.moderator` and the providers in
 :mod:`safety.heuristic` / :mod:`safety.openai_provider`.
+
+:class:`ModerationThresholds` lives here too: its dataclass field names mirror
+:class:`ModerationCategory` values exactly (``violence`` / ``sexual_minors`` /
+etc.), so threshold lookup goes through ``getattr(self, category.value)`` and a
+new category never needs more than one map entry to wire up. Operators override
+defaults via the ``safety_threshold_*`` fields on :class:`config.Config`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+import functools
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Protocol
 
 
+@functools.total_ordering
 class ModerationSeverity(Enum):
     """Coarse severity buckets that each provider must map its scores to.
 
-    Ordering is meaningful: ``HIGH > MEDIUM > LOW > NONE``. Comparison
-    operators are wired below so that ``severity >= threshold`` works.
+    Ordering is meaningful: ``HIGH > MEDIUM > LOW > NONE``. ``total_ordering``
+    derives the remaining operators from ``__lt__`` so that
+    ``severity >= threshold`` works.
     """
 
     NONE = 0
@@ -26,25 +35,10 @@ class ModerationSeverity(Enum):
     MEDIUM = 2
     HIGH = 3
 
-    def __ge__(self, other: object) -> bool:
-        if not isinstance(other, ModerationSeverity):
-            return NotImplemented
-        return self.value >= other.value
-
-    def __gt__(self, other: object) -> bool:
-        if not isinstance(other, ModerationSeverity):
-            return NotImplemented
-        return self.value > other.value
-
     def __lt__(self, other: object) -> bool:
         if not isinstance(other, ModerationSeverity):
             return NotImplemented
         return self.value < other.value
-
-    def __le__(self, other: object) -> bool:
-        if not isinstance(other, ModerationSeverity):
-            return NotImplemented
-        return self.value <= other.value
 
 
 class ModerationCategory(Enum):
@@ -100,6 +94,35 @@ class ModerationResult:
     def severity_for(self, category: ModerationCategory) -> ModerationSeverity:
         """Return the recorded severity for ``category`` (``NONE`` if absent)."""
         return self.severities.get(category, ModerationSeverity.NONE)
+
+
+@dataclass(frozen=True)
+class ModerationThresholds:
+    """Per-category severity thresholds.
+
+    Defaults are tuned for historical text-quest narration: medium-severity
+    violence (sword fights, sieges) passes, but explicit sexual content,
+    minors, self-harm instructions, and prompt-injection attempts are gated.
+    """
+
+    violence: ModerationSeverity = ModerationSeverity.HIGH
+    sexual: ModerationSeverity = ModerationSeverity.HIGH
+    sexual_minors: ModerationSeverity = ModerationSeverity.LOW
+    harassment: ModerationSeverity = ModerationSeverity.HIGH
+    hate: ModerationSeverity = ModerationSeverity.MEDIUM
+    self_harm: ModerationSeverity = ModerationSeverity.MEDIUM
+    illicit: ModerationSeverity = ModerationSeverity.HIGH
+    prompt_injection: ModerationSeverity = ModerationSeverity.MEDIUM
+    # Categories the player opted into (mature content); never a violation.
+    exempt: frozenset[ModerationCategory] = field(default_factory=frozenset)
+
+    def threshold_for(self, category: ModerationCategory) -> ModerationSeverity:
+        """Return the configured severity threshold for ``category``."""
+        return getattr(self, category.value)
+
+    def is_violation(self, category: ModerationCategory, severity: ModerationSeverity) -> bool:
+        """Return True if ``severity`` meets or exceeds the configured threshold."""
+        return category not in self.exempt and severity >= self.threshold_for(category)
 
 
 class ModerationProvider(Protocol):

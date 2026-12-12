@@ -20,6 +20,9 @@ sys.modules.pop("db", None)
 
 from db import engine as _real_engine  # noqa: E402, WPS433
 
+
+pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Database engine")]
+
 # Guard: we must be exercising the real module, not a MagicMock left over
 # from tests/_db_stubs.py. If this assertion fails, conftest collection order
 # has changed and the stub is winning.
@@ -36,8 +39,6 @@ if _stashed_stub is not None:
 _SSL_KEY = "ssl"
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Database engine")
 class TestStripSslmode:
     @allure.story("URL sslmode strip")
     @allure.title("_strip_sslmode removes the sslmode query parameter and returns the extracted mode")
@@ -65,8 +66,6 @@ class TestStripSslmode:
         assert mode is None
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Database engine")
 class TestAdaptUrlForAsyncpg:
     @allure.story("Engine creation")
     @allure.title("Fly postgres attachment URLs use the asyncpg SQLAlchemy dialect")
@@ -119,8 +118,6 @@ class TestAdaptUrlForAsyncpg:
         assert args[_SSL_KEY] is False
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Database engine")
 class TestEngineAndGetDb:
     @allure.story("Engine creation")
     @allure.title("create_async_engine returns a SQLAlchemy AsyncEngine for a plain postgres URL")
@@ -204,8 +201,6 @@ class TestEngineAndGetDb:
         session.commit.assert_not_awaited()
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Database engine")
 class TestAlembicEnvConnectArgs:
     """Verify that Alembic env passes connect_args to the engine."""
 

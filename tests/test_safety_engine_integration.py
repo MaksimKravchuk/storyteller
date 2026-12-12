@@ -23,7 +23,7 @@ from safety.result import (
     ModerationDirection,
     ModerationSeverity,
 )
-from safety.thresholds import ModerationThresholds
+from safety.result import ModerationThresholds
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),

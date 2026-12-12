@@ -34,7 +34,7 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast.director_object_witness import emit_witness_memories
+from cast.director_witness import emit_witness_memories
 from cast.schemas.item_response import ObjectInteractionResponse, ObjectInteractionResult
 from knowledge.scene_state import record_scene_delta
 from llm.turn_event_logger import record_turn_event

@@ -8,9 +8,16 @@ import allure
 import pytest
 
 from cast.constants import SCENE_CHANGING_ACTIONS, TURN_COUNTING_ACTIONS
+from cast.director_tools import ACTION_TOOLS
+from cast.schemas.action_plan import TalkPlan
+from cast.schemas.turn_outputs import TurnOutputs
 from models.scene import Scene, SceneNPC
+from prompts.director_prompts import DIRECTOR_ACTION_ROUTING
 from tests._uuid_helpers import make_uuid
 from tests.director_helpers import make_director, make_game_state, route_plan as _route
+
+
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Action routing")]
 
 _TALK = "TALK"
 _SUMMARY_MAX_LENGTH = 500
@@ -24,8 +31,6 @@ async def _run_action_check(action_type):
     assert gs.turn_count == 1, f"{action_type} should increment turn_count"
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Action routing")
 class TestTurnCounting:
     @allure.story("Turn counting")
     @allure.title("TALK actions increment the player's turn count")
@@ -76,8 +81,6 @@ class TestTurnCounting:
         await asyncio.gather(*(_run_action_check(at) for at in TURN_COUNTING_ACTIONS))
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Action routing")
 class TestSceneChanges:
     @allure.story("Scene transitions")
     @allure.title("MOVE actions increment the scene number and invoke the SceneBuilder to produce a new scene")
@@ -202,8 +205,6 @@ class TestSceneChanges:
         director._executor._scene_builder.execute.assert_not_called()
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Action routing")
 class TestSceneConversationLog:
     @allure.story("Scene conversation log")
     @allure.title(
@@ -249,3 +250,40 @@ class TestSceneConversationLog:
         )
         await director.act("take it")
         assert len(director._game_state.scene_conversation_log) == 0
+
+
+_INTENT = "return to the Forum and speak to the guard"
+
+
+class TestRoutingPlanIntent:
+    @allure.story("Turn intent")
+    @allure.title("Director routing prompt instructs the LLM to restate player intent")
+    def test_routing_prompt_mentions_intent(self):
+        rendered = DIRECTOR_ACTION_ROUTING.format(player_action="go back to the forum")
+        assert "intent" in rendered.lower()
+        assert "faithful" in rendered.lower()
+
+    @allure.story("Turn intent")
+    @allure.title("Every action-verb tool schema requires an intent argument")
+    def test_every_action_tool_requires_intent(self):
+        # `clarify` is a meta tool, not an action verb — skip it.
+        verb_tools = [tool for tool in ACTION_TOOLS if tool.name != "clarify"]
+        for tool in verb_tools:
+            required = tool.parameters_schema.get("required", [])
+            assert "intent" in required, "{0} must require 'intent'".format(tool.name)
+
+    @allure.story("Turn intent")
+    @allure.title("PlanExecutor propagates ActionPlan intent onto TurnOutputs before narration")
+    @pytest.mark.asyncio
+    async def test_plan_intent_flows_into_turn_outputs(self):
+        gs = make_game_state()
+        director = make_director(
+            game_state=gs,
+            route_response=TalkPlan(intent=_INTENT, targets=[], delegate_to=["narrator"]),
+        )
+
+        await director.act("go back to the forum and speak to the guard")
+
+        narrator_call = director._executor._narrator.execute.call_args
+        raw_outputs: TurnOutputs = narrator_call.kwargs["input_data"]
+        assert raw_outputs.intent == _INTENT

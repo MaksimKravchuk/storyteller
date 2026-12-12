@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from db.converters._columns import COL_GAME_STATE_ID, COL_ID, COL_LOCATION_ID, COL_NAME, COL_SCOPE
-from db.converters._uuid_text import uuid_to_text
+from db.converters._common import COL_GAME_STATE_ID, COL_ID, COL_LOCATION_ID, COL_NAME, COL_SCOPE, uuid_to_text
 from timeline.event import EventEffect, EventStatus, GameEvent
 
 

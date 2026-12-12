@@ -22,16 +22,16 @@ own agent behavior ([cast](/cast/AGENTS.md)), moderation policy
 
 - `game_engine.py` — `GameEngine`: `start_game`, `process_action`,
   `restore_session`, `assert_running`; hides the synthetic opening prompt.
-- `factory.py` — `create_engine` (config → engine, role overrides, benchmark
-  `temperature_override`) and `create_engine_from_state`.
 - `engine_wiring.py` — `create_llm_clients`, `wire_director`, `restore_actors`.
-- `session_ops.py` — `begin_session`, `resume_session`, `persist_engine_state`
-  and per-turn buffer binding; `session_restore.py` restores with admin settings.
-- `model_overrides.py`, `search_settings.py` — read admin-panel overrides from
-  `admin_settings` into `ModelConfig` / `SearchSettings`.
+- `factory.py` — `create_engine` (config → engine, role overrides, benchmark
+  `temperature_override`), plus `load_role_overrides` / `load_search_override`
+  that read admin-panel overrides from `admin_settings` into `ModelConfig` /
+  `SearchSettings`.
+- `session_ops.py` — `begin_session`, `resume_session`, `persist_engine_state`,
+  `restore_engine_with_admin_settings`, and per-turn buffer binding.
 - `moderation.py` — `moderate_input`, `moderate_narration`, `SentenceGate`.
-- `graph_populator.py`, `location_init.py` — seed the knowledge graph and
-  `Location`s from the researched `Setting`.
+- `setting_seed.py` — seed the knowledge graph and `Location`s from the
+  researched `Setting`.
 
 # Local Rules
 
@@ -59,8 +59,7 @@ own agent behavior ([cast](/cast/AGENTS.md)), moderation policy
 - Moving `_flush_reliability_snapshot` after `get_and_clear_events` drops the
   snapshot (`docs/decisions/0002-reliability-metering-via-turn-events-payload.md`;
   `tests/test_session_ops_reliability.py`).
-- Passing `temperature_override` from production code or adding it to
-  `create_engine_from_state`; it is benchmark-only
+- Passing `temperature_override` from production code; it is benchmark-only
   (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`).
 - Moderating in a client or route instead of `process_action`, or releasing
   streamed prose before `SentenceGate` checks it

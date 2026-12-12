@@ -4,12 +4,11 @@ title: "Player dashboard GUI"
 status: draft
 governs:
   - docs/studio/09-founder-decision-register.md
-  - interfaces/web/world.py
-  - interfaces/web/world_schemas.py
+  - interfaces/web/views.py
+  - interfaces/web/view_schemas.py
   - interfaces/web/schemas.py
   - interfaces/web/static
   - models/npc_card.py
-  - interfaces/web/character.py
   - CLAUDE.md
   - tests/test_web_world.py
   - tests/test_web_schemas.py
@@ -27,11 +26,11 @@ Status: Proposed
 Decision owner: Max (release/product direction)
 Amended by: `docs/decisions/0010-language-neutral-player-action-contract.md` (§6 and Alternative 4 — map nodes and in-prose entities become actionable via a language-neutral structured contract)
 Extended by: `docs/decisions/0019-player-ui-stage-visual-language.md` (visual language — tokens, self-hosted fonts, semantic colour, `WorldView`-driven stage header; shell constraints unchanged)
-Related: extends `docs/decisions/0004-retire-telegram-and-cli-player-clients.md` and `docs/studio/09-founder-decision-register.md` (D006 — PWA offline behavior); `interfaces/web/world.py`, `interfaces/web/world_schemas.py`, `interfaces/web/schemas.py`, `interfaces/web/static/`, `models/npc_card.py`
+Related: extends `docs/decisions/0004-retire-telegram-and-cli-player-clients.md` and `docs/studio/09-founder-decision-register.md` (D006 — PWA offline behavior); `interfaces/web/views.py`, `interfaces/web/view_schemas.py`, `interfaces/web/schemas.py`, `interfaces/web/static/`, `models/npc_card.py`
 
 ## Context
 
-The player web UI was a two-column layout: a transcript of player input and narrator prose, plus a single Character sidebar (name, appearance, inventory, known NPCs, learned facts) built by `interfaces/web/character.py` / `character_schemas.py`. That surfaces the player's *own* state but gives no view of the world *around* the player — where they are, where they can go, who is in the scene with them, or what time it is in the game.
+The player web UI was a two-column layout: a transcript of player input and narrator prose, plus a single Character sidebar (name, appearance, inventory, known NPCs, learned facts) built by `interfaces/web/views.py` / `character_schemas.py`. That surfaces the player's *own* state but gives no view of the world *around* the player — where they are, where they can go, who is in the scene with them, or what time it is in the game.
 
 We wanted a richer dashboard GUI with four panels — Map, Inventory, Knowledge, and People & Time — without regressing the existing beta surface. Several constraints shaped the design:
 
@@ -48,7 +47,7 @@ Add a player dashboard GUI with Map, Inventory, Knowledge, and People & Time pan
 1. **Stay vanilla.** Extend the existing hand-written HTML/JS/CSS in `interfaces/web/static/` (`index.html`, `app.js`, `style.css`). No frontend framework, no bundler, no build step.
 2. **Mobile-first layout.** On phones: a fixed bottom tab bar plus slide-up bottom-sheet panels. On desktop: a docked, tabbed side-rail as progressive enhancement. The phone layout is the baseline; desktop is the enhancement, not the reverse.
 3. **Map is a connected-locations graph, not a coordinate map.** It renders the current location, its connected/known neighbours, and an ancestor breadcrumb (outermost first, e.g. Rome → Forum). It deliberately does *not* attempt spatial geometry, because the backend has no coordinates.
-4. **New data rides a `WorldView` DTO on the existing payloads, not a separate endpoint.** `WorldView` (built by `interfaces/web/world.py`, mirroring `character.py`) is attached to both `GameSnapshot` and `ActionResponse`. Map / People / Clock are the only *new* data; Inventory and Knowledge continue to ride on the existing `CharacterInfo`. This keeps the world view per-turn-fresh and atomically consistent with the narration it accompanies.
+4. **New data rides a `WorldView` DTO on the existing payloads, not a separate endpoint.** `WorldView` (built by `interfaces/web/views.py`, mirroring `character.py`) is attached to both `GameSnapshot` and `ActionResponse`. Map / People / Clock are the only *new* data; Inventory and Knowledge continue to ride on the existing `CharacterInfo`. This keeps the world view per-turn-fresh and atomically consistent with the narration it accompanies.
 5. **NPC name-gating routes only through `NPCCard.label_for_player`.** The People panel's `ScenePerson.label` is produced exclusively by `label_for_player(game_state, role_fallback)`; there is no second name-resolution path in the world builder.
 6. **v1 map nodes are informational only.** Nodes display the world; they carry no movement affordance. The engine exposes no movement contract to bind a click to, and synthesizing an English "go to <place>" verb would break non-English play. Movement-from-map is explicitly deferred. *(Amended by ADR-0010: map nodes and in-prose entities are now actionable via a language-neutral structured `{intent, entity_kind, entity_id}` contract whose action phrase is composed server-side in the session language — the deferred affordance, without the English-verb shortcut this clause forbids.)*
 
@@ -103,7 +102,7 @@ What future agents must preserve:
 
 ## Verification / tests
 
-- `interfaces/web/world.py` builds `WorldView`; `interfaces/web/world_schemas.py` defines the DTO; `interfaces/web/schemas.py` attaches `world: WorldView` to both `GameSnapshot` and `ActionResponse`.
+- `interfaces/web/views.py` builds `WorldView`; `interfaces/web/view_schemas.py` defines the DTO; `interfaces/web/schemas.py` attaches `world: WorldView` to both `GameSnapshot` and `ActionResponse`.
 - Consumer-side coverage in `tests/test_web_world.py` (world builder) and `tests/test_web_schemas.py` (payload shape), plus `tests/test_web_api.py` for the snapshot/action seam.
 - Name-gating asserted by checking `ScenePerson.label` comes from `NPCCard.label_for_player` (`models/npc_card.py:57`) — strangers do not surface un-introduced names.
 - PWA invariant: `interfaces/web/static/sw.js` `PRECACHE_URLS` lists `/`, `/manifest.webmanifest`, `/static/style.css`, `/static/app.js`, and the two icons — unchanged by this work, since dashboard markup/logic/styles live inside the existing three precached shell files.
@@ -111,10 +110,9 @@ What future agents must preserve:
 
 ## Related files
 
-- `interfaces/web/world.py`
-- `interfaces/web/world_schemas.py`
+- `interfaces/web/views.py`
+- `interfaces/web/view_schemas.py`
 - `interfaces/web/schemas.py`
-- `interfaces/web/character.py`
 - `interfaces/web/static/index.html`
 - `interfaces/web/static/app.js`
 - `interfaces/web/static/style.css`

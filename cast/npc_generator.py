@@ -1,4 +1,10 @@
-"""NPC Generator — creates detailed NPC cards."""
+"""NPC Generator — creates detailed NPC cards.
+
+Also owns the generator's goal emission: candidate-target listing,
+target-name resolution, and draft → :class:`~models.goal.Goal` conversion
+against a closed life-tier kind allow-list, applied per batch to freshly
+built ``NPCCard`` instances.
+"""
 
 from __future__ import annotations
 
@@ -7,12 +13,90 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast._npc_generator_goals import build_life_goal, candidate_goal_targets
-from cast._scene_location import UNKNOWN_SCENE_LOCATION
+from cast import npc_common
+from cast.scene_place import UNKNOWN_SCENE_LOCATION
 from cast.base_performer_class import BasePerformer
 from cast.schemas.npc_response import NPCGoalDraft, NPCResponse
+from models.goal import Goal, GoalKind, GoalScope
 from models.npc_card import NPCCard
 from prompts.npc_generator_prompts import get_npc_generator_prompts
+
+# Life-tier kinds the LLM is allowed to assign at NPC creation: the
+# combat/protective standing kinds plus the social/economic standing
+# kinds (befriend, court, gossip, trade, help, warn, ask). Tactical
+# kinds (DEFEND, EAT, ERRAND, REST, FLEE_SCENE) and ACQUIRE / FLEE are
+# intentionally excluded — the prompt restraint clause asks for
+# biography-driven standing intent only, and a fresh card carrying
+# "FLEE" or "EAT" makes no narrative sense. AVOID is likewise excluded:
+# it is a reactive stance the Chronicler assigns at runtime, never a
+# motivation an NPC is born carrying. This frozenset must list exactly
+# the kinds the generator prompt literal advertises (prompts/
+# npc_generator_prompts.py) — a wider prompt silently drops drafts here,
+# a wider frozenset is never produced by the LLM.
+_GENERATOR_LIFE_GOAL_KINDS: frozenset[GoalKind] = frozenset(
+    (
+        GoalKind.KILL,
+        GoalKind.PURSUE,
+        GoalKind.ACQUIRE,
+        GoalKind.PROTECT,
+        GoalKind.BEFRIEND,
+        GoalKind.COURT,
+        GoalKind.GOSSIP,
+        GoalKind.TRADE,
+        GoalKind.HELP,
+        GoalKind.WARN,
+        GoalKind.ASK,
+    ),
+)
+
+
+def candidate_goal_targets(game_state: Any) -> list[str]:
+    """Return registered NPC names — the universe of valid ``goal.target_name`` values.
+
+    Scene-only filtering would be too narrow: a vengeful NPC's antagonist
+    may be elsewhere in the city today and still be a legitimate target.
+    Capping the list here keeps the prompt budget bounded; the applier
+    re-checks the resolved name against ``game_state.npcs``.
+    """
+    return [npc.name for npc in game_state.npcs.values() if npc.name]
+
+
+def _resolve_target_uuid(target_name: str | None, game_state: Any) -> UUID | None:
+    """Case-insensitive lookup of an NPC by display name (whitespace-trimmed); ``None`` when no match."""
+    target = npc_common.find_npc_by_name((target_name or "").strip(), game_state)
+    return target.uuid if target else None
+
+
+def build_life_goal(draft: NPCGoalDraft, game_state: Any, npc_request: str) -> Goal | None:
+    """Convert a validated ``NPCGoalDraft`` into a :class:`Goal`, or ``None`` to skip.
+
+    Drops the goal when the kind is not in :data:`_GENERATOR_LIFE_GOAL_KINDS`
+    or the target name does not resolve to a registered NPC. Both failure
+    modes log at ``warning`` because a sustained miss-rate signals a
+    prompt regression worth investigating.
+    """
+    if draft.kind not in _GENERATOR_LIFE_GOAL_KINDS:
+        logger.warning(
+            "NPCGenerator: dropping goal of kind '{0}' for role '{1}' (not allowed at creation)",
+            draft.kind.value,
+            npc_request,
+        )
+        return None
+    target_uuid = _resolve_target_uuid(draft.target_name, game_state)
+    if draft.target_name and target_uuid is None:
+        logger.warning(
+            "NPCGenerator: goal for role '{0}' targets '{1}' which does not match any NPC; dropping",
+            npc_request,
+            draft.target_name,
+        )
+        return None
+    return Goal(
+        scope=GoalScope.LIFE,
+        kind=draft.kind,
+        description=draft.description,
+        target_uuid=target_uuid,
+    )
+
 
 _SETTING_SUMMARY_MAX = 1500
 _SCENE_DESC_MAX = 200

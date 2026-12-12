@@ -13,7 +13,7 @@ from config import Config
 from defaults.entitlements import USER_PLAN_ADMIN, USER_PLAN_FRIEND_BETA, quota_settings_for_plan
 from interfaces.web import service
 from interfaces.web.beta_policy import BetaAccessDeniedError
-from interfaces.web.auth_models import PlayerFeedbackContext
+from interfaces.web.auth import PlayerFeedbackContext
 from interfaces.web.schemas import ActionRequest
 
 _PLAYER_ID = "11111111-1111-1111-1111-111111111111"

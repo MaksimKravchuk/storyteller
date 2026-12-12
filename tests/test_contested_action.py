@@ -11,6 +11,9 @@ from cast.dice import ContestOutcome, ContestType
 from cast.director_dialogue_helpers import build_contested_action
 from models.npc_card import NPCCard
 
+
+pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("Contested actions")]
+
 _GUARD = "Guard"
 _MERCHANT = "Merchant"
 _COMBAT_SKILL = "combat_skill"
@@ -29,8 +32,6 @@ def _make_npc(name: str = _GUARD, **kwargs) -> NPCCard:
     return NPCCard(name=name, occupation="guard", **kwargs)
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contested actions")
 class TestBuildContestedActionCombat:
     """Aggressive actions produce combat contest rolls (backward-compat)."""
 
@@ -77,8 +78,6 @@ class TestBuildContestedActionCombat:
         pytest.skip("No seed produced target winning")
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contested actions")
 class TestBuildContestedActionSocial:
     """Contest info from routing plan produces social contest rolls."""
 
@@ -183,8 +182,6 @@ class TestBuildContestedActionSocial:
         assert roll.contest_type == ContestType.COMBAT
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contested actions")
 class TestBuildContestedActionDefaultSkill:
     """NPCs without explicit skill attributes default to 0."""
 

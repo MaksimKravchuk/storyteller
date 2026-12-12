@@ -16,6 +16,9 @@ from cast.dice import (
     roll_contest,
 )
 
+
+pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("Contest dice")]
+
 _D20 = 20
 
 _SKILL_HIGH = 10
@@ -79,8 +82,6 @@ def _rng(
     return _FakeRng(actor=actor, target=target, fixed=fixed)  # type: ignore[return-value]
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestContestTypeEnum:
     """All expected contest types exist."""
 
@@ -115,8 +116,6 @@ class TestContestTypeEnum:
         assert len(ContestType) == 5
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestContestOutcomeEnum:
     """All expected contest outcomes exist."""
 
@@ -146,8 +145,6 @@ class TestContestOutcomeEnum:
         assert len(ContestOutcome) == 4
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestContestSkillMap:
     """CONTEST_SKILL_MAP maps every ContestType to (actor_attr, target_attr)."""
 
@@ -183,8 +180,6 @@ class TestContestSkillMap:
         assert CONTEST_SKILL_MAP[ContestType.STEALTH] == ("stealth_skill", "perception_skill")
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestRollContestOutcomes:
     """Outcome classification based on diff = target_total - actor_total."""
 
@@ -225,8 +220,6 @@ class TestRollContestOutcomes:
         assert result.outcome == ContestOutcome.TARGET_RESISTS
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestRollContestBoundaries:
     """Exact boundary conditions for outcome thresholds."""
 
@@ -274,8 +267,6 @@ class TestRollContestBoundaries:
         assert result.outcome == ContestOutcome.ACTOR_SUCCEEDS
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestRollContestFields:
     """Roll values are correctly recorded."""
 
@@ -302,8 +293,6 @@ class TestRollContestFields:
         assert result.target_bonus == _SKILL_MID
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestContestRollDescription:
     """Each outcome has a non-empty description."""
 
@@ -361,8 +350,6 @@ class TestContestRollDescription:
         assert "invisible" in stealth_desc
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestRollContestSocialTypes:
     """Non-combat contest types work correctly."""
 
@@ -400,8 +387,6 @@ class TestRollContestSocialTypes:
         assert result.outcome == ContestOutcome.TARGET_DOMINATES
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestRollContestStatistics:
     """Statistical properties of roll_contest."""
 
@@ -438,8 +423,6 @@ class TestRollContestStatistics:
         assert result.target_roll == 1
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Contest dice")
 class TestContestRollToDict:
     """contest_roll_to_dict serializes every field under its exact JSON key."""
 

@@ -26,9 +26,9 @@ offline. It reuses `benchmarks run`; it must not run scenarios or judges itself.
   `AI_MODELS`; needs `OPENROUTER_API_KEY`.
 - `compare.py` — offline entry; renders a comparison.md report from
   `benchmarks/results/` (the report and logs dir are git-ignored).
-- `_patterns.py` (archive filename regexes), `_gather.py` (aggregate first,
-  per-iteration fallback), `_score.py` (`SetScore`), `_format.py`,
-  `_render.py` (`Comparison`, `render`).
+- `_gather.py` — archive filename regexes, `SetScore`, and the loaders
+  (aggregate first, per-iteration fallback).
+- `compare.py` also holds the cell formatters and `Comparison` / `render`.
 - No `__init__.py`: imported as a namespace package.
 
 # Local Rules
@@ -36,19 +36,19 @@ offline. It reuses `benchmarks run`; it must not run scenarios or judges itself.
 - Keep model-set comparison separate from core scenario execution.
 - Do not run paid model-set checks (`run_sets.sh`, `smoke.py`) without approval.
 - Keep the scenario list in `run_sets.sh` and `compare.py` in sync.
-- Offline modules are unit-tested in `tests/test_benchmarks_model_sets_*.py`.
+- Offline modules are unit-tested in `tests/test_benchmarks_model_sets.py`.
 
 # Patterns
 
 - Identify archives by filename only, via the anchored regexes in
-  `_patterns.py`; untagged aggregates are the `baseline` column.
+  `_gather.py`; untagged aggregates are the `baseline` column.
 - Fall back to per-iteration JSONs when a set has no aggregate
   (`_gather._set_score`) so partial runs still show their iteration count.
 
 # Anti-patterns
 
 - Loose filename matching: a scenario id that is a prefix of another must not
-  match (`tests/test_benchmarks_model_sets_patterns.py`,
+  match (`tests/test_benchmarks_model_sets.py`,
   `test_rejects_scenario_id_substring_collision`).
 - Treating set runs as pinned baselines or `pin`-ning them: set runs swap the
   engine models the baselines record (ADR-0002, ADR-0018).

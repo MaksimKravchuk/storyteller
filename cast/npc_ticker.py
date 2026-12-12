@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from cast._npc_tactical_goal import has_active_tactical_goal
+from cast.npc_goals import has_active_tactical_goal
 from cast.schemas import turn_outputs
 from knowledge.memory_preservation import preserve_departing_npc_memories
 from models.game_state import GameState

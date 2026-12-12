@@ -7,11 +7,8 @@ governs:
   - prompts
   - benchmarks/baselines/.calibration.json
   - benchmarks/baselines
-  - tests/test_benchmarks_classify_stdev.py
+  - tests/test_benchmarks_compare.py
   - tests/test_benchmarks_baselines.py
-  - tests/test_benchmarks_auto_compare.py
-  - tests/test_benchmarks_run_auto_compare.py
-  - tests/test_benchmarks_pin.py
 ---
 # ADR-0002: Benchmark auto-compare on `run` + 2-sigma ratchet predicate
 
@@ -105,11 +102,11 @@ What future agents must preserve:
 
 ## Verification / tests
 
-- `tests/test_benchmarks_aggregate.py::TestAggregateReports::test_stdev_population` asserts population stdev over `iteration_totals`.
-- `tests/test_benchmarks_classify_stdev.py` covers the k-sigma overlap rule for regression / improvement / noise / equal-mean / zero-stdev / variable k.
+- `tests/test_benchmarks_report.py::TestAggregateReports::test_stdev_population` asserts population stdev over `iteration_totals`.
+- `tests/test_benchmarks_compare.py` covers the k-sigma overlap rule for regression / improvement / noise / equal-mean / zero-stdev / variable k.
 - `tests/test_benchmarks_baselines.py` round-trips `PinnedBaseline` through `write_baseline` + `read_baseline` and asserts the metadata header is top-level.
-- `tests/test_benchmarks_auto_compare.py` exercises `Verdict`, `any_regression`, `should_ratchet` (including the strict `>` boundary, the `improvement`-only gate, and the `noise_floor_stdev=0` block).
-- `tests/test_benchmarks_run_auto_compare.py` asserts `auto_compare_exit_code` returns `1` on regression and `0` on noise/improvement/no_baseline; and that `--update-baselines-on-improvement` ratchets above-threshold improvements while leaving sub-threshold improvements untouched.
-- `tests/test_benchmarks_pin.py` covers the calibration-noise-floor-preference rule and the scenario-id-mismatch guard.
+- `tests/test_benchmarks_baselines.py` exercises `Verdict`, `any_regression`, `should_ratchet` (including the strict `>` boundary, the `improvement`-only gate, and the `noise_floor_stdev=0` block).
+- `tests/test_benchmarks_baselines.py` asserts `auto_compare_exit_code` returns `1` on regression and `0` on noise/improvement/no_baseline; and that `--update-baselines-on-improvement` ratchets above-threshold improvements while leaving sub-threshold improvements untouched.
+- `tests/test_benchmarks_baselines.py` covers the calibration-noise-floor-preference rule and the scenario-id-mismatch guard.
 - `tests/test_benchmarks_calibrate.py::TestPersistCalibration::test_high_noise_warning` asserts the `stdev > 0.15 * total_base` warning surfaces an `--iterations 10` recommendation.
 - Coverage on the new modules is ≥99% under `--cov=benchmarks.cli._auto_compare,benchmarks.harness.baselines,...`.

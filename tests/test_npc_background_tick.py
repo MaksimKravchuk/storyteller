@@ -17,6 +17,9 @@ from tests._uuid_helpers import make_uuid
 from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_state, seed_kill_thread
 
 
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-scene goal pursuit")]
+
+
 def _strand_actor_alone(state, actor: NPCCard) -> Location:
     """Relocate the actor to a fresh off-scene location with no target nearby."""
     far_off = Location(name="Docks", description="", location_type="building")
@@ -49,8 +52,6 @@ def _move_actor_offscene(state, actor: NPCCard, target: NPCCard) -> Location:
     return other
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Off-scene goal pursuit")
 class TestNPCBackgroundTicker:
     """``NPCBackgroundTicker`` advances goals when the player isn't watching."""
 
@@ -147,8 +148,6 @@ class TestNPCBackgroundTicker:
         assert memory.calls == []
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Off-scene goal pursuit")
 class TestOffSceneNonKillResolvers:
     """PURSUE / ACQUIRE / REST resolve deterministically off-scene (no LLM, no dice)."""
 

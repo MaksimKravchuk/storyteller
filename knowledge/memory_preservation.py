@@ -18,7 +18,7 @@ This module walks a departing NPC's ``WITNESSED`` memories and
 creates one ``HEARSAY`` :class:`knowledge.node.KnowledgeNode` per
 non-witness NPC in the same city, mirroring the shape produced by
 :func:`knowledge.rumor.propagate_rumors` via the shared
-:func:`knowledge.hearsay.write_hearsay_node` primitive. The
+:func:`knowledge.rumor.write_hearsay_node` primitive. The
 original ``WITNESSED`` edge is left intact so the departing NPC
 keeps their own memory if they later return.
 
@@ -39,14 +39,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from knowledge.hearsay import HearsayDraft, write_hearsay_node
 from knowledge.node import (
     CanonSource,
-    EdgeType,
     KnowledgeNode,
     KnowledgeSource,
 )
-from knowledge.rumor_scope import non_witness_city_npcs
+from knowledge.rumor import fan_out_hearsay, non_witness_city_npcs
 
 if TYPE_CHECKING:
     from knowledge.graph import KnowledgeGraph
@@ -88,10 +86,10 @@ def preserve_departing_npc_memories(
         for memory in memories:
             _mark_propagated(graph, npc_id, memory.uuid)
         return []
-    return _fan_out_hearsay(graph, memories, npc_id, game_state.game_clock, recipients)
+    return _propagate_memories(graph, memories, npc_id, game_state.game_clock, recipients)
 
 
-def _fan_out_hearsay(
+def _propagate_memories(
     graph: KnowledgeGraph,
     memories: list[KnowledgeNode],
     told_by: UUID,
@@ -101,51 +99,23 @@ def _fan_out_hearsay(
     """Write a hearsay node per (memory, recipient) pair and tag each witness edge."""
     created_ids: list[UUID] = []
     for memory in memories:
-        created_ids.extend(_hearsay_for_one_memory(graph, memory, told_by, game_time, recipients))
+        created_ids.extend(fan_out_hearsay(graph, memory.text, told_by, game_time, recipients))
         _mark_propagated(graph, told_by, memory.uuid)
     return created_ids
-
-
-def _hearsay_for_one_memory(
-    graph: KnowledgeGraph,
-    memory: KnowledgeNode,
-    told_by: UUID,
-    game_time: float,
-    recipients: list[tuple[UUID, UUID]],
-) -> list[UUID]:
-    """Write one HEARSAY node per recipient for a single memory."""
-    return [
-        write_hearsay_node(
-            graph,
-            HearsayDraft(
-                text=memory.text,
-                told_by=told_by,
-                game_time=game_time,
-                recipient_id=recipient_id,
-                recipient_location=recipient_location,
-            ),
-        )
-        for recipient_id, recipient_location in recipients
-    ]
 
 
 def _eligible_memories(graph: KnowledgeGraph, npc_id: UUID) -> list[KnowledgeNode]:
     """Return the departing NPC's propagate-able session memories, newest first.
 
-    Walks ``WITNESSED`` edges outbound from ``npc_id`` and keeps
+    Reads ``npc_id``'s witnessed memories via
+    :meth:`KnowledgeGraph.personal_memories_for` and keeps
     nodes that are session-canon personal experiences with non-empty
     text whose edge has not yet been tagged for departure
     propagation. Results are sorted newest-first by ``timestamp``
     (``None`` treated as oldest) and capped at
     ``_MAX_MEMORIES_PER_DEPARTURE``.
     """
-    candidates: list[KnowledgeNode] = []
-    for target_id, edge_type in graph.get_edges_from(npc_id):
-        if edge_type != EdgeType.WITNESSED:
-            continue
-        node = graph.get_node(target_id)
-        if node is not None and _is_propagatable(graph, node, npc_id):
-            candidates.append(node)
+    candidates = [node for node in graph.personal_memories_for(npc_id) if _is_propagatable(graph, node, npc_id)]
     candidates.sort(
         key=lambda memory: float("-inf") if memory.timestamp is None else memory.timestamp,
         reverse=True,

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import allure
 
-from cast._npc_outcome import OutcomeKind, commit_outcome, predict_contest_outcome
+from cast.npc_combat import OutcomeKind, commit_outcome, predict_contest_outcome
 from cast.dice import ContestOutcome, ContestRoll, ContestType
 from models.goal import GoalKind
 from models.npc_card import NPCCard
 from models.relationship import RelationshipKind
+
+
+pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("NPC autonomous contest outcomes")]
 
 
 _ATTACKER = NPCCard(name="Brutus", occupation="legionary")
@@ -36,8 +39,6 @@ def _intimidation_roll(outcome: ContestOutcome) -> ContestRoll:
     )
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("NPC autonomous contest outcomes")
 class TestPredictContestOutcome:
     """``predict_contest_outcome`` is pure: it reads dice without mutating."""
 
@@ -77,8 +78,6 @@ class TestPredictContestOutcome:
         assert predict_contest_outcome(None) is None
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("NPC autonomous contest outcomes")
 class TestCommitOutcome:
     """``commit_outcome`` writes the predicted value to the right target field."""
 
@@ -109,8 +108,6 @@ def _commit_against_fresh_target(roll: ContestRoll) -> NPCCard:
     return target
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("NPC autonomous contest outcomes")
 class TestCommitOutcomeGrudge:
     """A surviving victim of an autonomous contest holds a grudge against the attacker."""
 

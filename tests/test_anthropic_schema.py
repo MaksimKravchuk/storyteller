@@ -16,6 +16,9 @@ from pydantic import BaseModel, Field
 from llm._anthropic_schema import harden_anthropic_schema
 
 
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Anthropic client")]
+
+
 class _EnvelopeWithCappedList(BaseModel):
     """Pydantic stand-in for the ActorEnvelope shape that originally tripped the bug.
 
@@ -27,8 +30,6 @@ class _EnvelopeWithCappedList(BaseModel):
     names: Annotated[list[str], Field(max_length=8)] = []
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Anthropic client")
 class TestHardenAnthropicSchema:
     @allure.story("Schema hardening")
     @allure.title("harden_anthropic_schema leaves maxItems intact on non-array nodes")
@@ -75,8 +76,6 @@ class TestHardenAnthropicSchema:
         assert schema["maxItems"] == 4
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Anthropic client")
 @allure.story("Schema hardening")
 @allure.title("Each Anthropic-forbidden array constraint is stripped individually: {array_key}")
 @pytest.mark.parametrize("array_key", ["minItems", "maxItems", "uniqueItems"])

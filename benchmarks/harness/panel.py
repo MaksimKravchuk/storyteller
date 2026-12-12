@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from benchmarks.harness.types._scores import PanelMember, SkippedCandidate
+from benchmarks.harness.types import PanelMember, SkippedCandidate
 from config import Config, get_api_key_for_provider
 from defaults.models import AI_MODELS, ModelConfig
 

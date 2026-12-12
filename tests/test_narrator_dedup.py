@@ -1,4 +1,4 @@
-"""Direct unit tests for ``cast.narrator_dedup``.
+"""Direct unit tests for ``cast.narrator`` dedup helpers.
 
 The ``TestNarratorDedup`` class in :mod:`tests.test_narrator_branches`
 exercises dedup through the full ``Narrator.act()`` pipeline, but the
@@ -16,8 +16,11 @@ import pytest
 
 import uuid
 
-from cast.narrator_dedup import dedup_dialogue, dedup_npc_turns
+from cast.narrator import dedup_dialogue, dedup_npc_turns
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry
+
+
+pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Narrator dedup")]
 
 # Static UUIDs so the dedup tests can pin two distinct NPCs as separate
 # entities (the dedup helpers key on ``npc_uuid``, which production
@@ -28,8 +31,6 @@ _FROL_UUID = uuid.uuid4()
 _PETR_UUID = uuid.uuid4()
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Narrator dedup")
 class TestDedupDialogue:
     @allure.story("Dedup dialogue")
     @allure.title("Empty input returns an empty list")
@@ -150,8 +151,6 @@ class TestDedupDialogue:
         assert boris.response == "Who? / Show yourself!"
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Narrator dedup")
 class TestDedupNPCTurns:
     @allure.story("Dedup npc_turns")
     @allure.title("Empty input returns an empty list")
@@ -204,8 +203,6 @@ class TestDedupNPCTurns:
         assert result[1].action == "backs away"
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Narrator dedup")
 class TestDedupReturnType:
     """Pydantic round-trip: ``dedup_*`` must return the same model types it
     accepts so callers (e.g. narrator labels that format ``entry.response``)
@@ -225,8 +222,6 @@ class TestDedupReturnType:
         assert all(isinstance(entry, NPCTurnEntry) for entry in result)
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Narrator dedup")
 class TestRussianPromptFaithfulnessRules:
     """Guard against EN/RU drift: the Russian role section must carry the
     same faithful-compression constraints as the English one. Without this

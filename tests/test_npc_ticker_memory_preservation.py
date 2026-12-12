@@ -16,7 +16,6 @@ import allure
 
 from cast.npc_ticker import NPCTicker
 from cast.schemas.turn_outputs import TurnOutputs
-from knowledge.graph import KnowledgeGraph
 from knowledge.memory_preservation import _DEPARTURE_PROPAGATION_TAG
 from knowledge.node import (
     CanonSource,
@@ -27,6 +26,7 @@ from knowledge.node import (
 )
 from knowledge.query import KnowledgeQueryEngine
 from models import game_state as _gs, location as _loc, npc_card as _npc, scene as _scene, setting as _setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
 GameState = _gs.GameState
@@ -55,10 +55,7 @@ _MEMORY_TEXT = "The player confessed to stealing the senator's ring."
 
 def _make_city_state(game_time: str = "morning") -> GameState:
     """Build a game state with a 2-location Rome city for preservation tests."""
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     gs.game_time = game_time
     gs.locations[_CITY_ID] = Location(
         name="Rome",

@@ -1,4 +1,4 @@
-"""Mocked unit tests for db.repo_admin_models.fetch_session_models."""
+"""Mocked unit tests for db.repo_admin.fetch_session_models."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import allure
 import pytest
 
-from db.repo_admin_models import fetch_session_models
+from db.repo_admin import fetch_session_models
 
 pytestmark = [
     allure.epic("Admin panel"),

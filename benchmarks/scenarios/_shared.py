@@ -1,20 +1,37 @@
 """Helpers shared across benchmark scenarios.
 
 Pulls structural duplication (per-turn-NPC-spoke predicates, name
-matching, quote-budget constants) out of individual scenarios so a
-new scenario's rubric is a list of inputs to existing helpers, not a
-re-implementation of the same pattern.
+matching, quote-budget constants, ``Element`` construction) out of
+individual scenarios so a new scenario's rubric is a list of inputs to
+existing helpers, not a re-implementation of the same pattern.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.harness.types._elements import DeterministicResult
+from benchmarks.harness.types import (
+    KIND_DETERMINISTIC,
+    KIND_EVIDENCE_LLM,
+    CapturedTurn,
+    DeterministicCheck,
+    DeterministicResult,
+    Element,
+    EvidencePromptSpec,
+)
 from models.game_state import GameState
 
 EVIDENCE_QUOTE_CHAR_BUDGET = 120
+
+
+def deterministic(element_id: str, label: str, base_value: int, check: DeterministicCheck) -> Element:
+    """Build a code-checked rubric :class:`Element`."""
+    return Element(id=element_id, label=label, base_value=base_value, kind=KIND_DETERMINISTIC, check=check)
+
+
+def judged(element_id: str, label: str, base_value: int, check: EvidencePromptSpec) -> Element:
+    """Build a witness-panel (evidence-LLM) rubric :class:`Element`."""
+    return Element(id=element_id, label=label, base_value=base_value, kind=KIND_EVIDENCE_LLM, check=check)
 
 
 def npc_name_matches(npc_name: str, target: str) -> bool:

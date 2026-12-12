@@ -21,26 +21,27 @@ personal memories. Prompt text and agent decisions stay in
 
 - `node.py` — `KnowledgeNode`, `KnowledgeScope`, `KnowledgeSource`,
   `CanonSource`, `EdgeType` (`WITNESSED`, `TOLD_BY`).
-- `graph.py` — `KnowledgeGraph` over `nx.DiGraph` with a witness-memory index;
-  `graph_serialization.py` — `to_dict` / `from_dict`.
-- `query.py`, `query_filters.py` — `KnowledgeQueryEngine` scope, education,
-  location and hearsay-ownership filters; salience+recency ranking.
+- `graph.py` — `KnowledgeGraph` over `nx.DiGraph` with a witness-memory index.
+- `query.py` — `KnowledgeQueryEngine` plus its scope, education, location and
+  hearsay-ownership filter predicates; salience+recency ranking.
 - `memory.py` — `MemoryManager` (LLM summaries); `memory_dedup.py`,
-  `memory_slots.py`, `salience.py`, `charge.py` (emotional presets, decay).
-- `hearsay.py`, `rumor.py`, `rumor_scope.py`, `memory_preservation.py` —
-  hearsay writes, city-scoped rumor spread, departing-NPC preservation.
+  `memory_slots.py`, `salience.py`, `charge.py` (emotional presets, shared
+  `recency_factor`, decay).
+- `rumor.py` — hearsay writes (`write_hearsay_node`, `fan_out_hearsay`),
+  city-scope listener walk, CITY+ rumor spread; `memory_preservation.py` —
+  departing-NPC preservation via the same hearsay primitives.
 - `scene_state.py` — persistent object deltas per location;
-  `scene_consolidation.py`, `scene_summary_phase.py` — scene-end memory phases.
+  `scene_consolidation.py` — scene-end memory phases (per-NPC summary +
+  significant events).
 
 # Local Rules
 
 - Preserve actor-root `WITNESSED` edges for personal memory.
 - Preserve `TOLD_BY` edge metadata for recipient-owned hearsay.
-- Keep graph serialization compatible with [db](/db/AGENTS.md) round trips.
+- Keep graph nodes/edges compatible with [db](/db/AGENTS.md) round trips.
 - This directory is in the mutation-testing scope; follow the root mutation
-  guidance for release-sensitive changes. `memory.py`,
-  `scene_consolidation.py` and `scene_summary_phase.py` are LLM-driven and
-  outside it.
+  guidance for release-sensitive changes. `memory.py` and
+  `scene_consolidation.py` are LLM-driven and outside it.
 
 # Patterns
 
@@ -50,10 +51,11 @@ personal memories. Prompt text and agent decisions stay in
 - Register NPCs with `register_actor_node` (no `data` payload) so they are
   edge endpoints but invisible to queries.
 - Mutate edges via `add_edge` / `remove_node` so the witness index stays in
-  sync; after replacing `digraph`, call `rebuild_witness_memory_index` as
-  `from_dict` does.
+  sync.
+- Read an NPC's own memories via `graph.personal_memories_for`, not by
+  scanning `WITNESSED` edges.
 - Decay is lazy and read-time, keyed off the passed game clock
-  (`decayed_intensity`, `_memory_score`).
+  (`decayed_intensity`, `_memory_score`, both via `charge.recency_factor`).
 
 # Anti-patterns
 

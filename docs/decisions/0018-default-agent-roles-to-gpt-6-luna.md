@@ -13,10 +13,10 @@ governs:
   - engine/game_engine.py
   - benchmarks/harness/panel.py
   - costs/reports.py
-  - benchmarks/cli/_run_compare.py
+  - benchmarks/cli/_auto_compare.py
   - benchmarks/baselines/*.json
   - tests/test_openai_reasoning_effort.py
-  - tests/test_admin_cost_reports.py
+  - tests/test_admin.py
   - llm/openai_client.py
   - .github/workflows/benchmark-on-pr.yml
   - .github/workflows/benchmark-baseline.yml
@@ -27,7 +27,7 @@ governs:
   - README.md
   - CLAUDE.md
   - tests/test_config.py
-  - tests/test_game_engine.py
+  - tests/test_game_engine_lifecycle.py
   - tests/test_model_pricing.py
 ---
 # ADR-0018: Default every agent role to gpt-6-luna with reasoning pinned off
@@ -105,7 +105,7 @@ Tradeoffs / risks:
 - **Production and benchmarks now run different models.** Players get gpt-6-luna; PR benchmark comments still score GPT-5.4. A prompt change that helps on GPT-5.4 but hurts on gpt-6-luna will not show up in the benchmark gate until the re-pin.
 - **Historical cost reports re-price when read.** `costs/reports.py` prices `ai_call_logs` rows at report time, so past GPT-5.4 usage now reports 2–4x higher than before (the mini-priced test fixture total moved from $1.25 to $3.00). Compare D004 budget reviews across this change with that in mind.
 - **The reasoning pin is a model-id prefix match.** Any future model id starting with `gpt-6-luna` inherits `reasoning_effort: none`. Another reasoning-by-default model does not get it and will fail on `temperature` and tool calls until it is added to the tuple. Routing gpt-6-luna through OpenRouter (`openai/gpt-6-luna`) does not match the prefix, so the pin is not sent there.
-- **The ratchet stamps the baseline's old `engine_models`.** `_ratchet_one` in `benchmarks/cli/_run_compare.py` copies `baseline.engine_models` into the refreshed baseline. Running `--update-baselines-on-improvement` with a gpt-6-luna engine would write luna scores labelled as GPT-5.4.
+- **The ratchet stamps the baseline's old `engine_models`.** `_ratchet_one` in `benchmarks/cli/_auto_compare.py` copies `baseline.engine_models` into the refreshed baseline. Running `--update-baselines-on-improvement` with a gpt-6-luna engine would write luna scores labelled as GPT-5.4.
 - **`noise-floor-recalibration.yml` does not parse on `main` (predates this ADR).** The multi-line `gh issue create --body` string in its `run: |` block starts at column 1, so GitHub rejects the workflow and the monthly recalibration does not run. This change adds the GPT-5.4 pin so the workflow is correct once the YAML is fixed.
 - **Luna exposed a Director routing-context gap.** On the first live e2e run (2 of 2 attempts), gpt-6-luna's Director did not route "Ask the forum guard…" to the guard's Actor. The Director's NPC list showed only `- Marcus`. The NPC's occupation never reached the prompt, so role references like "the guard" had nothing to match against; gpt-5.4-mini had been guessing. The fix, owner-approved in favour of keeping the Director on Luna, has three parts. `format_npcs_present` now renders `- name, occupation (status) — appearance`. The Director rules (EN and RU) match role or occupation references the same way they match visible features. `DirectorRouter.route_action` logs the chosen tool, so live routing failures can be diagnosed.
 - **Snapshot ids are priced as their base model.** `_record_llm_call` logs `response.model`, which OpenAI returns as a dated snapshot id (e.g. `gpt-5.4-nano-2026-03-17`). `price_for_model` tries the exact id first, so a `MODEL_PRICING_JSON` entry for a snapshot still wins, then falls back to the id with its `-YYYY-MM-DD` suffix stripped. Without that fallback, production Luna calls would be flagged `unpriced` and left out of the D004 budget.
@@ -131,13 +131,13 @@ This is a paid, human-gated step. It never runs on CI (ADR-0002).
 
 - `tests/test_config.py::TestDefaultsExports::test_role_models_default_to_gpt6_luna`: all four role fields default to `gpt-6-luna`.
 - `tests/test_config.py::TestDefaultsExports::test_ai_models_gpt6_luna`: registry entry.
-- `tests/test_game_engine.py::test_default_role_models_match_config_defaults`: `GameEngine()` direct-construction defaults match `Config`'s.
+- `tests/test_game_engine_lifecycle.py::test_default_role_models_match_config_defaults`: `GameEngine()` direct-construction defaults match `Config`'s.
 - `tests/test_openai_reasoning_effort.py`:
   - `test_gpt6_luna_pins_reasoning_effort_none`: a luna tool-call request carries `reasoning_effort: none` next to `temperature` and `tool_choice`.
   - `test_other_models_omit_reasoning_effort`: GPT-5.4, GPT-4, and DeepSeek payloads have no such field.
   - `test_default_role_model_pins_reasoning_none_on_wire`: consumer-side seam; each role default, resolved through `resolve_model_config` and `create_llm_client`, reaches the SDK call with the pin.
 - `tests/test_model_pricing.py::test_checked_in_openai_prices_match_published_rates` and `test_known_model_cost_uses_decimal_prices`: corrected table and luna pricing.
-- `tests/test_admin_cost_reports.py`: admin cost summary totals re-priced.
+- `tests/test_admin.py`: admin cost summary totals re-priced.
 - Review check: `grep -n "_MODEL:" .github/workflows/benchmark*.yml .github/workflows/noise-floor-recalibration.yml` shows the GPT-5.4 set in every scoring workflow and matches `engine_models` in `benchmarks/baselines/*.json`. `ci.yml`'s e2e job shows `gpt-6-luna`.
 
 ## Related files
@@ -148,8 +148,8 @@ This is a paid, human-gated step. It never runs on CI (ADR-0002).
 - `llm/openai_client.py`
 - `costs/model_pricing.py`
 - `benchmarks/harness/panel.py`
-- `benchmarks/cli/_run_compare.py`
+- `benchmarks/cli/_auto_compare.py`
 - `benchmarks/baselines/*.json`, `benchmarks/baselines/.calibration.json`
 - `.github/workflows/benchmark-on-pr.yml`, `.github/workflows/benchmark-baseline.yml`, `.github/workflows/benchmark.yml`, `.github/workflows/noise-floor-recalibration.yml`, `.github/workflows/ci.yml`
 - `.env.example`, `README.md`, `CLAUDE.md`
-- `tests/test_config.py`, `tests/test_game_engine.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_model_pricing.py`, `tests/test_admin_cost_reports.py`
+- `tests/test_config.py`, `tests/test_game_engine_lifecycle.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_model_pricing.py`, `tests/test_admin.py`

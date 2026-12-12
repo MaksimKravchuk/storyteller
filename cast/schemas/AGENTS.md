@@ -19,9 +19,9 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
 
 # Contents
 
-- `action_plan.py` — the `ActionPlan` discriminated union on `action_type`
-  plus `ClarificationRequest`; verb plans live in `_action_plan_base.py`,
-  `_action_plan_verbs_simple.py`, `_action_plan_verbs_targeted.py`.
+- `action_plan.py` — the shared `_PlanBase` / `Contest`, the eight verb
+  plans, the `ActionPlan` discriminated union on `action_type`, and
+  `ClarificationRequest`.
 - `plan_access.py` — `targets`, `is_aggressive`, `delegate_to`, `contest`
   accessors that work across every plan variant.
 - Performer responses: `actor_reply.py`, `scene_response.py`,
@@ -42,15 +42,15 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
 # Patterns
 
 - LLM-facing models set `model_config = ConfigDict(extra="forbid")` and give
-  each field a `Field(description=...)`, as in `_action_plan_base._PlanBase`.
+  each field a `Field(description=...)`, as in `action_plan._PlanBase`.
 - Optional output fields get a default (`location_name: str = ""`,
   `Field(default_factory=list)`) so older or sparse replies still validate.
 - Read plan attributes through `plan_access` (`plan_access.targets(plan)`)
   instead of `getattr` at each call site.
 - Document who populates and who consumes a field in the model docstring,
   as `TurnOutputs` does for `witnessed_events` and `intent`.
-- Split a module that hits the flake8 member budget into underscore-private
-  modules re-exported by the public one (`_action_plan_verbs_simple.py`).
+- Keep related shapes in one module up to the flake8 member budget (15);
+  `plan_access.py` stays separate because `action_plan.py` is near it.
 
 # Anti-patterns
 

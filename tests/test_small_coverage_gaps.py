@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
-import json
 from datetime import datetime
 from uuid import UUID, uuid4
 
 import allure
 import pytest
+from fastapi.encoders import jsonable_encoder
 
+from cast.scene_place import UNKNOWN_SCENE_LOCATION, place_key, resolve_scene_location_id
 from config import Config, get_api_key_for_provider, load_config
-from interfaces.admin_json import _json_response, _json_serial
-from knowledge.node import KnowledgeNode, KnowledgeScope
-from knowledge.query_filters import passes_location
+from knowledge import node as node_mod, query as query_mod
 from prompts.base_template import PromptSection, PromptTemplate
 from tests._uuid_helpers import make_uuid
+from timeline.effect_memory import coerce_uuid
+
+KnowledgeNode = node_mod.KnowledgeNode
+KnowledgeScope = node_mod.KnowledgeScope
+passes_location = query_mod.passes_location
 
 
 @allure.epic("Engine & LLM Infrastructure")
@@ -108,38 +112,91 @@ class TestPromptTemplateBuilder:
 @allure.feature("Admin dashboard")
 class TestAdminJsonSerial:
     @allure.story("JSON serialisation")
-    @allure.title("_json_serial converts datetime objects to ISO-8601 strings")
+    @allure.title("jsonable_encoder converts datetime objects to ISO-8601 strings")
     def test_datetime_serialises_to_isoformat(self):
         moment = datetime(2026, 4, 11, 12, 30, 0)
-        assert _json_serial(moment) == moment.isoformat()
+        assert jsonable_encoder({"when": moment}) == {"when": moment.isoformat()}
 
     @allure.story("JSON serialisation")
-    @allure.title("_json_serial raises TypeError for objects it does not know how to serialise")
-    def test_unknown_type_raises(self):
-        with pytest.raises(TypeError, match="not serializable"):
-            _json_serial(object())
-
-    @allure.story("JSON serialisation")
-    @allure.title("_json_response round-trips datetime values through the custom serializer")
-    def test_json_response_serialises_datetime(self):
-        moment = datetime(2026, 4, 11, 12, 30, 0)
-        resp = _json_response({"when": moment})
-
-        payload = json.loads(resp.body)
-        assert payload == {"when": moment.isoformat()}
-
-    @allure.story("JSON serialisation")
-    @allure.title("_json_serial converts uuid.UUID to its canonical string form")
+    @allure.title("jsonable_encoder converts uuid.UUID to its canonical string form")
     def test_uuid_serialises_to_str(self):
         sample = UUID("fb8f781a-af70-43be-bcca-7c94830a1ca2")
-        assert _json_serial(sample) == str(sample)
+        assert jsonable_encoder({"id": sample}) == {"id": str(sample)}
 
     @allure.story("JSON serialisation")
-    @allure.title("_json_response handles rows that mix UUIDs and datetimes (regression for /api/sessions 500)")
-    def test_json_response_handles_uuid_in_row(self):
+    @allure.title("jsonable_encoder handles rows that mix UUIDs and datetimes (regression for /api/sessions 500)")
+    def test_encoder_handles_uuid_in_row(self):
         row = {"id": uuid4(), "created_at": datetime(2026, 4, 11, 12, 30, 0)}
-        resp = _json_response({"sessions": [row]})
+        payload = jsonable_encoder({"sessions": [row]})
 
-        payload = json.loads(resp.body)
         assert payload["sessions"][0]["id"] == str(row["id"])
         assert payload["sessions"][0]["created_at"] == row["created_at"].isoformat()
+
+
+_SAMPLE_UUID = make_uuid("uuid-coerce-helpers-sample")
+
+
+@allure.epic("Scene & Exploration")
+@allure.feature("Scene Builder")
+@allure.story("Resolve scene location_id")
+class TestResolveSceneLocationId:
+    """``resolve_scene_location_id`` maps a known place id to its UUID, anything else to the sentinel."""
+
+    @allure.title("A place's short key resolves to that place")
+    def test_short_key_resolves_known_place(self) -> None:
+        other = make_uuid("uuid-coerce-helpers-other")
+        assert resolve_scene_location_id(place_key(_SAMPLE_UUID), [other, _SAMPLE_UUID]) == _SAMPLE_UUID
+
+    @allure.title("The short key matches case-insensitively and ignores surrounding whitespace")
+    def test_short_key_is_case_insensitive(self) -> None:
+        raw = "  {0}  ".format(place_key(_SAMPLE_UUID).upper())
+        assert resolve_scene_location_id(raw, [_SAMPLE_UUID]) == _SAMPLE_UUID
+
+    @allure.title("A full UUID string of a known place resolves to that place")
+    def test_full_uuid_string_resolves_known_place(self) -> None:
+        assert resolve_scene_location_id(str(_SAMPLE_UUID), [_SAMPLE_UUID]) == _SAMPLE_UUID
+
+    @allure.title("A new snake_case key resolves to the sentinel")
+    def test_new_key_yields_sentinel(self) -> None:
+        assert resolve_scene_location_id("upper_village_path", [_SAMPLE_UUID]) == UNKNOWN_SCENE_LOCATION
+
+    @allure.title("A UUID that is not a known place resolves to the sentinel")
+    def test_unknown_uuid_yields_sentinel(self) -> None:
+        assert resolve_scene_location_id(str(_SAMPLE_UUID), []) == UNKNOWN_SCENE_LOCATION
+
+    @allure.title("Empty and None input resolve to the sentinel")
+    @pytest.mark.parametrize("raw", ["", "   ", None])
+    def test_empty_yields_sentinel(self, raw: str | None) -> None:
+        assert resolve_scene_location_id(raw, [_SAMPLE_UUID]) == UNKNOWN_SCENE_LOCATION
+
+    @allure.title("place_key is the first eight hex digits of the UUID")
+    def test_place_key_shape(self) -> None:
+        assert place_key(_SAMPLE_UUID) == _SAMPLE_UUID.hex[:8]
+
+
+@allure.epic("Game Timeline")
+@allure.feature("Effect applier")
+@allure.story("Coerce effect_data uuid")
+class TestCoerceUuid:
+    """``coerce_uuid`` narrows JSON-roundtripped values into ``uuid.UUID``."""
+
+    @allure.title("Passes a real UUID through unchanged")
+    def test_passthrough_for_real_uuid(self) -> None:
+        assert coerce_uuid(_SAMPLE_UUID) is _SAMPLE_UUID
+
+    @allure.title("Parses a canonical UUID string into a UUID")
+    def test_parses_uuid_string(self) -> None:
+        assert coerce_uuid(str(_SAMPLE_UUID)) == _SAMPLE_UUID
+
+    @allure.title("None input returns None (field omitted)")
+    def test_none_returns_none(self) -> None:
+        assert coerce_uuid(None) is None
+
+    @allure.title("Empty string returns None (field omitted)")
+    def test_empty_string_returns_none(self) -> None:
+        assert coerce_uuid("") is None
+
+    @allure.title("Garbage non-empty input raises ValueError (corruption is loud)")
+    def test_garbage_string_raises(self) -> None:
+        with pytest.raises(ValueError):
+            coerce_uuid("not-a-uuid")

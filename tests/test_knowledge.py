@@ -8,8 +8,8 @@ import allure
 import pytest
 from pydantic import ValidationError
 
+from knowledge.charge import RECENCY_TAU_HOURS
 from knowledge.graph import KnowledgeGraph
-from knowledge import graph_serialization
 from knowledge.node import (
     CanonSource,
     EdgeType,
@@ -20,7 +20,6 @@ from knowledge.node import (
 from knowledge.query import (
     KnowledgeFilter,
     KnowledgeQueryEngine,
-    _RECENCY_TAU_HOURS,
     _memory_score,
 )
 from models.character import Character
@@ -57,14 +56,14 @@ def _local_character(name: str, npc_id: UUID, location_id: UUID) -> Character:
 @allure.feature("Knowledge graph")
 class TestKnowledgeScopeOrdering:
     @allure.story("Scope ordering")
-    @allure.title("KnowledgeScope.LOCAL is ordered strictly below KnowledgeScope.CITY")
-    def test_local_lt_city(self):
-        assert KnowledgeScope.LOCAL < KnowledgeScope.CITY
-
-    @allure.story("Scope ordering")
-    @allure.title("KnowledgeScope.WORLD is ordered strictly above KnowledgeScope.REGION")
-    def test_world_gt_region(self):
-        assert KnowledgeScope.WORLD > KnowledgeScope.REGION
+    @allure.title("KnowledgeScope.{lesser.name} is ordered strictly below KnowledgeScope.{greater.name}")
+    @pytest.mark.parametrize(
+        ("lesser", "greater"),
+        [(KnowledgeScope.LOCAL, KnowledgeScope.CITY), (KnowledgeScope.REGION, KnowledgeScope.WORLD)],
+    )
+    def test_strict_ordering(self, lesser, greater):
+        assert lesser < greater
+        assert greater > lesser
 
     @allure.story("Scope ordering")
     @allure.title("KnowledgeScope comparison operators treat identical scopes as both <= and >=")
@@ -125,42 +124,34 @@ class TestKnowledgeNode:
         assert node.tags == [_POLITICS]
 
     @allure.story("Canon source")
-    @allure.title("A KnowledgeNode defaults its canon to HISTORICAL")
-    def test_default_canon_is_historical(self):
-        node = KnowledgeNode(text="Caesar crossed the Rubicon")
-        assert node.canon == CanonSource.HISTORICAL
-
-    @allure.story("Canon source")
-    @allure.title("A KnowledgeNode accepts an explicit SESSION canon on init")
-    def test_custom_canon_session(self):
-        node = KnowledgeNode(text="Player slew the duke", canon=CanonSource.SESSION)
-        assert node.canon == CanonSource.SESSION
+    @allure.title("A KnowledgeNode canon is {expected.name} for init kwargs {kwargs}")
+    @pytest.mark.parametrize(
+        ("kwargs", "expected"),
+        [({}, CanonSource.HISTORICAL), ({"canon": CanonSource.SESSION}, CanonSource.SESSION)],
+    )
+    def test_canon(self, kwargs, expected):
+        node = KnowledgeNode(text="Caesar crossed the Rubicon", **kwargs)
+        assert node.canon == expected
 
     @allure.story("Salience")
-    @allure.title("A KnowledgeNode defaults its salience to the neutral midpoint 0.5")
-    def test_default_salience(self):
-        node = KnowledgeNode(text="Generic fact")
-        assert node.salience == pytest.approx(0.5)
+    @allure.title("A KnowledgeNode salience is {expected} for init kwargs {kwargs}")
+    @pytest.mark.parametrize(("kwargs", "expected"), [({}, 0.5), ({"salience": 0.85}, 0.85)])
+    def test_salience(self, kwargs, expected):
+        node = KnowledgeNode(text="Witnessed a clash", **kwargs)
+        assert node.salience == pytest.approx(expected)
 
     @allure.story("Salience")
-    @allure.title("A KnowledgeNode accepts an explicit salience score in the [0, 1] range")
-    def test_custom_salience(self):
-        node = KnowledgeNode(text="Witnessed a clash", salience=0.85)
-        assert node.salience == pytest.approx(0.85)
-
-    @allure.story("Salience")
-    @allure.title("A KnowledgeNode rejects salience outside the [0, 1] range")
-    def test_salience_out_of_range_rejected(self):
+    @allure.title("A KnowledgeNode rejects salience {salience} outside the [0, 1] range")
+    @pytest.mark.parametrize("salience", [1.5, -0.1])
+    def test_salience_out_of_range_rejected(self, salience):
         with pytest.raises(ValidationError):
-            KnowledgeNode(text="too hot", salience=1.5)
-        with pytest.raises(ValidationError):
-            KnowledgeNode(text="too cold", salience=-0.1)
+            KnowledgeNode(text="out of range", salience=salience)
 
     @allure.story("Salience")
-    @allure.title("A KnowledgeNode accepts salience at the inclusive bounds 0.0 and 1.0")
-    def test_salience_accepts_inclusive_bounds(self):
-        assert KnowledgeNode(text="zero", salience=float(0)).salience == pytest.approx(0)
-        assert KnowledgeNode(text="one", salience=float(1)).salience == pytest.approx(1)
+    @allure.title("A KnowledgeNode accepts salience {salience} at the inclusive bounds")
+    @pytest.mark.parametrize("salience", [float(0), float(1)])
+    def test_salience_accepts_inclusive_bounds(self, salience):
+        assert KnowledgeNode(text="bound", salience=salience).salience == pytest.approx(salience)
 
 
 # ---------------------------------------------------------------------------
@@ -186,12 +177,12 @@ class TestKnowledgeGraphNodes:
         assert empty_graph.get_node("nonexistent") is None
 
     @allure.story("Node CRUD")
-    @allure.title("graph_serialization.node_count correctly reflects how many nodes are in the graph")
+    @allure.title("digraph.number_of_nodes correctly reflects how many nodes are in the graph")
     def test_node_count(self, empty_graph):
-        assert graph_serialization.node_count(empty_graph) == 0
+        assert empty_graph.digraph.number_of_nodes() == 0
         empty_graph.add_node(KnowledgeNode(text="A"))
         empty_graph.add_node(KnowledgeNode(text="B"))
-        assert graph_serialization.node_count(empty_graph) == 2
+        assert empty_graph.digraph.number_of_nodes() == 2
 
     @allure.story("Node CRUD")
     @allure.title("Removing a node drops it from the graph and decrements the node count")
@@ -200,7 +191,7 @@ class TestKnowledgeGraphNodes:
         empty_graph.add_node(node)
         empty_graph.remove_node(node.uuid)
         assert empty_graph.get_node(node.uuid) is None
-        assert graph_serialization.node_count(empty_graph) == 0
+        assert empty_graph.digraph.number_of_nodes() == 0
 
     @allure.story("Node CRUD")
     @allure.title("Removing a nonexistent node id is a silent no-op rather than raising")
@@ -233,7 +224,7 @@ class TestKnowledgeGraphEdges:
         empty_graph.add_node(n1)
         empty_graph.add_node(n2)
         empty_graph.add_edge(n1.uuid, n2.uuid, EdgeType.WITNESSED)
-        assert graph_serialization.edge_count(empty_graph) == 1
+        assert empty_graph.digraph.number_of_edges() == 1
 
     @allure.story("Edge CRUD")
     @allure.title("get_edges_from returns (target_uuid, edge_type) tuples for all outgoing edges of a node")
@@ -331,30 +322,6 @@ class TestKnowledgeGraphEdges:
         # edge and raise KeyError).
         empty_graph.flag_edge(present.uuid, "ghost-to", "seen")
         assert empty_graph.edge_has_flag(present.uuid, "ghost-to", "seen") is False
-
-
-@allure.epic("Scene & Exploration")
-@allure.feature("Knowledge graph")
-class TestKnowledgeGraphSerialization:
-    @allure.story("Serialization")
-    @allure.title("Serializing a populated graph to a dict and back preserves the total node count")
-    def test_serialise_round_trip(self, populated_graph):
-        graph_dict = graph_serialization.to_dict(populated_graph)
-        restored = graph_serialization.from_dict(graph_dict)
-        assert graph_serialization.node_count(restored) == graph_serialization.node_count(populated_graph)
-
-    @allure.story("Serialization")
-    @allure.title("Round-tripping a graph through to_dict/from_dict preserves the canon on each node")
-    def test_serialise_round_trip_preserves_canon(self, empty_graph):
-        historical = KnowledgeNode(text="Wikipedia fact", canon=CanonSource.HISTORICAL)
-        session = KnowledgeNode(text="Player action", canon=CanonSource.SESSION)
-        empty_graph.add_node(historical)
-        empty_graph.add_node(session)
-
-        restored = graph_serialization.from_dict(graph_serialization.to_dict(empty_graph))
-        canons_by_uuid = {node.uuid: node.canon for node in restored.all_nodes()}
-        assert canons_by_uuid[historical.uuid] == CanonSource.HISTORICAL
-        assert canons_by_uuid[session.uuid] == CanonSource.SESSION
 
 
 # ---------------------------------------------------------------------------
@@ -902,7 +869,7 @@ class TestMemoryScoreBlend:
     @allure.title("A memory aged half the recency window decays its recency factor to 0.5")
     def test_score_at_half_window_age(self):
         now = 100.0
-        half_window = now - (_RECENCY_TAU_HOURS / 2)
+        half_window = now - (RECENCY_TAU_HOURS / 2)
         memory = KnowledgeNode(
             text="half-old",
             scope=KnowledgeScope.LOCAL,
@@ -1055,42 +1022,6 @@ class TestWitnessMemoryIndex:
         empty_graph.add_edge(_NPC_1, fact_id, EdgeType.WITNESSED)
 
         assert empty_graph.personal_memories_for(_NPC_1) == []
-
-    @allure.story("Witness-memory index")
-    @allure.title("Round-tripping the graph through to_dict/from_dict rebuilds the witness-memory index")
-    def test_index_rebuilt_after_serialisation(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = _attach_memory(empty_graph, _NPC_1, "Met a stranger", timestamp=1.0)
-
-        restored = graph_serialization.from_dict(graph_serialization.to_dict(empty_graph))
-
-        restored_memories = restored.personal_memories_for(_NPC_1)
-        assert [mem.uuid for mem in restored_memories] == [memory.uuid]
-
-    @allure.story("Witness-memory index")
-    @allure.title("rebuild_witness_memory_index skips a non-PERSONAL target but still indexes a later valid memory")
-    def test_rebuild_skips_witnessed_fact_target(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        fact = KnowledgeNode(text="fact", scope=KnowledgeScope.LOCAL, source=KnowledgeSource.FACT)
-        memory = KnowledgeNode(
-            text="real memory",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            timestamp=1.0,
-        )
-        empty_graph.add_node(fact)
-        empty_graph.add_node(memory)
-        # Bypass add_edge's indexing by writing edges directly. The FACT edge
-        # is inserted BEFORE the valid memory edge so the rebuild's reject
-        # branch must `continue` (skip just the FACT) rather than `break`
-        # (which would also drop the valid memory that follows).
-        empty_graph.digraph.add_edge(_NPC_1, fact.uuid, edge_type=EdgeType.WITNESSED)
-        empty_graph.digraph.add_edge(_NPC_1, memory.uuid, edge_type=EdgeType.WITNESSED)
-        empty_graph.rebuild_witness_memory_index()
-
-        # The FACT target requires BOTH "target present" AND "source personal",
-        # so it stays out; the valid PERSONAL memory after it is still indexed.
-        assert [mem.uuid for mem in empty_graph.personal_memories_for(_NPC_1)] == [memory.uuid]
 
     @allure.story("Witness-memory index")
     @allure.title("KnowledgeQueryEngine._personal_memories_for delegates to the graph index")

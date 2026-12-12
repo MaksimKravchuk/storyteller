@@ -16,7 +16,7 @@ Move the web beta from anonymous `web_player_id` cookie identity to authenticate
 - Web routes in `interfaces/web/routes.py` depend on `get_player_id()` and pass `player_id` to `interfaces/web/service.py`.
 - `interfaces/web/service.py` currently treats the latest web session as the active game and verifies `game_id` only after loading the caller's latest session.
 - The web client is static vanilla HTML/JS in `interfaces/web/static/index.html` and `interfaces/web/static/app.js`.
-- Existing tests for route wiring live in `tests/test_web_api.py`; DB session tests live in `tests/db/test_web_session.py`.
+- Existing tests for route wiring live in `tests/test_web_api.py`; DB session tests live in `tests/db/test_repository.py`.
 
 ## Decisions and defaults
 
@@ -268,7 +268,7 @@ Implementation:
 Verification:
 
 ```bash
-uv run pytest tests/db/test_account_sessions.py tests/db/test_web_session.py -v
+uv run pytest tests/db/test_account_sessions.py tests/db/test_repository.py -v
 ```
 
 #### 3. Update web service to accept authenticated users

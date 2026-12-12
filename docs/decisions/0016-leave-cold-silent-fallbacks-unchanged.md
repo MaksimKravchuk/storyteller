@@ -8,9 +8,9 @@ governs:
   - cast/narrator.py
   - cast/data_miner.py
   - cast/director_execution.py
-  - tests/test_reliability_metering_inert.py
+  - tests/test_reliability_metrics.py
   - benchmarks/cli/_reliability_report.py
-  - tests/test_benchmarks_reliability_report.py
+  - tests/test_benchmarks_reliability.py
 ---
 # ADR-0016: Leave cold silent fallbacks unchanged until reliability data shows heat
 
@@ -147,12 +147,12 @@ What future agents must preserve:
 - No production code changed, so no new fallback behavior or `DegradedMode`
   regression tests were required for this pass.
 - The phase-1 metering/inertness contract remains covered by
-  `tests/test_reliability_metering_inert.py` and related reliability tests.
+  `tests/test_reliability_metrics.py` and related reliability tests.
 
 ## Related files
 
 - `docs/decisions/0002-reliability-metering-via-turn-events-payload.md`
 - `cast/_reliability_metrics.py`
 - `benchmarks/cli/_reliability_report.py`
-- `tests/test_reliability_metering_inert.py`
-- `tests/test_benchmarks_reliability_report.py`
+- `tests/test_reliability_metrics.py`
+- `tests/test_benchmarks_reliability.py`

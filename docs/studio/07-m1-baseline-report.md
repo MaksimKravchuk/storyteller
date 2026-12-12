@@ -46,7 +46,7 @@ uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
 
 Warnings observed:
 - aiohttp `NotAppKeyWarning` in `interfaces/admin.py` for app keys.
-- one RuntimeWarning in `tests/test_admin_lifecycle.py` around an AsyncMock coroutine not awaited.
+- one RuntimeWarning in `tests/test_admin.py` around an AsyncMock coroutine not awaited.
 
 These warnings are not current release blockers, but they are good P2 cleanup candidates.
 

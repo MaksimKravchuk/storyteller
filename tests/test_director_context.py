@@ -15,6 +15,9 @@ from models.setting import Setting
 from models.visible_entity import VisibleEntity
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("Director context formatting")]
+
 _GUARD_NAME = "Guard"
 _GUARD = "guard"
 _LOC = make_uuid("loc1")
@@ -47,8 +50,6 @@ def _make_game_state_with_npcs(npc_list: list[NPCCard]) -> GameState:
     return gs
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Director context formatting")
 @allure.story("NPC label formatting")
 class TestFormatNpcsPresent:
     @allure.title("A healthy NPC with no appearance renders as a name-and-occupation bullet line")
@@ -159,8 +160,6 @@ class TestFormatNpcsPresent:
         assert format_npcs_present(None, gs) == "None"
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Director context formatting")
 @allure.story("Turn log snapshot")
 class TestAppendTurnLogsVisibleEntities:
     @allure.title("sync_context sends recent scene-action log entries to the Director prompt")
@@ -206,8 +205,6 @@ class TestAppendTurnLogsVisibleEntities:
         assert gs.conversation_log[-1]["visible_entities"] == []
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Director context formatting")
 @allure.story("Player character context")
 class TestPlayerCharacterContext:
     @allure.title("format_player_appearance returns 'unremarkable' when the player has no appearance set")

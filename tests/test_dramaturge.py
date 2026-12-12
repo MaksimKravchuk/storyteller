@@ -35,6 +35,9 @@ from models.scene import Scene, SceneNPC
 from models.setting import Setting
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Dramaturge")]
+
 _PLAYER_ACTION = "player_action"
 _GAME_STATE = "game_state"
 _DATA_MINER = "data_miner"
@@ -91,8 +94,6 @@ def _make_dramaturge(
     return dram
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Dramaturge")
 class TestDramaturgeRewrites:
     @allure.story("Historical canon")
     @allure.title("Dramaturge rewrites a sentence that contradicts a historical fact")
@@ -171,8 +172,6 @@ class TestDramaturgeRewrites:
         assert result == clean
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Dramaturge")
 class TestDramaturgePromptAssembly:
     @allure.story("Historical canon")
     @allure.title("System prompt includes historical-canon facts but omits session-canon facts")
@@ -261,8 +260,6 @@ class TestDramaturgePromptAssembly:
         data_miner.ensure_fact.assert_not_awaited()
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Dramaturge")
 class TestDramaturgeEscalation:
     @allure.story("ensure_fact escalation")
     @allure.title("Dramaturge calls DataMiner.ensure_fact once per unknown_entities hint")
@@ -419,8 +416,6 @@ class TestDramaturgeEscalation:
         assert result == original
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Dramaturge")
 class TestDramaturgeHelpers:
     @allure.story("Prompt helpers")
     @allure.title("_format_historical_facts returns a placeholder when the graph has no historical nodes")

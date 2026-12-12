@@ -1,15 +1,16 @@
-"""Knowledge query engine — filters the graph for NPC-accessible knowledge."""
+"""Knowledge query engine and its filter predicates — NPC-accessible knowledge retrieval."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from knowledge.charge import recency_factor
 from knowledge.graph import KnowledgeGraph
-from knowledge.node import KnowledgeNode, KnowledgeScope, KnowledgeSource
-from knowledge import query_filters
+from knowledge.node import EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 
 # Default similarity threshold for ``get_memories_about_concept``.
 # Calibrated against snake_case concept slugs where a single token
@@ -30,8 +31,10 @@ _DEFAULT_SORT_PRIORITY = 99
 # decay symmetrically.
 _SALIENCE_WEIGHT = 0.7
 _RECENCY_WEIGHT = 1 - _SALIENCE_WEIGHT
-_RECENCY_TAU_HOURS = 72.0
 _FLOAT_ZERO = float(0)
+
+_RECIPIENT_ID_KEY = "recipient_id"
+_MISSING_RECIPIENT = object()
 
 _SOURCE_PRIORITY = MappingProxyType(
     {
@@ -51,6 +54,83 @@ _SOURCE_PREFIXES = MappingProxyType(
 )
 
 
+def passes_scope(node: KnowledgeNode, max_scope: KnowledgeScope) -> bool:
+    """Return True if the node's scope is within the given max scope."""
+    return node.scope <= max_scope
+
+
+def passes_education(node: KnowledgeNode, max_education_required: int) -> bool:
+    """Return True if the node's education requirement is within the limit."""
+    return node.required_education <= max_education_required
+
+
+def passes_location(
+    node: KnowledgeNode,
+    location_id: UUID | None,
+) -> bool:
+    """Local-scope nodes are only visible when their location matches."""
+    if not location_id or not node.location_id:
+        return True
+    if node.scope == KnowledgeScope.LOCAL:
+        return node.location_id == location_id
+    return True
+
+
+def passes_hearsay_ownership(
+    graph: KnowledgeGraph,
+    node: KnowledgeNode,
+    npc_id: UUID | None,
+) -> bool:
+    """Return whether a HEARSAY node is visible to ``npc_id`` under ownership metadata."""
+    if node.source != KnowledgeSource.HEARSAY:
+        return True
+    if npc_id is None:
+        return True
+    owned_recipients = _hearsay_recipient_ids(graph, node.uuid)
+    if not owned_recipients:
+        return True
+    return any(str(recipient_id) == str(npc_id) for recipient_id in owned_recipients)
+
+
+def _hearsay_recipient_ids(graph: KnowledgeGraph, hearsay_id: UUID) -> list[object]:
+    recipient_ids: list[object] = []
+    for target_id, edge_type in graph.get_edges_from(hearsay_id):
+        if edge_type != EdgeType.TOLD_BY:
+            continue
+        metadata = graph.get_edge_metadata(hearsay_id, target_id)
+        recipient_id = metadata.get(_RECIPIENT_ID_KEY, _MISSING_RECIPIENT)
+        if recipient_id is not _MISSING_RECIPIENT:
+            recipient_ids.append(recipient_id)
+    return recipient_ids
+
+
+def concept_tag_matches(tags: list[str], target: str, threshold: float) -> bool:
+    """Return True if any of *tags* is similar enough to *target*.
+
+    Comparison is case-insensitive via :class:`difflib.SequenceMatcher`
+    so a classifier emitting ``light_without_fire`` against a stored
+    ``light_without_flame`` still finds the prior encounter rather than
+    starting the familiarity counter from zero.
+    """
+    folded_target = target.casefold()
+    for tag in tags:
+        if SequenceMatcher(a=tag.casefold(), b=folded_target).ratio() >= threshold:
+            return True
+    return False
+
+
+def append_personal_memories(
+    graph: KnowledgeGraph,
+    npc_id: UUID,
+    matching_nodes: list[KnowledgeNode],
+) -> None:
+    """Append *npc_id*'s personal-experience nodes that aren't already in the result list."""
+    existing_ids = {node.uuid for node in matching_nodes}
+    for memory in graph.personal_memories_for(npc_id):
+        if memory.uuid not in existing_ids:
+            matching_nodes.append(memory)
+
+
 @dataclass
 class KnowledgeFilter:
     """Filter criteria for querying the knowledge graph."""
@@ -64,10 +144,10 @@ class KnowledgeFilter:
 def _node_matches(graph: KnowledgeGraph, node: KnowledgeNode, filt: KnowledgeFilter) -> bool:
     """Return True if a node passes all filter criteria."""
     checks = (
-        query_filters.passes_scope(node, filt.max_scope),
-        query_filters.passes_education(node, filt.max_education_required),
-        query_filters.passes_location(node, filt.location_id),
-        query_filters.passes_hearsay_ownership(graph, node, filt.npc_id),
+        passes_scope(node, filt.max_scope),
+        passes_education(node, filt.max_education_required),
+        passes_location(node, filt.location_id),
+        passes_hearsay_ownership(graph, node, filt.npc_id),
     )
     return all(checks)
 
@@ -90,17 +170,14 @@ def _now_reference(memories: list[KnowledgeNode]) -> float:
 def _memory_score(memory: KnowledgeNode, now: float) -> float:
     """Blend salience and recency into a single ranking score.
 
-    ``recency_factor`` decays linearly over ``_RECENCY_TAU_HOURS`` so
+    :func:`knowledge.charge.recency_factor` decays linearly over ``RECENCY_TAU_HOURS`` so
     a memory older than the window contributes nothing from the
     recency side and is held up by salience alone. The blend is a
     convex combination — both terms live in ``[0, 1]`` and ``score``
     does too — which keeps the weights interpretable.
     """
-    recency_factor = _FLOAT_ZERO
-    if memory.timestamp is not None:
-        age = max(_FLOAT_ZERO, now - memory.timestamp)
-        recency_factor = max(_FLOAT_ZERO, 1 - age / _RECENCY_TAU_HOURS)
-    return _SALIENCE_WEIGHT * memory.salience + _RECENCY_WEIGHT * recency_factor
+    recency = recency_factor(memory.timestamp, now)
+    return _SALIENCE_WEIGHT * memory.salience + _RECENCY_WEIGHT * recency
 
 
 def _rank_by_score(memories: list[KnowledgeNode]) -> list[KnowledgeNode]:
@@ -131,7 +208,7 @@ class KnowledgeQueryEngine:
                 matching_nodes.append(node)
 
         if filt.npc_id:
-            query_filters.append_personal_memories(self._graph, filt.npc_id, matching_nodes)
+            append_personal_memories(self._graph, filt.npc_id, matching_nodes)
 
         return matching_nodes
 
@@ -226,7 +303,7 @@ class KnowledgeQueryEngine:
         matched = [
             memory
             for memory in self._graph.personal_memories_for(holder_id)
-            if query_filters.concept_tag_matches(memory.tags, concept_tag, fuzzy_threshold)
+            if concept_tag_matches(memory.tags, concept_tag, fuzzy_threshold)
         ]
         ranked = _rank_by_score(matched)
         if limit is None:

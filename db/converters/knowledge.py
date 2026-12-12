@@ -6,8 +6,7 @@ from enum import Enum
 from typing import Any
 from uuid import UUID
 
-from db.converters._columns import COL_GAME_STATE_ID, COL_ID, COL_LOCATION_ID, COL_SCOPE, COL_TAGS
-from db.converters._uuid_text import uuid_to_text
+from db.converters._common import COL_GAME_STATE_ID, COL_ID, COL_LOCATION_ID, COL_SCOPE, COL_TAGS, uuid_to_text
 from knowledge import salience as salience_presets
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 

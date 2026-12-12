@@ -16,7 +16,6 @@ governs:
   - tests/prompts/test_consumer_seam_contract.py
   - knowledge/memory.py
   - knowledge/scene_consolidation.py
-  - knowledge/scene_summary_phase.py
   - knowledge/*.py
   - db/converters/*.py
   - models/*.py

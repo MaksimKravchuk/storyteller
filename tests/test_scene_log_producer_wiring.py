@@ -15,10 +15,10 @@ from unittest.mock import AsyncMock, MagicMock
 import allure
 import pytest
 
-from cast._npc_combat_memory import CombatEvent, persist_combat_memory
-from cast._npc_outcome import OutcomeKind
+from cast.npc_combat import CombatEvent, persist_combat_memory
+from cast.npc_combat import OutcomeKind
 from cast.director_dialogue import _record_dialogue_in_scene_log
-from cast.director_object_witness import emit_witness_memories
+from cast.director_witness import emit_witness_memories
 from knowledge.memory import MemoryManager
 from models.npc_card import NPCCard
 from models.scene_action_log import ActorKind

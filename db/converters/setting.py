@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from db.converters._columns import COL_GAME_STATE_ID, COL_ID, COL_NAME
+from db.converters._common import COL_GAME_STATE_ID, COL_ID, COL_NAME
 from models.setting import Setting
 
 

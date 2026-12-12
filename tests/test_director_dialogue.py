@@ -22,6 +22,9 @@ from tests.director_helpers import (
     setup_npc,
 )
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("Dialogue routing")]
+
 _HOSTILE = "hostile"
 _NPC_A = make_uuid("npc-1")
 _NPC_B = make_uuid("npc-2")
@@ -49,8 +52,6 @@ def _mood_side_effect(input_data, context, gs):
     return actor_reply(text="*blocks*")
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Dialogue routing")
 class TestDuplicateNPCNames:
     @allure.story("Addressed NPC dialogue")
     @allure.title("Actor dialogue input explicitly tells the target NPC that the player is addressing them")
@@ -161,8 +162,6 @@ class TestDuplicateNPCNames:
         assert calls_a + calls_b == 3
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Dialogue routing")
 class TestNPCGeneratorDeduplication:
     @allure.story("NPC generator integration")
     @allure.title("Talking to a brand new target NPC calls the NPCGenerator exactly once")
@@ -283,8 +282,6 @@ class TestNPCGeneratorDeduplication:
         assert all("Cassia" not in desc for desc in input_data.new_npcs)
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Dialogue routing")
 class TestMoveToExistingNPCNoSceneRebuild:
     """MOVE targeting an NPC already present in the scene must NOT trigger
     SceneBuilder.  Observed in production: 'иду к Луций Флавий Марцелл'

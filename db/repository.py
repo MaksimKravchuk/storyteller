@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import repo_accounts, repo_admin, repo_ai_logs, repo_feedback, repo_loader
-from db import repo_saver, repo_sessions, repo_settings, repo_turn_events
-from db import repo_web_games
+from db import repo_accounts, repo_admin, repo_ai_logs, repo_loader, repo_saver
+from db import repo_sessions, repo_settings, repo_web_games
 from knowledge import graph as graph_mod
 from models.game_state import GameState
 from timeline.event import GameEvent
@@ -21,12 +20,12 @@ class GameRepository:
         self._loader = repo_loader.StateLoader(session)
         self._saver = repo_saver.StateSaver(session)
         self.ai_logs = repo_ai_logs.AILogStore(session)
-        self.turn_events = repo_turn_events.TurnEventStore(session)
+        self.turn_events = repo_ai_logs.TurnEventStore(session)
         self.sessions = repo_sessions.SessionStore(session)
         self._web_games = repo_web_games.WebGameStore(session)
         self.settings = repo_settings.AdminSettingsStore(session)
         self.accounts = repo_accounts.AccountStore(session)
-        self._feedback = repo_feedback.FeedbackStore(session)
+        self._feedback = repo_accounts.FeedbackStore(session)
 
     async def rollback(self) -> None:
         """Roll back the current transaction (use after a failed op to reuse the session)."""
@@ -59,6 +58,6 @@ class GameRepository:
         return self._web_games
 
     @property
-    def feedback(self) -> repo_feedback.FeedbackStore:
+    def feedback(self) -> repo_accounts.FeedbackStore:
         """Return beta-feedback operations."""
         return self._feedback

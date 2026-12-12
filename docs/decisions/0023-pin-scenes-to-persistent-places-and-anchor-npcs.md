@@ -6,16 +6,13 @@ governs:
   - db/converters/location.py
   - tests/test_scene_place.py
   - tests/test_npc_place_persistence.py
-  - tests/test_scene_builder_known_places.py
+  - tests/test_scene_builder.py
   - tests/test_npc_generator.py
-  - benchmarks/scenarios/memory_return_visit
-  - tests/test_benchmarks_memory_return_visit.py
+  - benchmarks/scenarios/memory_return_visit.py
+  - tests/test_benchmarks_scenarios_memory.py
   - tests/prompts/_consumer_seam_kwargs.py
   - cast/scene_place.py
-  - cast/_place_registry.py
-  - cast/_place_residents.py
-  - cast/_place_seating.py
-  - cast/_scene_location.py
+  - cast/place_residents.py
   - cast/scene_builder.py
   - cast/schemas/scene_response.py
   - models/scene.py
@@ -62,7 +59,7 @@ One more problem made recall weak even when the right NPC answered. The memory s
 **NPCs are anchored to places.**
 
 - A place's residents are its `Location.npcs_present`. An NPC is added when it is registered (`Director._register_new_npc`, using the scene's `location_id` set by `NPCGenerator`). It is removed when it dies or moves house (`REMOVE_NPC` / `MOVE_NPC` effects). An NPC that walks off on its own autonomous turn (`npc_turn` MOVE) only leaves the current scene. It keeps its home place and is back the next time the place is rebuilt and its schedule has it there. Before, that MOVE also struck the NPC from `npcs_present`, so a resident who followed the player up a path was gone from home for good.
-- When the player arrives, `_place_seating.seat_residents` puts the residents who are there now at the head of `scene.npcs_present`, with their real UUIDs, before any new NPC is generated. "There now" means alive and on shift according to `cast.npc_ticker.get_schedule_for(occupation)` at the current `game_time`.
+- When the player arrives, `place_residents.seat_residents` puts the residents who are there now at the head of `scene.npcs_present`, with their real UUIDs, before any new NPC is generated. "There now" means alive and on shift according to `cast.npc_ticker.get_schedule_for(occupation)` at the current `game_time`.
   - Residents the player has met come first.
   - At most 5 residents are seated.
 - If a Scene Builder role re-describes a resident (the role contains their name, or shares a word of 4 or more letters with their occupation), that role is dropped, so the resident is not duplicated.
@@ -135,18 +132,16 @@ What future agents must preserve:
 
 - `tests/test_scene_place.py`: place resolution and registration rules (MOVE vs non-travel, coarse vs fine parent, fallback names), two-way links with no self or duplicate links, seating order, dropping re-described roles, the dead and off-shift filter, met-first ordering and the cap, `resident_named`, and `format_known_places` (lines, the cap keeping the current place, the empty case).
 - `tests/test_npc_place_persistence.py`: end-to-end through the Director. A resident comes back with the same identity, the returning NPC's prompt recalls the first conversation (a consumer-seam check), a new place becomes a connected location, a resident named as a dialogue target joins the scene, and walking back to an NPC who is not in the current scene travels instead of staying put.
-- `tests/test_scene_builder_known_places.py`: a known short id resolves, a new key keeps the sentinel and the name, and the known-places text reaches the rendered system prompt in both EN and RU (a consumer-seam check).
+- `tests/test_scene_builder.py`: a known short id resolves, a new key keeps the sentinel and the name, and the known-places text reaches the rendered system prompt in both EN and RU (a consumer-seam check).
 - `tests/test_npc_generator.py`: names are unique across the story.
-- `benchmarks/scenarios/memory_return_visit/` and `tests/test_benchmarks_memory_return_visit.py`: a replay of the production report. Deterministic elements check that the player is back at the landing and that the original Eira (seeded UUID), not a duplicate, is in the final scene. Evidence-LLM elements check that her reply recalls the player's name, the brother, the scarf and the boat.
+- `benchmarks/scenarios/memory_return_visit.py` and `tests/test_benchmarks_scenarios_memory.py`: a replay of the production report. Deterministic elements check that the player is back at the landing and that the original Eira (seeded UUID), not a duplicate, is in the final scene. Evidence-LLM elements check that her reply recalls the player's name, the brother, the scarf and the boat.
 - Prompt-consumer-seam kwargs fixture updated: `tests/prompts/_consumer_seam_kwargs.py`.
 
 ## Related files
 
 - `cast/scene_place.py`: `place_key`, `resolve_scene_location_id`, `enter_scene`, `all_targets_in_scene`, `format_known_places`
-- `cast/_place_registry.py`: registering new places and the links between places
-- `cast/_place_residents.py`: residency, schedule gating, `resident_named`
-- `cast/_place_seating.py`: seating residents and dropping duplicate roles
-- `cast/_scene_location.py`: `UNKNOWN_SCENE_LOCATION` sentinel
+- `cast/scene_place.py` (also): registering new places and the links between places, and the `UNKNOWN_SCENE_LOCATION` sentinel
+- `cast/place_residents.py`: residency, schedule gating, `resident_named`, seating residents and dropping duplicate roles
 - `cast/scene_builder.py`, `cast/schemas/scene_response.py`, `models/scene.py` (`place_name`)
 - `cast/director_execution.py` (`_swap_in_scene`), `cast/director_dialogue.py`, `cast/director.py` (`_register_new_npc`)
 - `cast/npc_generator.py` (`_taken_names`)

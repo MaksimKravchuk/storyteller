@@ -5,7 +5,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from benchmarks.harness._temperature_override import load_temperature_overrides
+from benchmarks.harness._run_execution import load_temperature_overrides
 from tests.benchmarks._temperature_test_env import ALL_ROLES_PINNED, ENV, TEMPS, reset_all_env
 
 pytestmark = [

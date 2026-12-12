@@ -26,7 +26,7 @@ belongs to `interfaces/web/transcript.py`.
   hits in `<span class="poi" data-kind data-id>`.
 - `entity_lemmatizers.py` — `pick_lemmatizer`, `pick_noun_test` (pymorphy3
   for Russian, exact lowercase otherwise).
-- `entity_short_forms.py`, `entity_ambiguity.py` — short NPC forms and the
+- `entity_short_forms.py` — short NPC forms and `unambiguous_forms`, the
   filter that drops forms shared by another entity.
 
 # Local Rules

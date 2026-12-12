@@ -9,32 +9,23 @@ from __future__ import annotations
 
 import allure
 
-from cast import npc_turn as npc_turn_mod
-from cast import scene_log as scene_log_mod
+from cast import npc_turn as npc_turn_mod, scene_log as scene_log_mod
 from cast.player_context import PlayerUtterance
-from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 from models.scene_action_log import ActorKind, SceneActionEntry
-from models.setting import Setting
+from tests._factories import make_game_state, make_npc
 from tests._uuid_helpers import make_uuid
+
+pytestmark = [allure.epic("NPC short-term memory"), allure.feature("Scene log in NPC prompt")]
 
 _NPC_UUID_A = make_uuid("npc-a")
 _NPC_UUID_B = make_uuid("npc-b")
 
 
 def _make_gs() -> GameState:
-    return GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
-
-
-def _make_npc(uuid, name: str) -> NPCCard:
-    npc = NPCCard(name=name, occupation="test")
-    npc.uuid = uuid
-    return npc
+    return make_game_state()
 
 
 def _seed_scene(gs: GameState, *npcs: NPCCard) -> None:
@@ -48,15 +39,13 @@ def _seed_scene(gs: GameState, *npcs: NPCCard) -> None:
     )
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene log in NPC prompt")
 class TestPromptContainsSceneLog:
     @allure.story("Prompt rendering")
     @allure.title("Each scene_action_log entry's description and actor name appear verbatim in the NPC prompt")
     def test_entries_appear_in_prompt_body(self):
         gs = _make_gs()
-        marcus = _make_npc(_NPC_UUID_A, "Marcus")
-        livia = _make_npc(_NPC_UUID_B, "Livia")
+        marcus = make_npc(_NPC_UUID_A, "Marcus")
+        livia = make_npc(_NPC_UUID_B, "Livia")
         _seed_scene(gs, marcus, livia)
 
         scene_log_mod.append_player_action(gs, "TALK", "I demand the silver back.")
@@ -92,22 +81,20 @@ class TestPromptContainsSceneLog:
     @allure.title("Empty scene_action_log omits the SCENE SO FAR clause entirely")
     def test_empty_log_omits_clause(self):
         gs = _make_gs()
-        marcus = _make_npc(_NPC_UUID_A, "Marcus")
+        marcus = make_npc(_NPC_UUID_A, "Marcus")
         _seed_scene(gs, marcus)
 
         prompt = npc_turn_mod._build_turn_prompt(marcus, "Player waits.", gs)
         assert "THIS SCENE SO FAR:" not in prompt
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene log in NPC prompt")
 class TestPromptLiteraryPlayerEntries:
     @allure.story("Literary phrasing")
     @allure.title("Player scene-log entries render via PlayerUtterance when player.appearance is set")
     def test_player_entries_render_literarily(self):
         gs = _make_gs()
         gs.player.appearance = "190 cm Slav in dark furs"
-        marcus = _make_npc(_NPC_UUID_A, "Marcus")
+        marcus = make_npc(_NPC_UUID_A, "Marcus")
         _seed_scene(gs, marcus)
 
         scene_log_mod.append_player_action(gs, "TALK", "I demand the silver.")
@@ -141,7 +128,7 @@ class TestPromptLiteraryPlayerEntries:
     def test_unremarkable_appearance_falls_back_to_bare_form(self):
         gs = _make_gs()
         # gs.player.appearance defaults to "" → format_player_appearance returns "unremarkable".
-        marcus = _make_npc(_NPC_UUID_A, "Marcus")
+        marcus = make_npc(_NPC_UUID_A, "Marcus")
         _seed_scene(gs, marcus)
 
         scene_log_mod.append_player_action(gs, "TALK", "I greet the merchant.")
@@ -155,14 +142,12 @@ class TestPromptLiteraryPlayerEntries:
         assert "Recent events: Player looks around, doing: I look around." in prompt
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene log in NPC prompt")
 class TestPromptCapsLogSize:
     @allure.story("Prompt rendering")
     @allure.title("Long scene logs are capped to the most recent N entries; earliest are dropped")
     def test_long_log_keeps_only_recent_tail(self):
         gs = _make_gs()
-        marcus = _make_npc(_NPC_UUID_A, "Marcus")
+        marcus = make_npc(_NPC_UUID_A, "Marcus")
         _seed_scene(gs, marcus)
 
         for idx in range(100):
@@ -188,7 +173,7 @@ class TestPromptCapsLogSize:
     @allure.title("Per-entry description is truncated so a runaway entry cannot blow up the prompt")
     def test_long_description_is_truncated(self):
         gs = _make_gs()
-        marcus = _make_npc(_NPC_UUID_A, "Marcus")
+        marcus = make_npc(_NPC_UUID_A, "Marcus")
         _seed_scene(gs, marcus)
 
         runaway = "x" * 5000

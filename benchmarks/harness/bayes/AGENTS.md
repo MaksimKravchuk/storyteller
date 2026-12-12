@@ -21,24 +21,23 @@ and it never decides an exit code.
 # Contents
 
 - `_report.py` — public functions: `verdict_for_scenario(baseline, current,
-  noise_floor_stdev=...)`, `portfolio_verdict(...)`, `DEFAULT_ROPE = 0.5`.
-- `_types.py` — frozen result dataclasses: `Sample`, `BetaParams`,
+  noise_floor_stdev=...)`, `portfolio_verdict(...)`, `DEFAULT_ROPE = 0.5`;
+  `element_inferiority` (per-element Beta-Binomial with the judge votes ->
+  pass-counts -> flat-prior fallback chain) and `prob_below` (trapezoid
+  quadrature on a fixed 1000-step grid).
+- `_posterior.py` — frozen result dataclasses (`Sample`, `BetaParams`,
   `VoteCounts`, `DeltaPosterior`, `ElementInferiority`, `ScenarioVerdict`,
-  `PortfolioVerdict`.
-- `_normal.py` — conjugate Normal total delta scaled by the baseline's
-  `noise_floor_stdev`; `pool_deltas` for the portfolio-bias line.
-- `_beta.py` — `element_inferiority`: per-element Beta-Binomial with the
-  judge votes -> pass-counts -> flat-prior fallback chain.
-- `_beta_quadrature.py` — `prob_below`: trapezoid quadrature on a fixed
-  1000-step grid.
-- `__init__.py` — docstring only; import from `_report` and `_types`.
+  `PortfolioVerdict`) plus the closed-form posteriors: conjugate Normal total
+  delta scaled by the baseline's `noise_floor_stdev` (`scenario_delta_posterior`,
+  `pool_deltas` for the portfolio-bias line) and `beta_from` / `mean_rate`.
+- `__init__.py` — docstring only; import from `_report` and `_posterior`.
 
 # Local Rules
 
-- Callers live in `benchmarks/cli/` (`_scenario_verdict.py`, `_compare.py`,
-  `_bayes_format.py`); keep text formatting there, not here.
+- Callers live in `benchmarks/cli/` (`_bayes_report.py`, `_compare.py`,
+  `_pr_comment.py`); keep text formatting there, not here.
 - Tests are sync and offline: `tests/test_benchmarks_bayes.py` for the math,
-  `tests/test_benchmarks_bayes_cli.py` for the CLI seam.
+  `tests/test_benchmarks_bayes.py` for the CLI seam.
 - Any change to the ROPE, grid, or fallback chain needs an ADR-0013 update.
 
 # Patterns
@@ -64,5 +63,4 @@ and it never decides an exit code.
 # Related
 
 - [Benchmark harness](/benchmarks/harness/AGENTS.md)
-- [Benchmark harness types](/benchmarks/harness/types/AGENTS.md)
 - [Benchmark CLI](/benchmarks/cli/AGENTS.md)

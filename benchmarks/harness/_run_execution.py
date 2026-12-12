@@ -1,29 +1,84 @@
-"""Scenario execution internals: engine prep, turn driving, scoring."""
+"""Scenario execution internals: engine prep, turn driving, scoring.
+
+Also owns the benchmark-mode engine temperature overrides read from environment variables, and the
+per-scenario reliability-counter reset + snapshot. The engine itself resets counters at every turn boundary inside
+``engine.session_ops``; scenarios drive the engine directly, so the counters are reset once at the start of each
+scenario and snapshotted once at the end into ``{agent: {event_type: count}}``.
+
+Two env-var shapes override temperature: ``BENCHMARK_TEMPERATURE_OVERRIDE`` (every engine role) and
+``BENCHMARK_<ROLE>_TEMPERATURE`` (per role, wins over the global value). With neither set the engine uses the
+temperature each ``ModelConfig`` carries, preserving production behaviour.
+"""
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from benchmarks.harness import (
-    _reliability_capture as reliability_capture,
-    _temperature_override as temperature_override,
-)
-from benchmarks.harness.scoring import score_scenario
-from benchmarks.harness.snapshots import snapshot
+from benchmarks.harness import scoring, snapshots as snapshots_module
 from benchmarks.harness.transcript import NarratorCapture
-from benchmarks.harness.types._captures import CapturedTurn
+from benchmarks.harness.types import CapturedTurn
+from cast import _reliability_metrics as reliability_metrics
 from engine.factory import create_engine
 
 if TYPE_CHECKING:
-    from benchmarks.harness.types import _scenarios, _scores
+    from benchmarks.harness.types import ElementScore, PanelMember, Scenario, ScenarioState
 
-    Scenario = _scenarios.Scenario
-    ScenarioState = _scenarios.ScenarioState
-    ElementScore = _scores.ElementScore
-    PanelMember = _scores.PanelMember
+
+_ROLES = ("director", "agent", "narrator", "dramaturge")
+_GLOBAL_VAR = "BENCHMARK_TEMPERATURE_OVERRIDE"
+_ROLE_VAR_TEMPLATE = "BENCHMARK_{role}_TEMPERATURE"
+
+
+def _parse_float(raw: str | None) -> float | None:
+    """Return a float from ``raw``, or ``None`` if absent or unparseable."""
+    if raw is None:
+        return None
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def _resolve_role_temp(role: str, global_temp: float | None) -> float | None:
+    """Pick the temperature for ``role``: per-role var wins, else the global value."""
+    per_role_var = _ROLE_VAR_TEMPLATE.format(role=role.upper())
+    per_role = _parse_float(os.environ.get(per_role_var))
+    return global_temp if per_role is None else per_role
+
+
+def load_temperature_overrides() -> dict[str, float] | None:
+    """Return a ``{role: temperature}`` dict when any override env var is set.
+
+    Returns ``None`` when neither global nor per-role variables are present,
+    so callers can cheaply check ``if overrides is None`` before branching.
+    """
+    global_temp = _parse_float(os.environ.get(_GLOBAL_VAR))
+
+    role_temps: dict[str, float] = {}
+    for role in _ROLES:
+        candidate = _resolve_role_temp(role, global_temp)
+        if candidate is not None:
+            role_temps[role] = candidate
+
+    return role_temps if role_temps else None
+
+
+def reset_for_scenario() -> None:
+    """Initialise an empty counter map ahead of a scenario's first turn."""
+    reliability_metrics.reset_counters()
+
+
+def collect_reliability_counts() -> dict[str, dict[str, int]]:
+    """Snapshot the counters into the JSON-safe nested-dict shape."""
+    raw = reliability_metrics.snapshot_counters()
+    out: dict[str, dict[str, int]] = {}
+    for (agent, event_type), count in raw.items():
+        out.setdefault(agent, {})[event_type] = count
+    return out
 
 
 @dataclass(frozen=True)
@@ -54,7 +109,7 @@ async def _prepare_engine(
     cfg = cfg.model_copy(update={"safety_enabled": False})
     engine = create_engine(
         cfg,
-        temperature_override=temperature_override.load_temperature_overrides(),
+        temperature_override=load_temperature_overrides(),
     )
     await engine.restore_session(
         scenario_state.game_state,
@@ -94,14 +149,14 @@ async def _drive_turns(
     scenario_state: ScenarioState,
 ) -> tuple[list[CapturedTurn], list[Any]]:
     """Walk the script turn-by-turn, capturing narration + snapshots."""
-    snapshots: list[Any] = [snapshot(scenario_state.game_state)]
+    snapshots: list[Any] = [snapshots_module.snapshot(scenario_state.game_state)]
     captured_turns: list[CapturedTurn] = []
     # while+pop avoids await inside a for-header (WPS476).
     pending: list[tuple[int, Any]] = list(enumerate(scenario.script))
     while pending:
         turn_index, script_turn = pending.pop(0)
         captured_turns.append(await _capture_single_turn(engine, capture, turn_index, script_turn))
-        snapshots.append(snapshot(scenario_state.game_state))
+        snapshots.append(snapshots_module.snapshot(scenario_state.game_state))
     return captured_turns, snapshots
 
 
@@ -113,7 +168,7 @@ async def _score_bundle(
     snapshots: list[Any],
 ) -> list[ElementScore]:
     """Run :func:`score_scenario` and return only the element scores."""
-    return await score_scenario(
+    return await scoring.score_scenario(
         scenario.elements,
         turns,
         snapshots,
@@ -132,7 +187,7 @@ async def _run_script(
     snapshot captured by :func:`execute_scenario` reflects only this
     scenario's silent fallbacks and validation retries.
     """
-    reliability_capture.reset_for_scenario()
+    reset_for_scenario()
     scenario_state = scenario.build_state()
     engine, capture = await _prepare_engine(cfg, scenario_state)
     return await _drive_turns(engine, capture, scenario, scenario_state)
@@ -153,5 +208,5 @@ async def execute_scenario(
         captured_turns=turns,
         started_at=started_at,
         duration_seconds=time.monotonic() - run_start,
-        reliability_counts=reliability_capture.collect_reliability_counts(),
+        reliability_counts=collect_reliability_counts(),
     )

@@ -6,7 +6,7 @@ from types import MappingProxyType
 from typing import Any
 from uuid import UUID
 
-from cast._npc_active_goal import select_active_goal
+from cast.npc_goals import select_active_goal
 from knowledge.node import KnowledgeNode, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine
 from models.game_state import GameState

@@ -19,15 +19,13 @@ guards and knowledge-node creation stay in `cast/` and `prompts/`.
 
 # Contents
 
-- `base_search_client.py` — `SearchResult` (frozen dataclass) and the
-  abstract `BaseSearchClient.search(query, *, max_results)`.
-- `search_factory.py` — `create_search_client(provider, ...)` and the
+- `search.py` — `SearchResult` (frozen dataclass), abstract
+  `BaseSearchClient.search(query, *, max_results)`, the `WikipediaSearchClient`
+  (default backend; wraps `WikipediaClient` and exposes it as `.wikipedia`),
+  `TavilySearchClient` / `SearXNGSearchClient` (httpx clients for hosted Tavily
+  and self-hosted SearXNG), `create_search_client(provider, ...)` and the
   `PROVIDER_*` names.
-- `wikipedia_search_client.py` — default backend; wraps `WikipediaClient`
-  and exposes it as `.wikipedia`.
 - `wikipedia_client.py` — httpx client (per-call `AsyncClient`) for Wikipedia REST/MediaWiki.
-- `tavily_search_client.py`, `searxng_search_client.py` — httpx clients for
-  hosted Tavily and self-hosted SearXNG.
 
 # Local Rules
 
@@ -40,15 +38,15 @@ guards and knowledge-node creation stay in `cast/` and `prompts/`.
 # Patterns
 
 - New provider: subclass `BaseSearchClient`, add a `PROVIDER_*` constant and
-  branch in `create_search_client`, and add it to
-  `db.repo_settings_search.ALLOWED_SEARCH_PROVIDERS` for the admin switch.
+  branch in `create_search_client` (all in `search.py`), and add it to
+  `db.repo_settings.ALLOWED_SEARCH_PROVIDERS` for the admin switch.
 - Required config is checked in `__init__` and raises `ValueError`
   (`TavilySearchClient`, `SearXNGSearchClient`).
 - Soft misses return `[]`: non-200 status, missing article or zero hits
   (`TavilySearchClient.search`).
 - Test with patched HTTP clients, no network: `_patch_httpx` in
-  `tests/test_search_clients.py`; also `tests/test_search_factory.py` and
-  `tests/test_wikipedia_client.py`.
+  `tests/test_search_clients.py`; also `tests/test_search_clients.py` and
+  `tests/test_search_clients.py`.
 
 # Anti-patterns
 

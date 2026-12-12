@@ -8,10 +8,10 @@ governs:
   - benchmarks/harness/judge.py
   - benchmarks/baselines/*.json
   - benchmarks/model_sets/smoke.py
-  - tests/test_benchmarks_panel.py
+  - tests/test_benchmarks_scoring.py
   - tests/test_openai_reasoning_effort.py
   - tests/test_anthropic_reasoning_models.py
-  - tests/test_benchmarks_judge_reasoning.py
+  - tests/test_benchmarks_judge.py
   - .github/workflows/noise-floor-recalibration.yml
   - llm/openai_client.py
   - llm/anthropic_client.py
@@ -151,7 +151,7 @@ This is paid and human-gated. It never runs on CI (ADR-0002).
 
 ## Verification / tests
 
-- `tests/test_benchmarks_panel.py`:
+- `tests/test_benchmarks_scoring.py`:
   - `test_default_roster_uses_current_models` pins the six model ids in order.
   - `test_resolve_roster_with_overrides_preserves_order` and `test_overrides_still_key_filtered` cover the new OpenAI aliases.
 - `tests/test_openai_reasoning_effort.py`:
@@ -160,7 +160,7 @@ This is paid and human-gated. It never runs on CI (ADR-0002).
 - `tests/test_anthropic_reasoning_models.py`:
   - `test_reasoning_models_drop_temperature_and_pin_low_effort` (Opus 5.5, Sonnet 5.5).
   - `test_haiku_keeps_temperature`: Haiku keeps temperature and gets no effort field.
-- `tests/test_benchmarks_judge_reasoning.py`, a consumer-seam test: `_send_judge_prompt` for `gpt-6.1-sol` and `claude-opus-5-5` reaches the SDK with low effort, no `temperature`, and a token cap of at least 4096.
+- `tests/test_benchmarks_judge.py`, a consumer-seam test: `_send_judge_prompt` for `gpt-6.1-sol` and `claude-opus-5-5` reaches the SDK with low effort, no `temperature`, and a token cap of at least 4096.
 - Workflow review check: `yaml.safe_load` parses `.github/workflows/noise-floor-recalibration.yml` (the `main` version fails at line 58). The archive step's `if:` runs on drift.
 - Run review check: each benchmark report's "Skipped panel candidates" section shows who voted. With both keys, only `gpt-6-luna` should be skipped (panel cap). With the Anthropic key missing, all three Claude judges are skipped (`no anthropic api key`).
 
@@ -175,5 +175,5 @@ This is paid and human-gated. It never runs on CI (ADR-0002).
 - `.github/workflows/benchmark-on-pr.yml`, `.github/workflows/benchmark-baseline.yml` (unchanged `--max-judges 5`)
 - `benchmarks/baselines/*.json`, `benchmarks/baselines/.calibration.json` (re-pinned in phase 2)
 - `benchmarks/model_sets/smoke.py` (shares `AI_MODELS.claude_sonnet`)
-- `tests/test_benchmarks_panel.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_anthropic_reasoning_models.py`, `tests/test_benchmarks_judge_reasoning.py`
+- `tests/test_benchmarks_scoring.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_anthropic_reasoning_models.py`, `tests/test_benchmarks_judge.py`
 - `docs/decisions/0013-bayesian-benchmark-comparison-layer.md`, `docs/decisions/0018-default-agent-roles-to-gpt-6-luna.md`

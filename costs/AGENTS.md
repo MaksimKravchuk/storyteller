@@ -23,7 +23,7 @@ computation: no DB queries (rows come from callers in
   `configured_prices` (`MODEL_PRICING_JSON` overrides), `price_for_model`,
   `calculate_call_cost_usd`.
 - `reports.py` — `build_cost_summary(rows, cfg)` for admin spend reports.
-- Consumers: `interfaces/admin_reports.py`, `interfaces/web/beta_policy.py`.
+- Consumers: `interfaces/admin_routes_beta.py`, `interfaces/web/beta_policy.py`.
 
 # Local Rules
 
@@ -48,7 +48,7 @@ computation: no DB queries (rows come from callers in
 - Dropping a price for a model that may be switched back to; budget gates
   then see zero spend (`gpt-image-1-mini` comment, #355).
 - Changing `_Fields` JSON names in `reports.py`; admin report consumers read
-  them (`tests/test_admin_cost_reports.py`).
+  them (`tests/test_admin.py`).
 
 # Related
 

@@ -21,16 +21,16 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 
 # Contents
 
-- `admin.py` — the `/admin` router: the `_ROUTES` table and `_build_router()`,
-  which gates `/admin/api/*` with `Depends(require_admin)`.
+- `admin.py` — the `/admin` router: the dashboard page, the `_ROUTES` table and
+  `_build_router()`, which gates `/admin/api/*` with `Depends(require_admin)`.
 - `admin_auth.py` — `require_admin` dependency (401/403).
-- `admin_route_helpers.py` — `get_cfg`, `open_repo`, `session_scope` shared
-  by handlers.
-- `admin_json.py` — `_json_response` with date/UUID serialisation.
-- `admin_routes*.py` — handlers grouped by area: sessions/users,
-  detail, entity, feedback, beta invites, reliability, settings, search
-  settings (plus `_helpers` / `_validation` modules).
-- `admin_reports.py` — beta cost summary report.
+- `admin_route_helpers.py` — `get_cfg`, `open_repo`, `session_scope`,
+  `error_response`, `parse_body` shared by handlers.
+- `admin_routes.py` — sessions, users and per-session detail handlers.
+- `admin_routes_beta.py` — beta invites, feedback review/CSV, cost summary
+  and reliability.
+- `admin_routes_settings.py` — API-key status, per-role model overrides and
+  the search provider (with their Pydantic request models).
 - `admin_dashboard.html` — single-file vanilla HTML/JS dashboard.
 - `web/` — the player web UI (see its own AGENTS.md).
 
@@ -47,13 +47,19 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 
 - Admin handlers open the DB through
   `admin_route_helpers.open_repo(request)` / `session_scope(request)` and
-  reply with `admin_json._json_response` (copy `admin_routes_detail.py`).
+  return plain dicts (FastAPI's `jsonable_encoder` handles UUIDs, datetimes
+  and Decimals; `_ROUTES` registers them with `response_model=None`). Error
+  replies are `{"error": ...}` via `admin_route_helpers.error_response`.
+  Copy `admin_routes.py`.
+- POST bodies are Pydantic models parsed with `admin_route_helpers.parse_body`
+  so the 400 `{"error": ...}` contract stays (FastAPI body binding would
+  answer 422).
 - Register a new route as one row in the `_ROUTES` table in `admin.py`.
 - Keep a feature's helpers in its route module; split out only genuinely
-  shared code (`admin_routes_settings_validation.py`, `admin_route_helpers.py`).
+  shared code (`admin_route_helpers.py`).
   `max-module-members` is 15, so do not split just to fit the lint limit.
 - Allowed admin values come from their owner, e.g.
-  `db.repo_settings_search.ALLOWED_SEARCH_PROVIDERS`.
+  `db.repo_settings.ALLOWED_SEARCH_PROVIDERS`.
 
 # Anti-patterns
 
@@ -63,7 +69,7 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - Do not put player- or LLM-derived text into `admin_dashboard.html` via
   `innerHTML` without `escapeHtml()` (commit 711d765 fixed this).
 - Do not compute admin settings overrides in interface code; resume goes
-  through `engine.session_restore` (commit eb30c09 fixed overrides being
+  through `engine.session_ops.restore_engine_with_admin_settings` (commit eb30c09 fixed overrides being
   skipped on resume).
 
 # Related

@@ -24,8 +24,11 @@ feature, story, and title labels. Production code must not import from here.
   `pytest_collection_modifyitems` Allure-label enforcement hook.
 - `_db_stubs.py` — stubs `db.engine` / `db.repository` in `sys.modules` so
   unit tests never open a real connection.
+- `_factories.py` — shared `make_game_state` / `make_npc` / `make_scene` /
+  `make_setting` / `make_mock_llm_client` builders; prefer them over per-file
+  `_make_*` helpers.
 - `director_helpers.py`, `actor_helpers.py`, `base_performer_helpers.py`,
-  `_uuid_helpers.py` and other `_*_helpers.py` — shared builders and mocks.
+  `_uuid_helpers.py`, `_benchmark_helpers.py` and other `_*_helpers.py` — shared builders and mocks.
 - `TEST_TAXONOMY.md` — the epic/feature table; source of truth for labels.
 - `fixtures/` — recorded data (`tests/fixtures/moderation_scores.json`)
   and its re-record script (`tests/fixtures/record_moderation_scores.py`).
@@ -52,9 +55,9 @@ feature, story, and title labels. Production code must not import from here.
 - Director tests build state with `make_director` / `make_game_state` /
   `setup_npc` from `tests/director_helpers.py`.
 - Stable IDs come from `make_uuid(label)` in `tests/_uuid_helpers.py`.
-- Seam tests are named `*_seam.py` (e.g. `test_data_miner_search_seam.py`,
-  `test_director_npc_occupation_seam.py`) and assert on what the consumer
-  receives, not on the supplier's return value.
+- Seam tests (e.g. `test_data_miner_search_seam.py`, or the occupation-seam
+  tests in `test_director.py`) assert on what the consumer receives, not on
+  the supplier's return value.
 - Live external-API smoke tests carry `pytest.mark.live`, as in
   `tests/test_tavily_live.py`.
 

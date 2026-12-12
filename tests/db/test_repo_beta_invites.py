@@ -11,7 +11,7 @@ from sqlalchemy import func, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
-from db.repo_beta_invites import BetaInviteStore
+from db.repo_accounts import BetaInviteStore
 
 pytestmark = pytest.mark.db
 

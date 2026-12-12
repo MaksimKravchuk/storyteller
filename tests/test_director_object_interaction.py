@@ -23,10 +23,17 @@ from llm.message import LLMResponse
 from models import location as location_mod, scene as scene_mod
 from tests.director_helpers import make_game_state, make_uuid, setup_npc
 
+
+pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Object interaction persistence")]
+
 MemoryManager = _km.MemoryManager
 KnowledgeQueryEngine = _kq.KnowledgeQueryEngine
-SCENE_STATE_TAG = scene_state.SCENE_STATE_TAG
-query_scene_deltas = scene_state.query_scene_deltas
+all_scene_deltas = scene_state.all_scene_deltas
+
+
+def _deltas_at(graph, location_id):
+    return all_scene_deltas(graph).get(location_id, [])
+
 
 _SEND_JSON = "_send_json"
 _NPC_UUID = make_uuid("npc-bystander")
@@ -50,8 +57,6 @@ def _memory_manager_with_stub_llm(graph) -> MemoryManager:
     return MemoryManager(graph=graph, llm_client=memory_llm)
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Object interaction persistence")
 class TestApplyObjectInteractions:
     @allure.story("Narration + delta")
     @allure.title("apply_object_interactions returns narration strings and writes a scene_state delta to the graph")
@@ -81,10 +86,8 @@ class TestApplyObjectInteractions:
 
         assert result.narrations == ["Glass shatters with a sharp crack."]
         assert result.deltas == ["The front window is broken."]
-        deltas = query_scene_deltas(gs.knowledge_graph, _TAVERN)
-        assert len(deltas) == 1
-        assert deltas[0].text == "The front window is broken."
-        assert SCENE_STATE_TAG in deltas[0].tags
+        # all_scene_deltas only returns scene_state-tagged nodes, so the tag is implied.
+        assert _deltas_at(gs.knowledge_graph, _TAVERN) == ["The front window is broken."]
 
     @allure.story("Witness memories")
     @allure.title("apply_object_interactions emits a personal memory for every initialised scene NPC")
@@ -149,7 +152,7 @@ class TestApplyObjectInteractions:
 
         assert result.narrations == ["You bump into the wall; nothing gives."]
         assert result.deltas == [""]
-        assert query_scene_deltas(gs.knowledge_graph, _TAVERN) == []
+        assert _deltas_at(gs.knowledge_graph, _TAVERN) == []
         # No delta → no witness memory either. The bystander's graph node
         # exists but has no PERSONAL_EXPERIENCE edges.
         assert KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC_UUID) == []
@@ -237,8 +240,6 @@ class TestApplyObjectInteractions:
         assert nodes_after - nodes_before == 1
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Object interaction persistence")
 class TestSceneBuilderDeltaInjection:
     @allure.story("Cross-rebuild persistence")
     @allure.title(
@@ -283,7 +284,7 @@ class TestSceneBuilderDeltaInjection:
         )
 
         # The delta is in the graph under the tavern location.
-        deltas = query_scene_deltas(gs.knowledge_graph, _TAVERN)
+        deltas = _deltas_at(gs.knowledge_graph, _TAVERN)
         assert len(deltas) == 1
 
         # --- Phase 2: MOVE to the forum ---
@@ -300,7 +301,7 @@ class TestSceneBuilderDeltaInjection:
 
         # Delta must still be queryable after the move — the scene_state
         # node is tied to location_id, not the live current_scene.
-        assert len(query_scene_deltas(gs.knowledge_graph, _TAVERN)) == 1
+        assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == 1
 
         # --- Phase 3: MOVE back to the tavern ---
         # Capture the system prompt the Scene Builder renders on the
@@ -319,11 +320,9 @@ class TestSceneBuilderDeltaInjection:
         assert "The front window is broken." in rendered_system_prompt
         assert place_key(_TAVERN) in rendered_system_prompt
         # Sanity: the delta did not evaporate during the round-trip.
-        assert len(query_scene_deltas(gs.knowledge_graph, _TAVERN)) == 1
+        assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == 1
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Object interaction persistence")
 class TestApplyObjectInteractionsDualSink:
     """KER-16 — ``_persist_delta`` must write the knowledge-graph delta
     and the typed ``Location.object_states`` entry in lockstep so the
@@ -355,7 +354,7 @@ class TestApplyObjectInteractionsDualSink:
         )
 
         assert gs.locations[_TAVERN].object_states == {"window": "The front window is broken."}
-        assert len(query_scene_deltas(gs.knowledge_graph, _TAVERN)) == 1
+        assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == 1
 
     @allure.story("Dual-sink persistence")
     @allure.title("apply_object_interactions normalizes paraphrased object keys to a single object_states slot")
@@ -437,7 +436,7 @@ class TestApplyObjectInteractionsDualSink:
         )
 
         assert gs.locations[_TAVERN].object_states == {}
-        assert query_scene_deltas(gs.knowledge_graph, _TAVERN) == []
+        assert _deltas_at(gs.knowledge_graph, _TAVERN) == []
 
     @allure.story("Dual-sink persistence")
     @allure.title("apply_object_interactions keeps the graph write loud when the scene's location is unregistered")
@@ -462,5 +461,5 @@ class TestApplyObjectInteractionsDualSink:
         )
 
         # Graph write still fires — the dangling location only blocks the typed channel.
-        assert len(query_scene_deltas(gs.knowledge_graph, _GHOST)) == 1
+        assert len(_deltas_at(gs.knowledge_graph, _GHOST)) == 1
         assert _GHOST not in gs.locations

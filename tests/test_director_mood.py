@@ -13,14 +13,15 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.query import KnowledgeQueryEngine
 from models.npc_card import NPCCard
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("Mood & status tracking")]
+
 _HOSTILE = "hostile"
 _NEUTRAL = "neutral"
 _GATE = "gate"
 _LOC_KEY = "location_name"
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Mood & status tracking")
 class TestActorMoodUpdate:
     @allure.story("Mood extraction")
     @allure.title("An actor envelope with mood=hostile updates the NPC's current_mood to hostile")
@@ -69,8 +70,6 @@ class TestActorMoodUpdate:
         assert actor._conversation[1].body == "*blocks*"
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Mood & status tracking")
 class TestActorStatusUpdate:
     @allure.story("Status updates")
     @allure.title("An actor envelope with status set writes the new physical_status onto the NPC card")

@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Mapping
 
 import jwt as pyjwt
 from fastapi import HTTPException, Request, status
 from jwt import PyJWKClient
+from loguru import logger
+from sqlalchemy.exc import SQLAlchemyError
 
 from config import Config
-from interfaces.web.auth_models import AuthenticatedUser, SupabaseClaims
-from defaults.entitlements import normalize_user_plan
-from interfaces.web.errors import guard_account_query
+from defaults.entitlements import DEFAULT_USER_PLAN, normalize_user_plan
 
 _AUTH_PREFIX = "Bearer "
 _AUTH_REQUIRED_DETAIL = "Authentication required"
@@ -24,6 +25,56 @@ _EMAIL_REQUIRED_DETAIL = "Authenticated user email is required"
 _MISSING_JWKS_DETAIL = "Supabase JWKS URL is not configured"
 _JWKS_CACHE_LIFESPAN_SECONDS = 300
 _JWKS_FETCH_TIMEOUT_SECONDS = 5.0
+_ACCOUNT_STORE_UNAVAILABLE_DETAIL = "Account service temporarily unavailable"
+
+
+@dataclass(frozen=True)
+class SupabaseClaims:
+    """Minimal verified claims needed by the beta gate."""
+
+    sub: str
+    email: str
+
+
+@dataclass(frozen=True)
+class AuthenticatedUser:
+    """Local account metadata for an authenticated beta user."""
+
+    account_id: str
+    supabase_user_id: str
+    email: str
+    plan: str
+    is_admin: bool
+    mature_content: bool = False
+
+
+@dataclass(frozen=True)
+class PlayerFeedbackContext:
+    """Player identity attached to beta feedback submissions."""
+
+    player_id: str
+    email: str | None
+    plan: str = DEFAULT_USER_PLAN
+    mature_content: bool = False
+
+
+async def guard_account_query(operation: Any, *args: Any) -> Any:
+    """Await an account-store DB call, mapping DB faults to a retryable 503.
+
+    A transient DB error in the shared auth dependency (a poisoned pooled
+    connection, a brief Postgres blip) would otherwise bubble up as a raw 500
+    with a full diagnostic traceback and block every authenticated request.
+    Surface it as a clean 503 the client can retry — logged first so the
+    failure stays visible to operators rather than vanishing silently.
+    """
+    try:
+        return await operation(*args)
+    except SQLAlchemyError as exc:
+        logger.warning("Account-store query failed in auth gate: {}", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=_ACCOUNT_STORE_UNAVAILABLE_DETAIL,
+        ) from exc
 
 
 def is_auth_required(cfg: Config) -> bool:

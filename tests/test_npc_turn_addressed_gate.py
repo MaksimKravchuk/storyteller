@@ -20,7 +20,10 @@ from cast.director_witness import WitnessedAggression
 from cast.schemas.actor_reply import ActorReply
 from knowledge.graph import KnowledgeGraph
 from models import game_state as gs_mod, goal as goal_mod, npc_card as npc_card_mod, scene as scene_mod, setting
-from tests._uuid_helpers import make_uuid
+from tests import _factories as _factories_mod, _uuid_helpers as _uuid_helpers_mod
+
+make_npc = _factories_mod.make_npc
+make_uuid = _uuid_helpers_mod.make_uuid
 
 GameState = gs_mod.GameState
 NPCCard = npc_card_mod.NPCCard
@@ -31,12 +34,6 @@ _ADDRESSED = make_uuid("npc-baker")
 _BYSTANDER = make_uuid("npc-scribe")
 _FORUM = make_uuid("forum")
 _IDLE_JSON = json.dumps({"action": "Goes on with the day.", "type": "IDLE", "target": None})
-
-
-def _make_npc(uuid: UUID, name: str, occupation: str = "baker") -> NPCCard:
-    npc = NPCCard(name=name, occupation=occupation)
-    npc.uuid = uuid
-    return npc
 
 
 def _make_actor() -> AsyncMock:
@@ -50,8 +47,8 @@ def _setup(*, replied: bool = True) -> tuple[GameState, NPCCard, NPCCard, dict[U
         setting=setting.Setting(name="Constantinople", time_period="1400", region="Thrace", summary=""),
         knowledge_graph=KnowledgeGraph(),
     )
-    baker = _make_npc(_ADDRESSED, "Dimitri")
-    scribe = _make_npc(_BYSTANDER, "Marian")
+    baker = make_npc(_ADDRESSED, "Dimitri", occupation="baker")
+    scribe = make_npc(_BYSTANDER, "Marian", occupation="baker")
     gs.npcs[baker.uuid] = baker
     gs.npcs[scribe.uuid] = scribe
     gs.current_scene = Scene(

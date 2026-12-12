@@ -13,7 +13,6 @@ from cast.schemas import item_response as _item_resp
 from db.converters.knowledge import knowledge_node_to_row, row_to_knowledge_node
 from knowledge import (
     graph as _graph_mod,
-    graph_serialization,
     memory as _memory_mod,
     node as _node_mod,
     query as _query_mod,
@@ -21,6 +20,9 @@ from knowledge import (
 from llm.message import LLMResponse
 from models.scene import Scene, SceneNPC
 from tests.director_helpers import make_game_state, make_mock_actor, make_uuid, setup_npc
+
+
+pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Identity resolution")]
 
 DialogueHandler = _dlg_mod.DialogueHandler
 KnowledgeGraph = _graph_mod.KnowledgeGraph
@@ -65,31 +67,12 @@ def _attach_memory(
     return memory
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestKnowledgeNodeSubjectIdField:
     @allure.story("Field default")
     @allure.title("KnowledgeNode.subject_id defaults to None when not supplied")
     def test_subject_id_defaults_to_none(self):
         node = KnowledgeNode(text="anonymous memory")
         assert node.subject_id is None
-
-    @allure.story("Field round-trip")
-    @allure.title("KnowledgeNode.subject_id round-trips through graph_serialization to_dict/from_dict")
-    def test_subject_id_round_trips_through_graph_serialisation(self):
-        graph = KnowledgeGraph()
-        identified = KnowledgeNode(
-            text="seen with Bob",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            subject_id=_BOB,
-        )
-        graph.add_node(identified)
-
-        restored = graph_serialization.from_dict(graph_serialization.to_dict(graph))
-        recovered = restored.get_node(identified.uuid)
-        assert recovered is not None
-        assert recovered.subject_id == _BOB
 
     @allure.story("Field round-trip")
     @allure.title("KnowledgeNode.subject_id round-trips through the knowledge_nodes DB row converter")
@@ -114,8 +97,6 @@ class TestKnowledgeNodeSubjectIdField:
         assert restored.subject_id is None
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestMemoryManagerStampsSubjectId:
     @allure.story("Subject stamping at creation")
     @allure.title("create_memory_from_event stamps subject_id on the shared LOCAL node every witness sees")
@@ -214,8 +195,6 @@ class TestMemoryManagerStampsSubjectId:
         assert memories[0].subject_id == _BOB
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestResolveSubjectIdentity:
     @allure.story("resolve_subject_identity")
     @allure.title("resolve_subject_identity backfills subject_id on holder's matching anonymous memories")
@@ -291,8 +270,6 @@ class TestResolveSubjectIdentity:
         assert updated == 0
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestGetMemoriesAboutSubject:
     @allure.story("get_memories_about_subject")
     @allure.title("get_memories_about_subject returns only the holder's memories tagged with the subject")
@@ -346,8 +323,6 @@ def _stub_item_generator(response: _item_resp.ObjectInteractionResponse) -> _ig_
     return gen
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestSubjectStampingConsumerSeams:
     """Reads the persisted node at each wiring site, not just the producer kwarg."""
 

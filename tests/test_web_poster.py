@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
+from fastapi.testclient import TestClient
 
-from db.repo_posters import PosterImage
-from interfaces.web import poster_art, poster_errors, service_poster
-from interfaces.web.errors import GameNotFoundError
+from db.repo_web_games import PosterImage
+from interfaces.web import deps, errors, service_poster
+from interfaces.web.app import app
 from safety.moderator import SafetyRejectedError
 from tests._poster_helpers import (
     PLAYER,
@@ -34,7 +36,7 @@ _STORY = "Story posters"
 @allure.story(_STORY)
 @allure.title("poster_prompt paints the hero and place but never names the cast")
 def test_prompt_uses_hero_and_place_not_cast() -> None:
-    prompt = poster_art.poster_prompt(playbill())
+    prompt = service_poster.poster_prompt(playbill())
 
     assert "a lean scribe with inky fingers" in prompt
     assert "Forum Romanum" in prompt
@@ -50,7 +52,7 @@ def test_prompt_uses_hero_and_place_not_cast() -> None:
     [(True, "sk-test", True), (False, "sk-test", False), (True, None, False), (True, "", False)],
 )
 def test_posters_available(enabled: bool, api_key: str | None, expected: bool) -> None:
-    assert poster_art.posters_available(fake_cfg(enabled=enabled, api_key=api_key)) is expected
+    assert service_poster.posters_available(fake_cfg(enabled=enabled, api_key=api_key)) is expected
 
 
 @pytest.mark.asyncio
@@ -93,7 +95,7 @@ async def test_illustrate_counts_recent_paintings() -> None:
 async def test_illustrate_uses_poster_lock() -> None:
     lock = MagicMock()
 
-    with patch.object(service_poster.quota_locks, "player_lock", new=lock):
+    with patch.object(service_poster.beta_policy, "player_lock", new=lock):
         await illustrate(fake_repo(), fake_cfg(), fake_painter())
 
     lock.assert_called_once_with("poster:{0}".format(PLAYER))
@@ -106,7 +108,7 @@ async def test_illustrate_uses_poster_lock() -> None:
 async def test_illustrate_unavailable(enabled: bool, api_key: str | None) -> None:
     client = fake_painter()
 
-    with pytest.raises(poster_errors.PosterUnavailableError):
+    with pytest.raises(errors.PosterUnavailableError):
         await illustrate(fake_repo(), fake_cfg(enabled=enabled, api_key=api_key), client)
 
     client.generate.assert_not_awaited()
@@ -118,7 +120,7 @@ async def test_illustrate_unavailable(enabled: bool, api_key: str | None) -> Non
 async def test_illustrate_not_owned() -> None:
     client = fake_painter()
 
-    with pytest.raises(GameNotFoundError):
+    with pytest.raises(errors.GameNotFoundError):
         await illustrate(fake_repo(owned=False), fake_cfg(), client)
 
     client.generate.assert_not_awaited()
@@ -129,7 +131,7 @@ async def test_illustrate_not_owned() -> None:
 @allure.title("illustrate_poster refuses stories without a playbill or with an illustration already")
 @pytest.mark.parametrize(
     ("stored", "error"),
-    [(None, poster_errors.PosterMissingError), (stored_playbill(has_image=True), poster_errors.PosterExistsError)],
+    [(None, errors.PosterMissingError), (stored_playbill(has_image=True), errors.PosterExistsError)],
 )
 async def test_illustrate_needs_bare_playbill(stored: tuple[dict, bool] | None, error: type[Exception]) -> None:
     client = fake_painter()
@@ -146,7 +148,7 @@ async def test_illustrate_needs_bare_playbill(stored: tuple[dict, bool] | None, 
 async def test_illustrate_quota_reached() -> None:
     client = fake_painter()
 
-    with pytest.raises(poster_errors.PosterQuotaError):
+    with pytest.raises(errors.PosterQuotaError):
         await illustrate(fake_repo(painted_today=3), fake_cfg(quota=3), client)
 
     client.generate.assert_not_awaited()
@@ -173,7 +175,7 @@ async def test_illustrate_moderation_flagged() -> None:
 async def test_illustrate_provider_failure() -> None:
     repo = fake_repo()
 
-    with pytest.raises(poster_errors.PosterFailedError):
+    with pytest.raises(errors.PosterFailedError):
         await illustrate(repo, fake_cfg(), fake_painter(RuntimeError("provider down")))
 
     save_image = repo.web_games.posters.save_image
@@ -189,7 +191,7 @@ async def test_illustrate_unstored_image_is_still_cost_logged() -> None:
     repo = fake_repo()
     repo.web_games.posters.save_image = AsyncMock(return_value=False)
 
-    with pytest.raises(poster_errors.PosterExistsError):
+    with pytest.raises(errors.PosterExistsError):
         await illustrate(repo, fake_cfg(), fake_painter())
 
     log_call = repo.ai_logs.save.await_args
@@ -209,3 +211,72 @@ async def test_illustrate_commits_cost_before_storing() -> None:
 
     repo.ai_logs.save.assert_awaited_once()
     repo.commit.assert_awaited_once_with()
+
+
+@pytest.fixture
+def poster_client() -> Iterator[TestClient]:
+    cfg, repo = fake_cfg(), fake_repo()
+    app.dependency_overrides[deps.get_cfg] = lambda: cfg
+    app.dependency_overrides[deps.get_repo] = lambda: repo
+    app.dependency_overrides[deps.get_beta_player_id] = lambda: PLAYER
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
+
+
+@allure.story(_STORY)
+@allure.title("POST /api/games/{id}/poster returns 201 once the illustration is stored")
+def test_route_paint_created(poster_client: TestClient) -> None:
+    with patch.object(service_poster, "illustrate_poster", new=AsyncMock()):
+        response = poster_client.post("/api/games/game-1/poster")
+
+    assert response.status_code == 201
+    assert response.json() == {"has_poster_image": True}
+
+
+@allure.story(_STORY)
+@allure.title("POST /api/games/{id}/poster maps each refusal to a player-safe status")
+@pytest.mark.parametrize(
+    ("error", "status_code"),
+    [
+        (errors.PosterUnavailableError("off"), 404),
+        (errors.PosterMissingError("s"), 404),
+        (errors.GameNotFoundError(PLAYER), 404),
+        (errors.PosterExistsError("s"), 409),
+        (errors.PosterQuotaError("q"), 429),
+        (SafetyRejectedError("Not that.", MagicMock()), 400),
+        (errors.PosterFailedError("down"), 503),
+        (service_poster.beta_policy.BetaAccessDeniedError("Paused.", reason="beta_disabled"), 503),
+        (service_poster.beta_policy.BetaAccessDeniedError("Limit.", reason="daily_turn_quota"), 429),
+    ],
+)
+def test_route_paint_errors(poster_client: TestClient, error: Exception, status_code: int) -> None:
+    with patch.object(service_poster, "illustrate_poster", new=AsyncMock(side_effect=error)):
+        response = poster_client.post("/api/games/game-1/poster")
+
+    assert response.status_code == status_code
+    assert "Traceback" not in response.text
+
+
+@allure.story(_STORY)
+@allure.title("GET /api/games/{id}/poster serves the stored image as an immutable private resource")
+def test_route_get_image(poster_client: TestClient) -> None:
+    response = poster_client.get("/api/games/game-1/poster")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == WEBP
+    assert response.content == b"RIFF-webp"
+    assert response.headers["cache-control"] == "private, max-age=31536000, immutable"
+
+
+@allure.story(_STORY)
+@allure.title("GET /api/games/{id}/poster is 404 when the player's story has no illustration")
+def test_route_get_image_missing(poster_client: TestClient) -> None:
+    repo = app.dependency_overrides[deps.get_repo]()
+    repo.web_games.posters.get_image_for_player = AsyncMock(return_value=None)
+
+    response = poster_client.get("/api/games/game-1/poster")
+
+    assert response.status_code == 404
+    repo.web_games.posters.get_image_for_player.assert_awaited_once_with(PLAYER, "game-1")

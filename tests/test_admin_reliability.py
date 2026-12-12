@@ -54,7 +54,7 @@ async def test_reliability_route_returns_rows() -> None:
     mock_repo = AsyncMock()
 
     with patch(
-        "interfaces.admin_routes_reliability.reliability_aggregates",
+        "interfaces.admin_routes_beta.reliability_aggregates",
         new=AsyncMock(return_value=seeded_rows),
     ) as agg_mock:
         status, body = await _reliability_request(mock_repo, window="7d")
@@ -85,7 +85,7 @@ async def test_reliability_route_empty_rows() -> None:
     mock_repo = AsyncMock()
 
     with patch(
-        "interfaces.admin_routes_reliability.reliability_aggregates",
+        "interfaces.admin_routes_beta.reliability_aggregates",
         new=AsyncMock(return_value=[]),
     ):
         status, body = await _reliability_request(mock_repo, window="24h")
@@ -99,7 +99,7 @@ async def test_reliability_route_empty_rows() -> None:
 @pytest.mark.asyncio
 async def test_reliability_aggregates_window_cutoff() -> None:
     """The helper passes a UTC ``since`` timestamp within the expected window."""
-    from db.repo_admin_reliability import reliability_aggregates
+    from db.repo_admin import reliability_aggregates
 
     mock_session = AsyncMock()
     mock_result = MagicMock()
@@ -124,7 +124,7 @@ async def test_reliability_aggregates_window_cutoff() -> None:
 @pytest.mark.asyncio
 async def test_reliability_aggregates_unknown_window_fallback() -> None:
     """Unknown window strings silently fall back to the 24h default."""
-    from db.repo_admin_reliability import reliability_aggregates
+    from db.repo_admin import reliability_aggregates
 
     mock_session = AsyncMock()
     mock_result = MagicMock()

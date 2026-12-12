@@ -7,11 +7,10 @@ governs:
   - engine/session_ops.py
   - db/tables.py
   - llm/call_logger.py
-  - tests/test_reliability_metering_inert.py
-  - benchmarks/results
   - tests/test_reliability_metrics.py
+  - benchmarks/results
   - tests/test_session_ops_reliability.py
-  - tests/test_benchmarks_reliability_report.py
+  - tests/test_benchmarks_reliability.py
 ---
 # ADR-0002: Reliability counters persist on the turn_events.payload channel, not ai_call_logs
 
@@ -41,7 +40,7 @@ Persist per-turn reliability counters as a `record_turn_event("reliability_snaps
 - **`turn_events.payload` is JSONB and already designed for typed event payloads with a discriminator.** Its existing producers (`dice_contest`, `item_list`, …) use `record_turn_event("<type>", {arbitrary_dict})`, exactly the shape we need. The save path already exists, the admin dashboard already reads it, and a new `event_type="reliability_snapshot"` value is the smallest legible addition.
 - **`ai_call_logs` is per-LLM-call.** Even if we added a JSON column there, the granularity is wrong — counters are per-turn, not per-call. Putting them on the LLM-call row would either duplicate the same blob N times per turn or arbitrarily attach it to one call.
 - **Metering only — phase 2 acts on the data.** Adding migrations now would couple this PR to a schema decision the data should drive. The piggyback channel is reversible; a future `reliability_counters` table can read history out of the `turn_events` archive if it pays off.
-- **One byte-identical narration test holds the line.** The load-bearing assertion that this is metering-only is `tests/test_reliability_metering_inert.py`: a Narrator turn runs once with metering buffer initialised, once torn down, asserting the produced string is byte-identical. Any future change that lets metering mutate narration breaks that test loudly.
+- **One byte-identical narration test holds the line.** The load-bearing assertion that this is metering-only is `tests/test_reliability_metrics.py`: a Narrator turn runs once with metering buffer initialised, once torn down, asserting the produced string is byte-identical. Any future change that lets metering mutate narration breaks that test loudly.
 
 ## Alternatives considered
 
@@ -76,8 +75,8 @@ Risk / what future agents must preserve:
 
 - `tests/test_reliability_metrics.py` — counter map mutates correctly, snapshot is independent of further mutations, recorders no-op outside an initialised buffer.
 - `tests/test_session_ops_reliability.py` — consumer-seam test: `persist_engine_state` writes a `reliability_snapshot` turn-event with the expected payload, and `_bind_session_buffers` resets the counter map.
-- `tests/test_reliability_metering_inert.py` — byte-identical narration with metering on vs off.
-- `tests/test_benchmarks_reliability_report.py` — CLI sums per-iteration archives and prints the `(agent, event_type)` table; aggregate archives are skipped.
+- `tests/test_reliability_metrics.py` — byte-identical narration with metering on vs off.
+- `tests/test_benchmarks_reliability.py` — CLI sums per-iteration archives and prints the `(agent, event_type)` table; aggregate archives are skipped.
 
 ## Future-agent guardrails
 

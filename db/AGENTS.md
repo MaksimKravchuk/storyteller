@@ -24,17 +24,22 @@ domain/ORM conversion. It does not own schema migrations
 - `engine.py` — async engine, session factory, `get_db()` commit/rollback
   scope, and `_adapt_url_for_asyncpg` for managed-Postgres URLs.
 - `repository.py` — `GameRepository` facade that composes the stores below.
-- `repo_saver.py`, `repo_saver_helpers.py` — `StateSaver`: upsert
-  `game_states`, then delete+insert child rows.
-- `repo_loader.py`, `repo_loader_helpers.py` — `StateLoader`: rows back to
-  `GameState`, `KnowledgeGraph`, events.
-- `repo_sessions.py`, `repo_web_games.py`, `repo_posters.py` — sessions and
-  the web story library.
-- `repo_accounts.py`, `repo_beta_invites.py`, `repo_feedback.py` — accounts
-  and beta program.
-- `repo_ai_logs.py`, `repo_turn_events.py` — AI call logs and per-turn events.
-- `repo_settings.py`, `repo_settings_search.py` — admin key/value overrides.
-- `repo_admin*.py` — read-only admin dashboard queries.
+- `repo_saver.py` — `StateSaver`: upsert `game_states`, then delete+insert
+  child rows (`replace_rows`, `upsert_one_to_one`).
+- `repo_loader.py` — `StateLoader`: rows back to `GameState`,
+  `KnowledgeGraph`, events.
+- `repo_sessions.py`, `repo_web_games.py` — sessions and the web story
+  library (`WebGameStore`, `PosterStore`, `PosterImage`).
+- `repo_accounts.py` — accounts, beta invites, and beta feedback
+  (`AccountStore`, `BetaInviteStore`, `FeedbackStore`; shared
+  `normalize_email`).
+- `repo_ai_logs.py` — AI call logs (`AILogStore`) and per-turn events
+  (`TurnEventStore`).
+- `repo_settings.py` — admin key/value overrides: model roles and
+  search-provider settings.
+- `repo_admin.py`, `repo_admin_helpers.py`, `repo_admin_users.py` —
+  read-only admin dashboard queries (sessions, NPC detail, session models,
+  reliability, users and AI usage).
 - `converters/` — domain ↔ row mapping (see its own AGENTS.md).
 
 # Local Rules
@@ -50,13 +55,13 @@ domain/ORM conversion. It does not own schema migrations
 # Patterns
 
 - New store: a class taking `AsyncSession` in `__init__`, exposed on
-  `GameRepository` (copy `TurnEventStore` in `repo_turn_events.py`).
+  `GameRepository` (copy `TurnEventStore` in `repo_ai_logs.py`).
 - Child collections are replaced per save via
-  `repo_saver_helpers.replace_rows`; one-to-one rows use
+  `repo_saver.replace_rows`; one-to-one rows use
   `upsert_one_to_one` keyed on `game_state_id`.
 - A new `game_states` column goes in both `.values()` and the
   `on_conflict_do_update` `set_` in `StateSaver.save`.
-- Loaders tolerate stale rows: `repo_loader_helpers` drops a bad scene-log
+- Loaders tolerate stale rows: `repo_loader` drops a bad scene-log
   entry loudly instead of failing the whole load.
 - Per-turn metrics ride `turn_events.payload` via `record_turn_event`, not a
   new table or column (ADR-0002).

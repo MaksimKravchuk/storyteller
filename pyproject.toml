@@ -94,6 +94,13 @@ mutate_only_covered_lines = true
 # db/converters/); mutmut copies copy_also without clobbering the already
 # written mutant files, so the overlap is safe (verified via the mutants/ tree).
 also_copy = [
+  ".claude",
+  ".env.example",
+  ".github",
+  ".specify",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "README.md",
   "alembic",
   "alembic.ini",
   "benchmarks",
@@ -101,15 +108,21 @@ also_copy = [
   "costs",
   "db",
   "defaults",
+  "docs",
   "engine",
+  "fly.test.toml",
+  "fly.toml",
   "formatting",
   "interfaces",
+  "knowledge",
   "llm",
   "log_scrubbing.py",
   "prompts",
+  "pyproject.toml",
   "research",
   "run_server.py",
   "safety",
+  "setup.cfg",
 ]
 pytest_add_cli_args = [
   "--no-cov",
@@ -150,5 +163,4 @@ do_not_mutate = [
   # for imports but kept out of the mutation surface.
   "knowledge/memory.py",
   "knowledge/scene_consolidation.py",
-  "knowledge/scene_summary_phase.py",
 ]

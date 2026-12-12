@@ -3,20 +3,21 @@
 This is the runtime gate invoked by ``benchmarks run`` after aggregates are
 finalised. Each scenario is compared against its pinned baseline (when one
 exists); regressions surface as a non-zero exit code from the ``run`` command.
+The post-run wiring (verdict formatting, ratchet, exit-code decision) lives here too.
 """
 
 from __future__ import annotations
 
+import argparse
+import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Literal
 
-from benchmarks.cli._compare_classify import (
-    Classification,
-    classify_range,
-    classify_stdev_overlap,
-)
+from benchmarks.cli._compare import Classification, classify_range, classify_stdev_overlap
 from benchmarks.harness import baselines
-from benchmarks.harness.types._aggregates import PinnedBaseline, ScenarioAggregate
+from benchmarks.harness.types import PinnedBaseline, ScenarioAggregate
+
 
 VerdictClassification = Literal["regression", "improvement", "noise", "no_baseline"]
 
@@ -110,3 +111,72 @@ def should_ratchet(
         return False
     delta = current.mean_awarded - baseline.aggregate.mean_awarded
     return delta > _RATCHET_STDEV_MULTIPLIER * noise
+
+
+_VERDICT_LINE = "[auto-compare] {0}: {1}  (baseline={2:.2f} → current={3:.2f}, Δ/noise={4:.2f})\n"
+_RATCHET_LINE = "[auto-compare] ratcheted {0} → {1}\n"
+
+
+def _format_verdict(verdict: Verdict) -> str:
+    """Format one verdict for the post-run summary."""
+    return _VERDICT_LINE.format(
+        verdict.scenario_id,
+        verdict.classification,
+        verdict.baseline_mean,
+        verdict.current_mean,
+        verdict.delta_vs_noise_floor,
+    )
+
+
+def _aggregates_by_id(aggregates: list[ScenarioAggregate]) -> dict[str, ScenarioAggregate]:
+    """Index aggregates by scenario id."""
+    return {aggregate.scenario_id: aggregate for aggregate in aggregates}
+
+
+def _ratchet_one(
+    verdict: Verdict,
+    aggregate: ScenarioAggregate,
+    baseline: PinnedBaseline,
+) -> None:
+    """Write a refreshed baseline JSON when the ratchet predicate fires."""
+    if not should_ratchet(verdict, baseline, aggregate):
+        return
+    refreshed = PinnedBaseline(
+        aggregate=aggregate,
+        baselined_at=datetime.now(timezone.utc).isoformat(),
+        engine_git_sha=baseline.engine_git_sha,
+        engine_models=dict(baseline.engine_models),
+        iterations=aggregate.iterations,
+        noise_floor_stdev=baseline.noise_floor_stdev,
+    )
+    path = baselines.write_baseline(refreshed)
+    sys.stdout.write(_RATCHET_LINE.format(verdict.scenario_id, path))
+
+
+def _maybe_ratchet(
+    verdicts: list[Verdict],
+    aggregates: list[ScenarioAggregate],
+) -> None:
+    """Apply ``_ratchet_one`` to each improvement verdict that has a baseline."""
+    index = _aggregates_by_id(aggregates)
+    for verdict in verdicts:
+        if verdict.classification != "improvement":
+            continue
+        baseline = baselines.read_baseline(verdict.scenario_id)
+        aggregate = index.get(verdict.scenario_id)
+        if baseline is None or aggregate is None:
+            continue
+        _ratchet_one(verdict, aggregate, baseline)
+
+
+def auto_compare_exit_code(
+    args: argparse.Namespace,
+    aggregates: list[ScenarioAggregate],
+) -> int:
+    """Run auto-compare, print verdicts, optionally ratchet; return 0 or 1."""
+    verdicts = evaluate(aggregates)
+    for verdict in verdicts:
+        sys.stdout.write(_format_verdict(verdict))
+    if args.update_baselines_on_improvement:
+        _maybe_ratchet(verdicts, aggregates)
+    return int(any_regression(verdicts))

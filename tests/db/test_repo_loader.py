@@ -7,7 +7,7 @@ import pytest
 import sqlalchemy
 
 from db import tables as tbl
-from db.repo_loader_helpers import load_knowledge_graph
+from db.repo_loader import load_knowledge_graph
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine

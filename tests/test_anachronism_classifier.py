@@ -15,6 +15,9 @@ from models.game_state import GameState
 from models.setting import Setting
 from prompts.anachronism_classifier import ANACHRONISM_CLASSIFIER_SYSTEM, get_anachronism_classifier_prompts
 
+
+pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Anachronism classifier")]
+
 _GAME_STATE = "game_state"
 _ORIGIN_ERA = "origin_era"
 _PLAYER_ACTION = "player_action"
@@ -34,8 +37,6 @@ def _make_game_state() -> GameState:
     )
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Anachronism classifier")
 @allure.story("Schema validation")
 class TestAnachronismAssessmentSchema:
     @allure.title("AnachronismAssessment accepts strangeness scores at both inclusive bounds")
@@ -50,8 +51,6 @@ class TestAnachronismAssessmentSchema:
             AnachronismAssessment(strangeness_score=score)
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Anachronism classifier")
 @allure.story("Prompt contract")
 class TestAnachronismPrompt:
     @allure.title("System prompt has worldview, setting, and action sections plus seed reuse guidance")
@@ -97,8 +96,6 @@ class TestAnachronismPrompt:
         assert "smartphone" in rendered
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Anachronism classifier")
 @allure.story("Async invocation")
 class TestAnachronismClassifier:
     @allure.title("Classifier short-circuits to a neutral assessment when no origin era is supplied")

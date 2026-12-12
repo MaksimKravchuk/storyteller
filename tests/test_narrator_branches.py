@@ -10,8 +10,8 @@ from pydantic import ValidationError
 
 from cast.narrator import Narrator
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
-from knowledge.graph import KnowledgeGraph
-from models import game_state as gs_mod, npc_card, scene as scene_mod, setting as setting_mod, world_state
+from models import npc_card, scene as scene_mod, world_state
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
 
@@ -27,12 +27,6 @@ def _make_narrator() -> Narrator:
     return Narrator(llm_client=llm_client, language="English")
 
 
-def _make_game_state() -> gs_mod.GameState:
-    setting = setting_mod.Setting(name="Rome", time_period="1 AD", region="Italy", summary="")
-    gs = gs_mod.GameState(setting=setting, knowledge_graph=KnowledgeGraph())
-    return gs
-
-
 def _last_user_body(narrator: Narrator) -> str:
     call = narrator.llm_client.send_message.call_args  # type: ignore[attr-defined]
     return call.kwargs["messages"][-1].body
@@ -46,7 +40,7 @@ class TestNarratorInputBranches:
     @pytest.mark.asyncio
     async def test_item_examination_rendered(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(item_examination=["A bronze amulet engraved with runes."]),
@@ -57,29 +51,17 @@ class TestNarratorInputBranches:
         assert "Item examined: A bronze amulet engraved with runes." in body
 
     @allure.story("Wait action")
-    @allure.title("Narrator describes a voluntary wait as the player observing the surroundings")
+    @allure.title(
+        "Narrator describes a voluntary wait (outputs {wait_fields}) as the player observing the surroundings"
+    )
     @pytest.mark.asyncio
-    async def test_wait_voluntary_default(self):
+    @pytest.mark.parametrize("wait_fields", [{"wait": True}, {"wait": True, "wait_reason": "voluntary"}])
+    async def test_wait_voluntary(self, wait_fields):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
-            input_data=TurnOutputs(wait=True),
-            context={"player_action": "wait", "game_state": gs},
-        )
-
-        body = _last_user_body(narrator)
-        assert "waits and observes" in body
-
-    @allure.story("Wait action")
-    @allure.title("Narrator describes a voluntary-labelled wait the same way as a bare wait flag")
-    @pytest.mark.asyncio
-    async def test_wait_voluntary_explicit(self):
-        narrator = _make_narrator()
-        gs = _make_game_state()
-
-        await narrator.act(
-            input_data=TurnOutputs(wait=True, wait_reason="voluntary"),
+            input_data=TurnOutputs(**wait_fields),
             context={"player_action": "wait", "game_state": gs},
         )
 
@@ -91,7 +73,7 @@ class TestNarratorInputBranches:
     @pytest.mark.asyncio
     async def test_wait_involuntary_surfaces_reason(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(wait=True, wait_reason="unconscious"),
@@ -107,7 +89,7 @@ class TestNarratorInputBranches:
     @pytest.mark.asyncio
     async def test_npc_turns_rendered(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         # Both NPCs are registered AND introduced — the assertion below
         # checks the canonical proper-name rendering, not the
         # known_npcs gate (which has its own coverage in
@@ -149,7 +131,7 @@ class TestNarratorInputBranches:
     @pytest.mark.asyncio
     async def test_completed_events_forwarded(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(completed_events=["The storm passes.", "A messenger arrives."]),
@@ -169,7 +151,7 @@ class TestNarratorSceneFallback:
     @pytest.mark.asyncio
     async def test_scene_description_rendered(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         scene = scene_mod.Scene(location_id=make_uuid("anywhere"), description="A plain string scene descriptor.")
 
         await narrator.act(
@@ -189,7 +171,7 @@ class TestNarratorNpcDepartures:
     @pytest.mark.asyncio
     async def test_empty_departures_is_no_op(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(),
@@ -204,7 +186,7 @@ class TestNarratorNpcDepartures:
     @pytest.mark.asyncio
     async def test_populated_departures_rendered(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(
@@ -225,12 +207,15 @@ class TestNarratorNpcDepartures:
 @allure.feature("Narrator")
 class TestNarratorWorldMood:
     @allure.story("World mood")
-    @allure.title("Narrator system prompt omits the world_mood section when world_state.world_mood is None")
+    @allure.title("Narrator system prompt omits world_mood on non-scene turns when it is {mood!r}")
     @pytest.mark.asyncio
-    async def test_world_mood_unset_skips_section(self):
+    @pytest.mark.parametrize("mood", [None, "tense and restless"])
+    async def test_world_mood_omitted_without_new_scene(self, mood):
+        """Weaving mood into every small action produces cliché padding."""
         narrator = _make_narrator()
-        gs = _make_game_state()
-        assert gs.world_state.world_mood is None
+        gs = make_game_state()
+        gs.world_state = world_state.WorldState(world_mood=mood)
+        assert gs.world_state.world_mood == mood
 
         await narrator.act(
             input_data=TurnOutputs(),
@@ -246,7 +231,7 @@ class TestNarratorWorldMood:
     @pytest.mark.asyncio
     async def test_world_mood_rendered_on_new_scene(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         gs.world_state = world_state.WorldState(world_mood="tense and restless")
         scene = scene_mod.Scene(location_id=make_uuid("forum"), description="The Forum.")
 
@@ -259,24 +244,6 @@ class TestNarratorWorldMood:
         system_prompt = call_args.kwargs["system_prompt"]
         assert "Current world mood: tense and restless" in system_prompt
 
-    @allure.story("World mood")
-    @allure.title("Narrator system prompt omits world_mood on CONTINUATION turns to avoid per-action embroidery")
-    @pytest.mark.asyncio
-    async def test_world_mood_omitted_on_continuation(self):
-        """Weaving mood into every small action produces cliché padding."""
-        narrator = _make_narrator()
-        gs = _make_game_state()
-        gs.world_state = world_state.WorldState(world_mood="tense and restless")
-
-        await narrator.act(
-            input_data=TurnOutputs(),
-            context={"player_action": "look", "game_state": gs},
-        )
-
-        call_args = narrator.llm_client.send_message.call_args
-        system_prompt = call_args.kwargs["system_prompt"]
-        assert "Current world mood" not in system_prompt
-
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
@@ -286,7 +253,7 @@ class TestFormatNpcLabel:
     @pytest.mark.asyncio
     async def test_known_npc_uses_name_and_occupation(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(name="Marcus", occupation="centurion", short_descriptor="a tall man in a red cloak")
         gs.npcs[npc.uuid] = npc
         gs.player.known_npcs.add(npc.uuid)
@@ -311,7 +278,7 @@ class TestFormatNpcLabel:
     @pytest.mark.asyncio
     async def test_known_npc_emits_aka_synonyms(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(name="Marcus", occupation="centurion")
         gs.npcs[npc.uuid] = npc
         gs.player.known_npcs.add(npc.uuid)
@@ -335,7 +302,7 @@ class TestFormatNpcLabel:
     @pytest.mark.asyncio
     async def test_unknown_npc_has_no_aka_suffix(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(name="Marcus", occupation="centurion", short_descriptor="a tall man in a red cloak")
         gs.npcs[npc.uuid] = npc
 
@@ -359,7 +326,7 @@ class TestFormatNpcLabel:
     @pytest.mark.asyncio
     async def test_unknown_npc_with_descriptor_hides_name(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(name="Marcus", occupation="centurion", short_descriptor="a tall man in a red cloak")
         gs.npcs[npc.uuid] = npc
 
@@ -384,7 +351,7 @@ class TestFormatNpcLabel:
     @pytest.mark.asyncio
     async def test_unknown_npc_without_descriptor_falls_back_to_role(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(name="Marcus", occupation="centurion")
         gs.npcs[npc.uuid] = npc
 
@@ -408,7 +375,7 @@ class TestFormatNpcLabel:
     @pytest.mark.asyncio
     async def test_orphaned_scene_uuid_falls_back_and_warns(self, loguru_sink):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         scene = scene_mod.Scene(
             location_id=make_uuid("forum"),
@@ -446,7 +413,7 @@ class TestDialogueAndTurnNameGating:
     @pytest.mark.asyncio
     async def test_dialogue_unknown_npc_hides_name(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(
             name="Marcus",
             occupation="centurion",
@@ -470,7 +437,7 @@ class TestDialogueAndTurnNameGating:
     @pytest.mark.asyncio
     async def test_dialogue_known_npc_renders_name_with_aka(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(
             name="Marcus",
             occupation="centurion",
@@ -494,7 +461,7 @@ class TestDialogueAndTurnNameGating:
     @pytest.mark.asyncio
     async def test_npc_turn_known_npc_renders_name_with_aka(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(
             name="Marcus",
             occupation="centurion",
@@ -530,7 +497,7 @@ class TestDialogueAndTurnNameGating:
         # which IS the canonical proper name — directly leaking the
         # value the gate exists to suppress.
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(
@@ -551,7 +518,7 @@ class TestDialogueAndTurnNameGating:
     @pytest.mark.asyncio
     async def test_npc_turn_unknown_npc_hides_name(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
         npc = npc_card.NPCCard(
             name="Marcus",
             occupation="centurion",
@@ -593,7 +560,7 @@ class TestNarratorDedup:
     @pytest.mark.asyncio
     async def test_exact_duplicate_dialogue_collapses(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(
@@ -613,7 +580,7 @@ class TestNarratorDedup:
     @pytest.mark.asyncio
     async def test_same_npc_distinct_responses_merge(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(
@@ -634,7 +601,7 @@ class TestNarratorDedup:
     @pytest.mark.asyncio
     async def test_duplicate_npc_turn_actions_collapse(self):
         narrator = _make_narrator()
-        gs = _make_game_state()
+        gs = make_game_state()
 
         await narrator.act(
             input_data=TurnOutputs(

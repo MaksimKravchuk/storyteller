@@ -7,16 +7,16 @@ from typing import Any
 from uuid import UUID
 
 from cast import (
-    _chronicler_goals as chronicler_goals,
-    _npc_tactical_goal as tactical_mod,
+    npc_goal_resolution as chronicler_goals,
+    npc_goals as tactical_mod,
     director_events,
-    director_hostility,
     director_object_interaction as doi_mod,
     director_retaliation,
     director_witness,
+    hostility,
     npc_ticker as npc_ticker_mod,
 )
-from cast import _reliability_metrics as reliability_metrics
+from cast import _reliability_metrics as reliability_metrics, npc_social_events, scene_log, scene_place
 from cast.constants import SCENE_CHANGING_ACTIONS, TURN_COUNTING_ACTIONS
 from cast.schemas import (
     chronicler_response as chronicler_schema,
@@ -25,7 +25,7 @@ from cast.schemas import (
 )
 from loguru import logger
 from models import game_state as game_state_mod, world_state as world_state_mod
-from timeline import event as event_mod, event_manager as event_manager_mod
+from timeline import event as event_mod, event_manager as event_manager_mod, time_costs
 
 GameState = game_state_mod.GameState
 
@@ -38,27 +38,9 @@ _KEY_GAME_STATE = "game_state"
 
 _SCENE_DESC_PREVIEW = 200
 _WAIT_EVENT_LOOKAHEAD_HOURS = 4.0
-# Canonical WAIT duration mirrors ``timeline.time_costs.BASE_ACTION_COSTS``.
-# Kept as a local constant so the WAIT ambience refresh can render a
-# deterministic ``hours_waited`` without pulling an extra module import
-# into this file's WPS201 budget.
-_WAIT_HOURS_DEFAULT = 0.1
 # Cap on ``PlayerState.player_event_log`` length. Older entries are
 # trimmed off the front so the Character sidebar stays bounded.
 _PLAYER_EVENT_LOG_CAP = 30
-
-
-def _scene_log_modules() -> tuple[Any, Any, Any, Any]:
-    """Lazily import support helpers as a single statement.
-
-    ``cast``'s module-level import group is already at the WPS235 name
-    cap, so these siblings cannot join it; importing them together
-    here keeps this module within the WPS201 import-statement budget
-    instead of separate local imports.
-    """
-    from cast import _npc_social_events, scene_log, scene_place, scene_swap
-
-    return scene_log, scene_swap, _npc_social_events, scene_place
 
 
 def _snapshot_moods(npcs: dict) -> dict[UUID, str]:
@@ -197,7 +179,7 @@ class PlanExecutor:
         # the outgoing scene (so a MOVE/SLEEP trigger lands in the scene it
         # ends, not the one it opens). Indexed (not unpacked) to keep
         # execute_plan within its WPS210 local-variable budget.
-        _scene_log_modules()[0].append_player_action(self._gs, action_type, player_action, is_aggressive=is_aggressive)
+        scene_log.append_player_action(self._gs, action_type, player_action, is_aggressive=is_aggressive)
 
         local_events = await self._process_events(completed_events)
         new_uuids = await self._dispatch_plan(plan, action_type, player_action, raw_outputs)
@@ -435,7 +417,7 @@ class PlanExecutor:
             active_threads=self._collect_active_threads(location_id),
             on_shift_npcs=self._collect_on_shift_npcs(location_id),
             imminent_events=self._collect_imminent_events(location_id, completed_events),
-            hours_waited=_WAIT_HOURS_DEFAULT,
+            hours_waited=time_costs.BASE_ACTION_COSTS["WAIT"],
         )
 
     def _collect_active_threads(self, location_id: UUID | None) -> list[world_state_mod.WorldThread]:
@@ -546,7 +528,7 @@ class PlanExecutor:
         """Partition events, process remote ones, return local events."""
         local, remote = self._events.partition_events(completed_events)
         if local:
-            await _scene_log_modules()[2].process_social_effects(local, self._gs, self._memory_manager)
+            await npc_social_events.process_social_effects(local, self._gs, self._memory_manager)
         if remote:
             await self._events.process_remote_events(remote)
         return local
@@ -615,7 +597,7 @@ class PlanExecutor:
         # Skip rebuild when MOVE targets are all NPCs already in the scene
         # (e.g. "walk to the guard" — no location change).
         if needs_rebuild and action_type == "MOVE" and targets:
-            needs_rebuild = not _scene_log_modules()[3].all_targets_in_scene(targets, self._gs)
+            needs_rebuild = not scene_place.all_targets_in_scene(targets, self._gs)
         if needs_rebuild:
             scene = await self._scene_builder.execute(
                 input_data=player_action,
@@ -655,7 +637,6 @@ class PlanExecutor:
         self._gs.current_scene = scene
         self._gs.scene_number += 1
         self._gs.scene_conversation_log = []
-        scene_place = _scene_log_modules()[3]
         scene_place.enter_scene(self._gs, scene, allow_new_place=is_move or outgoing is None)
 
     async def _consolidate_outgoing_scene(self, outgoing_scene: Any) -> None:
@@ -669,7 +650,7 @@ class PlanExecutor:
         clear deliberately runs regardless of this method's outcome.
         """
         try:
-            await _scene_log_modules()[1].consolidate_outgoing_scene(self._memory_manager, self._gs, outgoing_scene)
+            await scene_log.consolidate_outgoing_scene(self._memory_manager, self._gs, outgoing_scene)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -852,9 +833,7 @@ class PlanExecutor:
         assaults get an offensive counter-attack.
         """
         mood_snapshot = _snapshot_moods(self._gs.npcs)
-        force_uuids = (
-            director_hostility.apply_aggressive_turn(self._gs, target_names, player_action) if is_aggressive else set()
-        )
+        force_uuids = hostility.apply_aggressive_turn(self._gs, target_names, player_action) if is_aggressive else set()
         if is_aggressive and target_names:
             self._publish_npc_attack_witness(target_names, player_action, raw_outputs)
             # Stamp a tactical DEFEND on every NPC that crossed the

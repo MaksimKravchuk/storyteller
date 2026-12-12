@@ -9,7 +9,7 @@ import allure
 import pytest
 
 from config import Config
-from interfaces.web.auth_models import SupabaseClaims
+from interfaces.web.auth import SupabaseClaims
 from tests.admin_app import admin_client, make_admin_app as _make_app
 
 _API_SESSIONS = "/api/sessions"

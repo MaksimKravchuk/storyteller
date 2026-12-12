@@ -19,8 +19,8 @@ from config import Config
 from engine.factory import create_engine
 from engine.game_engine import GameEngine
 from knowledge import graph as graph_mod, node as node_mod
-from research.base_search_client import BaseSearchClient, SearchResult
-from research.tavily_search_client import TavilySearchClient
+from research.search import BaseSearchClient, SearchResult
+from research.search import TavilySearchClient
 
 pytestmark = [
     allure.epic("World Setup"),
@@ -126,7 +126,7 @@ async def test_start_game_passes_search_client_to_data_miner(simple_setting) -> 
         patch("engine.game_engine.create_llm_clients", return_value=MagicMock()),
         patch("engine.game_engine.DataMiner", return_value=data_miner) as data_miner_cls,
         patch("engine.game_engine.wire_director", return_value=director),
-        patch("engine.game_engine.graph_populator.populate_graph_from_setting"),
+        patch("engine.game_engine.setting_seed.populate_graph_from_setting"),
     ):
         await engine.start_game("Renaissance Florence")
     assert data_miner_cls.call_args.kwargs["search_client"] is sentinel

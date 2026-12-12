@@ -3,11 +3,8 @@ type: Decision
 title: "Pluggable search-provider abstraction for world research"
 status: stable
 governs:
-  - research/base_search_client.py
-  - research/search_factory.py
-  - research/wikipedia_search_client.py
-  - research/tavily_search_client.py
-  - research/searxng_search_client.py
+  - research/search.py
+  - research/wikipedia_client.py
   - cast/data_miner.py
   - engine/factory.py
   - config.py
@@ -17,14 +14,13 @@ governs:
   - llm/factory.py
   - research
   - tests/test_search_clients.py
-  - tests/test_search_factory.py
   - tests/test_data_miner_search_seam.py
   - tests/test_config.py
   - tests/test_engine_factory.py
   - tests/test_npc_generator.py
   - tests/test_scene_builder.py
   - tests/test_item_generator.py
-  - benchmarks/scenarios/world_gen_vividness_florence
+  - benchmarks/scenarios/world_gen_vividness_florence.py
   - .env.example
   - cast/npc_generator.py
   - cast/scene_builder.py
@@ -35,7 +31,7 @@ governs:
 Date: 2026-05-30
 Status: Accepted
 Decision owner: Max
-Related: `research/base_search_client.py`, `research/search_factory.py`, `research/wikipedia_search_client.py`, `research/tavily_search_client.py`, `research/searxng_search_client.py`, `cast/data_miner.py`, `engine/factory.py`, `config.py`, `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`, [ADR-0006](0006-content-safety-moderation-pipeline.md)
+Related: `research/search.py`, `research/wikipedia_client.py`, `cast/data_miner.py`, `engine/factory.py`, `config.py`, `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`, [ADR-0006](0006-content-safety-moderation-pipeline.md)
 
 ## Context
 
@@ -112,21 +108,20 @@ What future agents must preserve:
 ## Verification / tests
 
 - `tests/test_search_clients.py` — per-provider behavior: Wikipedia extract wrapping + empty-extract soft miss, Tavily/SearXNG result mapping, non-200 → empty list, and missing-key / missing-URL → `ValueError`.
-- `tests/test_search_factory.py` — `SearchResult` shape, `BaseSearchClient` abstractness, and factory routing for each provider (including the unknown-provider `ValueError`).
+- `tests/test_search_clients.py` — `SearchResult` shape, `BaseSearchClient` abstractness, and factory routing for each provider (including the unknown-provider `ValueError`).
 - `tests/test_data_miner_search_seam.py` — **consumer-seam** assertions: `search()` results reach the rendered synthesis prompt as title+snippet; untrusted research is wrapped in `<research_data>` with the do-not-obey guard placed before the data; `ensure_fact` concatenates the top-3 snippets into a `WORLD`/`FACT` node on a multi-result backend.
 - `tests/test_config.py`, `tests/test_engine_factory.py` — `SEARCH_PROVIDER`/key/URL config plumbed through to `create_search_client` at the engine seam.
 - `tests/test_npc_generator.py`, `tests/test_scene_builder.py`, `tests/test_item_generator.py` — raised `setting_summary` (1500) / `social_structure` (800) truncation caps.
-- `benchmarks/scenarios/world_gen_vividness_florence/` — narration benchmark scenario for enriched world-gen output.
+- `benchmarks/scenarios/world_gen_vividness_florence.py` — narration benchmark scenario for enriched world-gen output.
 
 ## Related files
 
-- `research/base_search_client.py`, `research/search_factory.py`
-- `research/wikipedia_search_client.py`, `research/tavily_search_client.py`, `research/searxng_search_client.py`
+- `research/search.py`, `research/wikipedia_client.py`
 - `cast/data_miner.py`
 - `engine/factory.py`, `config.py`, `.env.example`
 - `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`
 - `cast/npc_generator.py`, `cast/scene_builder.py`, `cast/item_generator.py`
-- `tests/test_search_clients.py`, `tests/test_search_factory.py`, `tests/test_data_miner_search_seam.py`
+- `tests/test_search_clients.py`, `tests/test_data_miner_search_seam.py`
 
 
 ## Update — operator-managed provider via admin settings
@@ -138,8 +133,8 @@ admin dashboard, the way per-role model overrides already work.
 
 **Decision.** The provider selection **and** its credentials are now persisted
 in the existing `admin_settings` key/value table under the `search.` key prefix
-(`db/repo_settings_search.SearchSettingsStore`) — no migration. A new-game
-engine build reads them via `engine.search_settings.load_search_override` and
+(`db/repo_settings.AdminSettingsStore`) — no migration. A new-game
+engine build reads them via `engine.factory.load_search_override` and
 passes a `search_override` to `create_engine`, which wins over the env defaults
 (any field the override leaves unset falls back to env). Restored games read the same
 overrides on every resume (amended: models/provider are not persisted per game,

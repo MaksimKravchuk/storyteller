@@ -1,16 +1,15 @@
-"""Tests for engine.factory — create_engine and create_engine_from_state."""
+"""Tests for engine.factory — create_engine."""
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import allure
 import pytest
 
 from defaults.models import AI_MODELS, ModelConfig
-from engine.factory import create_engine, create_engine_from_state
+from engine.factory import create_engine
 from engine.game_engine import GameEngine
-from knowledge.graph import KnowledgeGraph
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -107,28 +106,6 @@ def test_create_engine_resolves_dramaturge_model_when_enabled() -> None:
     assert engine._dramaturge_model is AI_MODELS.gpt5_4_nano
 
 
-@allure.story("create_engine_from_state")
-@allure.title("create_engine_from_state builds an engine and awaits its restore_session with saved state")
-@pytest.mark.asyncio
-async def test_create_engine_from_state_calls_restore(simple_setting) -> None:
-    """create_engine_from_state must call engine.restore_session once with the saved state args."""
-    cfg = _make_config()
-    graph = KnowledgeGraph()
-    from models.game_state import GameState
-
-    saved_state = GameState(setting=simple_setting, knowledge_graph=graph)
-
-    restore_mock = AsyncMock()
-    with (
-        patch("engine.factory.resolve_model_config", side_effect=_resolver_side_effect),
-        patch.object(GameEngine, "restore_session", restore_mock),
-    ):
-        engine = await create_engine_from_state(cfg, saved_state, graph, [])
-
-    assert isinstance(engine, GameEngine)
-    restore_mock.assert_awaited_once_with(saved_state, graph, [])
-
-
 @allure.story("create_engine")
 @allure.title("create_engine applies DB overrides and skips resolve_model_config for overridden roles")
 def test_create_engine_applies_overrides() -> None:
@@ -152,33 +129,6 @@ def test_create_engine_applies_overrides() -> None:
     # Only the agent role called resolve_model_config.
     assert resolver.call_count == 1
     assert resolver.call_args_list[0].args[0] == "gpt-5.4-nano"
-
-
-@allure.story("create_engine_from_state")
-@allure.title("create_engine_from_state ignores the overrides pathway — restored games keep originals")
-@pytest.mark.asyncio
-async def test_create_engine_from_state_does_not_apply_overrides(simple_setting) -> None:
-    """Restore path must resolve from env only, never from overrides."""
-    cfg = _make_config()
-    graph = KnowledgeGraph()
-    from models.game_state import GameState
-
-    saved_state = GameState(setting=simple_setting, knowledge_graph=graph)
-
-    restore_mock = AsyncMock()
-    with (
-        patch(
-            "engine.factory.resolve_model_config",
-            side_effect=_resolver_side_effect,
-        ) as resolver,
-        patch.object(GameEngine, "restore_session", restore_mock),
-    ):
-        engine = await create_engine_from_state(cfg, saved_state, graph, [])
-
-    # Resolver called for every role (no overrides applied).
-    assert resolver.call_count == 3
-    assert engine._director_model is AI_MODELS.gpt5_4_mini
-    assert engine._narrator_model is AI_MODELS.gpt5_4_mini
 
 
 _PINNED_TEMP = float(0)  # benchmark-mode pinned temperature (T=0 for run-to-run determinism)

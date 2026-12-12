@@ -37,7 +37,7 @@ class DialogueEntry(BaseModel):
 
     ``npc_uuid`` defaults to ``None`` so deterministic fixtures
     (benchmarks, narrator unit tests) can construct entries without a
-    real ``GameState`` to back them — :func:`narrator_aliases.resolve_dialogue_npc_label`
+    real ``GameState`` to back them — :func:`narrator_labels.resolve_dialogue_npc_label`
     falls back to ``npc_name`` when the uuid is ``None`` or absent from
     the game state. Production producers always set the uuid.
 

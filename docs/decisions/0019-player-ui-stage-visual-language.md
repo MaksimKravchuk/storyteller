@@ -5,8 +5,8 @@ status: stable
 governs:
   - docs/studio/09-founder-decision-register.md
   - interfaces/web/static/fonts
-  - interfaces/web/world.py
-  - interfaces/web/world_schemas.py
+  - interfaces/web/views.py
+  - interfaces/web/view_schemas.py
   - models/location.py
   - models/game_state.py
   - formatting/entity_markup.py
@@ -26,7 +26,6 @@ governs:
   - models/npc_card.py
   - formatting/entity_short_forms.py
   - cast/visible_entities.py
-  - formatting/entity_ambiguity.py
   - tests/test_entity_markup.py
   - tests/test_visible_entities.py
   - tests/test_watchman_regression.py
@@ -39,7 +38,7 @@ Decision owner: Max (player-facing product direction)
 Decision type: Product (player-facing UX / visual identity) + Architecture (web static assets, PWA app shell)
 Extends: `docs/decisions/0006-player-dashboard-gui.md` (vanilla, mobile-first, `WorldView`, precached shell) and `docs/decisions/0010-language-neutral-player-action-contract.md` (tap-to-act entities, `action_html`, no English in the player contract)
 Extended by: `docs/decisions/0020-story-library-posters.md` (library playbill posters drawn with `PLACE_ICONS` / `DAYPART_ICONS` and name-gated cast; optional on-demand painted illustration)
-Related: founder-register D006 (PWA online-required) and D007 (privacy posture) in `docs/studio/09-founder-decision-register.md`; `interfaces/web/static/{style.css,app.js,index.html,sw.js,manifest.webmanifest}`, `interfaces/web/static/fonts/`, `interfaces/web/world.py`, `interfaces/web/world_schemas.py`, `models/location.py`, `models/game_state.py`, `formatting/entity_markup.py`
+Related: founder-register D006 (PWA online-required) and D007 (privacy posture) in `docs/studio/09-founder-decision-register.md`; `interfaces/web/static/{style.css,app.js,index.html,sw.js,manifest.webmanifest}`, `interfaces/web/static/fonts/`, `interfaces/web/views.py`, `interfaces/web/view_schemas.py`, `models/location.py`, `models/game_state.py`, `formatting/entity_markup.py`
 
 ## Context
 
@@ -186,7 +185,7 @@ What future agents must preserve:
 - `interfaces/web/static/sw.js` (`CACHE_NAME`, unchanged `PRECACHE_URLS`)
 - `interfaces/web/static/manifest.webmanifest`
 - `interfaces/web/static/fonts/` (`*.woff2`, `OFL-Literata.txt`, `OFL-Cormorant.txt`)
-- `interfaces/web/world.py`, `interfaces/web/world_schemas.py`
+- `interfaces/web/views.py`, `interfaces/web/view_schemas.py`
 - `formatting/entity_markup.py`
 - `models/location.py`, `models/game_state.py`, `models/npc_card.py`
 - `tests/test_web_api.py`, `tests/test_web_world.py`, `tests/test_web_static_icons.py`
@@ -198,7 +197,7 @@ What future agents must preserve:
 
 Decision owner: Max. The stage header no longer shows cast chips; it holds only place and time. Strangers' chips repeated a long `short_descriptor` that the prose never used verbatim, and the chips themselves were not actionable.
 
-People are now addressed where the Narrator mentions them: every NPC mention in the prose is a rose `.poi[data-kind="npc"]` span, and tapping it offers **Look closer**, **Approach & talk**, and **Act…** (→ **Attack**, **Steal**, **Something else…**, the last of which hands off to the composer). To make NPC mentions reliably tappable, `formatting/entity_markup.py` also matches *short forms* of an NPC alias (`formatting/entity_short_forms.py`: the descriptor's head phrase, that head cut after its noun, and the noun alone), and `cast/visible_entities.py` adds the scene `role` as a match alias. A short form is dropped when it is ambiguous — another NPC derives it too, or it occurs inside any other entity's full alias (`formatting/entity_ambiguity.py`) — so a shared word never links the wrong person.
+People are now addressed where the Narrator mentions them: every NPC mention in the prose is a rose `.poi[data-kind="npc"]` span, and tapping it offers **Look closer**, **Approach & talk**, and **Act…** (→ **Attack**, **Steal**, **Something else…**, the last of which hands off to the composer). To make NPC mentions reliably tappable, `formatting/entity_markup.py` also matches *short forms* of an NPC alias (`formatting/entity_short_forms.py`: the descriptor's head phrase, that head cut after its noun, and the noun alone), and `cast/visible_entities.py` adds the scene `role` as a match alias. A short form is dropped when it is ambiguous — another NPC derives it too, or it occurs inside any other entity's full alias (`unambiguous_forms` in `formatting/entity_short_forms.py`) — so a shared word never links the wrong person.
 
 Guardrails:
 - Match aliases only steer which prose words become tappable; they never put text on screen. The gesture target still resolves through `NPCCard.label_for_player` (ADR-0010 §3, ADR-0006 §5).

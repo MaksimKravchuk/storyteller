@@ -23,11 +23,12 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
   docstring), `EventStatus`.
 - `event_manager.py` — `EventManager`: `schedule`, `cancel`, `advance_time`,
   `get_pending_events`; `all_events` getter/setter for persistence.
-- `effect_applier.py` — `EffectApplier` handler table per effect type.
-- `effect_memory.py`, `effect_memory_slots.py` — witness memories written
-  after an effect mutates NPC state.
+- `effect_applier.py` — `EffectApplier` over the static `_HANDLERS` table
+  (effect type → module-level handler).
+- `effect_memory.py` — witness memories written after an effect mutates NPC
+  state, their structured slots (`slots_for_effect`), and `coerce_uuid` for
+  JSON-roundtripped effect payloads.
 - `time_costs.py` — `BASE_ACTION_COSTS`, `resolve_time_cost`.
-- `_uuid_coerce.py` — `coerce_uuid` for JSON-roundtripped effect payloads.
 
 # Local Rules
 
@@ -36,15 +37,16 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
 - This directory is in the mutation-testing scope.
 - Keep `EffectApplier` silent on unknown effect types
   (`tests/test_effect_applier.py`); `SOCIAL_MEMORY` is applied by
-  `cast/_npc_social_events.py`.
+  `cast/npc_social_events.py`.
 
 # Patterns
 
 - New effect type: document its payload in the `EventEffect` docstring, add a
-  handler to `EffectApplier._handlers`, and a slot builder in
-  `effect_memory_slots.py` if witnesses should remember it.
-- Narrow payload ids through `coerce_uuid`, as `_move_npc` and `_remove_npc`
-  do.
+  `(game_state, graph, effect)` handler to `effect_applier._HANDLERS`, and a
+  slot builder in `effect_memory._BUILDER_BY_ETYPE` if witnesses should
+  remember it.
+- Narrow payload ids through `coerce_uuid`, as `_apply_move_npc` and
+  `_apply_remove_npc` do.
 - `apply` captures pre-state before the handler and emits memory after, so
   witness text can still name the NPC and origin.
 - Lookup tables are `MappingProxyType` (`BASE_ACTION_COSTS`).
@@ -53,7 +55,7 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
 
 - Mutating NPC location or popping the NPC before
   `preserve_departing_npc_memories`; memories lose their city anchor (comment
-  in `_remove_npc`; `tests/test_effect_applier_memory_preservation.py`).
+  in `_apply_remove_npc`; `tests/test_effect_applier_memory_preservation.py`).
 - Recomputing `completes_at` on rehydrated events; `_derive_completes_at` only
   fills it when the key is missing so DB rows round-trip.
 - Moving a resident out of `Location.npcs_present` for anything but

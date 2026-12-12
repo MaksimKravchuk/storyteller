@@ -1,4 +1,4 @@
-"""Unit tests for ``interfaces.web.world.build_world_view``."""
+"""Unit tests for ``interfaces.web.views.build_world_view``."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from uuid import UUID
 
 import allure
 
-from interfaces.web.world import build_world_view
+from interfaces.web.views import build_world_view
 from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard

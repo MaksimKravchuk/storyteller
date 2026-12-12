@@ -31,7 +31,7 @@ def _prime_get_db(mock_get_db) -> None:
 @pytest.mark.asyncio
 async def test_dashboard_returns_404_when_html_missing() -> None:
     """If _DASHBOARD_HTML.exists() is False, dashboard responds with 404."""
-    with patch("interfaces.admin_routes._DASHBOARD_HTML") as dash_html:
+    with patch("interfaces.admin._DASHBOARD_HTML") as dash_html:
         dash_html.exists.return_value = False
         async with admin_client(_make_app()) as client:
             resp = await client.get("/")

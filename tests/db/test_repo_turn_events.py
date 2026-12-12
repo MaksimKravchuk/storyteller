@@ -1,4 +1,4 @@
-"""Tests for ``db.repo_turn_events.TurnEventStore`` against a real Postgres."""
+"""Tests for ``db.repo_ai_logs.TurnEventStore`` against a real Postgres."""
 
 from __future__ import annotations
 

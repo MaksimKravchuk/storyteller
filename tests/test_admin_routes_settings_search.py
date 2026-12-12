@@ -1,4 +1,4 @@
-"""Coverage for interfaces.admin_routes_settings_search — the search provider endpoints."""
+"""Coverage for the search-provider endpoints in interfaces.admin_routes_settings."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ from unittest.mock import AsyncMock, patch
 import allure
 import pytest
 from fastapi import FastAPI
-from starlette.responses import Response
+from pydantic import ValidationError
 
 from config import Config
 from tests.admin_app import admin_client, make_admin_app
-from interfaces.admin_routes_settings_search import (
+from interfaces.admin_routes_settings import (
+    SetSearchRequest,
     build_search_view,
     missing_search_credential,
-    validate_set_search_payload,
 )
 
 pytestmark = [
@@ -139,16 +139,19 @@ async def test_clear_search() -> None:
 
 
 @allure.story("Search settings helpers")
-@allure.title("validate_set_search_payload accepts a valid provider and normalises blanks to None")
+@allure.title("SetSearchRequest accepts a valid provider and normalises blanks to None")
 def test_validate_payload_ok() -> None:
-    assert validate_set_search_payload({"provider": "wikipedia", "tavily_api_key": "  "}) == ("wikipedia", None, None)
+    body = SetSearchRequest.model_validate({"provider": "wikipedia", "tavily_api_key": "  "})
+    assert (body.provider, body.tavily_api_key, body.searxng_base_url) == ("wikipedia", None, None)
 
 
 @allure.story("Search settings helpers")
-@allure.title("validate_set_search_payload rejects an unknown provider and non-string credentials")
+@allure.title("SetSearchRequest rejects an unknown provider and non-string credentials")
 def test_validate_payload_rejects() -> None:
-    assert isinstance(validate_set_search_payload({"provider": "bing"}), Response)
-    assert isinstance(validate_set_search_payload({"provider": "tavily", "tavily_api_key": 5}), Response)
+    with pytest.raises(ValidationError):
+        SetSearchRequest.model_validate({"provider": "bing"})
+    with pytest.raises(ValidationError):
+        SetSearchRequest.model_validate({"provider": "tavily", "tavily_api_key": 5})
 
 
 @allure.story("Search settings helpers")

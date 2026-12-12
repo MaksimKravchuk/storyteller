@@ -68,7 +68,7 @@ async def test_events_route_wraps_fetch_events() -> None:
             patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
             patch("interfaces.admin_route_helpers.GameRepository", return_value=mock_repo),
             patch(
-                "interfaces.admin_routes_detail.fetch_events",
+                "interfaces.admin_routes.fetch_events",
                 new=AsyncMock(return_value=events_list),
             ) as fetch_mock,
         ):
@@ -127,7 +127,7 @@ async def test_scenes_route_wraps_fetch_scenes() -> None:
             patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
             patch("interfaces.admin_route_helpers.GameRepository", return_value=mock_repo),
             patch(
-                "interfaces.admin_routes_detail.fetch_scenes",
+                "interfaces.admin_routes.fetch_scenes",
                 new=AsyncMock(return_value=scene_rows),
             ) as fetch_mock,
         ):
@@ -264,7 +264,7 @@ async def test_session_models_returns_distinct_agents() -> None:
             patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
             patch("interfaces.admin_route_helpers.GameRepository", return_value=mock_repo),
             patch(
-                "interfaces.admin_routes_detail.fetch_session_models",
+                "interfaces.admin_routes.fetch_session_models",
                 new=AsyncMock(return_value=rows),
             ) as fetch_mock,
         ):

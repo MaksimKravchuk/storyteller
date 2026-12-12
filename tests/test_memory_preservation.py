@@ -28,7 +28,7 @@ from knowledge.query import KnowledgeQueryEngine
 from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
 pytestmark = [
@@ -48,10 +48,6 @@ _MERCHANT_ID = make_uuid("npc-merchant")
 _MEMORY_TEXT = "The player confessed to stealing the senator's ring."
 
 
-def _setting() -> Setting:
-    return Setting(name="Rome", time_period="1 AD", region="Italy", summary="")
-
-
 def _build_city_state() -> GameState:
     """Build a Rome city with a tavern + a market + a forum.
 
@@ -62,7 +58,7 @@ def _build_city_state() -> GameState:
           ├── Market  — houses the baker (the eventual hearsay recipient)
           └── Forum   — houses the merchant (another hearsay recipient)
     """
-    game_state = GameState(setting=_setting(), knowledge_graph=KnowledgeGraph())
+    game_state = make_game_state()
     game_state.locations[_CITY_ID] = Location(
         name="Rome",
         location_type="city",
@@ -355,7 +351,7 @@ def test_untimestamped_memory_sorts_as_oldest() -> None:
 @allure.story("preserve_departing_npc_memories")
 @allure.title("Isolated scene with no recipients still tags memories to avoid re-scanning")
 def test_no_recipients_still_tags_memories() -> None:
-    game_state = GameState(setting=_setting(), knowledge_graph=KnowledgeGraph())
+    game_state = make_game_state()
     game_state.locations[_CITY_ID] = Location(
         name="Rome",
         location_type="city",

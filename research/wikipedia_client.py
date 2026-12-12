@@ -18,7 +18,6 @@ class WikipediaClient:
     def __init__(self, language: str = "en") -> None:
         self._lang = language
         self._rest_base = f"https://{language}.wikipedia.org/api/rest_v1"
-        self._mw_api = f"https://{language}.wikipedia.org/w/api.php"
 
     async def get_summary(self, title: str) -> dict[str, str]:
         """Fetch the summary (extract + description) for an article.

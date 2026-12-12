@@ -9,12 +9,12 @@ from uuid import UUID
 from cast import (
     director_context,
     director_dialogue_helpers as dlg_helpers,
-    director_dialogue_anachronism as anachronism,
-    director_dialogue_witness,
+    anachronism,
+    director_witness,
     emotional_memory,
     known_npcs,
     scene_log,
-    _place_residents as place_residents,
+    place_residents,
 )
 from cast.dice import ContestRoll, ContestType
 from knowledge import charge as charge_presets, salience as salience_presets
@@ -206,7 +206,7 @@ class DialogueHandler:
             player_action,
             [work_item[0].uuid for work_item in work_items],
         )
-        await director_dialogue_witness.broadcast_cowitness_memories(
+        await director_witness.broadcast_cowitness_memories(
             work_items,
             dialogue_entries,
             player_action,

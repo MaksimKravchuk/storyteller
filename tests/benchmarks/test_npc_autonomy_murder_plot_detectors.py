@@ -10,23 +10,16 @@ from __future__ import annotations
 
 import pytest
 
-from benchmarks.harness.types._captures import CapturedTurn
-from benchmarks.scenarios.npc_autonomy_murder_plot._detectors import (
-    scan_turn_for_clash,
-    snapshot_harm_reason,
-)
-from benchmarks.scenarios.npc_autonomy_murder_plot._node_checks import (
+from benchmarks.harness.types import CapturedTurn
+from benchmarks.scenarios._autonomy_clash import (
     node_brutus_dead,
     node_marcus_dead,
     node_mentions_both,
+    scan_turn_for_clash,
+    snapshot_harm_reason,
 )
-from benchmarks.scenarios.npc_autonomy_murder_plot.state import (
-    BRUTUS_NAME,
-    BRUTUS_UUID,
-    MARCUS_NAME,
-    MARCUS_UUID,
-    build_state,
-)
+from benchmarks.scenarios._autonomy_common import BRUTUS_NAME, BRUTUS_UUID, MARCUS_NAME, MARCUS_UUID
+from benchmarks.scenarios.npc_autonomy_murder_plot import build_state
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models.game_state import GameState

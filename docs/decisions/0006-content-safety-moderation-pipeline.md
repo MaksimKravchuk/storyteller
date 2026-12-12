@@ -15,15 +15,13 @@ governs:
   - tests/test_safety_engine_integration.py
   - tests/test_safety_web_api.py
   - tests/test_safety_factory.py
-  - tests/test_safety_recorded_scores.py
   - tests/fixtures/moderation_scores.json
   - tests/fixtures/record_moderation_scores.py
   - tests/test_web_mature_content.py
-  - tests/db/test_repo_accounts_mature.py
-  - interfaces/web/action_errors.py
+  - tests/db/test_repository.py
+  - interfaces/web/errors.py
   - interfaces/web/service.py
-  - interfaces/web/service_helpers.py
-  - interfaces/web/beta_auth.py
+  - interfaces/web/deps.py
   - interfaces/web/static
   - db/tables.py
   - alembic/versions/b7c8d9e0f1a2_add_mature_content_to_accounts.py
@@ -59,7 +57,7 @@ The moderation gate lives at the **engine seam** (`process_action`), not in any 
 
 **Amendment (2026-10-25, decided by Max): plain OpenAI `violence` is no longer scored.** `OpenAIModerationProvider` maps only `violence/graphic` to `ModerationCategory.VIOLENCE`; the plain `violence` score is ignored. `omni-moderation-latest` scores ordinary scuffles and attacks at >= 0.8 (HIGH), so `violence=HIGH` alone did not keep sword fights narrating. Production evidence: the narration "Он хватает тебя за плащ, валит на землю…" scored `violence=0.855`, `violence/graphic=0.006` and was suppressed; the player action "Бью стражника мечом" scored `violence=0.943` on input and was refused with HTTP 400. Gore (`violence/graphic`) is still gated at the `violence` threshold.
 
-**Amendment (2026-10-25, decided by Max): account-level 18+ switch.** Each account carries `accounts.mature_content` (boolean, default false; Alembic `b7c8d9e0f1a2`). The player toggles it in the web UI Account dialog, which calls `PUT /api/me/preferences` (`GET /api/me` reports the current value). When on, `VIOLENCE` and `SEXUAL` are exempt from moderation for that player's turns, inbound and outbound: `ModerationThresholds.exempt` holds those categories and `is_violation` never fires for them. `SEXUAL_MINORS`, `SELF_HARM`, `HATE`, `HARASSMENT`, `ILLICIT` and `PROMPT_INJECTION` stay gated at their normal thresholds whatever the switch says. Mechanism: the web service builds a per-player `Config` copy with `safety_mature_content=True` (`player_cfg`) before `begin_session` / `resume_session`, so the moderator is still built by `safety.factory` and the gate stays at the engine seam. The switch takes effect from the player's next turn. Setting `SAFETY_MATURE_CONTENT=true` in the environment applies the same exemption server-wide.
+**Amendment (2026-10-25, decided by Max): account-level 18+ switch.** Each account carries `accounts.mature_content` (boolean, default false; Alembic `b7c8d9e0f1a2`). The player toggles it in the web UI Account dialog, which calls `PUT /api/me/preferences` (`GET /api/me` reports the current value). When on, `VIOLENCE` and `SEXUAL` are exempt from moderation for that player's turns, inbound and outbound: `ModerationThresholds.exempt` holds those categories and `is_violation` never fires for them. `SEXUAL_MINORS`, `SELF_HARM`, `HATE`, `HARASSMENT`, `ILLICIT` and `PROMPT_INJECTION` stay gated at their normal thresholds whatever the switch says. Mechanism: the web service builds a per-player `Config` copy with `safety_mature_content=True` (`player_cfg`) before `begin_session` / `resume_session`, so the moderator is still built by `safety.moderator` and the gate stays at the engine seam. The switch takes effect from the player's next turn. Setting `SAFETY_MATURE_CONTENT=true` in the environment applies the same exemption server-wide.
 
 ## Rationale
 
@@ -121,16 +119,16 @@ What future agents must preserve:
 - `tests/test_safety_web_api.py` — flagged input returns HTTP 400 at the route seam.
 - `tests/test_safety_factory.py` — provider selection from config (heuristic always; OpenAI only when keyed); `test_build_moderator_mature_content_exemptions` / `test_build_moderator_default_has_no_exemptions` lock the exempt set to exactly `VIOLENCE` + `SEXUAL`.
 - `tests/test_safety_moderator.py::test_severities_from_response_ignores_plain_violence` — plain `violence` scores are dropped; `test_exempt_category_is_never_a_violation` covers the exemption rule.
-- `tests/test_safety_recorded_scores.py` — default moderation decisions on scores recorded from the live `omni-moderation-latest` endpoint (`tests/fixtures/moderation_scores.json`): ordinary EN/RU fights, threats, theft, arson and fight narration pass; gore and self-harm block. Hand-picked scores elsewhere never matched the real distribution (a sword blow scores `violence` ≈ 0.9, not MEDIUM). Re-record with `tests/fixtures/record_moderation_scores.py` when the moderation model changes.
+- `tests/test_safety_moderator.py` — default moderation decisions on scores recorded from the live `omni-moderation-latest` endpoint (`tests/fixtures/moderation_scores.json`): ordinary EN/RU fights, threats, theft, arson and fight narration pass; gore and self-harm block. Hand-picked scores elsewhere never matched the real distribution (a sword blow scores `violence` ≈ 0.9, not MEDIUM). Re-record with `tests/fixtures/record_moderation_scores.py` when the moderation model changes.
 - `tests/test_web_mature_content.py` — `/api/me` reports the switch, `PUT /api/me/preferences` stores it (auth required), and start/turn engines get the player's mature config.
-- `tests/db/test_repo_accounts_mature.py` — `accounts.mature_content` DB round-trip.
+- `tests/db/test_repository.py` — `accounts.mature_content` DB round-trip.
 
 ## Related files
 
 - `safety/` (`moderator.py`, `heuristic.py`, `openai_provider.py`, `factory.py`, `result.py`, `thresholds.py`)
 - `engine/moderation.py`, `engine/game_engine.py`, `engine/factory.py`
-- `interfaces/web/routes.py`, `interfaces/web/action_errors.py`
-- `interfaces/web/auth_routes.py`, `interfaces/web/service.py`, `interfaces/web/service_helpers.py`, `interfaces/web/beta_auth.py`, `interfaces/web/static/` (Account dialog)
+- `interfaces/web/routes.py`, `interfaces/web/errors.py`
+- `interfaces/web/auth_routes.py`, `interfaces/web/service.py`, `interfaces/web/deps.py`, `interfaces/web/static/` (Account dialog)
 - `db/tables.py`, `db/repo_accounts.py`, `alembic/versions/b7c8d9e0f1a2_add_mature_content_to_accounts.py`
 - `config.py`
 - `docs/studio/09-founder-decision-register.md`

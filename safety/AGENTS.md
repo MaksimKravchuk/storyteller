@@ -21,12 +21,11 @@ to [interfaces](/interfaces/AGENTS.md).
 # Contents
 
 - `result.py` — leaf types: `ModerationSeverity`, `ModerationCategory`,
-  `ModerationDirection`, `ModerationResult`, `ModerationProvider` protocol.
+  `ModerationDirection`, `ModerationResult`, `ModerationThresholds` per
+  category plus `exempt`, `ModerationProvider` protocol.
 - `moderator.py` — `Moderator.check`, refusal and fallback text,
-  `SafetyRejectedError`.
-- `thresholds.py` — `ModerationThresholds` per category plus `exempt`.
-- `factory.py` — `build_moderator(cfg)`: heuristic always, OpenAI when keyed,
-  mature-content exemptions.
+  `SafetyRejectedError`, and `build_moderator(cfg)`: heuristic always, OpenAI
+  when keyed, mature-content exemptions.
 - `heuristic.py` — `HeuristicProvider` prompt-injection patterns.
 - `openai_provider.py` — `OpenAIModerationProvider`, score buckets, wire
   category map.
@@ -46,7 +45,7 @@ to [interfaces](/interfaces/AGENTS.md).
   `_score_all`, so one outage cannot drop another provider's hit.
 - Score mapping changes are proven against recorded responses in
   `tests/fixtures/moderation_scores.json`
-  (`tests/test_safety_recorded_scores.py`).
+  (`tests/test_safety_moderator.py`).
 
 # Anti-patterns
 
@@ -59,7 +58,7 @@ to [interfaces](/interfaces/AGENTS.md).
   (`tests/test_safety_factory.py`).
 - Reading SDK scores without `model_dump(by_alias=True)`; `sexual/minors` and
   `self-harm` silently went unenforced (#361;
-  `tests/test_safety_openai_sdk_scores.py`).
+  `tests/test_safety_moderator.py`).
 - Letting an unknown severity name widen the gate; `_severity_from_name` falls
   back to the strict default.
 

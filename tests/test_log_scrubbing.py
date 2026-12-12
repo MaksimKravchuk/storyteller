@@ -17,6 +17,9 @@ from log_scrubbing import (
 )
 
 
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Log scrubbing")]
+
+
 def _raise_with_secret_local(api_key: str) -> None:
     """Raise with ``api_key`` bound as a frame local.
 
@@ -37,8 +40,6 @@ class _ConfigureSpy:
         self.calls.append(dict(kwargs))
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Log scrubbing")
 class TestScrubSecretsPatterns:
     @allure.story("OpenAI key patterns")
     @allure.title("scrub_secrets replaces an ``sk-`` OpenAI-style API key inline")
@@ -108,8 +109,6 @@ class TestScrubSecretsPatterns:
         assert scrub_secrets("") == ""
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Log scrubbing")
 class TestScrubSecretsEnvValues:
     @allure.story("Environment replacement")
     @allure.title("scrub_secrets replaces literal OPENAI_API_KEY value from the current environment")
@@ -137,8 +136,6 @@ class TestScrubSecretsEnvValues:
         assert REDACTED in result
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Log scrubbing")
 class TestScrubLogRecord:
     @allure.story("Loguru patcher")
     @allure.title("scrub_log_record rewrites ``record['message']`` in place when it contains a secret")
@@ -181,8 +178,6 @@ class TestScrubLogRecord:
         assert record["message"] is None
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Log scrubbing")
 class TestInstallScrubber:
     @allure.story("Install idempotence")
     @allure.title("install_scrubber configures the patcher and is safe to call multiple times")
@@ -196,8 +191,6 @@ class TestInstallScrubber:
             assert call_kwargs == {"patcher": scrub_log_record}
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Log scrubbing")
 class TestTracebackDiagnoseSecretSafety:
     """The message patcher cannot reach loguru's diagnose traceback rendering;
     production sinks must disable ``diagnose`` instead."""

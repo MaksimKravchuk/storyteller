@@ -28,12 +28,14 @@ from cast import (
     npc_turn,
     scene_place,
 )
-from cast._scene_location import UNKNOWN_SCENE_LOCATION
 from knowledge import graph as graph_mod, memory as memory_mod, query as query_mod
 from models import game_state as gs_mod, location as location_mod, npc_card as npc_card_mod, scene as scene_mod
 from tests.director_helpers import make_setting, make_uuid, route_plan
 from tests.prompts import _consumer_seam_kwargs as kwargs_mod
 from timeline.event_manager import EventManager
+
+
+pytestmark = [allure.epic("Memory & Persistence"), allure.feature("NPC place persistence")]
 
 NPCCard = npc_card_mod.NPCCard
 Scene = scene_mod.Scene
@@ -128,7 +130,7 @@ def _build_executor(world: _World, scenes: list[Scene]) -> director_execution.Pl
 
 def _path_scene() -> Scene:
     return Scene(
-        location_id=UNKNOWN_SCENE_LOCATION,
+        location_id=scene_place.UNKNOWN_SCENE_LOCATION,
         place_name="Upper village path",
         description="A narrow path between turf-roofed houses.",
         npcs_present=[SceneNPC(role="smith")],
@@ -159,8 +161,6 @@ async def _leave_and_return(executor: director_execution.PlanExecutor) -> None:
     await _play(executor, route_plan("MOVE", direction="the landing"), "I walk back down to the landing.")
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestReturningToAPlace:
     @allure.story("Leave and return")
     @allure.title("The NPC the player talked to is back in the scene when the player returns")
@@ -201,7 +201,7 @@ class TestReturningToAPlace:
 
         path_id = world.gs.player.location_id
         assert path_id is not None
-        assert path_id not in {_LANDING, UNKNOWN_SCENE_LOCATION}
+        assert path_id not in {_LANDING, scene_place.UNKNOWN_SCENE_LOCATION}
         path = world.gs.locations[path_id]
         assert path.name == "Upper village path"
         assert _LANDING in path.connected_locations
@@ -212,8 +212,6 @@ class TestReturningToAPlace:
         assert smith.location_id == path_id
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestCallingOutToAResident:
     @allure.story("Name targeting")
     @allure.title("Addressing a resident by name who is not seated brings that NPC into the scene, not a namesake")
@@ -230,8 +228,6 @@ class TestCallingOutToAResident:
         ]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestWalkingBackToAnNPC:
     @allure.story("Leave and return")
     @allure.title("Walking back to an NPC who is not in the current scene travels instead of staying put")
@@ -252,8 +248,6 @@ class TestWalkingBackToAnNPC:
         assert _EIRA in {snpc.uuid for snpc in world.gs.current_scene.npcs_present}
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestResidentWandersOff:
     @allure.story("Residency")
     @allure.title("A resident who walks off on their own turn leaves the scene but keeps their place and comes back")

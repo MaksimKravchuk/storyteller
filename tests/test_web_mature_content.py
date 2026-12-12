@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from config import Config
 from interfaces.web import schemas, service
 from interfaces.web.app import app
-from interfaces.web.auth_models import PlayerFeedbackContext, SupabaseClaims
+from interfaces.web.auth import PlayerFeedbackContext, SupabaseClaims
 from interfaces.web.deps import get_cfg, get_player_id, get_repo
 from tests.test_web_auth import _auth_headers, _snapshot
 

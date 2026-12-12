@@ -10,76 +10,63 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from prompts.base_template import PromptSection, PromptTemplate
+from prompts.base_template import PromptTemplate
 from prompts.locales import Locale, make_locale_lookup
 from prompts.scene_builder_prompts_ru import SCENE_BUILDER_GENERATE_RU, SCENE_BUILDER_SYSTEM_RU
 
-SCENE_BUILDER_SYSTEM = PromptTemplate(
-    [
-        PromptSection(
-            name="role",
-            template=(
-                "You are a Scene Builder for an interactive text quest. "
-                "You generate structured scene data — visual appearance, "
-                "NPCs present, and points of interest. You do NOT write "
-                "literary narration; the Narrator will do that from your data. "
-                "Ground every scene in the setting's era: let its architecture, "
-                "materials, dress, trade, and customs show concretely in what the "
-                "player sees and in the ambient sounds and smells."
-            ),
-        ),
-        PromptSection(
-            name="setting",
-            template=("Setting: {setting_summary}\nCurrent location: {current_location}\nTime of day: {time_of_day}"),
-            required_vars=["setting_summary", "current_location", "time_of_day"],
-        ),
-        PromptSection(
-            name="known_places",
-            template=(
-                "Known places in this story. If the new scene takes place at one of them — "
-                "including when the player stays or returns there — set location_id to that "
-                "place's id exactly as written (for example a3f09c1d). Only invent a new "
-                "snake_case location_id for a place that is not on this list; when the player leaves a place "
-                "for somewhere else, never reuse the id of the place they left. People listed "
-                "under a place are there right now and the engine puts them in the scene "
-                "itself: you may describe them, but do NOT list them in npcs_present.\n"
-                "{known_places}"
-            ),
-            required_vars=["known_places"],
-        ),
-        PromptSection(
-            name="persistent_world_changes",
-            template=(
-                "Persistent world changes — these are durable deltas caused by the player "
-                "in previous turns. If the scene you generate has a location_id matching one "
-                "of the entries below, you MUST incorporate every listed change into the "
-                "description and points_of_interest. Never regenerate an unchanged version.\n"
-                "{persistent_world_changes}"
-            ),
-            required_vars=["persistent_world_changes"],
-        ),
-        PromptSection(
-            name="known_object_states",
-            template=(
-                "Known object states — the objects listed below already have durable state "
-                "from prior turns. You MUST preserve every listed state exactly; you may add "
-                "new points of interest, but never reset a listed object to a pristine or "
-                "undamaged version.\n"
-                "{known_object_states}"
-            ),
-            required_vars=["known_object_states"],
-        ),
-        PromptSection(
-            name="language",
-            template=(
-                "Fill every human-readable text field (location_name, description, npcs_present, "
-                "points_of_interest, ambient_description) in {language}. Keep the JSON "
-                "keys and the location_id / time_of_day values in English — they are "
-                "machine-read."
-            ),
-            required_vars=["language"],
-        ),
-    ]
+SCENE_BUILDER_SYSTEM = PromptTemplate.from_sections(
+    (
+        "role",
+        "You are a Scene Builder for an interactive text quest. "
+        "You generate structured scene data — visual appearance, "
+        "NPCs present, and points of interest. You do NOT write "
+        "literary narration; the Narrator will do that from your data. "
+        "Ground every scene in the setting's era: let its architecture, "
+        "materials, dress, trade, and customs show concretely in what the "
+        "player sees and in the ambient sounds and smells.",
+    ),
+    (
+        "setting",
+        """
+        Setting: {setting_summary}
+        Current location: {current_location}
+        Time of day: {time_of_day}
+        """,
+    ),
+    (
+        "known_places",
+        "Known places in this story. If the new scene takes place at one of them — "
+        "including when the player stays or returns there — set location_id to that "
+        "place's id exactly as written (for example a3f09c1d). Only invent a new "
+        "snake_case location_id for a place that is not on this list; when the player leaves a place "
+        "for somewhere else, never reuse the id of the place they left. People listed "
+        "under a place are there right now and the engine puts them in the scene "
+        "itself: you may describe them, but do NOT list them in npcs_present.\n"
+        "{known_places}",
+    ),
+    (
+        "persistent_world_changes",
+        "Persistent world changes — these are durable deltas caused by the player "
+        "in previous turns. If the scene you generate has a location_id matching one "
+        "of the entries below, you MUST incorporate every listed change into the "
+        "description and points_of_interest. Never regenerate an unchanged version.\n"
+        "{persistent_world_changes}",
+    ),
+    (
+        "known_object_states",
+        "Known object states — the objects listed below already have durable state "
+        "from prior turns. You MUST preserve every listed state exactly; you may add "
+        "new points of interest, but never reset a listed object to a pristine or "
+        "undamaged version.\n"
+        "{known_object_states}",
+    ),
+    (
+        "language",
+        "Fill every human-readable text field (location_name, description, npcs_present, "
+        "points_of_interest, ambient_description) in {language}. Keep the JSON "
+        "keys and the location_id / time_of_day values in English — they are "
+        "machine-read.",
+    ),
 )
 
 

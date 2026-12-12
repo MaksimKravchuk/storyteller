@@ -20,7 +20,10 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.node import KnowledgeScope, KnowledgeSource
 from models.setting import Setting
 from research.wikipedia_client import WikipediaClient
-from research.wikipedia_search_client import WikipediaSearchClient
+from research.search import WikipediaSearchClient
+
+
+pytestmark = [allure.epic("World Setup"), allure.feature("Data Miner")]
 
 _SEND_JSON = "_send_json"
 
@@ -57,8 +60,6 @@ def _full_setting_payload() -> SettingResponse:
     )
 
 
-@allure.epic("World Setup")
-@allure.feature("Data Miner")
 class TestDataMiner:
     @allure.story("Research flow")
     @allure.title("DataMiner runs the two-step research flow and produces a populated Setting from LLM output")
@@ -150,8 +151,6 @@ class TestDataMiner:
         assert result is not None
 
 
-@allure.epic("World Setup")
-@allure.feature("Data Miner")
 class TestEnsureFact:
     @allure.story("ensure_fact")
     @allure.title("ensure_fact returns cached node on second call without fetching Wikipedia again")

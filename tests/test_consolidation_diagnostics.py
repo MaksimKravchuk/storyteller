@@ -21,12 +21,18 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import scene_swap
+from cast import scene_log
 from knowledge import graph as kg_mod, node as _node, scene_consolidation
 from knowledge.memory import MemoryEvent, MemoryManager
 from llm.message import LLMResponse
-from models import game_state as gs_mod, npc_card as npc_mod, scene as scene_mod
-from models import scene_action_log as sal_mod, setting as setting_mod
+from models import (
+    game_state as gs_mod,
+    npc_card as npc_mod,
+    scene as scene_mod,
+    scene_action_log as sal_mod,
+    setting as setting_mod,
+)
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
 KnowledgeGraph = kg_mod.KnowledgeGraph
@@ -182,10 +188,7 @@ def _gs_with_scene_npcs(scene_npcs: list[scene_mod.SceneNPC]) -> tuple[GameState
     ``[]`` for the zero-witness case, a mix of registered/unregistered
     SceneNPCs for the partial-drop case.
     """
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     marcus = NPCCard(name="Marcus", occupation="guard")
     marcus.uuid = _MARCUS_UUID
     gs.npcs[marcus.uuid] = marcus
@@ -217,7 +220,7 @@ async def test_non_empty_log_zero_witnesses_warns(loguru_sink) -> None:
     gs, outgoing = _gs_with_log_no_present_npcs()
     manager = AsyncMock(spec=MemoryManager)
 
-    await scene_swap.consolidate_outgoing_scene(manager, gs, outgoing)
+    await scene_log.consolidate_outgoing_scene(manager, gs, outgoing)
 
     warnings = _warnings(loguru_sink)
     assert any("1" in msg and str(outgoing.location_id) in msg for msg in warnings)
@@ -232,7 +235,7 @@ async def test_empty_log_no_warning(loguru_sink) -> None:
     gs.scene_action_log = []
     manager = AsyncMock(spec=MemoryManager)
 
-    await scene_swap.consolidate_outgoing_scene(manager, gs, outgoing)
+    await scene_log.consolidate_outgoing_scene(manager, gs, outgoing)
 
     assert _warnings(loguru_sink) == []
 
@@ -252,7 +255,7 @@ async def test_partial_present_npc_drop_warns_and_continues(loguru_sink) -> None
     )
     manager = AsyncMock(spec=MemoryManager)
 
-    await scene_swap.consolidate_outgoing_scene(manager, gs, outgoing)
+    await scene_log.consolidate_outgoing_scene(manager, gs, outgoing)
 
     warnings = _warnings(loguru_sink)
     assert any(str(_GHOST_UUID) in msg and str(outgoing.location_id) in msg for msg in warnings)
@@ -270,6 +273,6 @@ async def test_no_partial_drop_warning_when_all_registered(loguru_sink) -> None:
     gs, outgoing = _gs_with_scene_npcs([scene_mod.SceneNPC(role="npc", uuid=_MARCUS_UUID)])
     manager = AsyncMock(spec=MemoryManager)
 
-    await scene_swap.consolidate_outgoing_scene(manager, gs, outgoing)
+    await scene_log.consolidate_outgoing_scene(manager, gs, outgoing)
 
     assert _warnings(loguru_sink) == []

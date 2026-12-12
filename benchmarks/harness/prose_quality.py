@@ -10,7 +10,7 @@ Questions are phrased to make both YES quotes (fresh prose) and NO quotes
 
 from __future__ import annotations
 
-from benchmarks.harness.types._elements import EvidencePromptSpec
+from benchmarks.harness.types import EvidencePromptSpec
 
 
 def no_cliches(scenario_brief: str, evidence_turn: int | None = None) -> EvidencePromptSpec:

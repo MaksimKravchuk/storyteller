@@ -67,13 +67,13 @@ This is **shape** correctness only. Whether the Director *picks the right* Plan 
 
 ### 2. Schema / model invariants & DB round-trip
 
-Surface: `models/*.py`, `db/converters/*.py` (especially `event.py`, `knowledge.py`, `location.py`, `npc.py`, `player.py`, `scene.py`, `setting.py`, `world_state.py`, `_npc_relationships.py`, `_uuid_text.py`), `tests/test_db_converters.py` (the precedent).
+Surface: `models/*.py`, `db/converters/*.py` (especially `event.py`, `knowledge.py`, `location.py`, `npc.py`, `player.py`, `scene.py`, `setting.py`, `world_state.py`, `_common.py`), `tests/test_db_converters.py` (the precedent).
 
 Check:
 
 - Every new field on a model in `models/` has a corresponding column in the ORM and a round-trip test (`domain → row → domain` preserves the field).
-- UUID coercion (`db/converters/_uuid_text.py`) survives for any field whose type is `UUID` in domain and `text` in DB.
-- Nested Pydantic structures (relationships, attributes, embedded cards) round-trip through `_npc_relationships.py` or equivalent without dropping nested keys.
+- UUID coercion (`db/converters/_common.py`) survives for any field whose type is `UUID` in domain and `text` in DB.
+- Nested Pydantic structures (relationships, attributes, embedded cards) round-trip through `npc.py` or equivalent without dropping nested keys.
 - Default values and nullability match between domain and ORM (an `Optional[X]` domain field with a NOT NULL column is a future load-time crash).
 
 Recommend: extend `tests/test_db_converters.py` with one assertion per new field. If the field is an enum or a nested model, recommend the boundary case (empty list, None, max-length, exotic Unicode for locale safety).

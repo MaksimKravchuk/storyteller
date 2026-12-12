@@ -7,11 +7,10 @@ from dataclasses import dataclass
 from db.repository import GameRepository
 from engine.game_engine import GameEngine
 from engine.session_ops import persist_engine_state
-from interfaces.web.character import build_character_info
 from interfaces.web.errors import GameStartUnavailableError, is_provider_auth_error
 from interfaces.web.schemas import ActionResponse
 from interfaces.web.transcript import player_visible_turn_count, render_narrator_html, render_player_html
-from interfaces.web.world import build_world_view
+from interfaces.web.views import build_character_info, build_world_view
 from llm.call_logger import get_and_clear_buffer
 from models.player_character_input import PlayerCharacterInput
 

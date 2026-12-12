@@ -15,8 +15,8 @@ import os
 import allure
 import pytest
 
-from research.base_search_client import SearchResult
-from research.search_factory import create_search_client
+from research.search import SearchResult
+from research.search import create_search_client
 
 pytestmark = [
     allure.epic("World Setup"),

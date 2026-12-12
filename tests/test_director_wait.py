@@ -13,6 +13,9 @@ from models.world_state import WorldThread
 from tests._uuid_helpers import make_uuid
 from tests.director_helpers import actor_reply, make_director, make_game_state, make_mock_agent, setup_npc
 
+
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Wait action")]
+
 _NPC_A = make_uuid("npc-1")
 _GUARD = "guard"
 _FORUM = make_uuid("forum")
@@ -34,8 +37,6 @@ def _wait_route():
     }
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait action")
 class TestWaitSkipsDialogue:
     @allure.story("Skips dialogue")
     @allure.title("WAIT action invokes the Actor only for the NPC's turn and never for dialogue generation")
@@ -72,8 +73,6 @@ class TestWaitSkipsDialogue:
         assert gs.current_scene is scene_before
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait action")
 class TestWaitAdvancesTime:
     @allure.story("Advances clock")
     @allure.title("WAIT action advances the game clock to reflect time passing while the player holds still")
@@ -100,8 +99,6 @@ class TestWaitAdvancesTime:
         assert gs.turn_count == turns_before + 1
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait action")
 class TestForcedWaitFromIncapacitation:
     @allure.story("Forced wait")
     @allure.title(
@@ -163,8 +160,6 @@ class TestForcedWaitFromIncapacitation:
         assert mock_actor.execute.call_count == 1
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait action")
 class TestWaitSurfacesAmbientMaterial:
     @allure.story("Rich ambient context")
     @allure.title(
@@ -195,8 +190,6 @@ class TestWaitSurfacesAmbientMaterial:
         assert any("riot is brewing" in thread.description for thread in ctx.active_threads)
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait action")
 class TestWaitKeywordShortCircuit:
     @allure.story("Keyword short-circuit")
     @allure.title("The '/wait' slash command routes to a wait turn without calling the LLM router")

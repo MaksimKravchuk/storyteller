@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from db.repo_posters import PosterImage
+from db.repo_web_games import PosterImage
 from interfaces.web import service_poster
-from interfaces.web.schemas_library import Playbill, PlaybillCastMember
+from interfaces.web.view_schemas import Playbill, PlaybillCastMember
 from llm.image_client import GeneratedImage
 
 StoredPlaybill = tuple[dict, bool]
@@ -96,6 +96,6 @@ async def illustrate(repo: MagicMock, cfg: MagicMock, client: MagicMock, moderat
     with (
         patch.object(service_poster.beta_policy.BetaPolicy, "ensure_open", new=AsyncMock()),
         patch.object(service_poster, "build_moderator", return_value=moderator),
-        patch.object(service_poster.poster_art, "default_image_client", return_value=client),
+        patch.object(service_poster, "default_image_client", return_value=client),
     ):
         await service_poster.illustrate_poster(repo, cfg, PLAYER, "game-1")
