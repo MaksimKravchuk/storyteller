@@ -1,8 +1,7 @@
-"""Tests for the concrete search clients (Wikipedia adapter, Tavily, SearXNG).
+"""Tests for the concrete search clients (Wikipedia, Tavily, SearXNG).
 
-The Tavily/SearXNG cases use a hand-rolled async ``httpx.AsyncClient`` fake,
-sharing the fake pattern of ``tests/test_wikipedia_client.py`` — no
-network is touched.
+The Wikipedia/Tavily/SearXNG cases use a hand-rolled async ``httpx.AsyncClient``
+fake — no network is touched.
 """
 
 from __future__ import annotations
@@ -32,8 +31,6 @@ _HTTP_OK = 200
 _HTTP_ERROR = 500
 
 
-@allure.epic("World Setup")
-@allure.feature("Search providers")
 class _FakeResponse:
     """Stand-in for an ``httpx.Response`` (``status_code`` + sync ``json``)."""
 
@@ -192,8 +189,6 @@ def test_searxng_missing_url_raises() -> None:
 _HTTP_NOT_FOUND = 404
 
 
-@allure.epic("World Setup")
-@allure.feature("Wikipedia research")
 class _FakeResp:
     """Minimal stand-in for an ``httpx.Response`` (``status_code`` + sync ``json``)."""
 
@@ -205,8 +200,6 @@ class _FakeResp:
         return self._payload
 
 
-@allure.epic("World Setup")
-@allure.feature("Wikipedia research")
 class _FakeSession:
     """Async-context-manager fake replacing ``httpx.AsyncClient``."""
 

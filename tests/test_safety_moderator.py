@@ -42,10 +42,6 @@ ModerationThresholds = result_mod.ModerationThresholds
 pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Content safety")]
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Content safety")
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Content safety")
 @dataclass
 class _StubProvider:
     """Provider that returns a pre-baked severity map for any input."""
@@ -59,10 +55,6 @@ class _StubProvider:
         return self.severities
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Content safety")
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Content safety")
 class _FailingModerations:
     """Stub OpenAI moderations resource whose ``create`` always raises.
 
@@ -77,10 +69,6 @@ class _FailingModerations:
         raise APIConnectionError(request=object())  # type: ignore[arg-type]
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Content safety")
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Content safety")
 class _FailingOpenAIClient:
     """Stub AsyncOpenAI client wired with the failing moderations resource."""
 
@@ -525,9 +513,6 @@ _SAMPLES: list[dict[str, Any]] = json.loads(
 )["samples"]
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Content safety")
-@allure.story("Recorded omni-moderation scores")
 @dataclass
 class _RecordedProvider:
     """Replays one recorded omni-moderation response through the real score mapping."""
