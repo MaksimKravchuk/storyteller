@@ -10,8 +10,9 @@ import allure
 import pytest
 
 from cast.dice import ContestOutcome, ContestRoll, ContestType
-from cast.director_retaliation import RetaliationHandler
+from cast import director_retaliation as ret_module
 from models.npc_card import NPCCard
+from tests._cast_helpers import aggressive_route
 from tests.director_helpers import (
     actor_reply,
     make_director,
@@ -33,21 +34,8 @@ _BANDIT_SECOND = make_uuid("uuid-2")
 _ATTACK_ROLL = 15
 
 
-def _aggressive_route():
-    """Build an aggressive interaction route response."""
-    return {
-        "action_type": "INTERACT",
-        "is_aggressive": True,
-        "targets": (_GUARD,),
-        "needs_clarification": False,
-        "delegate_to": ["actor", "narrator"],
-    }
-
-
 async def _run_patched(replacement, coro, combat_replacement=None):
     """Run a coroutine with roll_aggression (and optionally roll_contest) patched."""
-    from cast import director_retaliation as ret_module
-
     with ExitStack() as stack:
         stack.enter_context(patch.object(ret_module, "roll_aggression", replacement))
         if combat_replacement:
@@ -155,7 +143,7 @@ class TestNPCRetaliation:
         bystander = setup_npc(gs, _NPC_A, name="Bystander", occupation="onlooker")
         bystander.current_mood = _HOSTILE
         bystander_actor = make_mock_actor("*lunges at the player*")
-        handler = RetaliationHandler(gs, {_NPC_A: bystander_actor})
+        handler = ret_module.RetaliationHandler(gs, {_NPC_A: bystander_actor})
 
         entries = await _run_patched(
             _make_aggression_stub(True),
@@ -177,7 +165,7 @@ class TestNPCRetaliation:
         target = setup_npc(gs, _NPC_A, name="Guard", occupation=_GUARD)
         target.current_mood = _HOSTILE
         actor = make_mock_actor("*should not be called*")
-        handler = RetaliationHandler(gs, {_NPC_A: actor})
+        handler = ret_module.RetaliationHandler(gs, {_NPC_A: actor})
 
         entries = await _run_patched(
             _make_aggression_stub(True),
@@ -223,7 +211,7 @@ class TestNPCRetaliation:
     async def test_no_retaliation_when_dice_fail(self):
         gs = make_game_state()
         npc = setup_npc(gs, _NPC_A, name="Guard", occupation=_GUARD)
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         effect = _SideEffect(npc)
 
         actor_a = make_mock_actor("")
@@ -262,7 +250,7 @@ class TestNPCRetaliation:
         npc.uuid = _NPC_A
         npc.current_mood = _NEUTRAL
         gs.npcs[_NPC_A] = npc
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         return npc, director
 
     def _mock_actor_with(self, effect):

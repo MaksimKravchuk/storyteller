@@ -32,6 +32,9 @@ feature, story, and title labels. Production code must not import from here.
   `hearsay_nodes_at`, and `make_memory_manager` for knowledge-memory tests.
 - `_llm_stubs.py` — OpenAI/Anthropic SDK stubs (`install_*_sdk_mock`,
   `openai_send` / `anthropic_send`, `api_error`, `user_msg`) for LLM client tests.
+- `_cast_helpers.py` — shared cast-agent test wiring: `make_narrator`, `make_forum_state`,
+  `seat_graph_actors`, `build_plan_executor`, `aggressive_route`, `contest_roll`, `assert_markers`,
+  `CapturingPerformer`, `stub_item_generator`; reuse them instead of re-declaring per-file copies.
 - `director_helpers.py`, `actor_helpers.py`, `base_performer_helpers.py`,
   `_uuid_helpers.py`, `_benchmark_helpers.py` and other `_*_helpers.py` — shared builders and mocks.
 - `TEST_TAXONOMY.md` — the epic/feature table; source of truth for labels.

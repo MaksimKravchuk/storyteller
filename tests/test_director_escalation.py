@@ -22,8 +22,15 @@ from cast import director_dialogue, director_retaliation, hostility
 from cast.dice import AggressionRoll
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
-from tests._uuid_helpers import make_uuid
-from tests.director_helpers import actor_reply, make_director, make_game_state, make_mock_actor, setup_npc
+from tests._cast_helpers import aggressive_route
+from tests.director_helpers import (
+    actor_reply,
+    make_director,
+    make_game_state,
+    make_mock_actor,
+    make_uuid,
+    setup_npc,
+)
 from tests.test_director_retaliation import _fixed_combat
 
 
@@ -34,16 +41,6 @@ _GUARD = "guard"
 _ATTACK_ROLL = 15
 
 _IDLE_JSON = '{"action": "guard watches", "type": "IDLE", "target": null}'
-
-
-def _aggressive_route():
-    return {
-        "action_type": "INTERACT",
-        "is_aggressive": True,
-        "targets": (_GUARD,),
-        "needs_clarification": False,
-        "delegate_to": ["actor", "narrator"],
-    }
 
 
 def _force_attack(mood: str, _rng: Any = None) -> AggressionRoll:
@@ -94,7 +91,7 @@ class TestDirectorBumpsHostility:
     async def test_aggressive_turn_bumps_hostility(self, force_attack_rolls):
         gs = make_game_state()
         npc = _register_guard(gs)
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         director._actors[_NPC_A] = _make_actor_returning("*stands firm*", _IDLE_JSON)
 
         await director.act("punch the guard")
@@ -134,7 +131,7 @@ class TestForcedRetaliation:
         gs = make_game_state()
         # Pre-seed: the NPC has been assaulted before, hostility is past the threshold.
         _register_guard(gs, hostility_level=hostility.RETALIATION_THRESHOLD, mood="threatened")
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         director._actors[_NPC_A] = _make_actor_returning(
             "*braces*",
             "*lunges forward*",
@@ -158,7 +155,7 @@ class TestForcedRetaliation:
         """
         gs = make_game_state()
         npc = _register_guard(gs, hostility_level=hostility.RETALIATION_THRESHOLD, mood="threatened")
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         # Dialogue response explicitly tries to *downgrade* the mood.
         director._actors[_NPC_A] = _make_actor_returning(
             "*braces*\n[MOOD: calm]",
@@ -180,7 +177,7 @@ class TestForcedRetaliation:
     async def test_below_threshold_still_skipped(self, force_attack_rolls):
         gs = make_game_state()
         _register_guard(gs)
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         director._actors[_NPC_A] = _make_actor_returning("*stands firm*", _IDLE_JSON)
 
         await director.act("punch the guard")
@@ -253,7 +250,7 @@ class TestHostilityHistory:
     async def test_history_accumulates_across_turns(self, force_attack_rolls):
         gs = make_game_state()
         npc = _register_guard(gs)
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         # Turn 1: below threshold → 2 execute calls (dialogue + NPC turn).
         # Turns 2-4: hostility ≥ 3 → 3 execute calls each (dialogue + retaliation + NPC turn).
         # Total = 2 + 3 + 3 + 3 = 11 responses.

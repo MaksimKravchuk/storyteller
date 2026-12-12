@@ -18,21 +18,12 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import (
-    actor as actor_mod,
-    director_dialogue,
-    director_events,
-    director_execution,
-    director_retaliation,
-    npc_ticker,
-    npc_turn,
-    scene_place,
-)
+from cast import actor as actor_mod, director_dialogue, director_execution, npc_turn, scene_place
 from knowledge import graph as graph_mod, memory as memory_mod, query as query_mod
 from models import game_state as gs_mod, location as location_mod, npc_card as npc_card_mod, scene as scene_mod
+from tests._cast_helpers import build_plan_executor
 from tests.director_helpers import make_setting, make_uuid, route_plan
 from tests.prompts import _consumer_seam_kwargs as kwargs_mod
-from timeline.event_manager import EventManager
 
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("NPC place persistence")]
@@ -101,29 +92,19 @@ def _generate_cards(world: _World, input_data: list[str]) -> list[NPCCard]:
 
 
 def _build_executor(world: _World, scenes: list[Scene]) -> director_execution.PlanExecutor:
-    gs = world.gs
-    mem_mgr = memory_mod.MemoryManager(graph=gs.knowledge_graph, llm_client=kwargs_mod.make_mock_llm(_SUMMARY))
-    event_mgr = EventManager(game_state=gs, knowledge_graph=gs.knowledge_graph)
     scene_builder = AsyncMock()
     scene_builder.execute = AsyncMock(side_effect=scenes)
     npc_generator = AsyncMock()
     npc_generator.execute = AsyncMock(side_effect=lambda input_data, context: _generate_cards(world, input_data))
-    narrator = AsyncMock()
-    narrator.execute = AsyncMock(return_value="Narrated.")
-    return director_execution.PlanExecutor(
-        game_state=gs,
-        events=director_events.EventProcessor(gs, event_mgr, mem_mgr),
-        event_manager=event_mgr,
-        dialogue=director_dialogue.DialogueHandler(gs, world.actors, mem_mgr),
-        retaliation=director_retaliation.RetaliationHandler(gs, world.actors),
-        npc_turns=npc_turn.NPCTurnResolver(gs, world.actors),
-        npc_ticker=npc_ticker.NPCTicker(gs),
-        memory_manager=mem_mgr,
+    return build_plan_executor(
+        world.gs,
+        actors=world.actors,
+        memory_manager=memory_mod.MemoryManager(
+            graph=world.gs.knowledge_graph,
+            llm_client=kwargs_mod.make_mock_llm(_SUMMARY),
+        ),
         scene_builder=scene_builder,
-        narrator=narrator,
         npc_generator=npc_generator,
-        data_miner=AsyncMock(),
-        item_generator=None,
         register_npc_fn=world.register,
     )
 

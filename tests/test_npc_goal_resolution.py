@@ -6,7 +6,7 @@ import allure
 import pytest
 
 from cast.npc_goals import maybe_complete_social_goal
-from cast.dice import ContestOutcome, ContestRoll, ContestType, NPCAction
+from cast.dice import ContestOutcome, ContestType, NPCAction
 from cast.npc_goal_resolution import (
     ActionAftermath,
     maybe_complete_kill_goal,
@@ -21,18 +21,8 @@ from tests._aftermath_helpers import (
     make_actor_target_state,
     seed_kill_thread,
 )
+from tests._cast_helpers import contest_roll
 from tests._uuid_helpers import make_uuid
-
-
-def _combat_roll(outcome: ContestOutcome) -> ContestRoll:
-    return ContestRoll(
-        contest_type=ContestType.COMBAT,
-        outcome=outcome,
-        actor_roll=10,
-        target_roll=5,
-        actor_bonus=0,
-        target_bonus=0,
-    )
 
 
 @allure.epic("NPC Interaction")
@@ -147,7 +137,7 @@ class TestResolveActionsAftermath:
                     action_type="ATTACK",
                     action_description="stabs Marcus",
                     target=target.name,
-                    contest_roll=_combat_roll(ContestOutcome.ACTOR_DOMINATES),
+                    contest_roll=contest_roll(ContestOutcome.ACTOR_DOMINATES),
                 ),
             ],
             state,
@@ -181,7 +171,7 @@ class TestResolveActionsAftermath:
                     action_type="ATTACK",
                     action_description="slashes at Marcus",
                     target=target.name,
-                    contest_roll=_combat_roll(ContestOutcome.ACTOR_SUCCEEDS),
+                    contest_roll=contest_roll(ContestOutcome.ACTOR_SUCCEEDS),
                 ),
             ],
             state,
@@ -201,14 +191,7 @@ class TestResolveActionsAftermath:
         state, actor, target, _ = make_actor_target_state()
         memory = RecordingMemoryManager()
 
-        intimidation_roll = ContestRoll(
-            contest_type=ContestType.INTIMIDATION,
-            outcome=ContestOutcome.ACTOR_DOMINATES,
-            actor_roll=18,
-            target_roll=2,
-            actor_bonus=0,
-            target_bonus=0,
-        )
+        intimidation_roll = contest_roll(ContestOutcome.ACTOR_DOMINATES, ContestType.INTIMIDATION, rolls=(18, 2))
 
         await resolve_actions_aftermath(
             [
@@ -240,14 +223,7 @@ class TestResolveActionsAftermath:
         actor.life_goal = Goal(kind=GoalKind.KILL, description="x", target_uuid=target.uuid)
         memory = RecordingMemoryManager()
 
-        stealth_roll = ContestRoll(
-            contest_type=ContestType.STEALTH,
-            outcome=ContestOutcome.ACTOR_SUCCEEDS,
-            actor_roll=10,
-            target_roll=5,
-            actor_bonus=0,
-            target_bonus=0,
-        )
+        stealth_roll = contest_roll(ContestOutcome.ACTOR_SUCCEEDS, ContestType.STEALTH)
 
         await resolve_actions_aftermath(
             [

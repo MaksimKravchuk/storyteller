@@ -17,7 +17,7 @@ from cast.npc_ticker import (
 )
 from cast.schemas.turn_outputs import TurnOutputs
 from models import game_state as _gs, goal as _goal, npc_card as _npc, scene as _scene, setting as _setting
-from tests._factories import make_game_state
+from tests._factories import make_game_state, make_npc
 from tests._uuid_helpers import make_uuid
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC schedule ticker")]
@@ -37,15 +37,8 @@ _BAKER_UUID = make_uuid("npc-baker")
 _UNKNOWN_UUID = make_uuid("npc-unknown")
 
 
-def _make_game_state(game_time: str = "morning") -> GameState:
-    gs = make_game_state()
-    gs.game_time = game_time
-    return gs
-
-
 def _add_npc(gs: GameState, uuid: UUID, name: str, occupation: str, *, introduced: bool = False) -> NPCCard:
-    npc = NPCCard(name=name, occupation=occupation)
-    npc.uuid = uuid
+    npc = make_npc(uuid, name, occupation=occupation)
     gs.npcs[uuid] = npc
     if introduced:
         gs.player.known_npcs.add(uuid)
@@ -89,7 +82,7 @@ class TestGetScheduleFor:
 class TestNPCTickerNoOp:
     @allure.title("tick() is a no-op when there is no current scene")
     def test_no_scene_is_no_op(self):
-        gs = _make_game_state()
+        gs = make_game_state(game_time="morning")
         ticker = NPCTicker(gs)
         outputs = TurnOutputs()
         ticker.tick(outputs)
@@ -97,7 +90,7 @@ class TestNPCTickerNoOp:
 
     @allure.title("tick() is a no-op when the scene has no NPCs")
     def test_empty_scene_is_no_op(self):
-        gs = _make_game_state()
+        gs = make_game_state(game_time="morning")
         _set_scene(gs)  # no NPCs
         outputs = TurnOutputs()
         NPCTicker(gs).tick(outputs)
@@ -105,7 +98,7 @@ class TestNPCTickerNoOp:
 
     @allure.title("tick() leaves every always-present NPC in place regardless of time of day")
     def test_always_present_npcs_are_kept(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         priest = make_uuid("npc-priest")
         beggar = make_uuid("npc-beggar")
         _add_npc(gs, priest, "Paolo", "priest")
@@ -120,7 +113,7 @@ class TestNPCTickerNoOp:
 
     @allure.title("tick() silently keeps SceneNPCs whose UUID is missing from game_state.npcs")
     def test_missing_npc_record_is_kept(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         scene = _set_scene(gs, _UNKNOWN_UUID)  # no matching NPCCard registered
 
         outputs = TurnOutputs()
@@ -131,7 +124,7 @@ class TestNPCTickerNoOp:
 
     @allure.title("tick() silently keeps SceneNPCs whose uuid is None (uninitialised)")
     def test_uninitialised_scene_npc_is_kept(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         scene = Scene(
             location_id=make_uuid("tavern"),
             description="x",
@@ -150,7 +143,7 @@ class TestNPCTickerNoOp:
 class TestNPCTickerEvictions:
     @allure.title("A bartender in the tavern in the morning is evicted with an activity line")
     def test_bartender_evicted_in_morning(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender", introduced=True)
         scene = _set_scene(gs, _BARTENDER_UUID)
 
@@ -165,7 +158,7 @@ class TestNPCTickerEvictions:
 
     @allure.title("A guard is evicted at night with the night-watch activity line")
     def test_guard_evicted_at_night(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         _add_npc(gs, _GUARD_UUID, "Lucia", "guard", introduced=True)
         scene = _set_scene(gs, _GUARD_UUID)
 
@@ -177,7 +170,7 @@ class TestNPCTickerEvictions:
 
     @allure.title("A guard in the morning stays in the scene (day shift is present)")
     def test_guard_present_in_morning(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         _add_npc(gs, _GUARD_UUID, "Lucia", "guard")
         scene = _set_scene(gs, _GUARD_UUID)
 
@@ -189,7 +182,7 @@ class TestNPCTickerEvictions:
 
     @allure.title("NPC with active tactical goal is shielded from schedule eviction")
     def test_active_tactical_goal_shields_from_eviction(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         guard = _add_npc(gs, _GUARD_UUID, "Lucia", "guard")
         guard.tactical_goal = Goal(
             scope=GoalScope.TACTICAL,
@@ -206,7 +199,7 @@ class TestNPCTickerEvictions:
 
     @allure.title("Mixed scene: only the schedule-absent NPCs are evicted; present ones stay")
     def test_mixed_scene_partial_eviction(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")  # present at night → stays
         _add_npc(gs, _GUARD_UUID, "Lucia", "guard", introduced=True)  # absent at night → evicted
         _add_npc(gs, _BAKER_UUID, "Bruno", "baker", introduced=True)  # absent at night → evicted
@@ -222,7 +215,7 @@ class TestNPCTickerEvictions:
 
     @allure.title("tick() extends an existing npc_departures list without replacing it")
     def test_extends_existing_departures(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         _add_npc(gs, _GUARD_UUID, "Lucia", "guard", introduced=True)
         _set_scene(gs, _GUARD_UUID)
 
@@ -235,7 +228,7 @@ class TestNPCTickerEvictions:
 
     @allure.title("A second tick() on the same scene is idempotent once departures already ran")
     def test_second_tick_is_idempotent(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         _add_npc(gs, _GUARD_UUID, "Lucia", "guard")
         _set_scene(gs, _GUARD_UUID)
 
@@ -253,7 +246,7 @@ class TestNPCTickerEvictions:
 class TestNPCTickerSkipUuids:
     @allure.title("skip_uuids shields a would-be-evicted NPC from removal")
     def test_skip_uuids_prevents_eviction(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")
         scene = _set_scene(gs, _BARTENDER_UUID)
 
@@ -265,7 +258,7 @@ class TestNPCTickerSkipUuids:
 
     @allure.title("skip_uuids default of None preserves the original eviction behaviour")
     def test_skip_uuids_default_none_preserves_eviction(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")
         scene = _set_scene(gs, _BARTENDER_UUID)
 
@@ -277,7 +270,7 @@ class TestNPCTickerSkipUuids:
 
     @allure.title("skip_uuids shields only the listed NPCs; others are still evicted")
     def test_skip_uuids_partial_shield(self):
-        gs = _make_game_state(game_time="night")
+        gs = make_game_state(game_time="night")
         _add_npc(gs, _GUARD_UUID, "Lucia", "guard")  # absent at night → would be evicted (shielded below)
         _add_npc(gs, _BAKER_UUID, "Bruno", "baker", introduced=True)  # absent at night → evicted
         scene = _set_scene(gs, _GUARD_UUID, _BAKER_UUID)
@@ -291,7 +284,7 @@ class TestNPCTickerSkipUuids:
 
     @allure.title("An empty skip_uuids set behaves identically to the default (None)")
     def test_empty_skip_uuids_is_noop_on_skip(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")
         scene = _set_scene(gs, _BARTENDER_UUID)
 
@@ -316,7 +309,7 @@ class TestNPCTickerNameGating:
 
     @allure.title("An unintroduced NPC's departure line hides the proper name behind the role")
     def test_unintroduced_departure_hides_name(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")  # never introduced to the player
         _set_scene(gs, _BARTENDER_UUID)
 
@@ -330,7 +323,7 @@ class TestNPCTickerNameGating:
 
     @allure.title("An unintroduced NPC with a short_descriptor departs as that descriptor")
     def test_unintroduced_departure_uses_descriptor(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         npc = _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")
         npc.short_descriptor = "a curly-haired man"
         _set_scene(gs, _BARTENDER_UUID)
@@ -344,7 +337,7 @@ class TestNPCTickerNameGating:
 
     @allure.title("An introduced NPC's departure line still shows the Name (Occupation) shape")
     def test_introduced_departure_shows_name(self):
-        gs = _make_game_state(game_time="morning")
+        gs = make_game_state(game_time="morning")
         _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender", introduced=True)  # player has met Marco
         _set_scene(gs, _BARTENDER_UUID)
 

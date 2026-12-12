@@ -13,7 +13,7 @@ from knowledge.graph import KnowledgeGraph
 from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
 from models import game_state as game_state_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
 from prompts import director_prompts as director_prompts_mod, director_prompts_ru as director_prompts_ru_mod
-from tests import _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
+from tests import _cast_helpers, _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
 
 ContextFormatter = director_context_mod.ContextFormatter
 PlayerUtterance = player_context_mod.PlayerUtterance
@@ -366,16 +366,6 @@ def test_empty_appearance_drops_descriptor() -> None:
     assert rendered == "Player moves, doing: walks east"
 
 
-class _CapturingPerformer:
-    """Minimal stub that records ``set_context`` kwargs for rendering."""
-
-    def __init__(self) -> None:
-        self.kwargs: dict[str, str] = {}
-
-    def set_context(self, **kwargs: str) -> None:
-        self.kwargs.update(kwargs)
-
-
 @allure.epic("NPC Interaction")
 @allure.feature("Director context formatting")
 @allure.story("NPC label formatting")
@@ -390,7 +380,7 @@ def test_director_system_prompt_carries_npc_occupation() -> None:
         description="A quiet Roman forum.",
         npcs_present=[SceneNPC(role="forum guard", uuid=npc.uuid)],
     )
-    performer = _CapturingPerformer()
+    performer = _cast_helpers.CapturingPerformer()
 
     ContextFormatter(gs).sync_context(performer)
     rendered = DIRECTOR_SYSTEM.render(language="English", **performer.kwargs)

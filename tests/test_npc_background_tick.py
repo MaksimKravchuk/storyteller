@@ -7,17 +7,19 @@ from unittest.mock import patch
 import allure
 import pytest
 
-from cast.dice import ContestOutcome, ContestRoll, ContestType
+from cast.dice import ContestOutcome
 from cast.npc_background_tick import NPCBackgroundTicker, _is_eligible
 from models.goal import Goal, GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
-from tests._uuid_helpers import make_uuid
+from tests._cast_helpers import contest_roll, make_uuid
 from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_state, seed_kill_thread
 
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-scene goal pursuit")]
+
+_FORCED_KILL_ROLL = contest_roll(ContestOutcome.ACTOR_DOMINATES, rolls=(20, 1))
 
 
 def _strand_actor_alone(state, actor: NPCCard) -> Location:
@@ -107,16 +109,8 @@ class TestNPCBackgroundTicker:
         backroom = _move_actor_offscene(state, actor, target)
         memory = RecordingMemoryManager()
 
-        forced_roll = ContestRoll(
-            contest_type=ContestType.COMBAT,
-            outcome=ContestOutcome.ACTOR_DOMINATES,
-            actor_roll=20,
-            target_roll=1,
-            actor_bonus=0,
-            target_bonus=0,
-        )
         ticker = NPCBackgroundTicker(state, memory)
-        with patch("cast.npc_background_tick.roll_contest", return_value=forced_roll):
+        with patch("cast.npc_background_tick.roll_contest", return_value=_FORCED_KILL_ROLL):
             await ticker.tick(hours_advanced=8.0)
 
         assert target.physical_status == "dead"
@@ -425,16 +419,8 @@ class TestOffSceneNonKillResolvers:
         seed_kill_thread(state, brutus, victim)
         _move_actor_offscene(state, brutus, victim)
 
-        forced_roll = ContestRoll(
-            contest_type=ContestType.COMBAT,
-            outcome=ContestOutcome.ACTOR_DOMINATES,
-            actor_roll=20,
-            target_roll=1,
-            actor_bonus=0,
-            target_bonus=0,
-        )
         ticker = NPCBackgroundTicker(state, RecordingMemoryManager())
-        with patch("cast.npc_background_tick.roll_contest", return_value=forced_roll):
+        with patch("cast.npc_background_tick.roll_contest", return_value=_FORCED_KILL_ROLL):
             await ticker.tick(hours_advanced=8.0)
 
         assert victim.physical_status == "dead"

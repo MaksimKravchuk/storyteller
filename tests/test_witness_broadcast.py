@@ -18,12 +18,10 @@ scene that contains a guard, the pipeline must:
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
-
 import allure
 import pytest
 
-from cast import item_generator as ig_mod, npc_turn as npc_turn_mod
+from cast import npc_turn as npc_turn_mod
 from cast.dice import roll_aggression
 from cast.director_witness import (
     WITNESS_KIND_NPC_ATTACK,
@@ -36,9 +34,8 @@ from cast.director_witness import (
     is_guard_occupation,
 )
 from cast.schemas import responses as resp_mod, turn_outputs as to_mod
-from knowledge.memory import MemoryManager
-from llm.message import LLMResponse
 from models.scene import SceneNPC
+from tests._cast_helpers import assert_markers, memory_manager_with_stub_llm, stub_item_generator
 from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid, setup_npc
 
 
@@ -51,21 +48,16 @@ _TAVERN = make_uuid("tavern")
 _NEUTRAL = "neutral"
 
 
-def _stub_item_generator(narration: str, delta: str) -> ig_mod.ItemGenerator:
-    """Build a real ItemGenerator whose interact call returns fixed text."""
-    gen = ig_mod.ItemGenerator(llm_client=MagicMock())
-    gen._send_json = AsyncMock(  # type: ignore[method-assign]
-        return_value=resp_mod.ObjectInteractionResponse(narration=narration, delta=delta),
-    )
-    return gen
+_SPLINTERED = "The front shutter hangs splintered and broken."
+_SPLINTERS = "Wood splinters fly across the paving stones."
+_SMASH_DESCRIPTION = "smash the shutter. The front shutter hangs splintered and broken."
 
 
-def _memory_manager_with_stub_llm(graph) -> MemoryManager:
-    memory_llm = AsyncMock()
-    memory_llm.send_message = AsyncMock(
-        return_value=LLMResponse(body="unused summary", model="stub", usage={}),
-    )
-    return MemoryManager(graph=graph, llm_client=memory_llm)
+def _wire_item_generator(director, gs, narration: str = _SPLINTERS, delta: str = _SPLINTERED) -> None:
+    """Give the director's executor a real ItemGenerator answering fixed text and a stub-LLM MemoryManager."""
+    response = resp_mod.ObjectInteractionResponse(narration=narration, delta=delta)
+    director._executor._item_generator = stub_item_generator(response)
+    director._executor._memory_manager = memory_manager_with_stub_llm(gs.knowledge_graph)
 
 
 def _seed_guard(gs) -> None:
@@ -83,30 +75,34 @@ def _seed_tailor(gs) -> None:
 
 class TestDirectorWitnessHelpers:
     @allure.story("Occupation classification")
-    @allure.title("is_guard_occupation matches common watcher keywords case-insensitively")
-    def test_is_guard_occupation_matches_variants(self):
-        assert is_guard_occupation("guard")
-        assert is_guard_occupation("city guard")
-        assert is_guard_occupation("Night Watchman")
-        assert is_guard_occupation("PRAETORIAN GUARD")
-        assert is_guard_occupation("roman legionary")
-        assert is_guard_occupation("sentry")
-
-    @allure.story("Occupation classification")
-    @allure.title("is_guard_occupation rejects civilian occupations and empty input")
-    def test_is_guard_occupation_rejects_civilians(self):
-        assert not is_guard_occupation("tailor")
-        assert not is_guard_occupation("merchant")
-        assert not is_guard_occupation("innkeeper")
-        assert not is_guard_occupation("")
-        assert not is_guard_occupation(None)
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "occupations", "expected"),
+        [
+            pytest.param(
+                "is_guard_occupation matches common watcher keywords case-insensitively",
+                ("guard", "city guard", "Night Watchman", "PRAETORIAN GUARD", "roman legionary", "sentry"),
+                True,
+                id="watchers",
+            ),
+            pytest.param(
+                "is_guard_occupation rejects civilian occupations and empty input",
+                ("tailor", "merchant", "innkeeper", "", None),
+                False,
+                id="civilians",
+            ),
+        ],
+    )
+    def test_is_guard_occupation(self, scenario, occupations, expected):
+        for occupation in occupations:
+            assert bool(is_guard_occupation(occupation)) is expected
 
     @allure.story("Witness record")
     @allure.title("build_object_smash_witness combines the player action with the ItemGenerator delta")
     def test_build_object_smash_witness_combines_action_and_delta(self):
         event = build_object_smash_witness(
             target="shutter",
-            delta_text="The front shutter hangs splintered and broken.",
+            delta_text=_SPLINTERED,
             player_action="smash the shutter",
             location_id=_FORUM,
         )
@@ -178,27 +174,37 @@ class TestDirectorWitnessHelpers:
         assert roll_aggression(WITNESS_MOOD_THREATENED) is not None
 
 
+async def _interact(
+    *,
+    tailor: bool = False,
+    targets=("shutter",),
+    player_action="smash the shutter",
+    is_aggressive: bool = True,
+    **kwargs,
+):
+    """Run ``_interact_with_objects`` over a guard-seeded scene; return ``(gs, raw_outputs)``."""
+    gs = make_game_state()
+    _seed_guard(gs)
+    if tailor:
+        _seed_tailor(gs)
+    director = make_director(game_state=gs)
+    _wire_item_generator(director, gs, **kwargs)
+    raw_outputs = to_mod.TurnOutputs()
+    await director._executor._interact_with_objects(
+        targets=list(targets),
+        player_action=player_action,
+        is_aggressive=is_aggressive,
+        raw_outputs=raw_outputs,
+    )
+    return gs, raw_outputs
+
+
 @pytest.mark.asyncio
 class TestInteractWithObjectsWitnessPublication:
     @allure.story("Witness publication")
     @allure.title("_interact_with_objects with is_aggressive=True publishes a WitnessedAggression to raw_outputs")
     async def test_aggressive_interact_publishes_witnessed_event(self):
-        gs = make_game_state()
-        _seed_guard(gs)
-        director = make_director(game_state=gs)
-        director._executor._item_generator = _stub_item_generator(
-            "Wood splinters fly across the paving stones.",
-            "The front shutter hangs splintered and broken.",
-        )
-        director._executor._memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
-        raw_outputs = to_mod.TurnOutputs()
-
-        await director._executor._interact_with_objects(
-            targets=["shutter"],
-            player_action="smash the shutter",
-            is_aggressive=True,
-            raw_outputs=raw_outputs,
-        )
+        _, raw_outputs = await _interact()
 
         assert len(raw_outputs.witnessed_events) == 1
         event = raw_outputs.witnessed_events[0]
@@ -210,151 +216,102 @@ class TestInteractWithObjectsWitnessPublication:
     @allure.story("Mood bump")
     @allure.title("_interact_with_objects with is_aggressive=True flips a neutral guard to threatened")
     async def test_aggressive_interact_bumps_guard_mood(self):
-        gs = make_game_state()
-        _seed_guard(gs)
-        _seed_tailor(gs)
-        director = make_director(game_state=gs)
-        director._executor._item_generator = _stub_item_generator(
-            "Wood splinters fly across the paving stones.",
-            "The front shutter hangs splintered and broken.",
-        )
-        director._executor._memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
-        raw_outputs = to_mod.TurnOutputs()
-
-        await director._executor._interact_with_objects(
-            targets=["shutter"],
-            player_action="smash the shutter",
-            is_aggressive=True,
-            raw_outputs=raw_outputs,
-        )
+        gs, _ = await _interact(tailor=True)
 
         assert gs.npcs[_GUARD_UUID].current_mood == WITNESS_MOOD_THREATENED
         assert gs.npcs[_TAILOR_UUID].current_mood == _NEUTRAL
 
-    @allure.story("Non-aggressive interact")
-    @allure.title("_interact_with_objects with is_aggressive=False does not publish events nor bump moods")
-    async def test_non_aggressive_does_not_publish_or_bump(self):
-        gs = make_game_state()
-        _seed_guard(gs)
-        director = make_director(game_state=gs)
-        director._executor._item_generator = _stub_item_generator(
-            "You rattle the shutter; it does not yield.",
-            "The shutter is slightly loose on its hinges.",
-        )
-        director._executor._memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
-        raw_outputs = to_mod.TurnOutputs()
-
-        await director._executor._interact_with_objects(
-            targets=["shutter"],
-            player_action="jiggle the shutter",
-            is_aggressive=False,
-            raw_outputs=raw_outputs,
-        )
-
-        assert raw_outputs.witnessed_events == []
-        assert gs.npcs[_GUARD_UUID].current_mood == _NEUTRAL
-
-    @allure.story("Empty delta")
-    @allure.title("_interact_with_objects with an empty delta skips the witness broadcast even when aggressive")
-    async def test_empty_delta_skips_witness_broadcast(self):
-        gs = make_game_state()
-        _seed_guard(gs)
-        director = make_director(game_state=gs)
-        director._executor._item_generator = _stub_item_generator(
-            "Your fist glances off the stone wall.",
-            "",
-        )
-        director._executor._memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
-        raw_outputs = to_mod.TurnOutputs()
-
-        await director._executor._interact_with_objects(
-            targets=["wall"],
-            player_action="punch the wall",
-            is_aggressive=True,
-            raw_outputs=raw_outputs,
-        )
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "interaction"),
+        [
+            pytest.param(
+                "_interact_with_objects with is_aggressive=False does not publish events nor bump moods",
+                {
+                    "player_action": "jiggle the shutter",
+                    "is_aggressive": False,
+                    "narration": "You rattle the shutter; it does not yield.",
+                    "delta": "The shutter is slightly loose on its hinges.",
+                },
+                marks=allure.story("Non-aggressive interact"),
+                id="non-aggressive",
+            ),
+            pytest.param(
+                "_interact_with_objects with an empty delta skips the witness broadcast even when aggressive",
+                {
+                    "targets": ("wall",),
+                    "player_action": "punch the wall",
+                    "narration": "Your fist glances off the stone wall.",
+                    "delta": "",
+                },
+                marks=allure.story("Empty delta"),
+                id="empty-delta",
+            ),
+        ],
+    )
+    async def test_no_broadcast(self, scenario, interaction):
+        gs, raw_outputs = await _interact(**interaction)
 
         assert raw_outputs.witnessed_events == []
         assert gs.npcs[_GUARD_UUID].current_mood == _NEUTRAL
+
+
+def _smash(location_id=_FORUM, description=_SMASH_DESCRIPTION) -> WitnessedAggression:
+    return WitnessedAggression(
+        kind=WITNESS_KIND_OBJECT_SMASH,
+        target="shutter",
+        location_id=location_id,
+        description=description,
+    )
 
 
 @allure.story("Incident clause")
 class TestBuildTurnPromptIncidentClause:
-    @allure.title("_build_turn_prompt appends the INCIDENT clause for a guard in the witnessed location")
-    def test_build_turn_prompt_includes_incident_for_guard(self):
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "witness", "events", "markers"),
+        [
+            pytest.param(
+                "_build_turn_prompt appends the INCIDENT clause for a guard in the witnessed location",
+                _GUARD_UUID,
+                [_smash()],
+                (("INCIDENT:", "shutter", "city guard"), ()),
+                id="guard",
+            ),
+            pytest.param(
+                "_build_turn_prompt omits the INCIDENT clause for a tailor in the same location",
+                _TAILOR_UUID,
+                [_smash()],
+                ((), ("INCIDENT:",)),
+                id="tailor",
+            ),
+            pytest.param(
+                "_build_turn_prompt omits the INCIDENT clause when the event is pinned to a different location",
+                _GUARD_UUID,
+                [_smash(_TAVERN, "smash the shutter.")],
+                ((), ("INCIDENT:",)),
+                id="other-location",
+            ),
+            pytest.param(
+                "_build_turn_prompt with no witnessed events produces the vanilla prompt",
+                _GUARD_UUID,
+                None,
+                (("Marcus's turn",), ("INCIDENT:",)),
+                id="no-events",
+            ),
+        ],
+    )
+    def test_incident_clause(self, scenario, witness, events, markers):
         gs = make_game_state()
-        _seed_guard(gs)
-        guard = gs.npcs[_GUARD_UUID]
-        event = WitnessedAggression(
-            kind=WITNESS_KIND_OBJECT_SMASH,
-            target="shutter",
-            location_id=_FORUM,
-            description="smash the shutter. The front shutter hangs splintered and broken.",
-        )
+        if witness == _GUARD_UUID:
+            _seed_guard(gs)
+        else:
+            _seed_tailor(gs)
+        player_action = "look around" if events is None else "smash the shutter"
 
-        prompt = npc_turn_mod._build_turn_prompt(
-            guard,
-            "smash the shutter",
-            gs,
-            [event],
-        )
+        prompt = npc_turn_mod._build_turn_prompt(gs.npcs[witness], player_action, gs, events)
 
-        assert "INCIDENT:" in prompt
-        assert "shutter" in prompt
-        assert "city guard" in prompt
-
-    @allure.title("_build_turn_prompt omits the INCIDENT clause for a tailor in the same location")
-    def test_build_turn_prompt_skips_incident_for_non_guard(self):
-        gs = make_game_state()
-        _seed_tailor(gs)
-        tailor = gs.npcs[_TAILOR_UUID]
-        event = WitnessedAggression(
-            kind=WITNESS_KIND_OBJECT_SMASH,
-            target="shutter",
-            location_id=_FORUM,
-            description="smash the shutter. The front shutter hangs splintered and broken.",
-        )
-
-        prompt = npc_turn_mod._build_turn_prompt(
-            tailor,
-            "smash the shutter",
-            gs,
-            [event],
-        )
-
-        assert "INCIDENT:" not in prompt
-
-    @allure.title("_build_turn_prompt omits the INCIDENT clause when the event is pinned to a different location")
-    def test_build_turn_prompt_skips_incident_for_other_location(self):
-        gs = make_game_state()
-        _seed_guard(gs)
-        guard = gs.npcs[_GUARD_UUID]
-        event = WitnessedAggression(
-            kind=WITNESS_KIND_OBJECT_SMASH,
-            target="shutter",
-            location_id=_TAVERN,
-            description="smash the shutter.",
-        )
-
-        prompt = npc_turn_mod._build_turn_prompt(
-            guard,
-            "smash the shutter",
-            gs,
-            [event],
-        )
-
-        assert "INCIDENT:" not in prompt
-
-    @allure.title("_build_turn_prompt with no witnessed events produces the vanilla prompt")
-    def test_build_turn_prompt_without_witnessed_events(self):
-        gs = make_game_state()
-        _seed_guard(gs)
-        guard = gs.npcs[_GUARD_UUID]
-
-        prompt = npc_turn_mod._build_turn_prompt(guard, "look around", gs, None)
-
-        assert "INCIDENT:" not in prompt
-        assert "Marcus's turn" in prompt
+        assert_markers(prompt, *markers)
 
 
 class TestShutterSmashRegression:
@@ -383,11 +340,7 @@ class TestShutterSmashRegression:
             "delegate_to": [],
         }
         director = make_director(game_state=gs, route_response=route_response)
-        director._executor._item_generator = _stub_item_generator(
-            "Wood splinters fly across the paving stones.",
-            "The front shutter hangs splintered and broken.",
-        )
-        director._executor._memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
+        _wire_item_generator(director, gs)
         guard_actor = make_mock_actor(
             '{"action": "The guard raises the alarm and rushes toward the player.", '
             '"type": "INTIMIDATE", "target": "player"}',

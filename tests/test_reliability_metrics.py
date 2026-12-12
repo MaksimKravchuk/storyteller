@@ -2,18 +2,13 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
-
 import allure
 import pytest
 
 from cast import _reliability_metrics as reliability_metrics
-from cast.narrator import Narrator
 from cast.schemas.turn_outputs import TurnOutputs
-from knowledge.graph import KnowledgeGraph
 from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
-from models import game_state as game_state_mod, scene as scene_mod, setting as setting_mod
-from tests._uuid_helpers import make_uuid
+from tests._cast_helpers import make_forum_state, make_narrator
 
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
@@ -25,11 +20,6 @@ record_turn_event = turn_event_logger_mod.record_turn_event
 reset_events = turn_event_logger_mod.reset_events
 turn_event_buffer = turn_event_logger_mod.turn_event_buffer
 turn_event_sequence_counter = turn_event_logger_mod.turn_event_sequence_counter
-GameState = game_state_mod.GameState
-PointOfInterest = scene_mod.PointOfInterest
-Scene = scene_mod.Scene
-SceneNPC = scene_mod.SceneNPC
-Setting = setting_mod.Setting
 
 
 @allure.feature("Reliability metering")
@@ -143,41 +133,10 @@ _PLAYER_ACTION_KEY = "player_action"
 _GAME_STATE_KEY = "game_state"
 
 
-def _make_game_state() -> GameState:
-    setting = Setting(
-        name="Ancient Rome",
-        time_period="1st century AD",
-        region="Italy",
-        summary="The Roman Empire.",
-    )
-    kg = KnowledgeGraph()
-    gs = GameState(setting=setting, knowledge_graph=kg)
-    gs.current_scene = Scene(
-        location_id=make_uuid("forum"),
-        description="The bustling Roman Forum.",
-        npcs_present=[SceneNPC(role="guard", uuid=make_uuid("npc-1"))],
-        points_of_interest=[PointOfInterest(names=["fountain"])],
-        ambient_description="The air smells of roasted nuts.",
-    )
-    return gs
-
-
-def _make_narrator() -> Narrator:
-    llm_client = AsyncMock()
-    llm_client.send_message = AsyncMock(
-        return_value=AsyncMock(
-            body=_NARRATION_BODY,
-            model="test-model",
-            usage={"prompt_tokens": 10, "completion_tokens": 5},
-        ),
-    )
-    return Narrator(llm_client=llm_client, language="English")
-
-
 async def _run_once() -> str:
     """Drive one Narrator turn with the standard scene fixture."""
-    narrator = _make_narrator()
-    gs = _make_game_state()
+    narrator = make_narrator(_NARRATION_BODY)
+    gs = make_forum_state()
     return await narrator.act(
         input_data=TurnOutputs(scene=gs.current_scene),
         context={_PLAYER_ACTION_KEY: "look around the forum", _GAME_STATE_KEY: gs},
