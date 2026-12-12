@@ -1,0 +1,1 @@
+{"id":"23e2d2daf40c81806838719d6c6b5d20","fullName":"tests.test_director_npc_ticker.TestPlanExecutorChroniclerGate#test_chronicler_not_called_on_continuation","name":"PlanExecutor does NOT call the chronicler on a CONTINUATION turn with no new scene","status":"passed","testResultsByEnv":{"default":"6d39bec8a193662433cdc0b0acd6f909"}}

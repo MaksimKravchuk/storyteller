@@ -1,1 +1,1 @@
-{"id":"7bc7697b1d429141cef591d0e01107db","fullName":"tests.test_benchmarks_compare#test_cli_prints_report","name":"narration-diff subcommand prints the report to stdout","status":"passed","testResultsByEnv":{"default":"38e6cea48f645676112897b22ea8553f"}}
+{"id":"7bc7697b1d429141cef591d0e01107db","fullName":"tests.test_benchmarks_compare#test_cli_prints_report","name":"narration-diff subcommand prints the report to stdout","status":"passed","testResultsByEnv":{"default":"a4c87390b825d5da802aedefad5b92d0"}}

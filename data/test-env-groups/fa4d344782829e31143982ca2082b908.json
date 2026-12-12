@@ -1,1 +1,0 @@
-{"id":"fa4d344782829e31143982ca2082b908","fullName":"tests.test_repo_admin_models_mocked#test_fetch_session_models_empty","name":"fetch_session_models returns an empty list when the session has no AI calls","status":"passed","testResultsByEnv":{"default":"868090352840c8f6a04a714ed95b8eb7"}}

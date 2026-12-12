@@ -1,0 +1,1 @@
+[auto-compare] s1: noise  (baseline=5.00 → current=5.10, Δ/noise=0.33)

@@ -1,1 +1,0 @@
-{"id":"275cc69d2ed4cba6d2f088880df59dc7","fullName":"tests.test_admin_routes_extra#test_session_detail_returns_account_email","name":"session_detail route surfaces account_email inside the session sub-dict","status":"passed","testResultsByEnv":{"default":"b7d7b47942cb2e415167e13fbf454fa9"}}

@@ -1,1 +1,0 @@
-{"id":"3f270605e67c120180ef18a5c0cc40a2","fullName":"tests.test_actor_prompt.TestActorPromptMemorySection#test_memory_section_required_vars_remain_past_memories","name":"Actor memory section keeps the same required var in English and Russian","status":"passed","testResultsByEnv":{"default":"db695bacb5ad21e31138bcf8d9a46d41"}}

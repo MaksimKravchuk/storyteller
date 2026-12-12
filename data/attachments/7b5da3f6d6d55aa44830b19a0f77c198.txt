@@ -1,1 +1,0 @@
-2026-12-12 10:24:55.519 | WARNING  | cast.npc_generator:build_life_goal:79 - NPCGenerator: dropping goal of kind 'flee' for role 'guard' (not allowed at creation)

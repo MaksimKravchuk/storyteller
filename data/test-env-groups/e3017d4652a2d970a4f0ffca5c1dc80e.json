@@ -1,1 +1,0 @@
-{"id":"e3017d4652a2d970a4f0ffca5c1dc80e","fullName":"tests.test_models.TestRelationshipValidation#test_missing_kind_raises","name":"Omitting kind raises a ValidationError","status":"passed","testResultsByEnv":{"default":"c79b9c7b5a8d611df825b4e55bfc3820"}}

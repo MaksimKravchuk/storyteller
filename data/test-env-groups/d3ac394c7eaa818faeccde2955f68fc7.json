@@ -1,0 +1,1 @@
+{"id":"d3ac394c7eaa818faeccde2955f68fc7","fullName":"tests.test_director_npc_ticker.TestPlanExecutorChroniclerGate#test_chronicler_applied_on_new_scene","name":"PlanExecutor applies ChroniclerResponse when a scene was built and a chronicler is wired","status":"passed","testResultsByEnv":{"default":"8bd063f6b5ee3723e35f7083e090f647"}}

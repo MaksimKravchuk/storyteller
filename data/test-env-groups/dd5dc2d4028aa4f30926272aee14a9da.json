@@ -1,0 +1,1 @@
+{"id":"dd5dc2d4028aa4f30926272aee14a9da","fullName":"tests.test_director_context.TestFormatNpcsPresent#test_npc_lines","name":"A wounded NPC renders the physical status suffix in its bullet line","status":"passed","testResultsByEnv":{"default":"e7c5ca1656f28c57071c1e2ee13bfc18"}}

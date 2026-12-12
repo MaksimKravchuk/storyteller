@@ -1,1 +1,0 @@
-{"id":"55737cee3806efa2e4436a74f3fc2e3f","fullName":"tests.test_web_api#test_get_index_exposes_play_tabbar","name":"GET / exposes the Story/Character/Map tab bar for the play screen","status":"passed","testResultsByEnv":{"default":"837a20ec9db042539b9453e94bbaabd1"}}

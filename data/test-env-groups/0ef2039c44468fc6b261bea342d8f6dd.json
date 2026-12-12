@@ -1,1 +1,0 @@
-{"id":"0ef2039c44468fc6b261bea342d8f6dd","fullName":"tests.test_benchmarks_compare.TestSummaryTable#test_no_baseline_row","name":"an unpinned scenario blanks the baseline mean and floor cells","status":"passed","testResultsByEnv":{"default":"f367f5c7cd2c55f7330a9f98b63cdcb1"}}

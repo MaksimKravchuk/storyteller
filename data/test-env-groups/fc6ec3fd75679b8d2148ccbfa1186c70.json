@@ -1,0 +1,1 @@
+{"id":"fc6ec3fd75679b8d2148ccbfa1186c70","fullName":"tests.test_dice.TestContestSkillMap#test_skill_routing","name":"ContestType.DECEPTION contests route skills to ('deception_skill', 'deception_skill')","status":"passed","testResultsByEnv":{"default":"582be1ef793218ce75ce080517bc1337"}}

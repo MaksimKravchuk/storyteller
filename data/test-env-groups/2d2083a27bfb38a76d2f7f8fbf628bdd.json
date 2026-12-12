@@ -1,1 +1,0 @@
-{"id":"2d2083a27bfb38a76d2f7f8fbf628bdd","fullName":"tests.test_admin_routes_detail#test_ai_calls_with_turn_passes_int","name":"/ai-calls?turn=3 parses the turn query param and forwards turn_number=3 to ai_logs.get","status":"passed","testResultsByEnv":{"default":"ced124e20c09641e834c066dd627cfe6"}}

@@ -1,0 +1,1 @@
+{"id":"b306b70e6802613d921889333ea6f7da","fullName":"tests.test_dice.TestContestRollToDict#test_serializes_every_field_under_exact_key","name":"contest_roll_to_dict emits the exact key set with each value placed under the right key","status":"passed","testResultsByEnv":{"default":"4ba4cb741334c9a5bed21c55f258978c"}}

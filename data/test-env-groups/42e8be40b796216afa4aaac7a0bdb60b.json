@@ -1,1 +1,0 @@
-{"id":"42e8be40b796216afa4aaac7a0bdb60b","fullName":"tests.test_benchmarks_compare.TestClassifyStdevOverlap#test_zero_stdev_collapses_to_mean","name":"stdev=0 collapses to strict mean comparison (regression / improvement / equal)","status":"passed","testResultsByEnv":{"default":"52ba3765faede7314e7f8323b38adb5d"}}

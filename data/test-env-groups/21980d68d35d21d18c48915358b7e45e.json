@@ -1,0 +1,1 @@
+{"id":"21980d68d35d21d18c48915358b7e45e","fullName":"tests.test_wait_action.TestWaitContextPopulation#test_unknown_on_shift_npc_renders_as_descriptor","name":"WAIT turn hides the name of on-shift NPCs the player has not been introduced to (KER-28)","status":"passed","testResultsByEnv":{"default":"6ef2619b3b9e16a43f396dd9d46c66cd"}}

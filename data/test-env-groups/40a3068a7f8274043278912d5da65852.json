@@ -1,1 +1,0 @@
-{"id":"40a3068a7f8274043278912d5da65852","fullName":"tests.test_reliability_metrics#test_flush_empty_when_never_initialised","name":"get_and_clear_events returns [] when buffer was never initialised","status":"passed","testResultsByEnv":{"default":"8ad03834897c24afe428c2b9e280ddb5"}}

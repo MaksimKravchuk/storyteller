@@ -1,1 +1,0 @@
-{"id":"b63297a73b9dbb82d530d6a9d9e139ca","fullName":"tests.test_models.TestPlayerStatePhysicalStatus#test_can_set_status","name":"PlayerState accepts a custom physical_status argument at construction time","status":"passed","testResultsByEnv":{"default":"45cacba19854c4cc40c58fd4de788b58"}}

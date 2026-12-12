@@ -1,1 +1,0 @@
-{"id":"09b61f54b6a346a65145a865746c215a","fullName":"tests.test_director_mood.TestActorMoodUpdate#test_mood_updated_after_response","name":"An actor envelope with mood=hostile updates the NPC's current_mood to hostile","status":"passed","testResultsByEnv":{"default":"dda11a7c7f7f01e82a6c9ef9c50969a6"}}

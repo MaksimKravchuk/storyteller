@@ -1,1 +1,0 @@
-{"id":"501f4f104aee76676b8518a1f8fa77d6","fullName":"tests.test_models.TestGameStateClockAdvance#test_advance_clock_wraps_around_midnight","name":"Advancing the clock beyond 24 hours wraps around midnight and resolves to 'night'","status":"passed","testResultsByEnv":{"default":"d8d033b893a0b69877aa394acb1098be"}}

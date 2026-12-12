@@ -1,1 +1,0 @@
-{"id":"0f3fb417805fe10f6bbe6e7728ceea50","fullName":"tests.test_models.TestGameStateClockAdvance#test_advance_clock_night","name":"Advancing the clock by 3 hours from the start places the game into 'night'","status":"passed","testResultsByEnv":{"default":"4b99a0c0d30ed5afb60ae7184efd14f9"}}

@@ -1,0 +1,1 @@
+{"id":"f61c1f05756d1f37128cc10638a26d7f","fullName":"tests.test_npc_turn.TestNPCTurnSceneMutationLocation#test_action_keeps_npc_residency","name":"An NPC MOVE leaves the scene but keeps the NPC's home place (ADR-0023)","status":"passed","testResultsByEnv":{"default":"b4cd41659f6e32a25bcc90b4c8f2225d"}}

@@ -1,0 +1,1 @@
+2026-12-12 14:02:36.293 | WARNING  | safety.moderator:_severity_from_name:191 - content_safety.threshold_invalid field=violence value='not-a-severity' falling_back_to=HIGH

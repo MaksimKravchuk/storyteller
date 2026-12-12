@@ -1,1 +1,1 @@
-{"id":"62f011b3f1b703408f5b4bbd42365683","fullName":"tests.test_knowledge.TestKnowledgeNode#test_salience","name":"A KnowledgeNode salience is 0.5 for init kwargs {}","status":"passed","testResultsByEnv":{"default":"acaba03e6e85e3deeadef2a99dddb5c0"}}
+{"id":"62f011b3f1b703408f5b4bbd42365683","fullName":"tests.test_knowledge.TestKnowledgeNode#test_salience","name":"A KnowledgeNode salience defaults to 0.5","status":"passed","testResultsByEnv":{"default":"6cbf21f8520f67c0d9e2c04915655901"}}

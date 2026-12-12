@@ -1,0 +1,1 @@
+{"id":"d24361b0d19f34064e28144f0fb8222c","fullName":"tests.test_effect_applier.TestApplyObjectDamageEffect#test_overwrites_existing_entry","name":"APPLY_OBJECT_DAMAGE overwrites the prior state when the same object_key is written twice","status":"passed","testResultsByEnv":{"default":"f85f62e62d471ff530bb6e706fe73959"}}

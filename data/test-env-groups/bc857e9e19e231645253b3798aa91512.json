@@ -1,1 +1,0 @@
-{"id":"bc857e9e19e231645253b3798aa91512","fullName":"tests.test_dramaturge.TestDramaturgeRewrites#test_clean_narration_passes_through","name":"Dramaturge passes clean narration through verbatim when no contradictions are reported","status":"passed","testResultsByEnv":{"default":"9040675c34059cc36fb83193f65ba96b"}}

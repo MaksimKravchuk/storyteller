@@ -1,0 +1,1 @@
+{"id":"d2f5409ca611e9f019efe06715ffcf34","fullName":"tests.test_actor_prompt.TestActorPromptOffSceneOutcome#test_off_scene_outcome_in_prompt","name":"Russian sessions render the outcome in Russian, not mixed-language English","status":"passed","testResultsByEnv":{"default":"a9db5dc266f82ffc1722035edd9e3155"}}

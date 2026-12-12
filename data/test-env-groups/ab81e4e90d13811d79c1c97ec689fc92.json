@@ -1,1 +1,0 @@
-{"id":"ab81e4e90d13811d79c1c97ec689fc92","fullName":"tests.test_benchmarks_judge.TestVoteConstruction#test_yes_with_short_quote_becomes_no","name":"_build_vote_from_payload downgrades YES to NO when the cited quote is too short to verify","status":"passed","testResultsByEnv":{"default":"484f9e744c010215af5e306930cc65ea"}}

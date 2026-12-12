@@ -1,0 +1,1 @@
+{"id":"4cab289117c92d7756f99da6812eb9c0","fullName":"tests.test_narrator.TestNarratorPromptBody#test_unregistered_uuid_falls_back_and_warns","name":"Dialogue with a stale uuid renders the gate-safe descriptor, not the canonical name, and warns","status":"passed","testResultsByEnv":{"default":"caa88e47154964ec63d02aaa7c5fda41"}}

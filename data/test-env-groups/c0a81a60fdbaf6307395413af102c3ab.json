@@ -1,1 +1,0 @@
-{"id":"c0a81a60fdbaf6307395413af102c3ab","fullName":"tests.test_director.TestGameStateSceneFields#test_initial_scene_number","name":"A freshly created GameState starts with scene_number set to zero","status":"passed","testResultsByEnv":{"default":"b700c1726f60bc8d8e9e57fde3a0ea61"}}

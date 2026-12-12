@@ -1,0 +1,1 @@
+{"id":"90bf2b12a51ed33f127857d505ca9fb1","fullName":"tests.test_wait_action.TestDirectorWaitFlow#test_wait_does_not_call_actor_for_dialogue","name":"WAIT action invokes the Actor only for the NPC's turn and never for dialogue generation","status":"passed","testResultsByEnv":{"default":"c21817a829f7be9695f93abbb87a22fb"}}

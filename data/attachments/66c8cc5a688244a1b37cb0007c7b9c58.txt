@@ -1,7 +1,0 @@
-2026-12-12 10:24:55.873 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 10:24:55.882 | INFO     | cast.base_performer_class:execute:310 - agent=Actor parent=None | start
-2026-12-12 10:24:55.883 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=Actor model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
-2026-12-12 10:24:55.884 | INFO     | cast.base_performer_class:execute:327 - agent=Actor parent=None | done | duration_ms=1
-2026-12-12 10:24:55.887 | INFO     | cast.base_performer_class:execute:310 - agent=Actor parent=None | start
-2026-12-12 10:24:55.888 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=Actor model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
-2026-12-12 10:24:55.888 | INFO     | cast.base_performer_class:execute:327 - agent=Actor parent=None | done | duration_ms=1

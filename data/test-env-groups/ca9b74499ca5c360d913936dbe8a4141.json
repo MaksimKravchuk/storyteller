@@ -1,1 +1,0 @@
-{"id":"ca9b74499ca5c360d913936dbe8a4141","fullName":"tests.test_benchmarks_judge.TestVerdictCoercion#test_non_string_returns_none","name":"_coerce_verdict returns None for non-string verdicts (numbers, dicts, None)","status":"passed","testResultsByEnv":{"default":"95f899e978ba5a9d75e3a35c25c5440e"}}

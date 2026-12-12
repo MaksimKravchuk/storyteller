@@ -1,0 +1,1 @@
+{"id":"640781900b67c96fe53cf3a60516482c","fullName":"tests.test_npc_turn.TestNPCTurnSceneMutation#test_move_targeting","name":"MOVE targeting co-located NPC with different case still treats it as repositioning","status":"passed","testResultsByEnv":{"default":"07046bb92905e3ebb3d8f5b2a5f83625"}}

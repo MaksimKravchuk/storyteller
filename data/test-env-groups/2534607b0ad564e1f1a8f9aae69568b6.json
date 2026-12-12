@@ -1,1 +1,0 @@
-{"id":"2534607b0ad564e1f1a8f9aae69568b6","fullName":"tests.test_dice.TestCombatBoundariesAndStats#test_rolls_in_valid_range","name":"All d20 dice rolls fall within the valid 1..20 range across many samples","status":"passed","testResultsByEnv":{"default":"02f4d49c6dc19e3722df9046ce70a545"}}

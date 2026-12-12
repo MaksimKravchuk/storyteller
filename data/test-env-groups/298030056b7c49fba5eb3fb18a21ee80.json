@@ -1,1 +1,0 @@
-{"id":"298030056b7c49fba5eb3fb18a21ee80","fullName":"tests.test_knowledge.TestKnowledgeGraphEdges#test_get_edges_from","name":"get_edges_from returns (target_uuid, edge_type) tuples for all outgoing edges of a node","status":"passed","testResultsByEnv":{"default":"b7bd2a2b44fc6159d0e776199a7ed08e"}}

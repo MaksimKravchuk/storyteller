@@ -1,1 +1,0 @@
-{"id":"42b1b0646999b6de3f7d9d68a282141e","fullName":"tests.test_npc_identity_resolution.TestSubjectStampingConsumerSeams#test_retaliation_memory_subject_is_player","name":"summarize_retaliations persists a memory whose subject_id is the player's UUID","status":"passed","testResultsByEnv":{"default":"4c900c0700b049896c2057a553b54f42"}}

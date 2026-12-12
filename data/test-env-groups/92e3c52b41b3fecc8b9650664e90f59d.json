@@ -1,1 +1,0 @@
-{"id":"92e3c52b41b3fecc8b9650664e90f59d","fullName":"tests.test_models.TestGameStateClockAdvance#test_advance_clock_afternoon","name":"Advancing the clock past 13 hours places the game in the 'afternoon' time-of-day bucket","status":"passed","testResultsByEnv":{"default":"3b71befd18fa6ad6d7fb11c9f5e0feab"}}

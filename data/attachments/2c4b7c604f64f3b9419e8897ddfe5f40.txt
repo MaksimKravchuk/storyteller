@@ -1,2 +1,0 @@
-2026-12-12 10:24:55.416 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 10:24:55.418 | ERROR    | cast.npc_generator:_generate_unique:310 - NPCGenerator: LLM returned taken name 'Фрол Михайлов' for role 'cooper', renaming to 'Фрол Михайлов (guard)'

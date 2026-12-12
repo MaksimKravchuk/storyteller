@@ -1,1 +1,0 @@
-{"id":"d2b8a208e13b47d8b71e0b720a8a3a39","fullName":"tests.test_consolidation_diagnostics#test_unregistered_witness_logs_error_but_preserves_edge","name":"Phase-2 shared node for an unregistered witness logs an error but still adds the edge","status":"passed","testResultsByEnv":{"default":"b7cc28aee7707f13243c148c6487bab2"}}

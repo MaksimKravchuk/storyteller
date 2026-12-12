@@ -1,1 +1,0 @@
-{"id":"bb91370d55c30ddc0d96f491083208bb","fullName":"tests.test_npc_turn_addressed_gate.TestAddressedSpeechGate#test_routine_npcs_skip_when_player_addressed_someone","name":"Player addressed an NPC ⇒ neither the addressee nor routine bystanders take a turn","status":"passed","testResultsByEnv":{"default":"41f26d704c7f7972a7b7a10e7c37544f"}}

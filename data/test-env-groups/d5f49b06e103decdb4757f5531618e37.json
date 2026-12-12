@@ -1,1 +1,0 @@
-{"id":"d5f49b06e103decdb4757f5531618e37","fullName":"tests.test_actor_prompt.TestActorPromptRoleScopedReactions#test_constraints_reference_own_occupation","name":"Actor constraints reference the NPC's own occupation so reactions stay in character","status":"passed","testResultsByEnv":{"default":"a43ba84e362ad4368ee8b76abd225967"}}

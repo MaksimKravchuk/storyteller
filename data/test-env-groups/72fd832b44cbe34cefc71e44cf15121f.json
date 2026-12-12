@@ -1,1 +1,0 @@
-{"id":"72fd832b44cbe34cefc71e44cf15121f","fullName":"tests.test_benchmarks_scoring.TestProseQualityFactories#test_no_purple_prose_returns_spec","name":"no_purple_prose returns an EvidencePromptSpec with a non-empty brief and question","status":"passed","testResultsByEnv":{"default":"55dc618fc656df418c1b530374444469"}}

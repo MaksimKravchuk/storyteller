@@ -1,0 +1,1 @@
+{"id":"21c6324281993fe18e63cefa9251b086","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_forced_wait_plan","name":"A forced wait plan delegates narration directly to the narrator","status":"passed","testResultsByEnv":{"default":"cf80dee4fd75b6325773faec9ecb43c2"}}

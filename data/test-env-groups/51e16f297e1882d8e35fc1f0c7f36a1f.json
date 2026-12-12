@@ -1,1 +1,0 @@
-{"id":"51e16f297e1882d8e35fc1f0c7f36a1f","fullName":"tests.test_safety_moderator#test_safety_rejected_error_carries_payload","name":"SafetyRejectedError carries the refusal message and the underlying ModerationResult","status":"passed","testResultsByEnv":{"default":"28c8d7f33c34523884609d61250244cc"}}

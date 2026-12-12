@@ -1,1 +1,0 @@
-{"id":"8a5cfea449c91dc66d33049548e71292","fullName":"tests.test_benchmarks_model_sets.TestIsSetAggregate#test_rejects_baseline","name":"Baseline aggregates are rejected for any named set","status":"passed","testResultsByEnv":{"default":"fc65778ee58702221d5ae0b94eefdefa"}}

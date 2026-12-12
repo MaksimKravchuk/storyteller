@@ -1,1 +1,1 @@
-{"id":"6887d44af0b09a5f51529243e1a83117","fullName":"tests.test_db_converters.TestSettingConverter#test_round_trip","name":"Setting survives a domain→row→domain round-trip preserving every field","status":"passed","testResultsByEnv":{"default":"6f4c665cc0479b7ac6330c1cf9f8f42c"}}
+{"id":"6887d44af0b09a5f51529243e1a83117","fullName":"tests.test_db_converters.TestSettingConverter#test_round_trip","name":"Setting survives a domain→row→domain round-trip preserving every field","status":"passed","testResultsByEnv":{"default":"06e2f2bf91f6786991be1ebfe30a2ccd"}}

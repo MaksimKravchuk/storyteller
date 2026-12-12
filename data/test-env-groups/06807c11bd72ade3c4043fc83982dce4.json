@@ -1,1 +1,0 @@
-{"id":"06807c11bd72ade3c4043fc83982dce4","fullName":"tests.test_benchmarks_scoring.TestScoreDeterministicElement#test_awards_within_range_unmodified","name":"score_deterministic_element awards the predicate's value verbatim within [0, base_value]","status":"passed","testResultsByEnv":{"default":"45750b41a61c361bd3958b4fae00a249"}}

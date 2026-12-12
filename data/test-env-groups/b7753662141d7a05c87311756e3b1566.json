@@ -1,0 +1,1 @@
+{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'frightened' physical status marks the player as incapacitated","status":"passed","testResultsByEnv":{"default":"ba29f3cec0da5c8e0db04c8adda5f9d6"}}

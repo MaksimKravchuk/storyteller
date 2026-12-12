@@ -1,1 +1,0 @@
-{"id":"83ed7ee6698848ae3142d3f125103f53","fullName":"tests.test_item_generator.TestItemGenerator#test_interact_returns_narration_and_delta","name":"ItemGenerator interact mode returns a structured response carrying narration and delta","status":"passed","testResultsByEnv":{"default":"4420adf369687993dcd05323865fce46"}}

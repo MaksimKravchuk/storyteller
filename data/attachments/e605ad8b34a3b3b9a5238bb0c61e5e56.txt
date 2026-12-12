@@ -1,0 +1,2 @@
+2026-12-12 14:02:37.575 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 14:02:37.579 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: POST http://testserver/api/games/game-abc/feedback "HTTP/1.1 202 Accepted"

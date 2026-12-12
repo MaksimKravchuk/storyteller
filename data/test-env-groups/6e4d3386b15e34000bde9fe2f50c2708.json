@@ -1,0 +1,1 @@
+{"id":"6e4d3386b15e34000bde9fe2f50c2708","fullName":"tests.test_web_static_icons.TestIconTables#test_place_icons_cover_location_types","name":"Static web client draws an icon for every location type the backend normalises to","status":"passed","testResultsByEnv":{"default":"df162b809e0acd02c6264ae7769bbf04"}}

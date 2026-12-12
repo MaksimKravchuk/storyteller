@@ -1,1 +1,1 @@
-{"id":"a3189390ae9bb12add4bdb185d7bdaaf","fullName":"tests.test_benchmarks_scenarios_memory.TestReturnVisitRubric#test_player_elsewhere","name":"Ending at a different location scores zero for the return","status":"passed","testResultsByEnv":{"default":"cdc9cc7979d966a9ceaa57f528527073"}}
+{"id":"a3189390ae9bb12add4bdb185d7bdaaf","fullName":"tests.test_benchmarks_scenarios_memory.TestReturnVisitRubric#test_player_elsewhere","name":"Ending at a different location scores zero for the return","status":"passed","testResultsByEnv":{"default":"180d9896b0ab15e386ec5fa9c4841334"}}

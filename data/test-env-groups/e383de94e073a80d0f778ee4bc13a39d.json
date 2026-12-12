@@ -1,1 +1,1 @@
-{"id":"e383de94e073a80d0f778ee4bc13a39d","fullName":"tests.test_beta_web_policy#test_daily_turn_quota_blocks_action_before_resume","name":"Daily turn quota blocks action before engine resume","status":"passed","testResultsByEnv":{"default":"a9f9d5122f874eff148c10d739398dd4"}}
+{"id":"e383de94e073a80d0f778ee4bc13a39d","fullName":"tests.test_beta_web_policy#test_daily_turn_quota_blocks_action_before_resume","name":"Daily turn quota blocks action before engine resume","status":"passed","testResultsByEnv":{"default":"0276a43eab8532e2043ee1ff02e75deb"}}

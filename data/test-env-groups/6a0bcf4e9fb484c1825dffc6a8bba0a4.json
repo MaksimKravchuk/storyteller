@@ -1,0 +1,1 @@
+{"id":"6a0bcf4e9fb484c1825dffc6a8bba0a4","fullName":"tests.test_safety_moderator#test_build_moderator_adds_openai_when_key_present","name":"build_moderator adds an OpenAIModerationProvider when an API key is configured","status":"passed","testResultsByEnv":{"default":"429cb040f99bc89ec732b64d06685b68"}}

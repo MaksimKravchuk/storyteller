@@ -1,0 +1,1 @@
+{"id":"6830717a271cee2003fae0db33ef0545","fullName":"tests.test_repo_mocked.TestAdminSettingsStore#test_set_model_rejects_invalid_input","name":"set_model rejects invalid inputs with ValueError before touching the session","status":"passed","testResultsByEnv":{"default":"afbe6d2c93f9e59a1ebf9e4752ef0914"}}

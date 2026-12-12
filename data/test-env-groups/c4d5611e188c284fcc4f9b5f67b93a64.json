@@ -1,1 +1,0 @@
-{"id":"c4d5611e188c284fcc4f9b5f67b93a64","fullName":"tests.test_benchmarks_report.TestWriteReport#test_writes_both_files","name":"write_report writes matching .json and .md artefacts into the results directory","status":"passed","testResultsByEnv":{"default":"97097f626a636a93b952db32416b70c5"}}

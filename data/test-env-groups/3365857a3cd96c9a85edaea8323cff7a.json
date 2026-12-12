@@ -1,1 +1,0 @@
-{"id":"3365857a3cd96c9a85edaea8323cff7a","fullName":"tests.test_actor_revealed.TestActorActReturnsActorReply#test_envelope_revealed_names_tuple_conversion","name":"ActorEnvelope.revealed_names list is converted to a tuple in ActorReply","status":"passed","testResultsByEnv":{"default":"148c38774678b905d716cd7bbe85a33c"}}

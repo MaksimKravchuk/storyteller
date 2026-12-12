@@ -1,2 +1,0 @@
-2026-12-12 10:24:57.576 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 10:24:57.576 | WARNING  | safety.moderator:_log_flagged:215 - content_safety.flagged direction=output categories=['violence'] severities={'violence': 'HIGH'} length=106 provider=heuristic,openai

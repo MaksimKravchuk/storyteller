@@ -1,1 +1,0 @@
-{"id":"2bdf473df75369d195618cf4b3d39c9c","fullName":"tests.test_admin_routes_settings_search#test_build_view_masks_and_sources","name":"build_search_view masks the key and reports the DB source when stored","status":"passed","testResultsByEnv":{"default":"9f9ce419b08e2110dd3ef8d67770f0ec"}}

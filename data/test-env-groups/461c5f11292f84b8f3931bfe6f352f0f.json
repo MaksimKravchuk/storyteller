@@ -1,1 +1,0 @@
-{"id":"461c5f11292f84b8f3931bfe6f352f0f","fullName":"tests.test_npc_turn.TestBuildTurnPromptTacticalClause#test_tactical_clause_present_when_opportunity_fires","name":"Hostile opportunity fires both OPPORTUNITY and TACTICAL CHOICE clauses","status":"passed","testResultsByEnv":{"default":"1eaced2794eae24f98638942c2e407ec"}}

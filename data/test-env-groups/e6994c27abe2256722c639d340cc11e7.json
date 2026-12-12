@@ -1,1 +1,0 @@
-{"id":"e6994c27abe2256722c639d340cc11e7","fullName":"tests.test_web_schemas#test_start_game_request_carries_character","name":"StartGameRequest defaults character to None and accepts a nested payload","status":"passed","testResultsByEnv":{"default":"1914e22406a055e9ed148b82010d6c19"}}

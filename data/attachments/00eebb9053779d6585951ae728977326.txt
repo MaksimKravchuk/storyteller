@@ -1,2 +1,0 @@
-2026-12-12 10:24:59.260 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 10:24:59.264 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: GET http://testserver/api/character-template "HTTP/1.1 200 OK"

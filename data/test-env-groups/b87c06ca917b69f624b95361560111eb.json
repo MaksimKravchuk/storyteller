@@ -1,1 +1,0 @@
-{"id":"b87c06ca917b69f624b95361560111eb","fullName":"tests.test_reliability_metrics#test_flush_empties_buffer","name":"get_and_clear_events returns entries and empties the buffer","status":"passed","testResultsByEnv":{"default":"c529f417db1e2ac57e4365d8534714d3"}}

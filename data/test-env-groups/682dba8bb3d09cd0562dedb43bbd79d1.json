@@ -1,1 +1,0 @@
-{"id":"682dba8bb3d09cd0562dedb43bbd79d1","fullName":"tests.test_benchmarks_calibrate.TestGoldenSnapshots#test_golden_path_layout","name":"golden_path uses benchmarks/golden/<scenario>.json","status":"passed","testResultsByEnv":{"default":"10bf8472678e51f96d958727a3c5e45d"}}

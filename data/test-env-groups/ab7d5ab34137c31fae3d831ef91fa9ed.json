@@ -1,0 +1,1 @@
+{"id":"ab7d5ab34137c31fae3d831ef91fa9ed","fullName":"tests.test_prompt_localization#test_dramaturge_review_prompt_is_russian","name":"Russian Dramaturge review prompt is Russian and keeps JSON keys English","status":"passed","testResultsByEnv":{"default":"ad3d394c3dd6fb734678ce81e4729965"}}

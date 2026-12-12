@@ -1,1 +1,0 @@
-{"id":"c0d4f7384b20252d8cdcf8376014fe6e","fullName":"tests.test_search_clients#test_base_search_client_is_abstract","name":"BaseSearchClient cannot be instantiated directly (search is abstract)","status":"passed","testResultsByEnv":{"default":"1c5139f7e950cc35725e271683a0d6a3"}}

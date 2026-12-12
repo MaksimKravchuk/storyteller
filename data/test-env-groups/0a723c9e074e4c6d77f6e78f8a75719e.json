@@ -1,1 +1,0 @@
-{"id":"0a723c9e074e4c6d77f6e78f8a75719e","fullName":"tests.test_entity_markup.TestToHtml#test_strong_and_em","name":"Generic HTML renderer emits <strong> for bold and <em> for italic Markdown","status":"passed","testResultsByEnv":{"default":"f8d0df46bcccdb6d73c6a93ffa7773ca"}}

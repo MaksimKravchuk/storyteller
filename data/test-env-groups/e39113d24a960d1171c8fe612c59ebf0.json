@@ -1,1 +1,0 @@
-{"id":"e39113d24a960d1171c8fe612c59ebf0","fullName":"tests.test_small_coverage_gaps.TestAdminJsonSerial#test_uuid_serialises_to_str","name":"jsonable_encoder converts uuid.UUID to its canonical string form","status":"passed","testResultsByEnv":{"default":"940110d8f08ba333419666e7c5208259"}}

@@ -1,1 +1,0 @@
-{"id":"b6e4c78d1e11cdea17d6031eb912ab73","fullName":"tests.test_narrator_branches.TestNarratorInputBranches#test_wait_voluntary","name":"Narrator describes a voluntary wait (outputs {'wait': True, 'wait_reason': 'voluntary'}) as the player observing the surroundings","status":"passed","testResultsByEnv":{"default":"8682d774fff6cdabc75cf4527dbc4a3c"}}

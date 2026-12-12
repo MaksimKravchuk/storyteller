@@ -1,1 +1,0 @@
-{"id":"82f58b74ababcf6d1562560c0659b8ac","fullName":"tests.test_prompt_localization.TestDataMinerPromptCatalog#test_bundles_distinct_and_fallback","name":"get_data_miner_prompts returns distinct bundles per locale and falls back on unknown","status":"passed","testResultsByEnv":{"default":"fb4188c3edf608a6477608835da7f457"}}

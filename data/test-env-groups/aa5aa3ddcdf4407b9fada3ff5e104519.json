@@ -1,1 +1,0 @@
-{"id":"aa5aa3ddcdf4407b9fada3ff5e104519","fullName":"tests.test_npc_turn.TestFormatCombatEvent#test_lethal_physical_attack_reads_as_killing_blow","name":"Lethal physical attack reads as a killing blow with the lethality flag","status":"passed","testResultsByEnv":{"default":"ae86d92774f49f0a84ad8fcd2a595cf1"}}

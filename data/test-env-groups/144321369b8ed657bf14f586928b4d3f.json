@@ -1,1 +1,0 @@
-{"id":"144321369b8ed657bf14f586928b4d3f","fullName":"tests.test_actor_prompt.TestActorPromptOutputModes#test_action_mode_preserves_common_constraints","name":"Action mode keeps the shared constraints block (dice, in-character, physical status)","status":"passed","testResultsByEnv":{"default":"6cf1d15d0c8e1285dbe6bcf3ee01f772"}}

@@ -1,1 +1,0 @@
-{"id":"3529619bca754f177932af51e9967bf5","fullName":"tests.test_models.TestSetting#test_required_fields","name":"A Setting stores its required name, time_period, and region fields","status":"passed","testResultsByEnv":{"default":"4b3eb76b06dd40dede201eae020d3c5c"}}

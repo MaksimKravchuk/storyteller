@@ -1,1 +1,0 @@
-{"id":"4e8e1d5fe69d71f86ad4c2b6704bbfd4","fullName":"tests.test_actor_revealed.TestActorActNPCTurnMode#test_npc_turn_sets_action_mode_gate_var","name":"Action-mode swaps the system prompt template to the action template","status":"passed","testResultsByEnv":{"default":"4eba0727ddcc07f6ea403be015acffc5"}}

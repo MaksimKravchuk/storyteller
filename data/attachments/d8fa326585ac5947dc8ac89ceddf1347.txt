@@ -1,1 +1,0 @@
-2026-12-12 10:24:58.870 | WARNING  | interfaces.web.transcript:_rehydrate_entities:125 - build_transcript: skipped 1 malformed visible_entity payload(s)

@@ -1,1 +1,1 @@
-{"id":"f99ca8737263c0e0c19b66e3f6668420","fullName":"tests.test_llm_factory.TestParseToolCall#test_parse_move","name":"parse_tool_call builds a MovePlan from a move tool call","status":"passed","testResultsByEnv":{"default":"89e896afd75ee96311af449362c211da"}}
+{"id":"f99ca8737263c0e0c19b66e3f6668420","fullName":"tests.test_llm_factory.TestParseToolCall#test_parse_move","name":"parse_tool_call builds a MovePlan from a move tool call","status":"passed","testResultsByEnv":{"default":"3c0333de8c80f88aa71039ccac6a8c06"}}

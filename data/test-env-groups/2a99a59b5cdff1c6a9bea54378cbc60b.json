@@ -1,1 +1,1 @@
-{"id":"2a99a59b5cdff1c6a9bea54378cbc60b","fullName":"tests.test_npc_ticker.TestNPCTickerSkipUuids#test_skip_uuids_partial_shield","name":"skip_uuids shields only the listed NPCs; others are still evicted","status":"passed","testResultsByEnv":{"default":"d16786d39ce1332a7bd7c8fd7c9bf4fc"}}
+{"id":"2a99a59b5cdff1c6a9bea54378cbc60b","fullName":"tests.test_npc_ticker.TestNPCTickerSkipUuids#test_skip_uuids_partial_shield","name":"skip_uuids shields only the listed NPCs; others are still evicted","status":"passed","testResultsByEnv":{"default":"e56ef4295de2f0afcb40612fa2131f0c"}}

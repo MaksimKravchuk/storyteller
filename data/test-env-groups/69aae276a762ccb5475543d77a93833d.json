@@ -1,0 +1,1 @@
+{"id":"69aae276a762ccb5475543d77a93833d","fullName":"tests.test_safety_moderator#test_build_moderator_mature_content_exemptions","name":"Mature content exempts violence and sexual content but keeps minors, self-harm and hate gated","status":"passed","testResultsByEnv":{"default":"06799bd5fa5dcfefaf619bd45215a3f3"}}

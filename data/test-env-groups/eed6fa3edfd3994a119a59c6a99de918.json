@@ -1,0 +1,1 @@
+{"id":"eed6fa3edfd3994a119a59c6a99de918","fullName":"tests.test_models.TestRelationshipKindCoercion#test_kind_string_coerced","name":"Kind string 'muderous' is coerced to neutral (case, whitespace, and typo handling)","status":"passed","testResultsByEnv":{"default":"9d8364eb36544c418021d51fef74c903"}}

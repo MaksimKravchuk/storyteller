@@ -1,0 +1,1 @@
+{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence returns empty string for a fence whose body is all whitespace","status":"passed","testResultsByEnv":{"default":"697f587c1018bd9cea0abb36ccd85959"}}

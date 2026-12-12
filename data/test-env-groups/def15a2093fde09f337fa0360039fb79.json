@@ -1,1 +1,0 @@
-{"id":"def15a2093fde09f337fa0360039fb79","fullName":"tests.test_models.TestRelationshipKindCoercion#test_valid_kind_string_accepted","name":"A valid lowercase kind string is accepted and coerced to the enum member","status":"passed","testResultsByEnv":{"default":"0633772b2e860b548405c0e2e52f3ae6"}}

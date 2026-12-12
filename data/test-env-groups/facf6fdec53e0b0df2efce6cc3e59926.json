@@ -1,1 +1,1 @@
-{"id":"facf6fdec53e0b0df2efce6cc3e59926","fullName":"tests.test_admin_routes_settings_search#test_get_search_default","name":"GET /api/settings/search reports the env default when nothing is stored","status":"passed","testResultsByEnv":{"default":"b76213f6a5ff2d8b26b95bd2f6af1933"}}
+{"id":"facf6fdec53e0b0df2efce6cc3e59926","fullName":"tests.test_admin_routes_settings_search#test_get_search_default","name":"GET /api/settings/search reports the env default when nothing is stored","status":"passed","testResultsByEnv":{"default":"65fb639b4739fbcfa3b935436e585638"}}

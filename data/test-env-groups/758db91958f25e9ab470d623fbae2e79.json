@@ -1,1 +1,0 @@
-{"id":"758db91958f25e9ab470d623fbae2e79","fullName":"tests.test_prompt_localization.TestDataMinerPromptCatalog#test_search_terms_key_english","name":"Russian Data Miner search-terms prompt keeps JSON key 'search_terms' in English","status":"passed","testResultsByEnv":{"default":"5c8047a6e661d3fb91c5b34d15f3842c"}}

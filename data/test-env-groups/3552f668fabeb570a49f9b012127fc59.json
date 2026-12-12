@@ -1,1 +1,0 @@
-{"id":"3552f668fabeb570a49f9b012127fc59","fullName":"tests.test_wait_action.TestIsIncapacitated#test_tied_up_is_incapacitated","name":"A 'tied up' physical status marks the player as incapacitated","status":"passed","testResultsByEnv":{"default":"23c412f5a15bc009d4353b49c8b9655f"}}

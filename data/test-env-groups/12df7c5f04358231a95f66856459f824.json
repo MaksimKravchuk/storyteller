@@ -1,1 +1,0 @@
-{"id":"12df7c5f04358231a95f66856459f824","fullName":"tests.test_wait_ambient.TestNarratorRendersWaitContext#test_narrator_falls_back_to_stub_without_wait_context","name":"Narrator still produces the stub wait line when wait_context is None","status":"passed","testResultsByEnv":{"default":"ae5e2e402a4b0279cca9a2e89caaa4c6"}}

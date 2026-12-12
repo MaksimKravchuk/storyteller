@@ -1,0 +1,1 @@
+{"id":"ce2bec6a9653bffe279c5f74b799e344","fullName":"tests.test_actor_prompt.TestActorPromptRendering#test_physical_status_in_required_vars","name":"Actor prompt template declares physical_status as a required variable","status":"passed","testResultsByEnv":{"default":"5f85900a56b297eacd84227a06117490"}}

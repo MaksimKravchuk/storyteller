@@ -1,1 +1,0 @@
-{"id":"4d22bb43cf61597162e335cbe5f3eb9b","fullName":"tests.test_npc_turn.TestResolveNPCTurnsSceneLogWiring#test_empty_scene_appends_nothing","name":"No eligible NPCs ⇒ resolve_npc_turns appends nothing","status":"passed","testResultsByEnv":{"default":"7d1b70ebc3fa2a7a45fb6c55b8f7b630"}}

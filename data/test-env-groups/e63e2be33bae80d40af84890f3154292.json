@@ -1,0 +1,1 @@
+{"id":"e63e2be33bae80d40af84890f3154292","fullName":"tests.test_benchmarks_scoring.TestProseQualityFactories#test_factory_returns_spec","name":"no_cliches returns a well-formed EvidencePromptSpec and forwards brief and evidence_turn","status":"passed","testResultsByEnv":{"default":"0ab8731b28b6adc5c0d10fd0a0077fbb"}}

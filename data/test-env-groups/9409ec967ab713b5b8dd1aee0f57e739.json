@@ -1,0 +1,1 @@
+{"id":"9409ec967ab713b5b8dd1aee0f57e739","fullName":"tests.test_director_npc_ticker.TestApplyThreadUpdates#test_apply_thread_updates_matches_by_uuid","name":"_apply_thread_updates bumps last_advanced_scene and honours status changes by UUID","status":"passed","testResultsByEnv":{"default":"265a2e5a67a7e071216da07c9f867d16"}}

@@ -1,1 +1,0 @@
-{"id":"615ac42071ffed995d8cdc51b404a148","fullName":"tests.test_benchmarks_scoring.TestEscalationProseElements#test_prose_elements_have_well_formed_specs","name":"All four prose-quality elements carry EvidencePromptSpec checks with non-empty fields","status":"passed","testResultsByEnv":{"default":"40b02eb1c762cb29ce53b7819c225c53"}}

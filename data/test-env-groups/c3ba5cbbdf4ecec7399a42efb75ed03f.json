@@ -1,0 +1,1 @@
+{"id":"c3ba5cbbdf4ecec7399a42efb75ed03f","fullName":"tests.test_data_miner_search_seam#test_restore_session_passes_search_client_to_data_miner","name":"restore_session hands wire_director a DataMiner bound to the engine's configured search client","status":"passed","testResultsByEnv":{"default":"fcea385f5a16c3b3bdb887e34b66a838"}}

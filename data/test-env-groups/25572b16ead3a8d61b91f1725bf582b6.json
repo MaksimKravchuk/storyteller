@@ -1,0 +1,1 @@
+{"id":"25572b16ead3a8d61b91f1725bf582b6","fullName":"tests.test_base_performer.TestSendJson#test_decode_failure_does_not_extract_from_prose","name":"BasePerformer._send_json no longer recovers JSON embedded in prose via bracket extraction; the call raises instead","status":"passed","testResultsByEnv":{"default":"8bebcff4cf5db9606c10d5edd28f8b05"}}

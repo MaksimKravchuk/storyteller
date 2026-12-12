@@ -1,1 +1,0 @@
-{"id":"d61689d4c67e85ab75638141da383694","fullName":"tests.test_goal_model.TestGoalKindVocabulary#test_new_kind_round_trips_through_json","name":"A Goal carrying any new kind round-trips through JSON","status":"passed","testResultsByEnv":{"default":"61130bc89c3b3fc70e38874fb04c3602"}}

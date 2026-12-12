@@ -1,0 +1,1 @@
+{"id":"49737731ddf99aa98dca1d88fbcc7b25","fullName":"tests.test_search_clients#test_create_engine_search_client","name":"create_engine falls back to the env default provider on an empty SearchSettings override","status":"passed","testResultsByEnv":{"default":"9385a3bac550aa88f4ed5b3c55d4de03"}}

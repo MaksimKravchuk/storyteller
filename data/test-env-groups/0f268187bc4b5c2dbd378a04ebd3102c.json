@@ -1,0 +1,1 @@
+{"id":"0f268187bc4b5c2dbd378a04ebd3102c","fullName":"tests.test_wait_action.TestWaitContextPopulation#test_threads_filtered_by_player_location","name":"WAIT turn filters world threads by player location so unrelated threads stay out of the ambient context","status":"passed","testResultsByEnv":{"default":"3fd46209ada30f5ee1abe98be15b9c0f"}}

@@ -1,1 +1,0 @@
-{"id":"a2ed7391e40879bbf09d26b254e6bd17","fullName":"tests.test_anthropic_client.TestAnthropicClient#test_send_message_5xx_exhausts_retries","name":"AnthropicClient.send_message stops retrying after _RETRY_MAX_ATTEMPTS and raises the last 5xx","status":"passed","testResultsByEnv":{"default":"be1f0ff1869680bae5c51b52f319c448"}}

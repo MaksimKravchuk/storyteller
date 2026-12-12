@@ -1,0 +1,1 @@
+{"id":"b47132fed818c74f1694a8c742f2277f","fullName":"tests.test_admin_auth.TestFlyBootGuard#test_fly_requires_beta_auth","name":"On Fly, disabled beta auth aborts startup instead of serving an open admin API","status":"passed","testResultsByEnv":{"default":"ab6b38d83ff5666344f8ada792695056"}}

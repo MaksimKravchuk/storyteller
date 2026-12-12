@@ -1,1 +1,0 @@
-{"id":"6f38e402fcd9e2270da1050f05baa03f","fullName":"tests.test_actor_prompt.TestActorPromptMemorySection#test_memory_section_wording_mentions_relevant_memories","name":"Actor memory section describes memories as relevant recall, not only past interaction","status":"passed","testResultsByEnv":{"default":"94e144c1a7e6521979eb9997fa83ca21"}}

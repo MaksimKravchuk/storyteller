@@ -1,1 +1,0 @@
-2026-12-12 10:24:56.334 | ERROR    | cast.npc_turn:_filter_successful:230 - NPC turn failed for Alpha (uuid-a): LLM timeout

@@ -1,0 +1,1 @@
+{"id":"33a544b8ab05c141f6d5bc5caf4724d7","fullName":"tests.test_narrator.TestNarratorPromptBody#test_prompt_body","name":"Dialogue from an unmet NPC renders as the descriptor, not the proper name","status":"passed","testResultsByEnv":{"default":"42034ad670a3923fa0e9b11daec09eca"}}

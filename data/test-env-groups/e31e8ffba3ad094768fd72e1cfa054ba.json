@@ -1,1 +1,0 @@
-{"id":"e31e8ffba3ad094768fd72e1cfa054ba","fullName":"tests.test_dice.TestCombatBoundariesAndStats#test_roll_values_recorded","name":"CombatRoll records the raw NPC roll, player roll, and skill bonus on the result object","status":"passed","testResultsByEnv":{"default":"11f9ec79bb20deb54ae12da64cd71ab9"}}

@@ -1,1 +1,0 @@
-{"id":"4a92406bf88c1561ca827365e7908c60","fullName":"tests.test_narrator_branches.TestNarratorSceneFallback#test_scene_description_rendered","name":"Narrator renders the scene description verbatim under a 'Scene:' heading","status":"passed","testResultsByEnv":{"default":"8853f0a9d4e8732dbb33e7a3d9835fc8"}}

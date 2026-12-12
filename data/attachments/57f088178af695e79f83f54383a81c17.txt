@@ -1,2 +1,0 @@
-2026-12-12 10:24:52.563 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 10:24:52.565 | INFO     | cast.dramaturge:_resolve_verdict:173 - Dramaturge rewrote 1 contradiction(s): ['Guard was called Julius after introducing himself as Marcus']

@@ -1,0 +1,1 @@
+{"id":"eb47489c698628a64ae62180a55ae7d3","fullName":"tests.test_models.TestRelationshipValidation#test_missing_required_field_raises","name":"Omitting required field target_uuid raises a ValidationError","status":"passed","testResultsByEnv":{"default":"db42f1435ede26ccd8f3fd493809c9a6"}}

@@ -1,1 +1,0 @@
-{"id":"69381d489f3680e7bf0d5e6f2b2b4688","fullName":"tests.test_benchmarks_baselines.TestShouldRatchet#test_ratchet_blocked_on_zero_noise_floor","name":"should_ratchet is False when noise_floor_stdev is zero (no calibration)","status":"passed","testResultsByEnv":{"default":"2dd1ea24abd43eae573840ea7f71f826"}}

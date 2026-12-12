@@ -1,1 +1,0 @@
-{"id":"707f2ca43490507e21c1c111bba1871b","fullName":"tests.test_models.TestRelationshipIntensity#test_intensity_below_min_raises","name":"Intensity below -3 raises a ValidationError","status":"passed","testResultsByEnv":{"default":"921a4b4d8e8b3ff3ef92f776651bea90"}}

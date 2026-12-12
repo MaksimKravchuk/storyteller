@@ -1,1 +1,0 @@
-{"id":"87955cfe0f8daecbc8c0f4ce06818cc6","fullName":"tests.test_llm_factory.TestBaseLLMClient#test_send_message_signature_accepts_output_format","name":"BaseLLMClient.send_message accepts an OutputFormat carrying schema and schema_name for strict structured outputs","status":"passed","testResultsByEnv":{"default":"3f4853eea2e9a22413a96f7bae24afff"}}

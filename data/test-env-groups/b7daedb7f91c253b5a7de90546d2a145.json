@@ -1,1 +1,0 @@
-{"id":"b7daedb7f91c253b5a7de90546d2a145","fullName":"tests.test_director_wait.TestWaitSkipsDialogue#test_wait_does_not_rebuild_scene","name":"WAIT action preserves the current scene and never triggers the SceneBuilder","status":"passed","testResultsByEnv":{"default":"a9bb810d1efc806e010ad753b744bde8"}}

@@ -1,1 +1,0 @@
-{"id":"7d49e0fd29e6658305707fbabe7cefe5","fullName":"tests.test_search_clients#test_factory_searxng_missing_url_raises","name":"Selecting searxng without SEARXNG_BASE_URL raises at construction (no silent Wikipedia fallback)","status":"passed","testResultsByEnv":{"default":"635c5a437e9be8391371c8db4c0b4a94"}}

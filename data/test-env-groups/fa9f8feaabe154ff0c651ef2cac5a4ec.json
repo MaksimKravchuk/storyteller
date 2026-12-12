@@ -1,1 +1,0 @@
-{"id":"fa9f8feaabe154ff0c651ef2cac5a4ec","fullName":"tests.test_benchmarks_scoring.TestProseQualityFactories#test_no_action_repetition_returns_spec","name":"no_action_repetition returns an EvidencePromptSpec with a non-empty brief and question","status":"passed","testResultsByEnv":{"default":"a0f885477531ad4040265e572855d164"}}

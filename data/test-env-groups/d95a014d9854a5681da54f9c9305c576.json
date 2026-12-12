@@ -1,1 +1,0 @@
-{"id":"d95a014d9854a5681da54f9c9305c576","fullName":"tests.test_dice.TestAggressionRollBasic#test_angry_below_threshold","name":"Angry mood rolling above the threshold holds back from attacking","status":"passed","testResultsByEnv":{"default":"71380c99189d10f6ef38b6edc9732978"}}

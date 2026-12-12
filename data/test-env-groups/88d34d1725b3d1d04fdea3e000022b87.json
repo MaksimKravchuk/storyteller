@@ -1,1 +1,0 @@
-{"id":"88d34d1725b3d1d04fdea3e000022b87","fullName":"tests.test_models.TestGameStateClockAdvance#test_advance_clock_morning","name":"Advancing the clock to 8.0 hours places the game in the 'morning' time-of-day bucket","status":"passed","testResultsByEnv":{"default":"ca4b781d61d7e67b4ca4529df866581c"}}

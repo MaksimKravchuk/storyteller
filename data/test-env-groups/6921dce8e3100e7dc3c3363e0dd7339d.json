@@ -1,1 +1,0 @@
-{"id":"6921dce8e3100e7dc3c3363e0dd7339d","fullName":"tests.test_benchmarks_scoring.TestProseQualityFactories#test_no_invented_inner_states_returns_spec","name":"no_invented_inner_states returns an EvidencePromptSpec with a non-empty brief and question","status":"passed","testResultsByEnv":{"default":"68cebca09a3d08394bd7072ad35ab551"}}

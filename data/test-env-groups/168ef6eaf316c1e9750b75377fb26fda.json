@@ -1,0 +1,1 @@
+{"id":"168ef6eaf316c1e9750b75377fb26fda","fullName":"tests.test_npc_turn.TestBuildTurnPromptPositiveOpportunity#test_positive_prompt","name":"FRIEND relationship to a non-co-located NPC does not fire","status":"passed","testResultsByEnv":{"default":"7ebcc1b858291d79ceac01425c67a523"}}

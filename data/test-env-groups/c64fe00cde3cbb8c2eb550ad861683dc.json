@@ -1,0 +1,1 @@
+{"id":"c64fe00cde3cbb8c2eb550ad861683dc","fullName":"tests.test_openai_client.TestOpenAIClientRetry#test_call_with_retry_retries_on_timeout","name":"_call_with_retry retries on APITimeoutError (transient network error) with backoff","status":"passed","testResultsByEnv":{"default":"a07b5868966a0d70edc050a15027f488"}}

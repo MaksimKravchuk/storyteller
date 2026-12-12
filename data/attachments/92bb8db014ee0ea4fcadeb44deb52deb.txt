@@ -1,0 +1,2 @@
+2026-12-12 14:02:32.231 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 14:02:32.234 | WARNING  | cast.dramaturge:_resolve_verdict:122 - Dramaturge returned empty corrected_narration (contradictions=[], unknown_entities=['Pantheon']); falling back

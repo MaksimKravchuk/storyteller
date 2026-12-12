@@ -1,0 +1,1 @@
+{"id":"c9cadfa34afa49892cb0bf5a3dff9e67","fullName":"tests.test_dice.TestContestRollDescription#test_all_outcomes_have_descriptions","name":"Every combination of contest type and outcome has a non-empty narrative description","status":"passed","testResultsByEnv":{"default":"d4feb256921acbd661a98ec6c55ae8e1"}}

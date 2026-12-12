@@ -1,0 +1,1 @@
+{"id":"daec06c8af4d9e16e70e023ecfcd90d1","fullName":"tests.test_director_object_interaction.TestApplyObjectInteractionsDualSink#test_object_states_sink","name":"apply_object_interactions skips both sinks when the resolved object_key is empty","status":"passed","testResultsByEnv":{"default":"c4ae5f89dc9c293d131cf5592888c6d4"}}

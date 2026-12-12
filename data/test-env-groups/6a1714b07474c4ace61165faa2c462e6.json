@@ -1,1 +1,0 @@
-{"id":"6a1714b07474c4ace61165faa2c462e6","fullName":"tests.test_director_dramaturge.TestPlanExecutorDramaturgeGate#test_dramaturge_exception_falls_back_to_narrator_output","name":"PlanExecutor returns raw narration when Dramaturge.execute raises unexpectedly","status":"passed","testResultsByEnv":{"default":"cc7d659dc517c65edc23c13e8db70e94"}}

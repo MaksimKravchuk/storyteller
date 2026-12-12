@@ -1,1 +1,0 @@
-{"id":"6754d927c22cbbe9743c153cae47655f","fullName":"tests.test_search_clients#test_searxng_missing_url_raises","name":"SearXNGSearchClient with no base URL raises ValueError at construction","status":"passed","testResultsByEnv":{"default":"14dff5a45b41436a8acf1df7e18ace44"}}

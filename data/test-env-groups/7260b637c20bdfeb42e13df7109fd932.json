@@ -1,1 +1,0 @@
-{"id":"7260b637c20bdfeb42e13df7109fd932","fullName":"tests.test_models.TestRelationshipKindCoercion#test_kind_strips_whitespace","name":"Leading and trailing whitespace is stripped before enum coercion","status":"passed","testResultsByEnv":{"default":"fc5840473460f1d579c00f65b8e0de89"}}

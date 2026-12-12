@@ -1,1 +1,0 @@
-{"id":"323e716bb63b1a15b129bc36409bff55","fullName":"tests.test_base_performer_json.TestSendJson#test_returns_model_on_success","name":"BasePerformer._send_json parses a clean JSON response from the LLM into the response model","status":"passed","testResultsByEnv":{"default":"8fe809ec063e7b0eafc2dbff4022c8d2"}}

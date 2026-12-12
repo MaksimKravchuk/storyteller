@@ -1,0 +1,1 @@
+{"id":"1a107fbae8102dc5d7c7ab081388ad29","fullName":"tests.test_dice.TestRollContestOutcomes#test_outcome","name":"Actor roll 13 vs target roll 8 (+2 skill) resolves to ContestOutcome.ACTOR_SUCCEEDS","status":"passed","testResultsByEnv":{"default":"b01697d505d23795e0c0a8c1362bf695"}}

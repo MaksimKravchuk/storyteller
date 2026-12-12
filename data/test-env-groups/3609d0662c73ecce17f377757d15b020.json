@@ -1,0 +1,1 @@
+{"id":"3609d0662c73ecce17f377757d15b020","fullName":"tests.test_npc_turn.TestNPCTurnResolverEmptyScene#test_empty_scene_returns_empty","name":"With no current_scene at all, NPC turn resolution returns an empty action list","status":"passed","testResultsByEnv":{"default":"0a1d3cac66b33012256e1b710973fc9e"}}

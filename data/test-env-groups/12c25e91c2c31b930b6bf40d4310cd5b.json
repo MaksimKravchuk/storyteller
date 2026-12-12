@@ -1,1 +1,0 @@
-{"id":"12c25e91c2c31b930b6bf40d4310cd5b","fullName":"tests.test_models.TestGameStateClockAdvance#test_advance_clock_accumulates","name":"Successive calls to advance_clock sum the hours rather than replacing them","status":"passed","testResultsByEnv":{"default":"803e43cf2596625d4dec7820b9b8a5fd"}}

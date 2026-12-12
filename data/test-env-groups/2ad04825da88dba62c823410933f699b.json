@@ -1,0 +1,1 @@
+{"id":"2ad04825da88dba62c823410933f699b","fullName":"tests.test_benchmarks_cli.TestRunArgs#test_compare_flags","name":"--no-compare and --update-baselines-on-improvement default to False and flip to True when passed","status":"passed","testResultsByEnv":{"default":"5158843a0364333a6b7ff6d41c3489b7"}}

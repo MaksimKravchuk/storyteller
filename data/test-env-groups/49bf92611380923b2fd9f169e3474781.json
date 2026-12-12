@@ -1,0 +1,1 @@
+{"id":"49bf92611380923b2fd9f169e3474781","fullName":"tests.test_openai_client.TestOpenAIClientRetry#test_send_message_retries_5xx_then_succeeds","name":"OpenAIClient.send_message retries on OpenAI 5xx and returns the eventual success","status":"passed","testResultsByEnv":{"default":"9c243bbf391f62dfc0529591c3d2727e"}}

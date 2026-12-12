@@ -1,1 +1,0 @@
-{"id":"fe1e7e0e2a3af74792dc6c04d864c8a2","fullName":"tests.test_search_clients#test_search_result_fields","name":"SearchResult is a frozen three-field dataclass (title, url, snippet)","status":"passed","testResultsByEnv":{"default":"8c65e143f7e85d6f1180d8ef9f188231"}}

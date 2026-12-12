@@ -1,1 +1,1 @@
-{"id":"4423061c9f2f6e903de4fddfba228a3d","fullName":"tests.test_llm_timeouts#test_other_client_timeouts","name":"Anthropic, image and moderation clients carry bounded timeouts","status":"passed","testResultsByEnv":{"default":"65805f1069bac35c8076de6e73fa2840"}}
+{"id":"4423061c9f2f6e903de4fddfba228a3d","fullName":"tests.test_llm_timeouts#test_other_client_timeouts","name":"Image and moderation clients carry bounded timeouts","status":"passed","testResultsByEnv":{"default":"b7af2cd3f93ed86078337dc69ac8164d"}}

@@ -1,1 +1,0 @@
-{"id":"acc753fb06878f2d595adf6d16114c3b","fullName":"tests.test_npc_turn.TestNPCTurnSceneMutationLocation#test_idle_action_does_not_remove_npc_from_location","name":"An NPC IDLE action does not remove the NPC from location.npcs_present","status":"passed","testResultsByEnv":{"default":"12df8b56013d737933b84440edbda266"}}

@@ -1,1 +1,0 @@
-{"id":"6925337d778d489b77e0fc65042533af","fullName":"tests.test_director.TestCombatDiceIntegration#test_aggressive_action_injects_dice_roll","name":"An aggressive player action against a guard injects [DICE ROLL:] and OUTCOME: into actor input","status":"passed","testResultsByEnv":{"default":"134493dea515090418fb5ca63bc124a3"}}

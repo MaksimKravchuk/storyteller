@@ -1,0 +1,1 @@
+{"id":"e7b9b167b32cd33a593373d114c06745","fullName":"tests.test_director_dialogue_memory.TestDialogueHandlerConversationHistory#test_handle_dialogue_appends_history","name":"handle_dialogue appends one user/assistant pair to a freshly initialised NPC","status":"passed","testResultsByEnv":{"default":"086a9002d20e27c382081b4a7d261189"}}

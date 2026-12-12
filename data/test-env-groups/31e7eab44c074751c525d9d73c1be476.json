@@ -1,1 +1,0 @@
-{"id":"31e7eab44c074751c525d9d73c1be476","fullName":"tests.test_narrator.TestNarratorSceneHistory#test_continuation_without_scene_history","name":"Continuation still renders dialogue even when there is no scene history to attach","status":"passed","testResultsByEnv":{"default":"477d9b468bd0dc65faa2c7634241bf1d"}}

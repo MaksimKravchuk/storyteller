@@ -1,0 +1,1 @@
+{"id":"8bbb30d04a454fd286238de0708768a8","fullName":"tests.test_config.TestDefaultsExports#test_ai_models_preset","name":"AI_MODELS.gpt6_luna is preconfigured as the OpenAI gpt-6-luna model","status":"passed","testResultsByEnv":{"default":"8cb620f846d5ce1c68f62399797a2f78"}}

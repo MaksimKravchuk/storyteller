@@ -1,0 +1,1 @@
+{"id":"5dafbe8de398ba9495e192a26b7993e2","fullName":"tests.test_dice.TestRollContestFields#test_roll_values_recorded","name":"ContestRoll records actor roll, target roll, and both skill bonuses on the result","status":"passed","testResultsByEnv":{"default":"5d5276937d84614971f06bbfd016581d"}}

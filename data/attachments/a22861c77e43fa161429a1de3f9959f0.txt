@@ -1,2 +1,0 @@
-2026-12-12 10:25:00.970 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 10:25:00.973 | INFO     | cast.base_performer_class:_send_json:439 - Strict structured outputs unavailable for WorldChronicler; falling back to prompt-based JSON

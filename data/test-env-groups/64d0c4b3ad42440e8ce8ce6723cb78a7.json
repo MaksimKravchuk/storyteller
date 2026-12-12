@@ -1,1 +1,0 @@
-{"id":"64d0c4b3ad42440e8ce8ce6723cb78a7","fullName":"tests.test_benchmarks_scoring.TestProseQualityFactories#test_no_cliches_returns_spec","name":"no_cliches returns an EvidencePromptSpec with a non-empty brief and question","status":"passed","testResultsByEnv":{"default":"8bc2838d20875822f86769bc047cedb0"}}

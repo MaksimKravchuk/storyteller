@@ -1,0 +1,1 @@
+{"id":"fb9799e4d7a3569052d1a69396a70828","fullName":"tests.test_dice.TestRollContestStatistics#test_roll_can_be_one","name":"The target d20 spans the full 1..20 range — a seeded target_roll of exactly 1 is reachable","status":"passed","testResultsByEnv":{"default":"c47568946af1573beae0aef52cca2e06"}}

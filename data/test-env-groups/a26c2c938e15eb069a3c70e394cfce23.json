@@ -1,0 +1,1 @@
+{"id":"a26c2c938e15eb069a3c70e394cfce23","fullName":"tests.test_npc_turn.TestNPCTurnContest#test_attack_player_generates_contest","name":"An NPC ATTACK turn targeting the player generates a COMBAT contest roll on that action","status":"passed","testResultsByEnv":{"default":"73f74125499ba6047c00578599d19870"}}

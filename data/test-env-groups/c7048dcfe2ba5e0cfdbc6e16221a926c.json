@@ -1,0 +1,1 @@
+{"id":"c7048dcfe2ba5e0cfdbc6e16221a926c","fullName":"tests.test_narrator.TestNarratorPromptBody#test_npc_turns_rendered","name":"Narrator prompt surfaces simultaneous NPC turns under a 'Meanwhile' heading","status":"passed","testResultsByEnv":{"default":"156ce04c4ff4388168c294d8be5e4ed5"}}

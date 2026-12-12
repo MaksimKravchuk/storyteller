@@ -1,0 +1,1 @@
+{"id":"7ee89581ae389469820c3bd8b8655760","fullName":"tests.test_models.TestRelationshipIntensity#test_out_of_range_intensity_raises","name":"Intensity 4 outside -3..+3 raises a ValidationError","status":"passed","testResultsByEnv":{"default":"81259aae39e3154bc05e4b8ce9111470"}}

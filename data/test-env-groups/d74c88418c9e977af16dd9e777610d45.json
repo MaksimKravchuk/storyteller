@@ -1,1 +1,0 @@
-{"id":"d74c88418c9e977af16dd9e777610d45","fullName":"tests.test_models.TestPlayerState#test_custom_name","name":"PlayerState accepts a custom player name at construction time","status":"passed","testResultsByEnv":{"default":"31a8c9425463b0b464ca6033d3a9a9fc"}}

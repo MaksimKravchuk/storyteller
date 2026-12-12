@@ -1,1 +1,0 @@
-{"id":"b1d474f8239b1cb325d56865325713de","fullName":"tests.test_models.TestRelationshipValidation#test_round_trip_via_model_dump","name":"Relationship round-trips through model_dump(mode=json) without losing any field","status":"passed","testResultsByEnv":{"default":"c7abee5c1046ecb6dc09bcc2ba78caa2"}}

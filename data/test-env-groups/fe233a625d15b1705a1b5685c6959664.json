@@ -1,1 +1,0 @@
-{"id":"fe233a625d15b1705a1b5685c6959664","fullName":"tests.test_benchmarks_scenarios_world.TestScenarioBuildState#test_rubric_has_positive_total","name":"Every scenario declares a rubric whose element base_values sum to a positive integer","status":"passed","testResultsByEnv":{"default":"020c8cc4bd1246bdd58ebb10948b568b"}}

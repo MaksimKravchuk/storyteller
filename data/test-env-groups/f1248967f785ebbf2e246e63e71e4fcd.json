@@ -1,1 +1,0 @@
-{"id":"f1248967f785ebbf2e246e63e71e4fcd","fullName":"tests.test_models.TestSceneNPCSerialization#test_model_dump_uninitialised","name":"An uninitialized SceneNPC serializes with uuid=None","status":"passed","testResultsByEnv":{"default":"e902a3177a4e4c0f0ddc9918b9fd15c1"}}
