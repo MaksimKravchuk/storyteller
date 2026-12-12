@@ -1,1 +1,1 @@
-{"id":"27280ec19d10af4e04b4651d3dfd9d24","fullName":"tests.test_player_gestures#test_item","name":"examine→item resolves a tracked object_states key at the scene location","status":"passed","testResultsByEnv":{"default":"a7a34c1813dc679ed049907acfdae25c"}}
+{"id":"27280ec19d10af4e04b4651d3dfd9d24","fullName":"tests.test_player_gestures#test_item","name":"examine→item resolves a tracked object_states key at the scene location","status":"passed","testResultsByEnv":{"default":"c153f50469ba3c76375c998a7ac7f690"}}

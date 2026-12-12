@@ -1,1 +1,1 @@
-{"id":"4054508a7f9fbda441606ab8440e4c7a","fullName":"tests.test_web_api#test_static_client_explains_loading_states","name":"Static web client uses understandable loading-state copy","status":"passed","testResultsByEnv":{"default":"f046db9bfe49a73db255f0e39f891c3d"}}
+{"id":"4054508a7f9fbda441606ab8440e4c7a","fullName":"tests.test_web_api#test_static_client_explains_loading_states","name":"Static web client uses understandable loading-state copy","status":"passed","testResultsByEnv":{"default":"0d309bab27081575e5fec028c3757f92"}}

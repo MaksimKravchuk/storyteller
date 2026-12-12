@@ -1,1 +1,1 @@
-{"id":"4c8986bc6b4488972127a2dbfd514ceb","fullName":"tests.test_narrator.TestNarratorPromptBody#test_dedup_through_act","name":"Exact-duplicate dialogue entries collapse to a single 'Name says:' bullet","status":"passed","testResultsByEnv":{"default":"a22b2f165add5a90481b3ce2581da715"}}
+{"id":"4c8986bc6b4488972127a2dbfd514ceb","fullName":"tests.test_narrator.TestNarratorPromptBody#test_dedup_through_act","name":"Multiple distinct dialogue entries for one NPC merge into a single bullet","status":"passed","testResultsByEnv":{"default":"7c64fafb558565cba0511d055a687836"}}

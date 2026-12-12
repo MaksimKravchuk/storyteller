@@ -1,1 +1,1 @@
-{"id":"e0d48cd5974c2bcfa4df84f2fd0d5a44","fullName":"tests.test_benchmarks_bayes.TestElementInferiority#test_no_data","name":"reports 'none' resolution and a coin-flip when no data exists either way","status":"passed","testResultsByEnv":{"default":"f658fd74831b35041a91cd8162263b38"}}
+{"id":"e0d48cd5974c2bcfa4df84f2fd0d5a44","fullName":"tests.test_benchmarks_bayes.TestElementInferiority#test_no_data","name":"reports 'none' resolution and a coin-flip when no data exists either way","status":"passed","testResultsByEnv":{"default":"d67c4b8a25796757da608b766911a515"}}

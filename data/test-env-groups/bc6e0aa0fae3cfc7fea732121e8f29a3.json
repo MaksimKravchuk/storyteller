@@ -1,1 +1,1 @@
-{"id":"bc6e0aa0fae3cfc7fea732121e8f29a3","fullName":"tests.test_benchmarks_bayes.TestBayesReportCommand#test_skips_unpinned","name":"bayes-report skips scenarios with no pinned baseline","status":"passed","testResultsByEnv":{"default":"46ef292a2f1e0c3b62803c96c2f52022"}}
+{"id":"bc6e0aa0fae3cfc7fea732121e8f29a3","fullName":"tests.test_benchmarks_bayes.TestBayesReportCommand#test_skips_unpinned","name":"bayes-report skips scenarios with no pinned baseline","status":"passed","testResultsByEnv":{"default":"883f7dc7351154010914e3531bb6ae46"}}

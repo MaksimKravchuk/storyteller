@@ -1,1 +1,1 @@
-{"id":"3b60ed04460676c2811ae6bca0e489b2","fullName":"tests.test_web_poster#test_illustrate_moderation_flagged","name":"illustrate_poster refuses a flagged prompt through the shared moderation path","status":"passed","testResultsByEnv":{"default":"9f15f5ccc08433c0b1c48aa6dcbe5345"}}
+{"id":"3b60ed04460676c2811ae6bca0e489b2","fullName":"tests.test_web_poster#test_illustrate_moderation_flagged","name":"illustrate_poster refuses a flagged prompt through the shared moderation path","status":"passed","testResultsByEnv":{"default":"5b74c04f926df5017549c067c934bd84"}}

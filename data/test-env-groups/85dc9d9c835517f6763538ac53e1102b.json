@@ -1,1 +1,1 @@
-{"id":"85dc9d9c835517f6763538ac53e1102b","fullName":"tests.test_benchmarks_compare#test_format_report","name":"format_report separates the previous and current blockquotes with blank lines","status":"passed","testResultsByEnv":{"default":"99a59f20f4e52468bc377b44e9a2bf19"}}
+{"id":"85dc9d9c835517f6763538ac53e1102b","fullName":"tests.test_benchmarks_compare#test_format_report","name":"format_report notes a new scenario absent from the baseline","status":"passed","testResultsByEnv":{"default":"be70fcfba8227092336de9f71cfdb98e"}}

@@ -1,1 +1,1 @@
-{"id":"3316b2738144ec69c12194922bd24050","fullName":"tests.test_npc_tactical_goal.TestAssignDefendGoals#test_unknown_uuid_is_noop","name":"Unknown UUIDs are silently skipped","status":"passed","testResultsByEnv":{"default":"6e1b223a9df591761113220b8c8f4595"}}
+{"id":"3316b2738144ec69c12194922bd24050","fullName":"tests.test_npc_tactical_goal.TestAssignDefendGoals#test_unknown_uuid_is_noop","name":"Unknown UUIDs are silently skipped","status":"passed","testResultsByEnv":{"default":"852adb4370e73ac25d273de4f3e8c335"}}

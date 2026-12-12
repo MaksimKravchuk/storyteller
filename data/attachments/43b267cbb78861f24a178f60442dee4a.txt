@@ -1,2 +1,0 @@
-2026-12-12 19:42:10.966 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 19:42:10.968 | WARNING  | cast.scene.log:consolidate_outgoing_scene:204 - Scene action log has 1 entries but no present NPC resolved at swap (location=cdfcb5d8-e57a-4321-91b9-e981d43a6430); scene memory will be dropped

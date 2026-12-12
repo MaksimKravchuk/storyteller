@@ -1,1 +1,1 @@
-{"id":"1366a0f4bd9c42bee47f3f43f662b04f","fullName":"tests.test_benchmarks_cli.TestParseJudgeOverrides#test_parse","name":"_parse_judge_overrides maps '' to None","status":"passed","testResultsByEnv":{"default":"849e0bff11866a25d2f589d61584912b"}}
+{"id":"1366a0f4bd9c42bee47f3f43f662b04f","fullName":"tests.test_benchmarks_cli.TestParseJudgeOverrides#test_parse","name":"_parse_judge_overrides maps 'opus, gpt-x ,haiku' to ['opus', 'gpt-x', 'haiku']","status":"passed","testResultsByEnv":{"default":"5f5499d34a98c444c20e73f07d06c5ff"}}

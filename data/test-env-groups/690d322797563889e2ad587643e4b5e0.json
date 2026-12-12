@@ -1,1 +1,1 @@
-{"id":"690d322797563889e2ad587643e4b5e0","fullName":"tests.test_llm_factory#test_wraps_rows_into_model_configs","name":"DB rows are wrapped into ModelConfig objects with provider and model_id","status":"passed","testResultsByEnv":{"default":"e48e2ff2221ec822854786514ba22a56"}}
+{"id":"690d322797563889e2ad587643e4b5e0","fullName":"tests.test_llm_factory#test_wraps_rows_into_model_configs","name":"DB rows are wrapped into ModelConfig objects with provider and model_id","status":"passed","testResultsByEnv":{"default":"0da4b6b66f9f7e1f01eaf3c381e2d930"}}

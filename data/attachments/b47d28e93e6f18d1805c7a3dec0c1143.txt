@@ -1,1 +1,0 @@
-2026-12-12 19:42:15.217 | WARNING  | cast.performers.npc_generator:build_life_goal:51 - NPCGenerator: dropping goal of kind 'errand' for role 'guard' (not allowed at creation)

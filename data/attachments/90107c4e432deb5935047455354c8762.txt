@@ -1,2 +1,0 @@
-2026-12-12 19:42:14.204 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-12 19:42:14.206 | WARNING  | llm.retry:call_with_retry:56 - anthropic_client transient error (attempt 1/3); retrying in 2.0s: slow down

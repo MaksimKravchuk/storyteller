@@ -1,1 +1,1 @@
-{"id":"6700c109e6cde1d648fe9b33a49d36f5","fullName":"tests.test_dice.TestDiceSeedBase#test_unseeded_fallback_in_range","name":"With no base installed, rolls fall back to a fresh per-call RNG","status":"passed","testResultsByEnv":{"default":"f853ddd853d1275ea9c63f6bdb918c08"}}
+{"id":"6700c109e6cde1d648fe9b33a49d36f5","fullName":"tests.test_dice.TestDiceSeedBase#test_unseeded_fallback_in_range","name":"With no base installed, rolls fall back to a fresh per-call RNG","status":"passed","testResultsByEnv":{"default":"a50ae828ed20b256270ef327e3fe8933"}}

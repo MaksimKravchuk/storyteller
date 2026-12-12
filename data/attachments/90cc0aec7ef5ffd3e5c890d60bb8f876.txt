@@ -1,0 +1,1 @@
+2026-12-12 20:52:11.415 | ERROR    | cast.npc.turn:_record_resolved_actions:99 - Resolved NPC action dropped from scene log: 3e5c240d-1bae-4ad4-a0c5-1b191a19a982 (IDLE) not in game_state.npcs
