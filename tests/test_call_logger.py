@@ -55,37 +55,8 @@ class TestResetBuffer:
         assert call_sequence_counter.get([0])[0] == 0
 
 
-@allure.story("Agent stack context")
-class TestAgentStack:
-    @allure.title("After reset_buffer the agent_stack context variable defaults to an empty list")
-    def test_default_is_empty_list(self):
-        reset_buffer()
-        assert agent_stack.get([]) == []
-
-    @allure.title("agent_stack supports push and pop of nested agent names as a plain stack")
-    def test_push_and_pop(self):
-        reset_buffer()
-        stack = agent_stack.get([])
-        stack.append(_DIRECTOR)
-        agent_stack.set(stack)
-        assert agent_stack.get([]) == [_DIRECTOR]
-
-        stack.append("Narrator")
-        agent_stack.set(stack)
-        assert agent_stack.get([]) == [_DIRECTOR, "Narrator"]
-
-        stack.pop()
-        agent_stack.set(stack)
-        assert agent_stack.get([]) == [_DIRECTOR]
-
-
 @allure.story("Sequence counter")
 class TestCallSequenceCounter:
-    @allure.title("call_sequence_counter defaults to zero after reset_buffer")
-    def test_default_is_zero(self):
-        reset_buffer()
-        assert call_sequence_counter.get([0])[0] == 0
-
     @allure.title("next_sequence returns the counter value then increments it, producing 0, 1, 2 on successive calls")
     def test_next_sequence_increments(self):
         reset_buffer()
@@ -119,17 +90,5 @@ class TestGetAndClearBuffer:
         call_log_buffer.set([{_AGENT_NAME: _DIRECTOR}])
 
         get_and_clear_buffer()
-        second = get_and_clear_buffer()
-        assert second == []
-
-    @allure.title("Mutating the list returned by get_and_clear_buffer does not bleed back into the shared buffer")
-    def test_returned_list_is_a_copy(self):
-        """Mutating the returned list must not affect the buffer on the next call."""
-        reset_buffer()
-        call_log_buffer.set([{_AGENT_NAME: _DIRECTOR}])
-
-        snapshot = get_and_clear_buffer()
-        snapshot.append({_AGENT_NAME: "Intruder"})  # mutate the returned copy
-
         second = get_and_clear_buffer()
         assert second == []

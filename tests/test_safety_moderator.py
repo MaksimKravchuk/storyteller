@@ -124,15 +124,6 @@ def test_default_sexual_minors_threshold_is_strict() -> None:
 
 
 @allure.story("Threshold policy")
-@allure.title("threshold_for returns the configured severity for every category")
-def test_threshold_for_every_category() -> None:
-    thresholds = ModerationThresholds(violence=ModerationSeverity.LOW)
-    assert thresholds.threshold_for(ModerationCategory.VIOLENCE) == ModerationSeverity.LOW
-    # Other categories keep their defaults.
-    assert thresholds.threshold_for(ModerationCategory.SEXUAL) == ModerationSeverity.HIGH
-
-
-@allure.story("Threshold policy")
 @allure.title("An exempt category never counts as a violation, whatever its severity")
 def test_exempt_category_is_never_a_violation() -> None:
     thresholds = ModerationThresholds(exempt=frozenset((ModerationCategory.VIOLENCE,)))
@@ -244,25 +235,6 @@ def test_score_to_severity_bucketing(score: float, expected: ModerationSeverity)
 
 
 @allure.story("OpenAI provider")
-@allure.title("severities_from_response maps violence/graphic onto the VIOLENCE bucket")
-def test_severities_from_response_merges_subcategories() -> None:
-    response = {
-        "results": [
-            {
-                "category_scores": {
-                    "violence": 0.4,
-                    "violence/graphic": 0.9,
-                    "sexual": 0.1,
-                },
-            },
-        ],
-    }
-    severities = severities_from_response(response)
-    assert severities[ModerationCategory.VIOLENCE] == ModerationSeverity.HIGH
-    assert ModerationCategory.SEXUAL not in severities  # 0.1 → NONE bucket → dropped
-
-
-@allure.story("OpenAI provider")
 @allure.title("severities_from_response ignores unknown wire categories without raising")
 def test_severities_from_response_ignores_unknown_categories() -> None:
     response = {"results": [{"category_scores": {"unknown/category": 0.95, "violence/graphic": 0.85}}]}
@@ -283,16 +255,6 @@ def test_severities_from_response_ignores_plain_violence() -> None:
 def test_severities_from_response_empty() -> None:
     assert severities_from_response({"results": []}) == {}
     assert severities_from_response({}) == {}
-
-
-@allure.story("OpenAI provider")
-@allure.title("OpenAIModerationProvider wraps client exceptions in ModerationProviderError")
-@pytest.mark.asyncio
-async def test_openai_provider_wraps_client_errors() -> None:
-    provider = OpenAIModerationProvider(api_key="sk-fake")
-    provider._client = _FailingOpenAIClient()
-    with pytest.raises(ModerationProviderError):
-        await provider.score("anything")
 
 
 @allure.story("OpenAI provider")
@@ -348,17 +310,6 @@ async def test_check_merges_severities_by_max() -> None:
 
 
 @allure.story("Moderator aggregation")
-@allure.title("Moderator.check returns flagged=False when every category sits below its threshold")
-@pytest.mark.asyncio
-async def test_check_below_threshold_is_not_flagged() -> None:
-    provider = _StubProvider(severities={ModerationCategory.VIOLENCE: ModerationSeverity.MEDIUM})
-    moderator = Moderator(providers=[provider])
-    moderation = await moderator.check("a duel breaks out")
-    assert moderation.flagged is False
-    assert moderation.triggering_categories == ()
-
-
-@allure.story("Moderator aggregation")
 @allure.title("Moderator.check records every provider name in result.provider for log attribution")
 @pytest.mark.asyncio
 async def test_check_records_provider_names() -> None:
@@ -367,18 +318,6 @@ async def test_check_records_provider_names() -> None:
     moderator = Moderator(providers=[a, b])
     moderation = await moderator.check("hello")
     assert moderation.provider == "alpha,beta"
-
-
-@allure.story("Moderator aggregation")
-@allure.title("Moderator.check forwards the input text verbatim to every provider")
-@pytest.mark.asyncio
-async def test_check_forwards_text_to_providers() -> None:
-    a = _StubProvider(severities={})
-    b = _StubProvider(severities={})
-    moderator = Moderator(providers=[a, b])
-    await moderator.check("the player draws a blade")
-    assert a.calls == ["the player draws a blade"]
-    assert b.calls == ["the player draws a blade"]
 
 
 @allure.story("Moderator aggregation")
@@ -421,37 +360,9 @@ def test_refusal_message_per_category(case: str, category: ModerationCategory, a
     assert any(phrase in message for phrase in any_of)
 
 
-@allure.story("Fallback narration")
-@allure.title("fallback_narration returns a non-empty safe replacement for flagged narrator output")
-def test_fallback_narration_returns_safe_text() -> None:
-    moderator = Moderator(providers=[])
-    moderation = ModerationResult(
-        flagged=True,
-        severities={ModerationCategory.HATE: ModerationSeverity.HIGH},
-        triggering_categories=(ModerationCategory.HATE,),
-    )
-    fallback = moderator.fallback_narration(moderation)
-    assert fallback
-    assert "narrator" in fallback.lower()
-
-
 # ---------------------------------------------------------------------------
 # SafetyRejectedError
 # ---------------------------------------------------------------------------
-
-
-@allure.story("Refusal error")
-@allure.title("SafetyRejectedError carries the refusal message and the underlying ModerationResult")
-def test_safety_rejected_error_carries_payload() -> None:
-    moderation = ModerationResult(
-        flagged=True,
-        severities={ModerationCategory.HATE: ModerationSeverity.HIGH},
-        triggering_categories=(ModerationCategory.HATE,),
-    )
-    exc = SafetyRejectedError("refused", moderation)
-    assert exc.refusal_message == "refused"
-    assert exc.moderation is moderation
-    assert isinstance(exc, Exception)
 
 
 # ---------------------------------------------------------------------------

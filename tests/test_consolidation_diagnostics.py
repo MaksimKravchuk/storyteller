@@ -22,8 +22,8 @@ import allure
 import pytest
 
 from cast import scene_log
-from knowledge import graph as kg_mod, node as _node, scene_consolidation
-from knowledge.memory import MemoryEvent, MemoryManager
+from knowledge import graph as kg_mod, scene_consolidation
+from knowledge.memory import MemoryManager
 from llm.message import LLMResponse
 from models import (
     game_state as gs_mod,
@@ -80,30 +80,6 @@ async def test_unregistered_npc_summary_logs_error(loguru_sink) -> None:
     errors = _errors(loguru_sink)
     assert any("unregistered" in msg and str(_UNREGISTERED_NPC) in msg for msg in errors)
     assert graph.get_edges_from(_UNREGISTERED_NPC) == []
-
-
-@allure.story("C2")
-@allure.title("Phase-2 shared node for an unregistered witness logs an error but still adds the edge")
-async def test_unregistered_witness_logs_error_but_preserves_edge(loguru_sink) -> None:
-    manager, graph = _manager_with_summary()
-
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description="A blade is drawn in the tavern.",
-            witness_ids=[_UNREGISTERED_NPC],
-            scope=_node.KnowledgeScope.LOCAL,
-            location_id=make_uuid("loc"),
-        ),
-    )
-
-    errors = _errors(loguru_sink)
-    assert any("unregistered" in msg and str(_UNREGISTERED_NPC) in msg for msg in errors)
-    # Behaviour is preserved: the node is created and the WITNESSED
-    # edge still exists (auto-created phantom endpoint). Changing this
-    # to a skip would drop real edges on DB rehydration, where actor
-    # nodes are registered AFTER edges are loaded.
-    assert result.canonical_id is not None
-    assert (result.canonical_id, _node.EdgeType.WITNESSED) in graph.get_edges_from(_UNREGISTERED_NPC)
 
 
 @allure.story("I1")

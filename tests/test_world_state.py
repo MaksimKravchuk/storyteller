@@ -18,18 +18,6 @@ from tests._uuid_helpers import make_uuid
 
 @allure.epic("Memory & Persistence")
 @allure.feature("WorldState model")
-class TestWorldStateDefaults:
-    @allure.story("Defaults")
-    @allure.title("A new WorldState starts with no threads, no world_mood, and last_chronicled_scene=0")
-    def test_default_values(self):
-        state = WorldState()
-        assert state.threads == []
-        assert state.world_mood is None
-        assert state.last_chronicled_scene == 0
-
-
-@allure.epic("Memory & Persistence")
-@allure.feature("WorldState model")
 @allure.story("Defaults")
 class TestWorldThreadDefaults:
     @allure.title("A new WorldThread with description+category+introduced_scene defaults status to 'open'")
@@ -53,12 +41,6 @@ class TestWorldThreadDefaults:
         thread_b = WorldThread(description="B", category="personal", introduced_scene=2)
         thread_a.involved_locations.append("loc-1")
         assert thread_b.involved_locations == []
-
-    @allure.title("A WorldThread receives its own UUID from BaseModel separate from any other thread")
-    def test_each_thread_has_independent_uuid(self):
-        thread_a = WorldThread(description="A", category="social", introduced_scene=1)
-        thread_b = WorldThread(description="B", category="natural", introduced_scene=2)
-        assert thread_a.uuid != thread_b.uuid
 
 
 @allure.epic("Memory & Persistence")
@@ -138,28 +120,10 @@ class TestWorldStateConverter:
         assert restored.threads[1].status == "resolved"
         assert restored.threads[1].category == "personal"
 
-    @allure.story("Round-trip")
-    @allure.title("Empty WorldState round-trips through the converter unchanged")
-    def test_round_trip_empty(self):
-        original = WorldState()
-        payload = conv_world_state.world_state_to_dict(original)
-        restored = conv_world_state.dict_to_world_state(payload)
-        assert restored.threads == []
-        assert restored.world_mood is None
-        assert restored.last_chronicled_scene == 0
-
     @allure.story("Backwards compatibility")
     @allure.title("dict_to_world_state returns a fresh empty WorldState when the JSONB column is NULL")
     def test_null_payload_yields_empty_state(self):
         state = conv_world_state.dict_to_world_state(None)
-        assert isinstance(state, WorldState)
-        assert state.threads == []
-        assert state.world_mood is None
-
-    @allure.story("Backwards compatibility")
-    @allure.title("dict_to_world_state returns a fresh empty WorldState when the JSONB column is an empty dict")
-    def test_empty_payload_yields_empty_state(self):
-        state = conv_world_state.dict_to_world_state({})
         assert isinstance(state, WorldState)
         assert state.threads == []
         assert state.world_mood is None

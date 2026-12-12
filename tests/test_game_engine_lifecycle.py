@@ -245,24 +245,6 @@ async def test_process_action_delegates_to_director(simple_setting) -> None:
 
 
 @allure.feature("GameEngine lifecycle")
-@allure.story("assert_running")
-@allure.title("assert_running raises before start and returns live objects after start")
-@pytest.mark.asyncio
-async def test_assert_running_covers_both_states(simple_setting) -> None:
-    """assert_running raises when the engine is not started and returns the state triple after start."""
-    engine = GameEngine()
-    with pytest.raises(RuntimeError, match="Game not started"):
-        engine.assert_running()
-
-    with _StartGameHarness(simple_setting):
-        await engine.start_game("setting")
-
-    _, knowledge_graph, event_manager = engine.assert_running()
-    assert isinstance(knowledge_graph, KnowledgeGraph)
-    assert event_manager is not None
-
-
-@allure.feature("GameEngine lifecycle")
 @allure.story("restore_session")
 @allure.title("restore_session rebuilds event manager, wires director, and restores actors from saved state")
 @pytest.mark.asyncio

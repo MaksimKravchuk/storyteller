@@ -31,15 +31,6 @@ async def feedback_setup(repo: GameRepository, async_session, populated_game_sta
 
 
 class TestFeedbackJoin:
-    @allure.title("list_recent surfaces the live account email via LEFT JOIN on user_id")
-    async def test_list_recent_joins_account_email(self, repo: GameRepository, feedback_setup) -> None:
-        account, game_id = feedback_setup
-        await repo.feedback.create(str(account["id"]), "current@example.com", game_id, "bug", "msg")
-
-        rows = await repo.feedback.list_recent()
-        match = next(row for row in rows if row["category"] == "bug")
-        assert match["account_email"] == "current@example.com"
-
     @allure.title("list_recent returns null account_email when user_id has no matching account")
     async def test_list_recent_account_email_null_when_user_id_orphan(
         self,

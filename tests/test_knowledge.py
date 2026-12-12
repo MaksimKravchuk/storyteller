@@ -30,12 +30,6 @@ _NPC_1 = make_uuid("npc-1")
 _NPC_2 = make_uuid("npc-2")
 _NPC_3 = make_uuid("npc-3")
 
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
-
-_POLITICS = "politics"
-
 
 def _local_character(name: str, npc_id: UUID, location_id: UUID) -> Character:
     npc = Character(
@@ -57,20 +51,6 @@ def _local_character(name: str, npc_id: UUID, location_id: UUID) -> Character:
 @allure.feature("Knowledge graph")
 @allure.story("Scope ordering")
 class TestKnowledgeScopeOrdering:
-    @allure.title("KnowledgeScope.{lesser.name} is ordered strictly below KnowledgeScope.{greater.name}")
-    @pytest.mark.parametrize(
-        ("lesser", "greater"),
-        [(KnowledgeScope.LOCAL, KnowledgeScope.CITY), (KnowledgeScope.REGION, KnowledgeScope.WORLD)],
-    )
-    def test_strict_ordering(self, lesser, greater):
-        assert lesser < greater
-        assert greater > lesser
-
-    @allure.title("KnowledgeScope comparison operators treat identical scopes as both <= and >=")
-    def test_equal_scope(self):
-        assert KnowledgeScope.CITY <= KnowledgeScope.CITY
-        assert KnowledgeScope.CITY >= KnowledgeScope.CITY
-
     @allure.title("The full scope ordering runs LOCAL < CITY < REGION < COUNTRY < WORLD")
     def test_full_ordering(self):
         order = [
@@ -101,43 +81,15 @@ class TestKnowledgeNode:
         assert node.required_education == 0
         assert node.tags == []
 
-    @allure.story("Node defaults")
-    @allure.title("A KnowledgeNode gets a UUID assigned on init")
-    def test_default_uuid(self):
-        node = KnowledgeNode(text="Test fact")
-        assert isinstance(node.uuid, UUID)
-
-    @allure.story("Node defaults")
-    @allure.title("A KnowledgeNode accepts custom scope, source, education, and tags on init")
-    def test_custom_fields(self):
-        node = KnowledgeNode(
-            text="Secret",
-            scope=KnowledgeScope.COUNTRY,
-            source=KnowledgeSource.RUMOR,
-            required_education=5,
-            tags=[_POLITICS],
-        )
-        assert node.scope == KnowledgeScope.COUNTRY
-        assert node.source == KnowledgeSource.RUMOR
-        assert node.required_education == 5
-        assert node.tags == [_POLITICS]
-
     @allure.story("Canon source")
-    @allure.title("A KnowledgeNode canon is {expected.name} for init kwargs {kwargs}")
-    @pytest.mark.parametrize(
-        ("kwargs", "expected"),
-        [({}, CanonSource.HISTORICAL), ({"canon": CanonSource.SESSION}, CanonSource.SESSION)],
-    )
-    def test_canon(self, kwargs, expected):
-        node = KnowledgeNode(text="Caesar crossed the Rubicon", **kwargs)
-        assert node.canon == expected
+    @allure.title("A KnowledgeNode canon defaults to HISTORICAL")
+    def test_canon(self):
+        assert KnowledgeNode(text="Caesar crossed the Rubicon").canon == CanonSource.HISTORICAL
 
     @allure.story("Salience")
-    @allure.title("A KnowledgeNode salience is {expected} for init kwargs {kwargs}")
-    @pytest.mark.parametrize(("kwargs", "expected"), [({}, 0.5), ({"salience": 0.85}, 0.85)])
-    def test_salience(self, kwargs, expected):
-        node = KnowledgeNode(text="Witnessed a clash", **kwargs)
-        assert node.salience == pytest.approx(expected)
+    @allure.title("A KnowledgeNode salience defaults to 0.5")
+    def test_salience(self):
+        assert KnowledgeNode(text="Witnessed a clash").salience == pytest.approx(0.5)
 
     @allure.story("Salience")
     @allure.title("A KnowledgeNode rejects salience {salience} outside the [0, 1] range")
@@ -174,13 +126,6 @@ class TestKnowledgeGraphNodes:
     def test_get_node_missing_returns_none(self, empty_graph):
         assert empty_graph.get_node("nonexistent") is None
 
-    @allure.title("digraph.number_of_nodes correctly reflects how many nodes are in the graph")
-    def test_node_count(self, empty_graph):
-        assert empty_graph.digraph.number_of_nodes() == 0
-        empty_graph.add_node(KnowledgeNode(text="A"))
-        empty_graph.add_node(KnowledgeNode(text="B"))
-        assert empty_graph.digraph.number_of_nodes() == 2
-
     @allure.title("Removing a node drops it from the graph and decrements the node count")
     def test_remove_node(self, empty_graph):
         node = KnowledgeNode(text="Removable")
@@ -209,30 +154,6 @@ class TestKnowledgeGraphNodes:
 @allure.epic("Scene & Exploration")
 @allure.feature("Knowledge graph")
 class TestKnowledgeGraphEdges:
-    @allure.story("Edge CRUD")
-    @allure.title("Adding a WITNESSED edge between two nodes increments the edge count to 1")
-    def test_add_edge_and_edge_count(self, empty_graph):
-        n1 = KnowledgeNode(text="A")
-        n2 = KnowledgeNode(text="B")
-        empty_graph.add_node(n1)
-        empty_graph.add_node(n2)
-        empty_graph.add_edge(n1.uuid, n2.uuid, EdgeType.WITNESSED)
-        assert empty_graph.digraph.number_of_edges() == 1
-
-    @allure.story("Edge CRUD")
-    @allure.title("get_edges_from returns (target_uuid, edge_type) tuples for all outgoing edges of a node")
-    def test_get_edges_from(self, empty_graph):
-        n1 = KnowledgeNode(text="A")
-        n2 = KnowledgeNode(text="B")
-        empty_graph.add_node(n1)
-        empty_graph.add_node(n2)
-        empty_graph.add_edge(n1.uuid, n2.uuid, EdgeType.TOLD_BY)
-        edges = empty_graph.get_edges_from(n1.uuid)
-        assert len(edges) == 1
-        target_id, edge_type = edges[0]
-        assert target_id == n2.uuid
-        assert edge_type == EdgeType.TOLD_BY
-
     @allure.story("Edge CRUD")
     @allure.title("get_edges_from returns an empty list for a node id that does not exist in the graph")
     def test_get_edges_from_nonexistent_returns_empty(self, empty_graph):
@@ -479,17 +400,6 @@ class TestQueryEngineNpcContext:
         ctx = KnowledgeQueryEngine(empty_graph).get_context_for_npc(npc)
         expected = "\n".join(["- [Personal experience] I saw it myself", "- [Rumour] conspiracy afoot"])
         assert ctx == expected
-
-    @allure.title("RUMOR-sourced knowledge items are prefixed with '[Rumour]' in the generated NPC context string")
-    def test_get_context_prefixes_rumours(self, populated_graph):
-        engine = KnowledgeQueryEngine(populated_graph)
-        npc = Character(
-            name="Gossip",
-            knowledge_scope="world",
-            attributes={"education": 10, "social_status": 10},
-        )
-        ctx = engine.get_context_for_npc(npc)
-        assert "[Rumour]" in ctx
 
 
 @allure.epic("Scene & Exploration")
@@ -964,13 +874,3 @@ class TestWitnessMemoryIndex:
         empty_graph.add_edge(_NPC_1, fact_id, EdgeType.WITNESSED)
 
         assert empty_graph.personal_memories_for(_NPC_1) == []
-
-    @allure.title("KnowledgeQueryEngine._personal_memories_for delegates to the graph index")
-    def test_query_engine_uses_graph_index(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = attach_memory(empty_graph, _NPC_1, "Met a stranger", timestamp=1.0)
-
-        engine = KnowledgeQueryEngine(empty_graph)
-        retrieved = engine.get_memories_held_by(_NPC_1)
-
-        assert [mem.uuid for mem in retrieved] == [memory.uuid]

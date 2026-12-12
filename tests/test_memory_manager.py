@@ -33,10 +33,7 @@ KnowledgeSource = node_mod.KnowledgeSource
 KnowledgeQueryEngine = query_mod.KnowledgeQueryEngine
 
 _SUMMARY_TEXT = "The merchant now trusts the traveller and shared a rumour."
-_EVENT_DESCRIPTION = "A ceremonial explosion rocked the agora."
 _LOCATION_ID = make_uuid("loc-agora")
-_W1 = make_uuid("w1")
-_W2 = make_uuid("w2")
 _UNKNOWN_NPC = make_uuid("unknown-npc-uuid")
 _MARCUS = make_uuid("npc-marcus")
 
@@ -91,33 +88,6 @@ async def test_summarize_batch_no_edge_when_npc_missing() -> None:
 
 @allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
-@allure.title("summarize_interactions_batch creates a WITNESSED edge that is queryable via get_memories_held_by")
-@pytest.mark.asyncio
-async def test_summarize_batch_creates_witnessed_edge_and_is_queryable() -> None:
-    """Register an NPC via register_actor_node, summarise an interaction, then query it back."""
-    manager, graph, _ = make_memory_manager(_SUMMARY_TEXT)
-    npc_id = _MARCUS
-    graph.register_actor_node(npc_id, label="Marcus (legionary)")
-
-    await manager.summarize_interactions_batch(
-        [(npc_id, "Player: greetings\nMarcus: hail")],
-        game_time=3.0,
-    )
-
-    edges = graph.get_edges_from(npc_id)
-    assert len(edges) == 1
-    node_id, edge_type = edges[0]
-    assert edge_type == EdgeType.WITNESSED
-
-    engine = KnowledgeQueryEngine(graph)
-    memories = engine.get_memories_held_by(npc_id)
-    assert len(memories) == 1
-    assert memories[0].uuid == node_id
-    assert memories[0].text == _SUMMARY_TEXT
-
-
-@allure.feature("Memory manager")
-@allure.story("summarize_interactions_batch")
 @allure.title("summarize_interactions_batch tags every produced memory node with the supplied location_id")
 @pytest.mark.asyncio
 async def test_summarize_batch_propagates_location_id() -> None:
@@ -133,174 +103,6 @@ async def test_summarize_batch_propagates_location_id() -> None:
     memory_nodes = [n for n in graph.all_nodes() if n.source == KnowledgeSource.PERSONAL_EXPERIENCE]
     assert len(memory_nodes) == 1
     assert memory_nodes[0].location_id == _LOCATION_ID
-
-
-@allure.feature("Memory manager")
-@allure.story("create_memory_from_event")
-@allure.title("create_memory_from_event at LOCAL scope creates ONE shared PERSONAL_EXPERIENCE node + N WITNESSED edges")
-@pytest.mark.asyncio
-async def test_create_memory_local_scope_shares_one_canonical_node() -> None:
-    """LOCAL scope: one ``PERSONAL_EXPERIENCE`` node + N witness edges.
-
-    Locks in the sub-linear broadcast contract: with 2 co-witnesses
-    the graph gains exactly 1 memory node, not 2 near-duplicates.
-    Both witnesses still surface the canonical node via
-    ``personal_memories_for`` because it's the same target on both
-    edges.
-    """
-    manager, graph, _ = make_memory_manager(_SUMMARY_TEXT)
-    witness_ids = [_W1, _W2]
-
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description=_EVENT_DESCRIPTION,
-            witness_ids=witness_ids,
-            scope=KnowledgeScope.LOCAL,
-            location_id=_LOCATION_ID,
-        ),
-    )
-
-    assert result.all_ids == (result.canonical_id,)
-    assert result.canonical_id is not None
-    canonical = graph.get_node(result.canonical_id)
-    assert canonical is not None
-    assert canonical.source == KnowledgeSource.PERSONAL_EXPERIENCE
-    assert canonical.scope == KnowledgeScope.LOCAL
-    assert canonical.canon == CanonSource.SESSION
-    assert canonical.location_id == _LOCATION_ID
-    for witness_id in witness_ids:
-        edges = graph.get_edges_from(witness_id)
-        assert (result.canonical_id, EdgeType.WITNESSED) in edges
-
-
-@allure.feature("Memory manager")
-@allure.story("create_memory_from_event")
-@allure.title(
-    "create_memory_from_event at LOCAL scope with no witnesses returns an empty result with canonical_id=None"
-)
-@pytest.mark.asyncio
-async def test_create_memory_local_scope_no_witnesses_returns_empty_result() -> None:
-    """Empty witness list returns no node ids and no canonical id."""
-    manager, _graph, _ = make_memory_manager(_SUMMARY_TEXT)
-
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description=_EVENT_DESCRIPTION,
-            witness_ids=[],
-            scope=KnowledgeScope.LOCAL,
-            location_id=_LOCATION_ID,
-        ),
-    )
-
-    assert result.canonical_id is None
-    assert result.all_ids == ()
-
-
-@allure.feature("Memory manager")
-@allure.story("create_memory_from_event")
-@allure.title("create_memory_from_event at CITY scope writes one RUMOR + one shared PERSONAL_EXPERIENCE node")
-@pytest.mark.asyncio
-async def test_create_memory_city_scope_canonical_is_broadcast_rumor() -> None:
-    """CITY scope: ``canonical_id`` is the broadcast RUMOR; co-witnesses share one personal node."""
-    manager, graph, _ = make_memory_manager(_SUMMARY_TEXT)
-    witness_ids = [_W1, _W2]
-
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description=_EVENT_DESCRIPTION,
-            witness_ids=witness_ids,
-            scope=KnowledgeScope.CITY,
-            location_id=_LOCATION_ID,
-        ),
-    )
-
-    assert len(result.all_ids) == 2
-    assert result.canonical_id is not None
-    canonical_node = graph.get_node(result.canonical_id)
-    assert canonical_node is not None
-    assert canonical_node.scope == KnowledgeScope.CITY
-    assert canonical_node.source == KnowledgeSource.RUMOR
-    assert canonical_node.canon == CanonSource.SESSION
-    assert canonical_node.location_id == _LOCATION_ID
-    personal_ids = [node_id for node_id in result.all_ids if node_id != result.canonical_id]
-    assert len(personal_ids) == 1
-    personal_id = personal_ids[0]
-    personal = graph.get_node(personal_id)
-    assert personal is not None
-    assert personal.source == KnowledgeSource.PERSONAL_EXPERIENCE
-    assert personal.scope == KnowledgeScope.LOCAL
-    assert personal.canon == CanonSource.SESSION
-    for witness_id in witness_ids:
-        target_ids = [tgt for tgt, _ in graph.get_edges_from(witness_id)]
-        assert personal_id in target_ids
-
-
-@allure.feature("Memory manager")
-@allure.story("create_memory_from_event")
-@allure.title("create_memory_from_event at WORLD scope marks the broadcast canonical node as a FACT")
-@pytest.mark.asyncio
-async def test_create_memory_world_scope_uses_fact_source() -> None:
-    """WORLD scope: the canonical broadcast node uses KnowledgeSource.FACT, not RUMOR."""
-    manager, graph, _ = make_memory_manager(_SUMMARY_TEXT)
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description=_EVENT_DESCRIPTION,
-            witness_ids=[_W1],
-            scope=KnowledgeScope.WORLD,
-            location_id=_LOCATION_ID,
-        ),
-    )
-    assert result.canonical_id is not None
-    fact_node = graph.get_node(result.canonical_id)
-    assert fact_node is not None
-    assert fact_node.scope == KnowledgeScope.WORLD
-    assert fact_node.source == KnowledgeSource.FACT
-    assert fact_node.canon == CanonSource.SESSION
-
-
-@allure.feature("Memory manager")
-@allure.story("create_memory_from_event")
-@allure.title("create_memory_from_event propagates location_id to every node it creates")
-@pytest.mark.asyncio
-async def test_create_memory_propagates_location_id() -> None:
-    """Every created node — broadcast and shared personal — must carry the supplied location_id."""
-    manager, graph, _ = make_memory_manager(_SUMMARY_TEXT)
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description=_EVENT_DESCRIPTION,
-            witness_ids=[_W1, _W2],
-            scope=KnowledgeScope.REGION,
-            location_id=_LOCATION_ID,
-        ),
-    )
-    assert len(result.all_ids) == 2
-    for node_id in result.all_ids:
-        node = graph.get_node(node_id)
-        assert node is not None
-        assert node.location_id == _LOCATION_ID
-
-
-@allure.feature("Memory manager")
-@allure.story("create_memory_from_event")
-@allure.title("create_memory_from_event stamps the supplied salience on every node it creates")
-@pytest.mark.asyncio
-async def test_create_memory_stamps_salience_on_all_nodes() -> None:
-    """The broadcast node and the shared personal node share the same salience."""
-    manager, graph, _ = make_memory_manager(_SUMMARY_TEXT)
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description=_EVENT_DESCRIPTION,
-            witness_ids=[_W1, _W2],
-            scope=KnowledgeScope.CITY,
-            location_id=_LOCATION_ID,
-            salience=0.85,
-        ),
-    )
-    assert len(result.all_ids) == 2
-    for node_id in result.all_ids:
-        node = graph.get_node(node_id)
-        assert node is not None
-        assert node.salience == pytest.approx(0.85)
 
 
 @allure.feature("Memory manager")

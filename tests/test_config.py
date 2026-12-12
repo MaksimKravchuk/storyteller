@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from config import Config, get_api_key_for_provider, list_api_key_status, resolve_model_config
 from db.repo_settings import ALLOWED_ROLES
-from defaults.models import AI_MODELS, ModelConfig
+from defaults.models import AI_MODELS
 
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
@@ -21,23 +21,6 @@ _GPT6_LUNA = "gpt-6-luna"
 
 @allure.feature("Defaults & model config")
 class TestDefaultsExports:
-    @allure.story("AI_MODELS registry")
-    @allure.title("The ModelConfig dataclass is importable from defaults.models")
-    def test_modelconfig_importable(self):
-        assert ModelConfig is not None
-
-    @allure.story("AI_MODELS registry")
-    @allure.title("The AI_MODELS registry is importable from defaults.models")
-    def test_ai_models_importable(self):
-        assert AI_MODELS is not None
-
-    @allure.story("ModelConfig dataclass")
-    @allure.title("ModelConfig constructs with explicit provider and model_id and exposes them as attributes")
-    def test_modelconfig_is_dataclass(self):
-        cfg = ModelConfig(provider=_OPENAI, model_id=_GPT5_4_MINI)
-        assert cfg.provider == _OPENAI
-        assert cfg.model_id == _GPT5_4_MINI
-
     @allure.story("AI_MODELS registry")
     @allure.title("AI_MODELS.{attr} is preconfigured as the OpenAI {model_id} model")
     @pytest.mark.parametrize(

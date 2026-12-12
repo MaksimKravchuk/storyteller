@@ -177,18 +177,6 @@ def test_hearsay_source_memories_skipped() -> None:
     assert created_ids == []
 
 
-@allure.title("Witness edges already tagged propagated_on_departure are skipped")
-def test_pre_tagged_witness_edge_is_skipped() -> None:
-    game_state = _build_city_state()
-    graph = game_state.knowledge_graph
-    memory = add_session_memory(graph, _BARTENDER_ID)
-    graph.flag_edge(_BARTENDER_ID, memory.uuid, _DEPARTURE_PROPAGATION_TAG)
-
-    created_ids = preserve_departing_npc_memories(graph, game_state, _BARTENDER_ID, TAVERN_ID)
-
-    assert created_ids == []
-
-
 @allure.title("Calling preserve twice is idempotent — the tag blocks the second pass")
 def test_second_call_is_idempotent() -> None:
     game_state = _build_city_state()
@@ -320,30 +308,6 @@ def test_memory_count_capped_newest_first() -> None:
     assert "memory #0" not in propagated_texts
     # ...and the newest one WAS.
     assert "memory #{0}".format(over_cap - 1) in propagated_texts
-
-
-@allure.title("Non-WITNESSED outgoing edges on the NPC are ignored")
-def test_non_witnessed_edges_ignored() -> None:
-    game_state = _build_city_state()
-    graph = game_state.knowledge_graph
-    other = KnowledgeNode(
-        text="The bartender knows about the recent festival.",
-        scope=KnowledgeScope.CITY,
-        source=KnowledgeSource.FACT,
-        canon=CanonSource.HISTORICAL,
-    )
-    graph.add_node(other)
-    graph.add_edge(_BARTENDER_ID, other.uuid, EdgeType.TOLD_BY)
-    session_memory = add_session_memory(graph, _BARTENDER_ID)
-
-    created_ids = preserve_departing_npc_memories(graph, game_state, _BARTENDER_ID, TAVERN_ID)
-
-    # Only the WITNESSED session memory triggers propagation.
-    assert len(created_ids) == 2
-    for hearsay_id in created_ids:
-        hearsay = graph.get_node(hearsay_id)
-        assert hearsay is not None
-        assert hearsay.text == session_memory.text
 
 
 @allure.title("Propagated hearsay surfaces via KnowledgeQueryEngine.get_context_for_npc on the recipient")

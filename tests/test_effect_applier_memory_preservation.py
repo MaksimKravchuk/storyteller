@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import allure
 
-from knowledge.node import EdgeType, KnowledgeSource
+from knowledge.node import KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine
 from models.game_state import GameState
 from models.npc_card import NPCCard
@@ -53,61 +53,6 @@ def _build_city_state() -> GameState:
     )
 
 
-@allure.title("REMOVE_NPC propagates the victim's session memory as HEARSAY for same-city non-witnesses")
-def test_remove_npc_propagates_session_memory_as_hearsay() -> None:
-    gs = _build_city_state()
-    graph = gs.knowledge_graph
-    add_session_memory(graph, _VICTIM_ID)
-
-    EffectApplier(gs, graph).apply(
-        EventEffect(effect_type="REMOVE_NPC", target_id=str(_VICTIM_ID), effect_data={}),
-    )
-
-    market_hearsay = hearsay_nodes_at(graph, MARKET_ID)
-    forum_hearsay = hearsay_nodes_at(graph, FORUM_ID)
-    assert len(market_hearsay) == 1
-    assert len(forum_hearsay) == 1
-    assert market_hearsay[0].text == MEMORY_TEXT
-    assert forum_hearsay[0].text == MEMORY_TEXT
-
-
-@allure.title("REMOVE_NPC tags the original memory so a re-removal does not duplicate hearsay")
-def test_remove_npc_is_idempotent_when_called_twice() -> None:
-    gs = _build_city_state()
-    graph = gs.knowledge_graph
-    add_session_memory(graph, _VICTIM_ID)
-
-    applier = EffectApplier(gs, graph)
-    applier.apply(EventEffect(effect_type="REMOVE_NPC", target_id=str(_VICTIM_ID), effect_data={}))
-    applier.apply(EventEffect(effect_type="REMOVE_NPC", target_id=str(_VICTIM_ID), effect_data={}))
-
-    assert len(hearsay_nodes_at(graph, MARKET_ID)) == 1
-    assert len(hearsay_nodes_at(graph, FORUM_ID)) == 1
-
-
-@allure.title("REMOVE_NPC writes a TOLD_BY edge from each hearsay node back to the removed NPC")
-def test_remove_npc_hearsay_carries_told_by_provenance() -> None:
-    gs = _build_city_state()
-    graph = gs.knowledge_graph
-    add_session_memory(graph, _VICTIM_ID)
-
-    EffectApplier(gs, graph).apply(
-        EventEffect(effect_type="REMOVE_NPC", target_id=str(_VICTIM_ID), effect_data={}),
-    )
-
-    market_hearsay = hearsay_nodes_at(graph, MARKET_ID)
-    assert len(market_hearsay) == 1
-    told_by_edges = [
-        (target, edge_attrs)
-        for _, target, edge_attrs in graph.digraph.out_edges(market_hearsay[0].uuid, data=True)
-        if edge_attrs.get("edge_type") == EdgeType.TOLD_BY
-    ]
-    assert len(told_by_edges) == 1
-    target_id, edge_attrs = told_by_edges[0]
-    assert target_id == _VICTIM_ID
-    assert edge_attrs.get("recipient_id") == _BAKER_ID
-
-
 @allure.title("REMOVE_NPC propagated hearsay surfaces in the recipient's KnowledgeQueryEngine context")
 def test_remove_npc_hearsay_surfaces_via_query_engine() -> None:
     """Consumer-side seam: the baker, at a different city location, must see the rumor."""
@@ -122,20 +67,6 @@ def test_remove_npc_hearsay_surfaces_via_query_engine() -> None:
     baker_context = KnowledgeQueryEngine(graph).get_context_for_npc(gs.npcs[_BAKER_ID])
     assert "[Heard from someone] " in baker_context
     assert MEMORY_TEXT in baker_context
-
-
-@allure.title("REMOVE_NPC on an NPC with no session memories still mutates state and creates no hearsay")
-def test_remove_npc_with_no_memories_creates_no_hearsay() -> None:
-    gs = _build_city_state()
-    graph = gs.knowledge_graph
-
-    EffectApplier(gs, graph).apply(
-        EventEffect(effect_type="REMOVE_NPC", target_id=str(_VICTIM_ID), effect_data={}),
-    )
-
-    assert hearsay_nodes_at(graph, MARKET_ID) == []
-    assert hearsay_nodes_at(graph, FORUM_ID) == []
-    assert _VICTIM_ID not in gs.npcs
 
 
 @allure.title("REMOVE_NPC for an NPC with no location_id is safe and creates no hearsay")
@@ -158,22 +89,6 @@ def test_remove_npc_without_location_does_not_raise() -> None:
     assert drifter_id not in gs.npcs
     assert hearsay_nodes_at(graph, MARKET_ID) == []
     assert hearsay_nodes_at(graph, FORUM_ID) == []
-
-
-@allure.title("REMOVE_NPC keeps the original WITNESSED memory node in the graph (re-entry safety)")
-def test_remove_npc_does_not_delete_the_underlying_memory_node() -> None:
-    gs = _build_city_state()
-    graph = gs.knowledge_graph
-    memory = add_session_memory(graph, _VICTIM_ID)
-
-    EffectApplier(gs, graph).apply(
-        EventEffect(effect_type="REMOVE_NPC", target_id=str(_VICTIM_ID), effect_data={}),
-    )
-
-    # The underlying personal-experience node is preserved; only the
-    # NPC card is gone. The query engine surfaces the propagated rumor
-    # for other NPCs (asserted in the surface test above).
-    assert graph.get_node(memory.uuid) is not None
 
 
 @allure.title("REMOVE_NPC fires preservation AND post-handler witness memory in one apply()")

@@ -185,33 +185,6 @@ class TestNPCConverter:
         assert restored.tactical_goal == npc.tactical_goal
 
     @allure.story("Round-trip")
-    @allure.title("Goals carrying the new social kinds survive a domain→row→domain round-trip")
-    @pytest.mark.parametrize(
-        ("life_kind", "tactical_kind"),
-        [
-            (GoalKind.BEFRIEND, GoalKind.AVOID),
-            (GoalKind.TRADE, GoalKind.WARN),
-        ],
-    )
-    def test_new_goalkind_round_trips(self, life_kind: GoalKind, tactical_kind: GoalKind):
-        npc = npc_card.NPCCard(name="Drusilla")
-        npc.life_goal = Goal(
-            scope=GoalScope.LIFE,
-            kind=life_kind,
-            description="standing agenda",
-            target_uuid=make_uuid("npc-9"),
-        )
-        npc.tactical_goal = Goal(scope=GoalScope.TACTICAL, kind=tactical_kind, description="right now")
-
-        row = npc_conv.npc_to_row(npc, GAME_STATE_ID)
-        assert row["life_goal"]["kind"] == life_kind.value
-        assert row["tactical_goal"]["kind"] == tactical_kind.value
-
-        restored = npc_conv.row_to_npc(row)
-        assert restored.life_goal == npc.life_goal
-        assert restored.tactical_goal == npc.tactical_goal
-
-    @allure.story("Round-trip")
     @allure.title("NPCs with no goals round-trip with life_goal and tactical_goal as None")
     def test_goal_none_round_trip(self):
         npc = npc_card.NPCCard(name="No-goal")
@@ -415,18 +388,19 @@ class TestKnowledgeConverter:
         assert restored.salience == pytest.approx(0.85)
 
     @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults {column} on legacy rows missing the column")
-    @pytest.mark.parametrize(
-        ("column", "expected"),
-        [("canon", CanonSource.HISTORICAL), ("salience", pytest.approx(0.5))],
-    )
-    def test_canon_and_salience_default_on_legacy_row(self, column, expected):
+    @allure.title("row_to_knowledge_node defaults canon, salience, and emotional charge on legacy rows missing them")
+    def test_legacy_row_defaults(self):
         node = KnowledgeNode(text="Legacy fact")
         row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop(column)
+        for column in ("canon", "salience", "valence", "charge_intensity", "charge_category"):
+            row.pop(column)
 
         restored = kn_conv.row_to_knowledge_node(row)
-        assert getattr(restored, column) == expected
+        assert restored.canon == CanonSource.HISTORICAL
+        assert restored.salience == pytest.approx(0.5)
+        assert restored.valence == pytest.approx(0)
+        assert restored.charge_intensity == pytest.approx(0)
+        assert restored.charge_category == ""
 
     @allure.story("Round-trip")
     @allure.title("KnowledgeNode emotional charge round-trips preserving valence, intensity, and category")
@@ -441,20 +415,6 @@ class TestKnowledgeConverter:
         assert restored.valence == pytest.approx(-0.6)
         assert restored.charge_intensity == pytest.approx(0.8)
         assert restored.charge_category == "violence"
-
-    @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults emotional charge to neutral on legacy rows")
-    def test_charge_defaults_on_legacy_row(self):
-        node = KnowledgeNode(text="Legacy fact")
-        row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop("valence")
-        row.pop("charge_intensity")
-        row.pop("charge_category")
-
-        restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.valence == pytest.approx(0)
-        assert restored.charge_intensity == pytest.approx(0)
-        assert restored.charge_category == ""
 
 
 class TestGameEventConverter:

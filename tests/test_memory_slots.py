@@ -63,17 +63,6 @@ class TestKnowledgeNodeSlotDefaults:
         node = node_mod.KnowledgeNode(text="anything")
         assert _slots_of(node) == (None, None, None, None)
 
-    @allure.title("KnowledgeNode accepts subject/object/action/outcome on init")
-    def test_slots_settable_on_init(self) -> None:
-        node = node_mod.KnowledgeNode(
-            text="Brutus killed Marcus",
-            subject="Brutus",
-            object="Marcus",
-            action="killed",
-            outcome="dead",
-        )
-        assert _slots_of(node) == ("Brutus", "Marcus", "killed", "dead")
-
 
 # ---------------------------------------------------------------------------
 # DB converter — slots round-trip
@@ -447,36 +436,6 @@ class TestRetaliationSlotsAtConsumerSeam:
         for node in retaliated_nodes:
             assert node.subject == "Marcus"
             assert node.object == helpers.PLAYER_NAME
-
-
-# ---------------------------------------------------------------------------
-# Default behaviour — empty slots produce all-None on the node
-# ---------------------------------------------------------------------------
-
-
-class TestEmptySlotsLeaveNodeFieldsNone:
-    @allure.story("Empty slots")
-    @allure.title("create_memory_from_event without slots leaves every slot field None on the produced node")
-    @pytest.mark.asyncio
-    async def test_empty_slots_default_to_none(self) -> None:
-        graph = kg_mod.KnowledgeGraph()
-        llm = AsyncMock()
-        llm.send_message = AsyncMock(return_value=LLMResponse(body="x", model="stub", usage={}))
-        manager = mem_mod.MemoryManager(graph=graph, llm_client=llm)
-
-        result = await manager.create_memory_from_event(
-            mem_mod.MemoryEvent(
-                event_description="bare event",
-                witness_ids=[helpers.BRUTUS],
-                scope=node_mod.KnowledgeScope.LOCAL,
-                slots=slots_mod.EMPTY_SLOTS,
-            ),
-        )
-
-        assert result.canonical_id is not None
-        node = graph.get_node(result.canonical_id)
-        assert node is not None
-        assert _slots_of(node) == (None, None, None, None)
 
 
 # ---------------------------------------------------------------------------

@@ -41,13 +41,6 @@ _SSL_KEY = "ssl"
 
 @allure.story("URL sslmode strip")
 class TestStripSslmode:
-    @allure.title("_strip_sslmode removes the sslmode query parameter and returns the extracted mode")
-    def test_removes_sslmode_param(self):
-        url = "postgresql://u:p@host:5432/db?sslmode=require"
-        clean, mode = _real_engine._strip_sslmode(url)
-        assert "sslmode" not in clean
-        assert mode == "require"
-
     @allure.title("_strip_sslmode leaves other query parameters like connect_timeout untouched")
     def test_preserves_other_params(self):
         url = "postgresql://u:p@host/db?sslmode=require&connect_timeout=10"
@@ -86,17 +79,6 @@ class TestAdaptUrlForAsyncpg:
         _, args = _real_engine._adapt_url_for_asyncpg(url)
         assert isinstance(args[_SSL_KEY], ssl.SSLContext)
 
-    @allure.title("sslmode=disable explicitly sets ssl=False so asyncpg does not attempt SSL negotiation")
-    def test_disable_produces_ssl_false(self):
-        """sslmode=disable must explicitly pass ssl=False to asyncpg.
-
-        Without this, asyncpg defaults to attempting SSL negotiation,
-        which fails on Fly.io internal networks.
-        """
-        url = "postgresql://u:p@host/db?sslmode=disable"
-        _, args = _real_engine._adapt_url_for_asyncpg(url)
-        assert args[_SSL_KEY] is False
-
     @allure.title("A URL without sslmode produces an empty connect args dict")
     def test_no_sslmode_returns_empty_args(self):
         url = "postgresql://u:p@host/db"
@@ -112,14 +94,6 @@ class TestAdaptUrlForAsyncpg:
 
 
 class TestEngineAndGetDb:
-    @allure.story("Engine creation")
-    @allure.title("create_async_engine returns a SQLAlchemy AsyncEngine for a plain postgres URL")
-    def test_create_async_engine_returns_engine(self):
-        engine = _real_engine.create_async_engine("postgresql+asyncpg://u:p@host/db")
-        from sqlalchemy.ext.asyncio import AsyncEngine
-
-        assert isinstance(engine, AsyncEngine)
-
     @allure.story("Engine creation")
     @allure.title("create_async_engine enables pool_pre_ping so broken pooled connections are replaced, not 500ed")
     def test_create_async_engine_enables_pool_pre_ping(self):

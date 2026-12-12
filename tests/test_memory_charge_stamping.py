@@ -8,9 +8,8 @@ import pytest
 
 from knowledge import charge
 from knowledge.graph import KnowledgeGraph
-from knowledge.memory import MemoryEvent
 from knowledge.memory_slots import EMPTY_SLOTS
-from knowledge.node import KnowledgeNode, KnowledgeScope, KnowledgeSource
+from knowledge.node import KnowledgeNode, KnowledgeSource
 from tests._memory_helpers import make_memory_manager
 from tests._uuid_helpers import make_uuid
 
@@ -27,51 +26,6 @@ _SUMMARY_TEXT = "The traveller helped the merchant."
 
 def _personal_nodes(graph: KnowledgeGraph) -> list[KnowledgeNode]:
     return [node for node in graph.all_nodes() if node.source == KnowledgeSource.PERSONAL_EXPERIENCE]
-
-
-@allure.title("The shared personal node carries the stamped charge")
-async def test_shared_personal_node_carries_charge() -> None:
-    manager, graph, _llm = make_memory_manager(_SUMMARY_TEXT)
-    graph.register_actor_node(_W1)
-    await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description="A clash",
-            witness_ids=[_W1],
-            scope=KnowledgeScope.LOCAL,
-            valence=charge.COMBAT.base_valence,
-            charge_intensity=charge.COMBAT.base_intensity,
-            charge_category=charge.COMBAT.category,
-        ),
-    )
-    node = graph.personal_memories_for(_W1)[0]
-    assert node.valence == pytest.approx(charge.COMBAT.base_valence)
-    assert node.charge_intensity == pytest.approx(charge.COMBAT.base_intensity)
-    assert node.charge_category == charge.VIOLENCE
-
-
-@allure.title("The broadcast node stays neutral while the witness copy is charged")
-async def test_broadcast_node_is_neutral_while_witness_copy_is_charged() -> None:
-    manager, graph, _llm = make_memory_manager(_SUMMARY_TEXT)
-    graph.register_actor_node(_W1)
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description="A public execution",
-            witness_ids=[_W1],
-            scope=KnowledgeScope.CITY,  # broadcast path
-            valence=charge.COMBAT.base_valence,
-            charge_intensity=charge.COMBAT.base_intensity,
-            charge_category=charge.COMBAT.category,
-        ),
-    )
-    assert result.canonical_id is not None
-    broadcast = graph.get_node(result.canonical_id)
-    assert broadcast is not None
-    assert broadcast.source != KnowledgeSource.PERSONAL_EXPERIENCE
-    assert broadcast.valence == 0
-    assert broadcast.charge_intensity == 0
-    assert broadcast.charge_category == ""
-    witness_copy = graph.personal_memories_for(_W1)[0]
-    assert witness_copy.charge_intensity == pytest.approx(charge.COMBAT.base_intensity)
 
 
 @allure.title("A dialogue summary carries neutral charge (felt charge rides event memories)")

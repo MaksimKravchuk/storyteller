@@ -61,10 +61,6 @@ class TestFetchSessionModels:
         assert await fetch_session_models(session, "sess-xyz") == rows
         session.execute.assert_awaited_once()
 
-    @allure.title("fetch_session_models returns an empty list when the session has no AI calls")
-    async def test_fetch_session_models_empty(self) -> None:
-        assert await fetch_session_models(_session_with_rows([]), "sess-empty") == []
-
 
 @allure.epic("Memory & Persistence")
 @allure.feature("State saver")
@@ -104,12 +100,6 @@ class TestStateSaverUuid:
 @pytest.mark.asyncio
 class TestAdminSettingsStore:
     """``db.repo_settings.AdminSettingsStore`` — complements ``tests/db/test_repo_settings.py``."""
-
-    @allure.story("get_model_overrides")
-    @allure.title("get_model_overrides returns empty dict when no rows are stored")
-    async def test_empty_returns_empty_dict(self) -> None:
-        store = AdminSettingsStore(_session_with_rows([]))
-        assert await store.get_model_overrides() == {}
 
     @allure.story("get_model_overrides")
     @allure.title("get_model_overrides strips the 'model.' prefix from the key and maps rows to tuples")

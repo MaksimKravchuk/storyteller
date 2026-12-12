@@ -342,35 +342,6 @@ class TestOpenAIClientRetry:
 
 @allure.feature("OpenAI client — strict schema normalizer")
 class TestToStrictSchema:
-    @allure.story("Object normalization")
-    @allure.title(
-        "_to_strict_schema sets additionalProperties=false and lists every property as required",
-    )
-    def test_object_node_is_normalized(self) -> None:
-        schema = {
-            "type": "object",
-            "properties": {"a": {"type": "string"}, "b": {"type": "integer"}},
-            "required": ["a"],
-        }
-        wrapped = _to_strict_schema(schema, "Widget")
-        normalized = wrapped["json_schema"]["schema"]
-        assert normalized["additionalProperties"] is False
-        assert normalized["required"] == ["a", "b"]
-
-    @allure.story("Defaults")
-    @allure.title("_to_strict_schema strips default keys from every nested property")
-    def test_defaults_are_stripped(self) -> None:
-        schema = {
-            "type": "object",
-            "properties": {
-                "scope": {"type": "string", "default": "remote", "enum": ["local", "remote"]},
-                "label": {"type": "string", "default": ""},
-            },
-        }
-        normalized = _to_strict_schema(schema, "Widget")["json_schema"]["schema"]
-        assert "default" not in normalized["properties"]["scope"]
-        assert "default" not in normalized["properties"]["label"]
-
     @allure.story("Recursion")
     @allure.title("_to_strict_schema recurses into array items, $defs, and anyOf composites")
     def test_recurses_into_items_defs_and_anyof(self) -> None:

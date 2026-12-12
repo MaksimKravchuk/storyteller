@@ -51,6 +51,7 @@ class TestSaveLoadRoundTrip:
         assert loaded_state.current_scene is not None
         assert loaded_state.current_scene.uuid == game_state.current_scene.uuid
         assert loaded_state.current_scene.location_id == game_state.current_scene.location_id
+        assert loaded_state.current_scene.description == game_state.current_scene.description
 
         assert {ev.name for ev in loaded_events} == {ev.name for ev in events}
         assert len(loaded_kg.all_nodes()) == len(kg.all_nodes())

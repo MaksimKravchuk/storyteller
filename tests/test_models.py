@@ -21,7 +21,6 @@ from models import (
     scene as scene_mod,
     setting as setting_mod,
 )
-from models.player_character_input import PlayerCharacterInput
 from tests._uuid_helpers import make_uuid
 
 StorytellerBase = base_model_mod.StorytellerBase
@@ -49,11 +48,6 @@ def _fake_game_state(known_npcs: set[str] | None = None) -> SimpleNamespace:
 @allure.feature("Domain models")
 @allure.story("BaseModel UUID")
 class TestBaseModel:
-    @allure.title("StorytellerBase assigns a UUID on construction")
-    def test_uuid_generated_on_init(self):
-        model = StorytellerBase()
-        assert isinstance(model.uuid, uuid_mod.UUID)
-
     @allure.title("100 StorytellerBase instances produce 100 unique UUIDs")
     def test_unique_uuids(self):
         uuids = {StorytellerBase().uuid for _ in range(100)}
@@ -201,11 +195,6 @@ class TestNPCCardPhysicalStatus:
     def test_default_is_healthy(self, sample_npc):
         assert sample_npc.physical_status == "healthy"
 
-    @allure.title("NPCCard accepts a free-form multi-word physical status like 'wounded left arm'")
-    def test_custom_value(self):
-        npc = NPCCard(name="Brutus", occupation="senator", physical_status="wounded left arm")
-        assert npc.physical_status == "wounded left arm"
-
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Domain models")
@@ -216,12 +205,6 @@ class TestLocation:
         assert sample_location.name == "Forum Romanum"
         assert sample_location.npcs_present == []
         assert sample_location.points_of_interest == []
-
-    @allure.story("Location NPC membership")
-    @allure.title("Location.add_npc places the NPC UUID into the npcs_present list")
-    def test_add_npc(self, sample_location):
-        sample_location.add_npc(_NPC_A)
-        assert _NPC_A in sample_location.npcs_present
 
     @allure.story("Location NPC membership")
     @allure.title("Adding the same NPC twice to a Location is idempotent and keeps a single entry")
@@ -247,13 +230,6 @@ class TestLocation:
     def test_record_object_state_writes_normalized_key(self, sample_location):
         wrote = sample_location.record_object_state("Wooden_Shutter", "splintered")
         assert wrote is True
-        assert sample_location.object_states == {"wooden shutter": "splintered"}
-
-    @allure.story("Location object state")
-    @allure.title("record_object_state collapses snake_case and mixed-case keys to the same slot")
-    def test_record_object_state_collapses_paraphrases(self, sample_location):
-        sample_location.record_object_state("wooden_shutter", "cracked")
-        sample_location.record_object_state("Wooden Shutter", "splintered")
         assert sample_location.object_states == {"wooden shutter": "splintered"}
 
     @allure.story("Location object state")
@@ -290,12 +266,6 @@ class TestLocation:
 @allure.feature("Domain models")
 @allure.story("Setting fields")
 class TestSetting:
-    @allure.title("A Setting stores its required name, time_period, and region fields")
-    def test_required_fields(self, simple_setting):
-        assert simple_setting.name == "Ancient Rome"
-        assert simple_setting.time_period == "1st century AD"
-        assert simple_setting.region == "Italy"
-
     @allure.title("A new Setting has empty {fields} lists by default")
     @pytest.mark.parametrize(
         "fields",
@@ -305,14 +275,6 @@ class TestSetting:
     def test_optional_lists_default_empty(self, fields):
         setting = Setting(name="X", time_period="Y", region="Z", summary="S")
         assert all(getattr(setting, field) == [] for field in fields)
-
-    @allure.title("A Setting preserves key_persons entries as supplied dictionaries")
-    def test_key_persons_stored(self, simple_setting):
-        assert simple_setting.key_persons[0]["name"] == "Augustus"
-
-    @allure.title("A Setting inherits a UUID from BaseModel")
-    def test_has_uuid(self, simple_setting):
-        assert isinstance(simple_setting.uuid, uuid_mod.UUID)
 
 
 @allure.epic("Memory & Persistence")
@@ -398,24 +360,6 @@ class TestRelationshipValidation:
         assert rel.established_turn is None
         assert rel.source_thread_uuid is None
 
-    @allure.story("Round-trip")
-    @allure.title("Relationship round-trips through model_dump(mode=json) without losing any field")
-    def test_round_trip_via_model_dump(self):
-        rel = Relationship(
-            target_uuid="npc-42",
-            kind=RelationshipKind.ENEMY,
-            intensity=-2,
-            note="old grudge",
-            established_turn=5,
-        )
-        dumped = rel.model_dump(mode="json")
-        restored = Relationship.model_validate(dumped)
-        assert restored.target_uuid == rel.target_uuid
-        assert restored.kind == rel.kind
-        assert restored.intensity == rel.intensity
-        assert restored.note == rel.note
-        assert restored.established_turn == rel.established_turn
-
 
 _GUARD = "guard"
 _DAWN_BOUNDARY = 6.0
@@ -428,14 +372,6 @@ _FULL_DAY_HOURS = 24.0
 @allure.feature("GameState model")
 class TestGameStateFields:
     """Tests for GameState fields and initial values."""
-
-    @allure.story("Model fields")
-    @allure.title("GameState declares fields for turn_count, game_clock, and conversation_log")
-    def test_has_own_fields(self):
-        field_names = set(GameState.model_fields)
-        assert "turn_count" in field_names
-        assert "game_clock" in field_names
-        assert "conversation_log" in field_names
 
     @allure.story("Initial values")
     @allure.title("A new GameState begins at turn 0, scene 0, clock 0.0, 'morning' time, with no NPCs")
@@ -475,12 +411,6 @@ class TestGameStateClockAdvance:
         assert game_state.game_clock == hours
         assert game_state.game_time == bucket
 
-    @allure.title("Successive calls to advance_clock sum the hours rather than replacing them")
-    def test_advance_clock_accumulates(self, game_state):
-        game_state.advance_clock(6)
-        game_state.advance_clock(6)
-        assert game_state.game_clock == _NOON_BOUNDARY
-
     @allure.title("Time-of-day boundaries are exclusive lower edges: 6h is morning, 12h afternoon, 18h evening")
     def test_time_of_day_boundaries_are_exclusive(self, game_state):
         # Each boundary pins a `<` against its `<=` mutant: at exactly the edge
@@ -504,13 +434,6 @@ class TestGameStateClockAdvance:
 @allure.feature("GameState model")
 @allure.story("PlayerState")
 class TestPlayerState:
-    @allure.title("PlayerState declares fields for name, location_id, and inventory")
-    def test_has_own_fields(self):
-        field_names = set(PlayerState.model_fields)
-        assert "name" in field_names
-        assert "location_id" in field_names
-        assert "inventory" in field_names
-
     @allure.title("A new PlayerState defaults to name 'Player', empty inventory, and no location")
     def test_defaults(self):
         ps = PlayerState()
@@ -520,36 +443,6 @@ class TestPlayerState:
         assert ps.known_npcs == set()
         assert ps.player_event_log == []
         assert ps.learned_facts == set()
-
-    @allure.title("PlayerState accepts a custom player name at construction time")
-    def test_custom_name(self):
-        ps = PlayerState(name="Maximus")
-        assert ps.name == "Maximus"
-
-
-@allure.epic("Memory & Persistence")
-@allure.feature("GameState model")
-@allure.story("SceneNPC init")
-class TestSceneNPCInit:
-    """Tests for SceneNPC initialization."""
-
-    @allure.title("A SceneNPC constructed with only a role has no UUID yet")
-    def test_uuid_none_by_default(self):
-        snpc = SceneNPC(role=_GUARD)
-        assert snpc.uuid is None
-
-    @allure.title("Constructing a SceneNPC with an explicit UUID stores it on the model")
-    def test_uuid_arg_stored(self):
-        snpc = SceneNPC(role="merchant", uuid=make_uuid("abc-123"))
-        assert snpc.uuid == make_uuid("abc-123")
-
-    @allure.title("SceneNPC repr exposes role and uuid=None before init and the UUID afterwards")
-    def test_repr(self):
-        snpc = SceneNPC(role=_GUARD)
-        assert _GUARD in repr(snpc)
-        assert "None" in repr(snpc)
-        snpc.uuid = make_uuid("abc")
-        assert str(make_uuid("abc")) in repr(snpc)
 
 
 @allure.epic("Memory & Persistence")
@@ -567,26 +460,11 @@ class TestSceneNPCSerialization:
     def test_model_dump(self, role, uuid):
         assert SceneNPC(role=role, uuid=uuid).model_dump() == {"role": role, "uuid": uuid}
 
-    @allure.title("SceneNPC model_dump/model_validate round-trips role and UUID")
-    def test_model_validate_roundtrip(self):
-        original = SceneNPC(role="scribe", uuid=make_uuid("uuid-99"))
-        restored = SceneNPC.model_validate(original.model_dump())
-        assert restored.role == "scribe"
-        assert restored.uuid == make_uuid("uuid-99")
-
     @allure.title("SceneNPC.model_validate without a UUID produces a fresh uninitialized SceneNPC")
     def test_model_validate_without_uuid(self):
         restored = SceneNPC.model_validate({"role": "merchant"})
         assert restored.role == "merchant"
         assert restored.uuid is None
-
-
-@allure.epic("Player Interfaces")
-@allure.feature("Character creation")
-@allure.story("Template character")
-@allure.title("TEMPLATE_CHARACTER is a valid PlayerCharacterInput instance")
-def test_template_is_player_character_input() -> None:
-    assert isinstance(TEMPLATE_CHARACTER, PlayerCharacterInput)
 
 
 @allure.epic("Player Interfaces")
@@ -618,16 +496,6 @@ class TestPlayerStatePhysicalStatus:
         ps = PlayerState()
         assert ps.physical_status == "healthy"
 
-    @allure.title("PlayerState accepts a custom physical_status argument at construction time")
-    def test_can_set_status(self):
-        ps = PlayerState(physical_status="stunned")
-        assert ps.physical_status == "stunned"
-
-    @allure.title("GameState exposes the player's physical status through the player attribute")
-    def test_game_state_player_has_status(self):
-        gs = _make_game_state()
-        assert gs.player.physical_status == "healthy"
-
 
 @allure.epic("Game Timeline")
 @allure.feature("Turn & round tracking")
@@ -637,8 +505,3 @@ class TestGameStateRoundNumber:
     def test_default_round_number_is_zero(self):
         gs = _make_game_state()
         assert gs.round_number == 0
-
-    @allure.title("GameState accepts a non-zero round_number at construction time")
-    def test_can_set_round_number(self):
-        gs = _make_game_state(round_number=5)
-        assert gs.round_number == 5

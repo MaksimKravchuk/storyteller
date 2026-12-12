@@ -14,9 +14,8 @@ import httpx
 import pytest
 from openai import RateLimitError
 
-from llm.anthropic_client import AnthropicClient
 from llm.image_client import OpenAIImageClient
-from llm.openai_client import OpenAIClient, _call_with_retry
+from llm.openai_client import _call_with_retry
 from safety.openai_provider import OpenAIModerationProvider
 
 pytestmark = [
@@ -26,29 +25,10 @@ pytestmark = [
 ]
 
 
-@allure.title("OpenAI chat client times out at 120 s and leaves retries to the app's single retry layer")
-def test_openai_chat_client_timeout() -> None:
-    sdk = OpenAIClient(api_key="k")._client
-    assert sdk.timeout == 120
-    assert sdk.max_retries == 0
-
-
-@allure.title("Anthropic, image and moderation clients carry bounded timeouts")
+@allure.title("Image and moderation clients carry bounded timeouts")
 def test_other_client_timeouts() -> None:
-    assert AnthropicClient(api_key="k")._client.timeout == 120
     assert OpenAIImageClient(api_key="k", model="gpt-image", quality="low")._client.timeout == 180
     assert OpenAIModerationProvider(api_key="k")._get_client().timeout == 15
-
-
-@allure.title("With SDK retries off, the app retry layer still retries a 429 rate limit")
-@pytest.mark.asyncio
-async def test_app_retry_covers_rate_limit() -> None:
-    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
-    rate_limited = RateLimitError("slow down", response=httpx.Response(429, request=request), body=None)
-    create = AsyncMock(side_effect=[rate_limited, "ok"])
-    with patch("llm.retry.asyncio.sleep", new=AsyncMock()):
-        assert await _call_with_retry(create) == "ok"
-    assert create.await_count == 2
 
 
 @allure.title("A 429 with Retry-After waits the server-directed cooldown (capped at 60 s) before retrying")

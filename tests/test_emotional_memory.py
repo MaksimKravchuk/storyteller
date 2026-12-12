@@ -78,22 +78,6 @@ class TestMoodDerivation:
         mood = em.derive_mood(npc, graph.personal_memories_for(npc.uuid), 0)
         assert mood in {"content", "happy"}
 
-    @allure.title("The derived mood label is always a hostility-ladder key")
-    def test_label_is_always_in_intensity_ladder(self):
-        npc = NPCCard(name="Guard", values_vector=ValuesVector(law=1.0))
-        graph = KnowledgeGraph()
-        _charged_memory(graph, npc.uuid, valence=-0.9, subject_id=uuid4())
-        assert em.derive_mood(npc, graph.personal_memories_for(npc.uuid), 0) in _MOOD_INTENSITY
-
-    @allure.title("Mood derivation is reproducible for identical state")
-    def test_reproducible_for_same_state(self):
-        npc = NPCCard(name="Guard", values_vector=ValuesVector(law=1.0))
-        graph = KnowledgeGraph()
-        for _ in range(3):
-            _charged_memory(graph, npc.uuid, valence=-0.7, subject_id=uuid4())
-        memories = graph.personal_memories_for(npc.uuid)
-        assert em.derive_mood(npc, memories, 12.0) == em.derive_mood(npc, memories, 12.0)
-
     @allure.title("A fully decayed memory stops moving the mood")
     def test_decayed_memory_stops_moving_mood(self):
         npc = NPCCard(name="Guard", values_vector=ValuesVector(law=1.0))
@@ -163,17 +147,6 @@ class TestRelationshipDrift:
         em.drift_relationships(npc, graph.personal_memories_for(npc.uuid), 0)
         assert npc.relationships[0].intensity == -3
         assert npc.relationships[0].kind == RelationshipKind.ENEMY
-
-    @allure.title("ENEMY drift bottoms out at intensity <= -2 so the opportunity window stays reachable")
-    def test_enemy_intensity_reaches_minus_two_or_lower(self):
-        npc = NPCCard(name="Guard", values_vector=ValuesVector(law=1.0))
-        graph = KnowledgeGraph()
-        subject = uuid4()
-        for _ in range(20):
-            _charged_memory(graph, npc.uuid, valence=-1.0, subject_id=subject)
-        em.drift_relationships(npc, graph.personal_memories_for(npc.uuid), 0)
-        assert npc.relationships[0].kind == RelationshipKind.ENEMY
-        assert npc.relationships[0].intensity <= -2
 
     @allure.title("Structural relationship kinds are never reassigned by drift")
     def test_structural_kind_never_reassigned(self):
@@ -347,13 +320,6 @@ class TestDecay:
         # now < timestamp (clock skew): age floors at 0 → full intensity.
         assert charge.decayed_intensity(0.7, timestamp=10.0, now=5.0) == pytest.approx(0.7)
 
-    @allure.title("Decay keys off the passed game clock, not a pool reference")
-    def test_decay_uses_passed_clock_not_pool_reference(self):
-        fresh = charge.decayed_intensity(1.0, timestamp=0, now=0)
-        stale = charge.decayed_intensity(1.0, timestamp=0, now=36.0)
-        assert fresh == pytest.approx(1.0)
-        assert stale == pytest.approx(0.5)
-
 
 @allure.story("Values-weighted valence")
 class TestValuesAdjustedValence:
@@ -409,13 +375,6 @@ class TestNodeChargeBounds:
             KnowledgeNode(text="x", charge_intensity=-0.1)
         with pytest.raises(ValidationError):
             KnowledgeNode(text="x", charge_intensity=1.5)
-
-    @allure.title("KnowledgeNode charge fields default to neutral")
-    def test_defaults_are_neutral(self):
-        node = KnowledgeNode(text="x")
-        assert node.valence == 0
-        assert node.charge_intensity == 0
-        assert node.charge_category == ""
 
 
 @allure.story("Values vector bounds")

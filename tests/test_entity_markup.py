@@ -18,11 +18,6 @@ from models.visible_entity import VisibleEntity
 
 _NPC = VisibleEntity(kind="npc", id="npc-1", names=["an armed man"])
 _NPC_RU = VisibleEntity(kind="npc", id="npc-1", names=["вооружённый мужчина"])
-_NPC_INTRODUCED = VisibleEntity(
-    kind="npc",
-    id="npc-1",
-    names=["Tony (Watchman)", "Tony", "the watchman"],
-)
 _POI = VisibleEntity(kind="poi", id="poi-1", names=["fireplace", "the hearth"])
 
 
@@ -35,13 +30,6 @@ class TestWrapEntities:
         html = "<p>You see an armed man by the door.</p>"
         wrapped = wrap_entities(html, [_NPC], "English")
         assert '<span class="poi" data-kind="npc" data-id="npc-1">an armed man</span>' in wrapped
-
-    @allure.story("Multiple aliases")
-    @allure.title("Any alias of an introduced NPC wraps with the same entity id")
-    def test_any_alias_wraps(self):
-        html = "<p>The watchman nods. Tony leans on his spear.</p>"
-        wrapped = wrap_entities(html, [_NPC_INTRODUCED], "English")
-        assert wrapped.count('data-id="npc-1"') == 2
 
     @allure.story("Longest-first")
     @allure.title("Longest alias wins when a shorter alias is a subsequence")

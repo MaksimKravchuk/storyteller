@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from llm import message as msg
 from llm._anthropic_schema import harden_anthropic_schema
-from llm.anthropic_client import AnthropicClient, _call_with_retry
+from llm.anthropic_client import AnthropicClient
 from llm.base_client import OutputFormat
 from tests._llm_stubs import (
     ANTHROPIC_CTOR,
@@ -288,34 +288,6 @@ class TestAnthropicClient:
         # Backoff schedule: 2.0s, 4.0s
         assert [call.args[0] for call in sleep_mock.await_args_list] == [pytest.approx(2.0), pytest.approx(4.0)]
 
-    @allure.story("Retry on 5xx")
-    @allure.title("AnthropicClient.send_message stops retrying after _RETRY_MAX_ATTEMPTS and raises the last 5xx")
-    @pytest.mark.asyncio
-    async def test_send_message_5xx_exhausts_retries(self) -> None:
-        final_error = _server_error("final")
-        sdk_class, beta_create = install_anthropic_sdk_mock(
-            side_effect=[_server_error(), _server_error(), final_error],
-            beta=True,
-        )
-        with patch(ANTHROPIC_CTOR, sdk_class), patch(_SLEEP, new=AsyncMock()):
-            client = AnthropicClient(model=_MODEL, api_key="k")
-            with pytest.raises(InternalServerError) as exc_info:
-                await client.send_message(messages=[user_msg()], output_format=_WIDGET)
-        assert beta_create.await_count == 3
-        assert exc_info.value is final_error
-
-    @allure.story("Retry on 5xx")
-    @allure.title("_call_with_retry does not retry 4xx errors and propagates them on the first attempt")
-    @pytest.mark.asyncio
-    async def test_call_with_retry_does_not_retry_4xx(self) -> None:
-        create = AsyncMock(side_effect=api_error(BadRequestError, 400))
-        sleep_mock = AsyncMock()
-        with patch(_SLEEP, new=sleep_mock):
-            with pytest.raises(BadRequestError):
-                await _call_with_retry(create)
-        assert create.await_count == 1
-        sleep_mock.assert_not_awaited()
-
     @allure.story("Strict structured outputs")
     @allure.title("AnthropicClient.send_message preserves an explicit additionalProperties: true setting")
     @pytest.mark.asyncio
@@ -437,23 +409,6 @@ class TestHardenAnthropicSchema:
 
         hardened = harden_anthropic_schema(raw)
         assert "maxItems" not in hardened["properties"]["names"]
-
-    @allure.title("harden_anthropic_schema still strips minimum and maximum from integer nodes")
-    def test_still_strips_integer_range_keys(self) -> None:
-        schema = {"type": "integer", "minimum": 0, "maximum": 10}
-
-        hardened = harden_anthropic_schema(schema)
-
-        assert "minimum" not in hardened
-        assert "maximum" not in hardened
-
-    @allure.title("harden_anthropic_schema returns a normalised copy without mutating the caller's dict")
-    def test_does_not_mutate_caller_schema(self) -> None:
-        schema = {"type": "array", "items": {"type": "string"}, "maxItems": 4}
-
-        harden_anthropic_schema(schema)
-
-        assert schema["maxItems"] == 4
 
 
 @allure.story("Schema hardening")

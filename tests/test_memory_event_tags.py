@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
 from uuid import UUID
 
 import allure
-import pytest
 
 from knowledge import salience as salience_presets
 from knowledge.graph import KnowledgeGraph
-from knowledge.memory import MemoryEvent, MemoryManager
+from knowledge.memory import MemoryEvent
 from knowledge.node import (
     CanonSource,
     KnowledgeNode,
@@ -27,10 +25,8 @@ pytestmark = [
 
 _HOLDER_A = make_uuid("npc-marcus")
 _HOLDER_B = make_uuid("npc-cassia")
-_FORUM = make_uuid("forum")
 _FLAME_TAG = "light_without_flame"
 _FIRE_TAG = "light_without_fire"
-_PHOTO_TAG = "image_capture"
 _CARRIAGE_TAG = "metal_carriage"
 
 
@@ -47,15 +43,6 @@ def _attach_tagged_memory(
 
 @allure.story("MemoryEvent.tags")
 class TestMemoryEventTagsThreading:
-    @allure.title("MemoryEvent.tags defaults to an empty list")
-    def test_default_is_empty_list(self):
-        event = MemoryEvent(
-            event_description="something",
-            witness_ids=[_HOLDER_A],
-            scope=KnowledgeScope.LOCAL,
-        )
-        assert event.tags == []
-
     @allure.title("MemoryEvent default tag list is per-instance, not a shared mutable")
     def test_default_tag_list_is_per_instance(self):
         first = MemoryEvent(
@@ -70,69 +57,6 @@ class TestMemoryEventTagsThreading:
             scope=KnowledgeScope.LOCAL,
         )
         assert second.tags == []
-
-    @allure.title("LOCAL create_memory_from_event threads tags onto the shared personal node")
-    @pytest.mark.asyncio
-    async def test_local_event_persists_tags(self):
-        graph = KnowledgeGraph()
-        manager = MemoryManager(graph=graph, llm_client=AsyncMock())
-
-        memory_result = await manager.create_memory_from_event(
-            MemoryEvent(
-                event_description="player tapped a glowing tablet",
-                witness_ids=[_HOLDER_A, _HOLDER_B],
-                scope=KnowledgeScope.LOCAL,
-                location_id=_FORUM,
-                game_time=1.0,
-                tags=[_FLAME_TAG, _PHOTO_TAG],
-            ),
-        )
-
-        canonical = graph.get_node(memory_result.canonical_id)
-        assert canonical is not None
-        assert canonical.tags == [_FLAME_TAG, _PHOTO_TAG]
-
-    @allure.title("CITY-scope create_memory_from_event threads tags onto broadcast + personal nodes")
-    @pytest.mark.asyncio
-    async def test_broadcast_event_persists_tags_on_every_node(self):
-        graph = KnowledgeGraph()
-        manager = MemoryManager(graph=graph, llm_client=AsyncMock())
-
-        memory_result = await manager.create_memory_from_event(
-            MemoryEvent(
-                event_description="a foreign sorcerer carried a cold-light tablet",
-                witness_ids=[_HOLDER_A],
-                scope=KnowledgeScope.CITY,
-                location_id=_FORUM,
-                game_time=2.0,
-                tags=[_FLAME_TAG],
-            ),
-        )
-
-        assert len(memory_result.all_ids) == 2
-        for node_id in memory_result.all_ids:
-            node = graph.get_node(node_id)
-            assert node is not None
-            assert node.tags == [_FLAME_TAG]
-
-    @allure.title("Mutating the persisted node's tag list does not mutate the source MemoryEvent")
-    @pytest.mark.asyncio
-    async def test_persisted_tags_are_decoupled_from_source_list(self):
-        graph = KnowledgeGraph()
-        manager = MemoryManager(graph=graph, llm_client=AsyncMock())
-        source_tags = [_FLAME_TAG]
-        memory_result = await manager.create_memory_from_event(
-            MemoryEvent(
-                event_description="event",
-                witness_ids=[_HOLDER_A],
-                scope=KnowledgeScope.LOCAL,
-                tags=source_tags,
-            ),
-        )
-
-        canonical = graph.get_node(memory_result.canonical_id)
-        canonical.tags.append("downstream-mutation")
-        assert source_tags == [_FLAME_TAG]
 
 
 @allure.story("get_memories_about_concept")

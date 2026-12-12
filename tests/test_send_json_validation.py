@@ -181,35 +181,6 @@ class TestSendJsonStrictMode:
         assert output_format.schema == _WidgetResponse.model_json_schema()
         assert output_format.schema_name == "_WidgetResponse"
 
-    @allure.story("Strict path fallback")
-    @allure.title(
-        "_send_json falls back to the prompt-based JSON path when the LLM client raises "
-        "NotImplementedError on the strict attempt",
-    )
-    async def test_strict_mode_notimplemented_falls_back_to_prompt_path(self) -> None:
-        llm = MagicMock()
-        llm.model = "test-model"
-        llm.send_message = AsyncMock(
-            side_effect=[
-                NotImplementedError("structured outputs not supported"),
-                _llm_response(json.dumps({"count": 4, "label": "ok"})),
-            ],
-        )
-        performer = _make_performer(llm)
-
-        result = await performer._send_json(_PROMPT, response_model=_WidgetResponse)
-
-        assert isinstance(result, _WidgetResponse)
-        assert result.count == 4
-        assert result.label == "ok"
-        assert llm.send_message.call_count == 2
-        call_history = llm.send_message.call_args_list
-        first_output = call_history[0].kwargs["output_format"]
-        second_output = call_history[1].kwargs["output_format"]
-        assert first_output.schema is not None
-        assert second_output.schema is None
-        assert second_output.response_format == {"type": "json_object"}
-
     @allure.story("Strict path recovery")
     @allure.title(
         "_send_json retries once when the strict provider returns malformed JSON and "

@@ -63,19 +63,6 @@ def test_materialise_assigns_player_to_first_location() -> None:
     assert game_state.player.location_id == forum_uuid
 
 
-@allure.story("Player anchor")
-@allure.title("Player location_id resolves to a Location entry registered in game_state.locations")
-def test_player_location_id_resolves_in_locations_dict() -> None:
-    game_state = _make_game_state(
-        locations=[{"name": "Forum", "type": "district", "description": ""}],
-    )
-
-    materialise_setting_locations(game_state)
-
-    assert game_state.player.location_id is not None
-    assert game_state.player.location_id in game_state.locations
-
-
 @allure.story("Skip blank entries")
 @allure.title("materialise_setting_locations skips entries with empty or whitespace-only names")
 def test_materialise_skips_blank_name_entries() -> None:

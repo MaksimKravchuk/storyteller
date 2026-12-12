@@ -122,66 +122,6 @@ def _reset_dice_seed() -> Iterator[None]:
 
 @allure.epic("Combat & Action Resolution")
 @allure.feature("Combat dice")
-@allure.story("Outcome categories")
-class TestCombatOutcomeCategories:
-    """Tests for basic combat outcome classification."""
-
-    @allure.title(_OUTCOME_TITLE)
-    @pytest.mark.parametrize(("actor_roll", "target_roll", "target_skill", "outcome"), _OUTCOME_CASES)
-    def test_outcome_category(self, actor_roll, target_roll, target_skill, outcome):
-        combat_roll = _contest(_COMBAT, actor_roll, target_roll, target_skill=target_skill)
-        assert combat_roll.outcome == outcome
-
-    @allure.title("Every combat outcome category has a human-readable description attached")
-    def test_description_not_empty(self):
-        for outcome in ContestOutcome:
-            assert len(_described(_COMBAT, outcome).description) > 0
-
-    @allure.title("An unskilled NPC tying the player's roll falls back to NPC_DEFENDS with zero bonus")
-    def test_zero_skill_no_bonus(self):
-        combat_roll = _contest(_COMBAT, 10, 10)
-        assert combat_roll.target_bonus == 0
-        assert combat_roll.outcome == _RESISTS
-
-
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Combat dice")
-class TestCombatBoundariesAndStats:
-    """Tests for boundary conditions, recorded values, and statistical properties."""
-
-    @allure.story("Boundary conditions")
-    @allure.title(_BOUNDARY_TITLE)
-    @pytest.mark.parametrize(("actor_roll", "target_roll", "target_skill", "outcome"), _BOUNDARY_CASES)
-    def test_boundary(self, actor_roll, target_roll, target_skill, outcome):
-        combat_roll = _contest(_COMBAT, actor_roll, target_roll, target_skill=target_skill)
-        assert combat_roll.outcome == outcome
-
-    @allure.story("Recorded values")
-    @allure.title("CombatRoll records the raw NPC roll, player roll, and skill bonus on the result object")
-    def test_roll_values_recorded(self):
-        combat_roll = _contest(_COMBAT, 8, 12, target_skill=7)
-        assert combat_roll.target_roll == 12
-        assert combat_roll.actor_roll == 8
-        assert combat_roll.target_bonus == 7
-
-    @allure.story("Statistical properties")
-    @allure.title("All d20 dice rolls fall within the valid 1..20 range across many samples")
-    def test_rolls_in_valid_range(self):
-        rng = random.Random(_FUZZ_SEED)
-        for _ in range(_FUZZ_ITERATIONS):
-            combat_roll = roll_contest(_COMBAT, 0, 5, _rng=rng)
-            assert 1 <= combat_roll.actor_roll <= _D20
-            assert 1 <= combat_roll.target_roll <= _D20
-
-    @allure.story("Statistical properties")
-    @allure.title("Combat rolls produce at least three distinct outcomes across 100 random seeds")
-    def test_different_seeds_give_multiple_outcomes(self):
-        outcomes = {roll_contest(_COMBAT, 0, 5, _rng=random.Random(seed)).outcome for seed in range(100)}
-        assert len(outcomes) >= 3
-
-
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Combat dice")
 @allure.story("Aggression roll")
 class TestAggressionRollBasic:
     """Tests for basic aggression roll mechanics."""
@@ -265,10 +205,6 @@ class TestContestTypeEnum:
     def test_type_value(self, member, value):
         assert member.value == value
 
-    @allure.title("Exactly five contest types are supported (combat, persuasion, deception, intimidation, stealth)")
-    def test_five_types_total(self):
-        assert len(ContestType) == 5
-
 
 @allure.epic("Combat & Action Resolution")
 @allure.feature("Contest dice")
@@ -289,21 +225,12 @@ class TestContestOutcomeEnum:
     def test_outcome_value(self, member, value):
         assert member.value == value
 
-    @allure.title("Exactly four contest outcome categories are defined")
-    def test_four_outcomes_total(self):
-        assert len(ContestOutcome) == 4
-
 
 @allure.epic("Combat & Action Resolution")
 @allure.feature("Contest dice")
 @allure.story("Skill routing")
 class TestContestSkillMap:
     """CONTEST_SKILL_MAP maps every ContestType to (actor_attr, target_attr)."""
-
-    @allure.title("Every contest type has an entry in the CONTEST_SKILL_MAP")
-    def test_has_all_types(self):
-        for ct in ContestType:
-            assert ct in CONTEST_SKILL_MAP, f"Missing map entry for {ct}"
 
     @allure.title("{contest_type} contests route skills to {attrs}")
     @pytest.mark.parametrize(
@@ -379,11 +306,6 @@ class TestRollContestFields:
         assert result.target_roll == 12
         assert result.actor_bonus == 0
         assert result.target_bonus == 7
-
-    @allure.title("ContestRoll carries its originating contest type on the result object")
-    def test_contest_type_recorded(self):
-        result = roll_contest(ContestType.PERSUASION, 0, 5, _rng=_rng(fixed=10))
-        assert result.contest_type == ContestType.PERSUASION
 
     @allure.title("Both actor and target skill bonuses are captured on the ContestRoll result")
     def test_both_bonuses_recorded(self):

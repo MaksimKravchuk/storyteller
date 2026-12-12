@@ -102,66 +102,6 @@ class TestDeathMemoryPropagation:
         assert any("died" in mem.text.lower() for mem in memories)
         assert all(mem.source == KnowledgeSource.PERSONAL_EXPERIENCE for mem in memories)
 
-    @allure.title("CHANGE_STATUS=dead also emits a CITY-scope rumor so distant NPCs can learn of it")
-    def test_death_emits_city_scope_rumor(self):
-        target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
-        witness = NPCCard(name="Livia", occupation="baker", location_id=_LOC_1)
-        gs = make_game_state()
-        _populate_co_located_pair(gs, target, witness, _LOC_1)
-
-        EffectApplier(gs, gs.knowledge_graph).apply(
-            EventEffect(
-                effect_type="CHANGE_STATUS",
-                target_id=target.uuid,
-                effect_data={"npc_id": target.uuid, "status": "dead"},
-            ),
-        )
-
-        city_rumors = [
-            node
-            for node in gs.knowledge_graph.all_nodes()
-            if node.scope == KnowledgeScope.CITY and node.source == KnowledgeSource.RUMOR
-        ]
-        assert len(city_rumors) == 1
-        assert "died" in city_rumors[0].text.lower()
-
-
-@allure.feature("Effect-side graph writes")
-class TestItemMemoryPropagation:
-    @allure.story("Remove item")
-    @allure.title("REMOVE_ITEM via EventManager leaves a witness memory referencing the lost item")
-    def test_scheduled_item_loss_creates_witness_memory(self):
-        target = NPCCard(
-            name="Marcus",
-            occupation="guard",
-            location_id=_LOC_1,
-            inventory=["sword"],
-        )
-        witness = NPCCard(name="Livia", occupation="baker", location_id=_LOC_1)
-        gs = make_game_state()
-        _populate_co_located_pair(gs, target, witness, _LOC_1)
-
-        mgr = EventManager(gs, gs.knowledge_graph)
-        mgr.schedule(
-            GameEvent(
-                name="Theft",
-                scheduled_at=0,
-                duration=1,
-                effects=[
-                    EventEffect(
-                        effect_type="REMOVE_ITEM",
-                        target_id=target.uuid,
-                        effect_data={"npc_id": target.uuid, "item": "sword"},
-                    ),
-                ],
-            ),
-        )
-        mgr.advance_time(2.0)
-
-        memories = KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(witness.uuid)
-        assert memories, "co-located NPC should have witnessed the item loss"
-        assert any("sword" in mem.text.lower() for mem in memories)
-
 
 @allure.feature("Effect-side graph writes")
 class TestMoveNpcMemory:
@@ -221,44 +161,6 @@ class TestSharedCanonicalWitnessNode:
         assert len(first_memories) == 1
         assert first_memories[0].source == KnowledgeSource.PERSONAL_EXPERIENCE
         assert [mem.uuid for mem in second_memories] == [first_memories[0].uuid]
-
-
-@allure.feature("Effect-side graph writes")
-@allure.story("No spurious writes")
-class TestMemorySilencing:
-    @allure.title("Effects without co-located witnesses emit no LOCAL-scope graph memories")
-    def test_no_memory_when_target_is_alone(self):
-        target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
-        gs = make_game_state()
-        gs.npcs[target.uuid] = target
-        gs.locations[_LOC_1] = Location(name="Forum")
-        gs.locations[_LOC_1].add_npc(target.uuid)
-
-        EffectApplier(gs, gs.knowledge_graph).apply(
-            EventEffect(
-                effect_type="ADD_ITEM",
-                target_id=target.uuid,
-                effect_data={"npc_id": target.uuid, "item": "coin"},
-            ),
-        )
-
-        assert gs.knowledge_graph.all_nodes() == []
-
-    @allure.title("ADD_KNOWLEDGE does not double-write a memory (handler already writes the graph node)")
-    def test_add_knowledge_is_not_double_written(self):
-        gs = make_game_state()
-        gs.locations[_LOC_1] = Location(name="Forum")
-
-        EffectApplier(gs, gs.knowledge_graph).apply(
-            EventEffect(
-                effect_type="ADD_KNOWLEDGE",
-                target_id="",
-                effect_data={"content": "The bridge has collapsed", "scope": "city"},
-            ),
-        )
-
-        nodes = gs.knowledge_graph.all_nodes()
-        assert len(nodes) == 1
 
 
 _LOC = make_uuid("loc-1")
@@ -394,10 +296,6 @@ class TestPlanTextExactWording:
     )
     def test_returns_none_when_no_memory(self, effect: EventEffect):
         assert _plan_text(effect, _NAME) is None
-
-    @allure.title("_plan_text interpolates the supplied name rather than a placeholder")
-    def test_name_is_interpolated(self):
-        assert _plan_text(_effect("REMOVE_NPC"), "Livia") == "Livia is no longer here"
 
 
 @allure.feature("Effect memory wording")

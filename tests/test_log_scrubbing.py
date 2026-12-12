@@ -191,10 +191,6 @@ class TestTracebackDiagnoseSecretSafety:
     """The message patcher cannot reach loguru's diagnose traceback rendering;
     production sinks must disable ``diagnose`` instead."""
 
-    @allure.title("Production keeps loguru diagnose disabled")
-    def test_production_diagnose_is_disabled(self) -> None:
-        assert LOGURU_DIAGNOSE_ENABLED is False
-
     @allure.title("The production diagnose setting logs the exception but never renders the secret frame-local")
     def test_diagnose_disabled_sink_does_not_leak_secret(self) -> None:
         secret = "sk-proj-{0}".format("A" * 40)

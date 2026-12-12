@@ -6,7 +6,6 @@ fake — no network is touched.
 
 from __future__ import annotations
 
-import dataclasses
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
@@ -146,14 +145,6 @@ async def test_http_search_non_200_returns_empty(client_cls, credential: str) ->
 
 
 @allure.feature("Search providers")
-@allure.story("Tavily adapter")
-@allure.title("TavilySearchClient with no API key raises ValueError at construction")
-def test_tavily_missing_key_raises() -> None:
-    with pytest.raises(ValueError, match="TAVILY_API_KEY"):
-        TavilySearchClient(None)
-
-
-@allure.feature("Search providers")
 @allure.story("SearXNG adapter")
 @allure.title("SearXNGSearchClient maps a 200 JSON response into SearchResult objects via the /search endpoint")
 @pytest.mark.asyncio
@@ -165,14 +156,6 @@ async def test_searxng_search_maps_results() -> None:
     assert results == [SearchResult(title="A", url="ua", snippet="snippet a")]
     assert recorder["url"] == "http://localhost:8888/search"
     assert recorder["params"] == {"q": "Florence", "format": "json"}
-
-
-@allure.feature("Search providers")
-@allure.story("SearXNG adapter")
-@allure.title("SearXNGSearchClient with no base URL raises ValueError at construction")
-def test_searxng_missing_url_raises() -> None:
-    with pytest.raises(ValueError, match="SEARXNG_BASE_URL"):
-        SearXNGSearchClient(None)
 
 
 @allure.feature("Wikipedia research")
@@ -218,24 +201,6 @@ async def test_get_summary_returns_fallback_on_404() -> None:
         "extract": "",
         "description": "Article not found",
     }
-
-
-@allure.feature("Search providers")
-@allure.story("SearchResult contract")
-@allure.title("SearchResult is a frozen three-field dataclass (title, url, snippet)")
-def test_search_result_fields() -> None:
-    result = SearchResult(title="T", url="u", snippet="s")
-    field_names = {field.name for field in dataclasses.fields(SearchResult)}
-    assert field_names == {"title", "url", "snippet"}
-    assert (result.title, result.url, result.snippet) == ("T", "u", "s")
-
-
-@allure.feature("Search providers")
-@allure.story("SearchResult contract")
-@allure.title("BaseSearchClient cannot be instantiated directly (search is abstract)")
-def test_base_search_client_is_abstract() -> None:
-    with pytest.raises(TypeError):
-        BaseSearchClient()  # type: ignore[abstract]
 
 
 @allure.feature("Search providers")

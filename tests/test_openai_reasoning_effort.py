@@ -8,14 +8,12 @@ import allure
 import pytest
 
 from config import Config, resolve_model_config
-from db.repo_settings import ALLOWED_ROLES
 from llm.base_client import OutputFormat
 from llm.factory import create_llm_client
 from llm.message import Tool
 from tests._llm_stubs import OPENAI_CTOR, install_openai_sdk_mock, openai_send, user_msg
 
 _GPT6_LUNA = "gpt-6-luna"
-_ROLE_MODEL_FIELDS = tuple(sorted("{0}_model".format(role) for role in ALLOWED_ROLES))
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -49,11 +47,10 @@ async def test_other_models_omit_reasoning_effort(model: str) -> None:
     assert "reasoning_effort" not in create_mock.call_args.kwargs
 
 
-@allure.title("Every default role model reaches the OpenAI wire with reasoning_effort pinned to none")
-@pytest.mark.parametrize("role_field", _ROLE_MODEL_FIELDS)
-async def test_default_role_model_pins_reasoning_none_on_wire(role_field: str) -> None:
+@allure.title("The default role model reaches the OpenAI wire with reasoning_effort pinned to none")
+async def test_default_role_model_pins_reasoning_none_on_wire() -> None:
     sdk_class, create_mock = install_openai_sdk_mock()
-    model_config = resolve_model_config(Config.model_fields[role_field].default)
+    model_config = resolve_model_config(Config.model_fields["agent_model"].default)
     with patch(OPENAI_CTOR, sdk_class):
         client = create_llm_client(model_config, api_key="k")
         await client.send_message(messages=[user_msg()])

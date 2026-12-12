@@ -50,31 +50,6 @@ class TestLoadEmpty:
         assert loaded is None
 
 
-@allure.story("Happy path")
-class TestLoadHappyPath:
-    @allure.title("load hydrates turn, round, player, locations, npcs, scene, and events")
-    async def test_full_hydration_after_save(
-        self,
-        repo: GameRepository,
-        populated_game_state,
-        test_session_id: str,
-    ) -> None:
-        game_state, kg, events = populated_game_state
-        loaded_state, loaded_kg, loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
-
-        assert loaded_state.turn_count == game_state.turn_count
-        assert loaded_state.round_number == game_state.round_number
-        assert loaded_state.scene_number == game_state.scene_number
-        assert loaded_state.game_time == game_state.game_time
-        assert loaded_state.game_clock == pytest.approx(game_state.game_clock)
-        assert len(loaded_state.locations) == len(game_state.locations)
-        assert len(loaded_state.npcs) == len(game_state.npcs)
-        assert loaded_state.current_scene is not None
-        assert loaded_state.current_scene.description == game_state.current_scene.description
-        assert len(loaded_events) == len(events)
-        assert len(loaded_kg.all_nodes()) == len(kg.all_nodes())
-
-
 @allure.story("Knowledge graph")
 class TestLoadKnowledgeGraph:
     @allure.title("load_knowledge_graph returns an empty graph when no nodes exist")
@@ -104,7 +79,6 @@ class TestLoadKnowledgeGraph:
         for node in reloaded_nodes:
             for _target, edge_type in reloaded.get_edges_from(node.uuid):
                 edge_types.add(edge_type)
-        assert EdgeType.TOLD_BY in edge_types
         assert EdgeType.TOLD_BY in edge_types
         assert EdgeType.WITNESSED in edge_types
 

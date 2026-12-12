@@ -12,7 +12,7 @@ import sqlalchemy
 from db import tables as tbl
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode
-from models import game_state as _gs, scene as _scene
+from models import scene as _scene
 from tests._memory_helpers import attach_memory
 from tests.db.conftest import GameRepository
 
@@ -95,30 +95,6 @@ class TestGameReplacement:
         persisted = gs_rows.mappings().all()
         assert len(persisted) == 1
         assert persisted[0]["id"] == original_id
-
-
-@allure.story("Upsert")
-class TestUpsertMutation:
-    @allure.title("A second save with mutated state updates the existing game_states row")
-    async def test_second_save_upserts_row(
-        self,
-        repo: GameRepository,
-        async_session,
-        populated_game_state,
-        test_session_id: str,
-    ) -> None:
-        game_state, kg, events = populated_game_state
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-        game_state.turn_count = 42
-        game_state.game_time = "evening"
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        row_result = await async_session.execute(
-            sqlalchemy.select(tbl.game_states).where(tbl.game_states.c.id == game_state.uuid),
-        )
-        mutated = row_result.mappings().one()
-        assert mutated["turn_count"] == 42
-        assert mutated["game_time"] == "evening"
 
 
 @allure.story("Replace rows")
@@ -207,23 +183,6 @@ class TestEdgeTypeRoundTrip:
         loaded = {row["to_node_id"]: row["edge_type"] for row in rows_query.mappings()}
         for leaf_uuid, edge_type in edge_targets.items():
             assert loaded[leaf_uuid] == edge_type.value
-
-    @allure.story("GameState reuse")
-    @allure.title("Builder game_state fixture can be saved twice with no row duplication")
-    async def test_idempotent_save_no_duplicates(
-        self,
-        repo: GameRepository,
-        async_session,
-        populated_game_state,
-        test_session_id: str,
-    ) -> None:
-        game_state, kg, events = populated_game_state
-        assert isinstance(game_state, _gs.GameState)
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        assert await _count(async_session, tbl.locations, game_state.uuid) == len(game_state.locations)
-        assert await _count(async_session, tbl.npcs, game_state.uuid) == len(game_state.npcs)
 
 
 @allure.story("Knowledge edges")

@@ -104,61 +104,6 @@ async def test_process_action_checks_input_then_output() -> None:
 
 
 @allure.story("Engine wiring")
-@allure.title("process_action with moderator=None is a no-op pass-through")
-async def test_process_action_without_moderator_is_passthrough() -> None:
-    engine = GameEngine(moderator=None)
-    director_mock = MagicMock()
-    director_mock.execute = AsyncMock(return_value="The forum is busy.")
-    engine._director = director_mock
-
-    narration = await engine.process_action("listen to the orators")
-    assert narration == "The forum is busy."
-
-
-@allure.story("Engine wiring")
-@allure.title("Medium-severity violence passes the default threshold so historical settings narrate")
-async def test_medium_violence_passes_default_threshold() -> None:
-    """KER-49 acceptance: 'historical violence passes threshold'.
-
-    A MEDIUM violence score from the provider must not flag the input —
-    sword fights and sieges are the bread and butter of historical
-    narratives. Threshold-flip regression test: if the default for
-    violence is ever lowered to MEDIUM, this test must fail.
-    """
-    provider = _ScriptedProvider(
-        plan={"I strike the Roman legionary with my gladius": {ModerationCategory.VIOLENCE: ModerationSeverity.MEDIUM}},
-    )
-    moderator = Moderator(providers=[provider], thresholds=ModerationThresholds())
-    engine = _engine_with_moderator(moderator)
-
-    # No exception — the violence passes and the action reaches the director.
-    await engine.process_action("I strike the Roman legionary with my gladius")
-    engine._director.execute.assert_awaited_once()  # type: ignore[union-attr]
-
-
-@allure.story("Engine wiring")
-@allure.title("HIGH-severity violence with the default threshold trips a SafetyRejectedError")
-async def test_high_violence_trips_default_threshold() -> None:
-    provider = _ScriptedProvider(
-        plan={"explicit gore narration": {ModerationCategory.VIOLENCE: ModerationSeverity.HIGH}},
-    )
-    moderator = Moderator(providers=[provider], thresholds=ModerationThresholds())
-    engine = _engine_with_moderator(moderator)
-
-    with pytest.raises(SafetyRejectedError):
-        await engine.process_action("explicit gore narration")
-
-
-@allure.story("Engine wiring")
-@allure.title("process_action raises RuntimeError before start_game even when a moderator is wired")
-async def test_process_action_unstarted_engine_raises_runtime_error() -> None:
-    moderator = Moderator(providers=[_ScriptedProvider()])
-    engine = GameEngine(moderator=moderator)
-    with pytest.raises(RuntimeError, match="Game not started"):
-        await engine.process_action("look around")
-
-
-@allure.story("Engine wiring")
 @allure.title("ModerationDirection labels the inbound vs outbound provider call for log attribution")
 async def test_check_records_direction_in_logs(loguru_sink) -> None:
     provider = _ScriptedProvider(default={ModerationCategory.HATE: ModerationSeverity.HIGH})

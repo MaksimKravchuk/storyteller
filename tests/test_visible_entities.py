@@ -51,35 +51,6 @@ def _register_npc(
 @allure.feature("Visible entities collector")
 class TestCollectVisibleEntities:
     @allure.story("Unknown NPC")
-    @allure.title("Unknown NPCs render under their short_descriptor, not the canonical name")
-    def test_unknown_npc(self):
-        gs = _make_state()
-        _register_npc(gs, _NPC_1)
-        scene = Scene(
-            location_id=_TAVERN,
-            npcs_present=[SceneNPC(role="guard", uuid=_NPC_1)],
-        )
-        entities = collect_visible_entities(scene, gs, None)
-        assert len(entities) == 1
-        entity = entities[0]
-        assert entity.kind == "npc"
-        assert entity.id == str(_NPC_1)
-        assert entity.names == ["an armed man", "guard"]
-
-    @allure.story("Introduced NPC")
-    @allure.title("Introduced NPCs expose the combined label plus the bare name and occupation alias")
-    def test_introduced_npc(self):
-        gs = _make_state()
-        _register_npc(gs, _NPC_1)
-        gs.player.known_npcs.add(_NPC_1)
-        scene = Scene(
-            location_id=_TAVERN,
-            npcs_present=[SceneNPC(role="guard", uuid=_NPC_1)],
-        )
-        entity = collect_visible_entities(scene, gs, None)[0]
-        assert entity.names == ["Tony (watchman)", "Tony", "the watchman", "guard"]
-
-    @allure.story("Unknown NPC")
     @allure.title("A scene role shared by two NPCs is not added as an alias to either")
     def test_shared_role_not_added(self):
         gs = _make_state()
@@ -213,6 +184,7 @@ class TestWatchmanRegression:
         entities, html = _render_turn(gs, "An armed man blocks the door.")
         assert len(entities) == 1
         entity = entities[0]
+        assert entity.kind == "npc"
         assert entity.id == str(_NPC_1)
         assert entity.names == ["an armed man", "guard"]
         assert "Tony" not in html

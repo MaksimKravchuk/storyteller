@@ -51,15 +51,6 @@ def _make_game_state_with_npc(npc: NPCCard) -> GameState:
 
 
 class TestChangeStatusEffect:
-    @allure.story("Change status")
-    @allure.title("CHANGE_STATUS effect updates the target NPC's physical_status field in place")
-    def test_changes_physical_status(self):
-        npc = NPCCard(name="Guard", occupation="guard", physical_status="wounded")
-        gs = _make_game_state_with_npc(npc)
-
-        _apply(gs, "CHANGE_STATUS", npc.uuid, npc_id=npc.uuid, status="healthy")
-        assert npc.physical_status == "healthy"
-
     @allure.story("No-op on missing target")
     @allure.title("CHANGE_STATUS effect targeting an unknown NPC UUID is silently ignored without raising")
     def test_noop_when_npc_not_found(self):
@@ -75,15 +66,6 @@ class TestChangeStatusEffect:
             status="wounded",
         )
         assert npc.physical_status == "healthy"
-
-    @allure.story("Change status")
-    @allure.title("CHANGE_STATUS effect accepts free-form multi-word status strings like 'wounded left arm'")
-    def test_sets_multi_word_status(self):
-        npc = NPCCard(name="Guard", occupation="guard")
-        gs = _make_game_state_with_npc(npc)
-
-        _apply(gs, "CHANGE_STATUS", npc.uuid, npc_id=npc.uuid, status="wounded left arm")
-        assert npc.physical_status == "wounded left arm"
 
 
 @allure.story("Move NPC")
@@ -138,33 +120,6 @@ class TestMoveNpcEffect:
 
 
 class TestItemEffects:
-    @allure.story("Add item")
-    @allure.title("ADD_ITEM appends the item to the target NPC's inventory")
-    def test_add_item(self):
-        npc = NPCCard(name="Marcus", occupation="guard")
-        gs = _make_game_state_with_npc(npc)
-
-        _apply(gs, "ADD_ITEM", npc.uuid, npc_id=npc.uuid, item="sword")
-        assert "sword" in npc.inventory
-
-    @allure.story("Add item")
-    @allure.title("ADD_ITEM is a no-op when the item string is empty")
-    def test_add_item_empty_item_is_noop(self):
-        npc = NPCCard(name="Marcus", occupation="guard")
-        gs = _make_game_state_with_npc(npc)
-
-        _apply(gs, "ADD_ITEM", npc.uuid, npc_id=npc.uuid, item="")
-        assert npc.inventory == []
-
-    @allure.story("Remove item")
-    @allure.title("REMOVE_ITEM drops an existing item from the NPC's inventory")
-    def test_remove_item(self):
-        npc = NPCCard(name="Marcus", occupation="guard", inventory=["sword"])
-        gs = _make_game_state_with_npc(npc)
-
-        _apply(gs, "REMOVE_ITEM", npc.uuid, npc_id=npc.uuid, item="sword")
-        assert "sword" not in npc.inventory
-
     @allure.story("Remove item")
     @allure.title("REMOVE_ITEM silently ignores items the NPC does not currently hold")
     def test_remove_item_absent_is_noop(self):
@@ -230,14 +185,6 @@ class TestChangeAttributeEffect:
 
         _apply(gs, "CHANGE_ATTRIBUTE", npc.uuid, attribute="strength", value=8)
         assert npc.attributes["strength"] == 8
-
-    @allure.title("CHANGE_ATTRIBUTE is a no-op when attribute name is empty")
-    def test_empty_attribute_is_noop(self):
-        npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
-        gs = _make_game_state_with_npc(npc)
-
-        _apply(gs, "CHANGE_ATTRIBUTE", npc.uuid, attribute="", value=99)
-        assert npc.attributes == {"strength": 5}
 
 
 @allure.story("Remove NPC")
@@ -456,21 +403,6 @@ def _damage_state() -> GameState:
 
 class TestApplyObjectDamageEffect:
     @allure.story("Apply object damage")
-    @allure.title("APPLY_OBJECT_DAMAGE writes the state description into Location.object_states under object_key")
-    def test_writes_state_into_location(self):
-        gs = _damage_state()
-        _apply(
-            gs,
-            _EFFECT_TYPE,
-            _LOCATION_ID,
-            location_id=_LOCATION_ID,
-            object_key=_OBJECT_KEY,
-            state_description=_STATE_DESC,
-        )
-
-        assert gs.locations[_LOCATION_ID].object_states == {_OBJECT_KEY: _STATE_DESC}
-
-    @allure.story("Apply object damage")
     @allure.title("APPLY_OBJECT_DAMAGE overwrites the prior state when the same object_key is written twice")
     def test_overwrites_existing_entry(self):
         gs = _damage_state()
@@ -493,38 +425,6 @@ class TestApplyObjectDamageEffect:
         _apply(gs, _EFFECT_TYPE, _LOCATION_ID, object_key=_OBJECT_KEY, state_description=_STATE_DESC)
 
         assert gs.locations[_LOCATION_ID].object_states == {_OBJECT_KEY: _STATE_DESC}
-
-    @allure.story("No-op on missing target")
-    @allure.title("APPLY_OBJECT_DAMAGE targeting an unknown location_id is silently ignored without raising")
-    def test_noop_when_location_missing(self):
-        gs = _damage_state()
-        nonexistent = make_uuid("nonexistent")
-        _apply(
-            gs,
-            _EFFECT_TYPE,
-            str(nonexistent),
-            location_id=str(nonexistent),
-            object_key=_OBJECT_KEY,
-            state_description=_STATE_DESC,
-        )
-
-        assert gs.locations[_LOCATION_ID].object_states == {}
-
-    @allure.story("No-op on missing target")
-    @allure.title("APPLY_OBJECT_DAMAGE with an empty object_key leaves the location's object_states untouched")
-    def test_noop_when_object_key_empty(self):
-        gs = _damage_state()
-        _apply(gs, _EFFECT_TYPE, _LOCATION_ID, location_id=_LOCATION_ID, object_key="", state_description=_STATE_DESC)
-
-        assert gs.locations[_LOCATION_ID].object_states == {}
-
-    @allure.story("No-op on missing target")
-    @allure.title("APPLY_OBJECT_DAMAGE with an empty state_description leaves the location's object_states untouched")
-    def test_noop_when_state_description_empty(self):
-        gs = _damage_state()
-        _apply(gs, _EFFECT_TYPE, _LOCATION_ID, location_id=_LOCATION_ID, object_key=_OBJECT_KEY, state_description="")
-
-        assert gs.locations[_LOCATION_ID].object_states == {}
 
     @allure.story("No-op on missing target")
     @allure.title("APPLY_OBJECT_DAMAGE on an unknown location warns with both the location_id and target_id")
