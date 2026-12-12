@@ -9,6 +9,7 @@ import zlib
 import allure
 import pytest
 
+from benchmarks.harness._run_execution import _capture_single_turn
 from benchmarks.harness.runner import _dice_seed
 from benchmarks.harness.transcript import NarratorCapture
 from benchmarks.harness.types import (
@@ -229,6 +230,46 @@ class TestNarratorCapturePopNext:
 
         with pytest.raises(IndexError, match="empty"):
             capture.pop_next()
+
+    @allure.title("pop_or_empty returns an empty TurnOutputs when the buffer is empty and FIFO payloads otherwise")
+    @pytest.mark.asyncio
+    async def test_pop_or_empty_handles_short_circuit_and_fifo(self):
+        narrator = _StubNarrator()
+        engine = _StubEngine(_StubDirector(narrator))
+        capture = NarratorCapture()
+        capture.attach(engine)
+
+        assert capture.pop_or_empty() == TurnOutputs()
+
+        payload = _outputs()
+        await narrator.execute(payload)
+        assert capture.pop_or_empty() is payload
+        assert capture.pop_or_empty() == TurnOutputs()
+
+
+class _ClarifyingEngine:
+    """Stand-in for ``GameEngine`` that returns a clarification without calling the Narrator."""
+
+    async def process_action(self, action: str) -> str:
+        return "Who do you mean by {0}?".format(action)
+
+
+@allure.story("Narrator capture")
+class TestCaptureSingleTurnShortCircuit:
+    @allure.title("_capture_single_turn records an empty TurnOutputs when Director short-circuits with a clarification")
+    @pytest.mark.asyncio
+    async def test_clarification_turn_does_not_raise(self):
+        capture = NarratorCapture()
+        turn = await _capture_single_turn(
+            _ClarifyingEngine(),
+            capture,
+            turn_index=1,
+            script_turn=ScriptTurn(player_action="greet the beggar"),
+        )
+
+        assert turn.index == 1
+        assert turn.narration == "Who do you mean by greet the beggar?"
+        assert turn.turn_outputs == TurnOutputs()
 
 
 # --- runner_seed -----------------------------------------------------------

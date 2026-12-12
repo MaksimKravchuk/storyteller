@@ -114,7 +114,7 @@ async def _capture_single_turn(
     turn_start = time.monotonic()
     action = script_turn.player_action
     narration = await engine.process_action(action)
-    turn_outputs = capture.pop_next()
+    turn_outputs = capture.pop_or_empty()
     duration_ms = int((time.monotonic() - turn_start) * 1000)
     return CapturedTurn(
         index=turn_index,
