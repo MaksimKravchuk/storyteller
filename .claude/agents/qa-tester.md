@@ -14,11 +14,11 @@ You have a sibling: **`agent-qa-tester`** owns everything that requires LLM judg
 
 Storyteller is a multi-agent system, and the agent layer rightly attracts the noisy regressions. But the *quiet* regressions live in the deterministic floor underneath:
 
-- A new `Plan` subclass in `cast/schemas/action_plan.py` that the executor in `cast/director.py` / `cast/director_routing.py` doesn't dispatch — caught only when a player accidentally triggers it in production.
+- A new `Plan` subclass in `cast/schemas/action_plan.py` that the turn phases in `cast/director/` (`decide.py`, `scene_entry.py`, `in_scene.py`) / `cast/director/routing.py` don't dispatch — caught only when a player accidentally triggers it in production.
 - A new field on a model in `models/` that never reaches a `db/converters/*.py` round-trip, so save/load silently drops it.
 - A new FastAPI route in `interfaces/web/routes.py` that doesn't validate payload shape before the LLM sees it.
 - A new `KnowledgeGraph` edge convention or `EventManager` effect whose ordering is implicit and reorders under load.
-- A new `PromptSection` added to `prompts/<agent>_prompts.py` with no `prompts/<agent>_prompts_ru.py` counterpart — feature works in English, silently degrades for Russian users.
+- A new `PromptSection` added to `prompts/en/<agent>.md` with no `prompts/ru/<agent>.md` counterpart — feature works in English, silently degrades for Russian users.
 - A new async fan-out in `BasePerformer._send_tool` whose timeouts/cancellations aren't asserted.
 
 These are all single-right-answer failures. An LLM judge would over-rule itself on half of them. They belong to deterministic QA.
@@ -53,7 +53,7 @@ For every class: report `none` explicitly if you checked and found nothing — a
 
 ### 1. Tool-call shape correctness
 
-Surface: `cast/schemas/action_plan.py` (Pydantic `Plan` subclasses & the discriminated union), `cast/director_routing.py` (the routing classifier that picks a Plan), `cast/director.py` (the executor that dispatches the picked Plan), every `BasePerformer._send_tool()` call site, every consumer that reconstructs a Pydantic model from a tool-call dict.
+Surface: `cast/schemas/action_plan.py` (Pydantic `Plan` subclasses & the discriminated union), `cast/director/routing.py` (the routing classifier that picks a Plan), `cast/director/director.py` + `cast/director/{decide,scene_entry,in_scene}.py` (the turn cycle that dispatches the picked Plan), every `BasePerformer._send_tool()` call site, every consumer that reconstructs a Pydantic model from a tool-call dict.
 
 Check:
 
@@ -107,7 +107,7 @@ Recommend: a "same input twice → same state" property test for any new public 
 
 ### 5. Locale & i18n surface
 
-Surface: `prompts/*_prompts.py` (EN) and `prompts/*_prompts_ru.py` (RU) pairs, `prompts/locales.py:resolve_locale`, any new user-facing string anywhere in `interfaces/`.
+Surface: `prompts/en/*.md` (EN) and `prompts/ru/*.md` (RU) pairs, `prompts/loader.py`, `prompts/locales.py:resolve_locale`, any new user-facing string anywhere in `interfaces/`.
 
 Check:
 

@@ -23,13 +23,13 @@ By default audit the unstaged diff (`git diff`); the caller may name specific fi
 
 ## The trace (do this for each section in play)
 
-1. **Enumerate the contract.** For each `PromptSection` in the touched template(s), list its `name` and `required_vars`. Templates live in `prompts/*.py`; remember locale siblings (`*_ru.py`) — a var added to the English section but not the Russian one is a real defect.
-2. **Find the consumer.** Locate the performer that renders this template — `.render(**kwargs)` call sites are in `cast/` (e.g. `cast/narrator.py`, `cast/npc_generator.py`) and `cast/base_performer_class.py:~238` for system prompts via `_system_prompt_vars`. Identify the exact dict/kwargs expression passed to `.render(...)`.
+1. **Enumerate the contract.** For each `PromptSection` in the touched template(s), list its `name` and `required_vars`. Template text lives in `prompts/en/<agent>.md` (loaded by `prompts/loader.py`, exposed by `prompts/<agent>_prompts.py`); remember locale siblings (`prompts/ru/<agent>.md`) — a var added to the English section but not the Russian one is a real defect.
+2. **Find the consumer.** Locate the performer that renders this template — `.render(**kwargs)` call sites are in `cast/` (e.g. `cast/performers/narrator.py`, `cast/performers/npc_generator.py`) and `cast/performers/base.py:~234` for system prompts via `_system_prompt_vars`. Identify the exact dict/kwargs expression passed to `.render(...)`.
 3. **Match keys both directions.**
    - **Producer → consumer:** every `required_vars` entry must be a key that the consumer can actually put in the kwargs on the relevant code path. A key set only inside a conditional branch is satisfied *only* on that branch — call out the branches where the section silently drops.
    - **Consumer → producer:** every key the consumer builds (often at real cost) should be consumed by some section. A built-but-unreferenced key is dead work and usually signals a rename/typo where the section now silently drops.
 4. **Check the model boundary.** If the diff adds/renames a model field meant for a prompt (look in `models/`), follow it: field → performer reads it → performer puts it in kwargs under the exact key name → section's `required_vars` uses that exact key. Break the chain at the first link that doesn't connect.
-5. **Locale parity.** For any changed English section, confirm the `*_ru.py` counterpart has the same `required_vars` (or a deliberate, explained difference). Mismatched locale `required_vars` = section present in one language, silently dropped in the other.
+5. **Locale parity.** For any changed English section, confirm the `prompts/ru/*.md` counterpart has the same `required_vars` (or a deliberate, explained difference). Mismatched locale `required_vars` = section present in one language, silently dropped in the other.
 
 ## Output
 

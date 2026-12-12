@@ -15,7 +15,7 @@ governs:
 Date: 2026-05-30
 Status: Accepted
 Decision owner: Max
-Related: `engine/game_engine.py`, `cast/director/director.py`, `cast/director/execution.py`, `cast/director/routing.py`
+Related: `engine/game_engine.py`, `cast/director/director.py`, `cast/director/scene_entry.py` (was `cast/director/execution.py`, see ADR-0026), `cast/director/routing.py`
 
 ## Context
 
@@ -84,4 +84,4 @@ What future agents must preserve:
 
 - `engine/game_engine.py` — opening turn flagged via `context={"opening": True}`.
 - `cast/director/director.py` — `_build_opening_plan()`, `_OPENING_SCENE_INTENT`, opening branch in `act`.
-- `cast/director/execution.py` — `run_npc_turns` flag on `execute_plan`.
+- `cast/director/scene_entry.py` — the opening turn is a SceneEntry turn and never runs NPC turns (replaced the `run_npc_turns` flag on the removed `cast/director/execution.py`, ADR-0026).

@@ -144,7 +144,7 @@ What future agents must preserve:
 - `cast/scene/place.py` (also): registering new places and the links between places, and the `UNKNOWN_SCENE_LOCATION` sentinel
 - `cast/scene/residents.py`: residency, schedule gating, `resident_named`, seating residents and dropping duplicate roles
 - `cast/performers/scene_builder.py`, `cast/schemas/responses.py` (`SceneResponse`), `models/scene.py` (`place_name`)
-- `cast/director/execution.py` (`_swap_in_scene`), `cast/director/dialogue.py`, `cast/director/director.py` (`_register_new_npc`)
+- `cast/director/scene_entry.py` (`_swap_in_scene`, formerly in `cast/director/execution.py`), `cast/director/dialogue.py`, `cast/director/director.py` (`_register_new_npc`)
 - `cast/performers/npc_generator.py` (`_taken_names`)
 - `knowledge/memory.py` (summariser prompt)
 - `prompts/scene_builder_prompts.py`, `prompts/scene_builder_prompts_ru.py`

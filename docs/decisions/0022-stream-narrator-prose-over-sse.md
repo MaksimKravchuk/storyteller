@@ -158,7 +158,7 @@ What future agents must preserve:
 ## Related files
 
 - `llm/turn_stream.py`, `llm/base_client.py`, `llm/openai_client.py`, `llm/anthropic_client.py`
-- `cast/performers/base.py`, `cast/performers/narrator.py`, `cast/director/director.py`, `cast/director/execution.py`
+- `cast/performers/base.py`, `cast/performers/narrator.py`, `cast/director/director.py`, `cast/director/reflect.py` (`cast/director/execution.py` was removed by ADR-0026)
 - `engine/moderation.py`, `engine/game_engine.py`
 - `interfaces/web/routes.py`, `interfaces/web/action_stream.py`
 - `interfaces/web/static/app.js`, `interfaces/web/static/style.css`
