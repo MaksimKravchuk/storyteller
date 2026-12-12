@@ -18,8 +18,7 @@ import pytest
 
 from cast.data_miner import DataMiner
 from models.setting import Setting
-from research.wikipedia_client import WikipediaClient
-from research.search import WikipediaSearchClient
+from research.search import WikipediaClient, WikipediaSearchClient
 from tests.e2e._real_llm import real_llm_for
 
 _DISTINCTIVE_NAME = "Lorenzo de' Medici"

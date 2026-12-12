@@ -119,12 +119,7 @@ class GameEngine:
         Returns the opening narration.
         """
         clients = self._make_clients()
-
-        data_miner = DataMiner(
-            llm_client=clients.agent,
-            language=self._language,
-            search_client=self._search_client,
-        )
+        data_miner = self._make_data_miner(clients)
         setting = await data_miner.execute(setting_description)
 
         self._knowledge_graph = KnowledgeGraph()
@@ -138,14 +133,7 @@ class GameEngine:
             knowledge_graph=self._knowledge_graph,
         )
 
-        self._director = wire_director(
-            clients,
-            self._game_state,
-            self._event_manager,
-            self._knowledge_graph,
-            self._language,
-            data_miner,
-        )
+        self._director = wire_director(clients, self._game_state, self._event_manager, self._language, data_miner)
         opening_narration = await self._director.execute(_OPENING_SCENE_PROMPT, context={"opening": True})
         _hide_opening_prompt_from_player_history(self._game_state)
         return opening_narration
@@ -197,11 +185,10 @@ class GameEngine:
             clients,
             self._game_state,
             self._event_manager,
-            self._knowledge_graph,
             self._language,
-            search_client=self._search_client,
+            self._make_data_miner(clients),
         )
-        restore_actors(self._director, self._game_state, self._knowledge_graph, clients.agent, self._language)
+        restore_actors(self._director, self._game_state, clients.agent, self._language)
 
     # ------------------------------------------------------------------
     # Internal
@@ -216,3 +203,7 @@ class GameEngine:
             self._api_keys,
             dramaturge_model=self._dramaturge_model,
         )
+
+    def _make_data_miner(self, clients: LLMClients) -> DataMiner:
+        """Build the DataMiner with the configured search client (same on new and restored games)."""
+        return DataMiner(llm_client=clients.agent, language=self._language, search_client=self._search_client)

@@ -15,8 +15,6 @@ from dataclasses import dataclass
 
 import httpx
 
-from research.wikipedia_client import WikipediaClient
-
 PROVIDER_WIKIPEDIA = "wikipedia"
 PROVIDER_TAVILY = "tavily"
 PROVIDER_SEARXNG = "searxng"
@@ -25,6 +23,8 @@ _TAVILY_URL = "https://api.tavily.com/search"
 _WIKI_URL = "https://en.wikipedia.org/wiki/{0}"
 _TIMEOUT_SECONDS = 10.0
 _HTTP_OK = 200
+_KEY_EXTRACT = "extract"
+_KEY_TITLE = "title"
 
 
 @dataclass(frozen=True)
@@ -52,10 +52,41 @@ class BaseSearchClient(ABC):
 
 def _to_result(hit: dict) -> SearchResult:
     return SearchResult(
-        title=hit.get("title", ""),
+        title=hit.get(_KEY_TITLE, ""),
         url=hit.get("url", ""),
         snippet=hit.get("content", ""),
     )
+
+
+class WikipediaClient:
+    """Lightweight async client for the Wikipedia REST API.
+
+    Used by the Data Miner to ground game settings in real historical data.
+    """
+
+    def __init__(self, language: str = "en") -> None:
+        self._rest_base = f"https://{language}.wikipedia.org/api/rest_v1"
+
+    async def get_summary(self, title: str) -> dict[str, str]:
+        """Fetch the summary (extract + description) for an article.
+
+        Returns ``{"title": str, "extract": str, "description": str}``.
+        """
+        url = f"{self._rest_base}/page/summary/{title}"
+        async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
+            resp = await client.get(url)
+        if resp.status_code == _HTTP_OK:
+            summary_json = resp.json()
+            return {
+                _KEY_TITLE: summary_json.get(_KEY_TITLE, title),
+                _KEY_EXTRACT: summary_json.get(_KEY_EXTRACT, ""),
+                "description": summary_json.get("description", ""),
+            }
+        return {
+            _KEY_TITLE: title,
+            _KEY_EXTRACT: "",
+            "description": "Article not found",
+        }
 
 
 class WikipediaSearchClient(BaseSearchClient):
@@ -80,10 +111,10 @@ class WikipediaSearchClient(BaseSearchClient):
         it did with the raw summary dict.
         """
         summary = await self.wikipedia.get_summary(query)
-        extract = summary.get("extract", "")
+        extract = summary.get(_KEY_EXTRACT, "")
         if not extract:
             return []
-        title = summary.get("title", query)
+        title = summary.get(_KEY_TITLE, query)
         page_url = _WIKI_URL.format(title.replace(" ", "_"))
         return [SearchResult(title=title, url=page_url, snippet=extract)]
 

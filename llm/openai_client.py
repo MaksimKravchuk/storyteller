@@ -63,6 +63,13 @@ def _build_response_format(output_format: OutputFormat | None) -> dict[str, Any]
     return output_format.response_format
 
 
+def _usage_dict(usage: Any) -> dict[str, int]:
+    """Token counts from an OpenAI ``usage`` object (zeros when the API omitted it)."""
+    if not usage:
+        return {"prompt_tokens": 0, "completion_tokens": 0}
+    return {"prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens}
+
+
 def _extract_error_body(exc: Any) -> Any:
     """Return the structured body from an OpenAI ``APIStatusError``, or str(exc)."""
     return getattr(exc, "body", None) or str(exc)
@@ -131,10 +138,7 @@ class OpenAIClient(BaseLLMClient):
 
         return LLMResponse(
             body=choice.message.content or "",
-            usage={
-                "prompt_tokens": response.usage.prompt_tokens if response.usage else 0,
-                "completion_tokens": response.usage.completion_tokens if response.usage else 0,
-            },
+            usage=_usage_dict(response.usage),
             model=response.model,
             tool_calls=_parse_response_tool_calls(choice),
         )
@@ -170,10 +174,7 @@ class OpenAIClient(BaseLLMClient):
                 await on_delta(text)
         return LLMResponse(
             body="".join(parts),
-            usage={
-                "prompt_tokens": usage.prompt_tokens if usage else 0,
-                "completion_tokens": usage.completion_tokens if usage else 0,
-            },
+            usage=_usage_dict(usage),
             model=model,
         )
 

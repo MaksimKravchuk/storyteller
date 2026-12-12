@@ -14,27 +14,27 @@ from timeline.event import EventEffect
 
 if TYPE_CHECKING:
     from knowledge.graph import KnowledgeGraph
-    from models.game_state import GameState
+    from models.game_state import GameState, NPCCard
 
 _KEY_NPC_ID = "npc_id"
 
 
-def _apply_add_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
+def _target_npc(game_state: GameState, effect: EventEffect) -> NPCCard | None:
+    """Resolve ``effect_data["npc_id"]`` (falling back to ``target_id`` only when the key is absent)."""
     npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
+    return None if npc_id is None else game_state.npcs.get(npc_id)
+
+
+def _apply_add_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
+    npc = _target_npc(game_state, effect)
     inventory_item = effect.effect_data.get("item", "")
-    if npc_id is None:
-        return
-    npc = game_state.npcs.get(npc_id)
     if npc and inventory_item:
         npc.add_item_to_inventory(inventory_item)
 
 
 def _apply_remove_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
-    npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
+    npc = _target_npc(game_state, effect)
     inventory_item = effect.effect_data.get("item", "")
-    if npc_id is None:
-        return
-    npc = game_state.npcs.get(npc_id)
     if npc and inventory_item and inventory_item in npc.inventory:
         npc.remove_item_from_inventory(inventory_item)
 
@@ -69,11 +69,8 @@ def _apply_change_attribute(game_state: GameState, _graph: KnowledgeGraph, effec
 
 
 def _apply_change_status(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
-    npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
+    npc = _target_npc(game_state, effect)
     new_status = effect.effect_data.get("status", "")
-    if npc_id is None:
-        return
-    npc = game_state.npcs.get(npc_id)
     if npc and new_status:
         npc.physical_status = new_status
 

@@ -54,16 +54,6 @@ _SOURCE_PREFIXES = MappingProxyType(
 )
 
 
-def passes_scope(node: KnowledgeNode, max_scope: KnowledgeScope) -> bool:
-    """Return True if the node's scope is within the given max scope."""
-    return node.scope <= max_scope
-
-
-def passes_education(node: KnowledgeNode, max_education_required: int) -> bool:
-    """Return True if the node's education requirement is within the limit."""
-    return node.required_education <= max_education_required
-
-
 def passes_location(
     node: KnowledgeNode,
     location_id: UUID | None,
@@ -82,9 +72,7 @@ def passes_hearsay_ownership(
     npc_id: UUID | None,
 ) -> bool:
     """Return whether a HEARSAY node is visible to ``npc_id`` under ownership metadata."""
-    if node.source != KnowledgeSource.HEARSAY:
-        return True
-    if npc_id is None:
+    if node.source != KnowledgeSource.HEARSAY or npc_id is None:
         return True
     owned_recipients = _hearsay_recipient_ids(graph, node.uuid)
     if not owned_recipients:
@@ -143,13 +131,12 @@ class KnowledgeFilter:
 
 def _node_matches(graph: KnowledgeGraph, node: KnowledgeNode, filt: KnowledgeFilter) -> bool:
     """Return True if a node passes all filter criteria."""
-    checks = (
-        passes_scope(node, filt.max_scope),
-        passes_education(node, filt.max_education_required),
-        passes_location(node, filt.location_id),
-        passes_hearsay_ownership(graph, node, filt.npc_id),
+    return (
+        node.scope <= filt.max_scope
+        and node.required_education <= filt.max_education_required
+        and passes_location(node, filt.location_id)
+        and passes_hearsay_ownership(graph, node, filt.npc_id)
     )
-    return all(checks)
 
 
 def _now_reference(memories: list[KnowledgeNode]) -> float:
@@ -182,8 +169,6 @@ def _memory_score(memory: KnowledgeNode, now: float) -> float:
 
 def _rank_by_score(memories: list[KnowledgeNode]) -> list[KnowledgeNode]:
     """Sort *memories* in place by the salience+recency blend, newest-impactful first."""
-    if not memories:
-        return memories
     now = _now_reference(memories)
     memories.sort(key=lambda memory: _memory_score(memory, now), reverse=True)
     return memories
@@ -202,11 +187,8 @@ class KnowledgeQueryEngine:
 
     def query(self, filt: KnowledgeFilter) -> list[KnowledgeNode]:
         """Return all knowledge nodes matching ``filt``."""
-        matching_nodes: list[KnowledgeNode] = []
-        for node in self._graph.all_nodes():
-            if _node_matches(self._graph, node, filt):
-                matching_nodes.append(node)
-
+        graph = self._graph
+        matching_nodes = [node for node in graph.all_nodes() if _node_matches(graph, node, filt)]
         if filt.npc_id:
             append_personal_memories(self._graph, filt.npc_id, matching_nodes)
 
@@ -274,10 +256,7 @@ class KnowledgeQueryEngine:
         an explicit cap.
         """
         matched = [memory for memory in self._graph.personal_memories_for(holder_id) if memory.subject_id == subject_id]
-        ranked = _rank_by_score(matched)
-        if limit is None:
-            return ranked
-        return ranked[:limit]
+        return _rank_by_score(matched)[:limit]
 
     def get_memories_about_concept(
         self,
@@ -305,7 +284,4 @@ class KnowledgeQueryEngine:
             for memory in self._graph.personal_memories_for(holder_id)
             if concept_tag_matches(memory.tags, concept_tag, fuzzy_threshold)
         ]
-        ranked = _rank_by_score(matched)
-        if limit is None:
-            return ranked
-        return ranked[:limit]
+        return _rank_by_score(matched)[:limit]

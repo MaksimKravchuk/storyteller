@@ -43,7 +43,7 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
 
 - New effect type: document its payload in the `EventEffect` docstring, add a
   `(game_state, graph, effect)` handler to `effect_applier._HANDLERS`, and a
-  slot builder in `effect_memory._BUILDER_BY_ETYPE` if witnesses should
+  `_EffectSpec` row in `effect_memory._SPEC_BY_ETYPE` if witnesses should
   remember it.
 - Narrow payload ids through `coerce_uuid`, as `_apply_move_npc` and
   `_apply_remove_npc` do.

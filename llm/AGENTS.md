@@ -31,8 +31,8 @@ performer logic live in [cast](/cast/AGENTS.md).
   caches it per process and event loop (`_cached_client`).
 - `retry.py` — `call_with_retry`, the one shared retry loop with backoff.
 - `image_client.py` — poster image generation only (ADR-0020).
-- ContextVar turn buffers: `call_logger.py` (AI call log), `turn_event_logger.py`
-  (typed turn events), both built on `_context_buffer.py` (`ContextBuffer`);
+- ContextVar turn buffers: `call_logger.py` (AI call log + the shared
+  `ContextBuffer`), `turn_event_logger.py` (typed turn events, same buffer);
   `turn_stream.py` (live stage/delta sink, ADR-0022).
 
 # Local Rules

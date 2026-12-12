@@ -13,7 +13,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from safety.result import ModerationCategory, ModerationSeverity
+from safety.result import ModerationCategory, ModerationSeverity, max_severities
 
 _InjectionRule = tuple[re.Pattern[str], ModerationSeverity]
 
@@ -88,18 +88,10 @@ class HeuristicProvider:
     name: str = "heuristic"
 
     async def score(self, text: str) -> Mapping[ModerationCategory, ModerationSeverity]:
-        # Empty map on a miss keeps the moderator's aggregation step from
-        # having to special-case ``NONE``.
-        worst = _worst_injection_severity(text)
-        if worst == ModerationSeverity.NONE:
-            return {}
-        return {ModerationCategory.PROMPT_INJECTION: worst}
-
-
-def _worst_injection_severity(text: str) -> ModerationSeverity:
-    """Return the highest-severity injection pattern that matches ``text``."""
-    worst = ModerationSeverity.NONE
-    for pattern, severity in _INJECTION_RULES:
-        if pattern.search(text) and severity > worst:
-            worst = severity
-    return worst
+        # Worst matching pattern wins; an empty map on a miss keeps the
+        # moderator's aggregation step from having to special-case ``NONE``.
+        return max_severities(
+            (ModerationCategory.PROMPT_INJECTION, severity)
+            for pattern, severity in _INJECTION_RULES
+            if pattern.search(text)
+        )

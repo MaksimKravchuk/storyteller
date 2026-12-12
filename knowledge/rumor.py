@@ -15,8 +15,7 @@ without any query-engine changes.
 
 This module also owns the two primitives shared with departure-memory
 preservation (:mod:`knowledge.memory_preservation`): the LOCAL
-``HEARSAY`` node write (:func:`write_hearsay_node` /
-:func:`fan_out_hearsay` — one audit point for the node shape and
+``HEARSAY`` node write (:func:`fan_out_hearsay` — one audit point for the node shape and
 ``TOLD_BY`` metadata, since the query engine's ``[Heard from someone] ``
 prefix keys off ``source == HEARSAY``) and the city-scope walk
 (:func:`non_witness_city_npcs`) that restricts listeners to the event's
@@ -48,22 +47,6 @@ _PROPAGATING_SCOPES = frozenset(("city", "region", "country", "world"))
 _CITY_LOCATION_TYPE = "city"
 
 
-@dataclass(frozen=True)
-class _Rumor:
-    """Everything needed to write hearsay nodes for a single event.
-
-    Carries the event ``text`` and the ``told_by`` witness that will
-    become the ``TOLD_BY`` edge target, plus the ``game_time`` used as
-    each hearsay node's timestamp and the pre-computed ``recipients``
-    list (``(npc_id, npc_location_id)`` pairs).
-    """
-
-    text: str
-    told_by: UUID
-    game_time: float
-    recipients: list[tuple[UUID, UUID]]
-
-
 def propagate_rumors(
     graph: KnowledgeGraph,
     game_state: GameState,
@@ -82,84 +65,27 @@ def propagate_rumors(
     """
     created_ids: list[UUID] = []
     for event in events:
-        rumor = _rumor_from_event(game_state, event)
-        if rumor is not None:
-            created_ids.extend(
-                fan_out_hearsay(
-                    graph,
-                    rumor.text,
-                    rumor.told_by,
-                    rumor.game_time,
-                    rumor.recipients,
-                ),
-            )
+        created_ids.extend(_spread_event(graph, game_state, event))
     return created_ids
 
 
-def _rumor_from_event(game_state: GameState, event: GameEvent) -> _Rumor | None:
-    """Distill an event into a ``_Rumor`` payload, or ``None`` when ineligible."""
+def _spread_event(graph: KnowledgeGraph, game_state: GameState, event: GameEvent) -> list[UUID]:
+    """Fan one eligible event out to same-city non-witnesses; ``[]`` when ineligible.
+
+    The first witness at the event's location becomes the ``TOLD_BY`` source.
+    """
     if not event.location_id or event.scope not in _PROPAGATING_SCOPES:
-        return None
+        return []
     witness_list = witnesses_at(game_state, event.location_id)
     if not witness_list:
-        return None
-    recipients = non_witness_city_npcs(game_state, event.location_id, witness_list)
-    if not recipients:
-        return None
-    return _Rumor(
-        text=event.on_complete_description or event.name,
-        told_by=witness_list[0],
-        game_time=game_state.game_clock,
-        recipients=recipients,
+        return []
+    return fan_out_hearsay(
+        graph,
+        event.on_complete_description or event.name,
+        witness_list[0],
+        game_state.game_clock,
+        non_witness_city_npcs(game_state, event.location_id, witness_list),
     )
-
-
-@dataclass(frozen=True)
-class HearsayDraft:
-    """Immutable description of a single HEARSAY write.
-
-    ``text``/``told_by``/``game_time`` describe the source fact; the
-    ``recipient_id``/``recipient_location`` pair pins the listener.
-    The frozen dataclass lets callers build one draft per recipient
-    without positional-argument sprawl.
-    """
-
-    text: str
-    told_by: UUID
-    game_time: float
-    recipient_id: UUID
-    recipient_location: UUID
-
-
-def write_hearsay_node(graph: KnowledgeGraph, draft: HearsayDraft) -> UUID:
-    """Create one ``LOCAL`` ``HEARSAY`` node for ``draft.recipient_id`` and return its UUID.
-
-    The recipient NPC does not get a direct edge to the node — the
-    ``LOCAL`` scope + ``draft.recipient_location`` is enough for
-    :class:`knowledge.query.KnowledgeQueryEngine` to surface it in
-    that NPC's context. The only edge written is a ``TOLD_BY``
-    provenance link from the new node back to ``draft.told_by`` (the
-    original witness/source) so the chain of transmission stays
-    auditable. ``draft.recipient_id`` is stored on that edge so
-    tests and callers can trace "who heard this" without overloading
-    the ``WITNESSED`` edge type.
-    """
-    hearsay = KnowledgeNode(
-        text=draft.text,
-        scope=KnowledgeScope.LOCAL,
-        source=KnowledgeSource.HEARSAY,
-        canon=CanonSource.SESSION,
-        location_id=draft.recipient_location,
-        timestamp=draft.game_time,
-    )
-    hearsay_id = graph.add_node(hearsay)
-    graph.add_edge(
-        hearsay_id,
-        draft.told_by,
-        EdgeType.TOLD_BY,
-        metadata={"recipient_id": draft.recipient_id},
-    )
-    return hearsay_id
 
 
 def fan_out_hearsay(
@@ -169,28 +95,39 @@ def fan_out_hearsay(
     game_time: float,
     recipients: list[tuple[UUID, UUID]],
 ) -> list[UUID]:
-    """Write one HEARSAY node of *text* per ``(recipient_id, recipient_location)`` pair."""
-    return [
-        write_hearsay_node(
-            graph,
-            HearsayDraft(
+    """Write one ``LOCAL`` ``HEARSAY`` node of *text* per ``(recipient_id, recipient_location)`` pair.
+
+    The recipient NPC does not get a direct edge to the node — the
+    ``LOCAL`` scope + recipient location is enough for
+    :class:`knowledge.query.KnowledgeQueryEngine` to surface it in that
+    NPC's context. The only edge written is a ``TOLD_BY`` provenance link
+    from the new node back to ``told_by`` (the original witness/source),
+    carrying ``recipient_id`` in its metadata so tests and callers can
+    trace "who heard this" without overloading the ``WITNESSED`` edge type.
+    """
+    created_ids: list[UUID] = []
+    for recipient_id, recipient_location in recipients:
+        hearsay_id = graph.add_node(
+            KnowledgeNode(
                 text=text,
-                told_by=told_by,
-                game_time=game_time,
-                recipient_id=recipient_id,
-                recipient_location=recipient_location,
+                scope=KnowledgeScope.LOCAL,
+                source=KnowledgeSource.HEARSAY,
+                canon=CanonSource.SESSION,
+                location_id=recipient_location,
+                timestamp=game_time,
             ),
         )
-        for recipient_id, recipient_location in recipients
-    ]
+        graph.add_edge(hearsay_id, told_by, EdgeType.TOLD_BY, metadata={"recipient_id": recipient_id})
+        created_ids.append(hearsay_id)
+    return created_ids
 
 
-def witnesses_at(game_state: GameState, location_id: UUID) -> list[UUID]:
-    """Return NPC UUIDs currently present at ``location_id``."""
-    location = game_state.locations.get(location_id)
+def witnesses_at(game_state: GameState, location_id: UUID | None, exclude_id: UUID | None = None) -> list[UUID]:
+    """Return NPC UUIDs currently present at ``location_id``, minus ``exclude_id``."""
+    location = None if location_id is None else game_state.locations.get(location_id)
     if location is None:
         return []
-    return list(location.npcs_present)
+    return [npc_id for npc_id in location.npcs_present if npc_id != exclude_id]
 
 
 def non_witness_city_npcs(

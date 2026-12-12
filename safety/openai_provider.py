@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from loguru import logger
 
-from safety.result import ModerationCategory, ModerationSeverity
+from safety.result import ModerationCategory, ModerationSeverity, max_severities
 
 if TYPE_CHECKING:
     from openai import AsyncOpenAI
@@ -56,10 +56,10 @@ def _resolve_openai_error_types() -> tuple[type[BaseException], ...]:
     SDK contract violations.
     """
     try:
-        from openai import APIError, APIConnectionError, APIStatusError, APITimeoutError, RateLimitError
+        from openai import APIError  # connection, timeout, status and rate-limit errors all subclass it
     except ImportError:
         return (ConnectionError, OSError, TimeoutError)
-    return (APIError, APIConnectionError, APIStatusError, APITimeoutError, RateLimitError)
+    return (APIError,)
 
 
 _OPENAI_ERROR_TYPES: tuple[type[BaseException], ...] = _resolve_openai_error_types()
@@ -129,15 +129,12 @@ def severities_from_response(response: Any) -> Mapping[ModerationCategory, Moder
     won't cause crashes, but they also won't be enforced until the local
     map gains an entry.
     """
-    severities: dict[ModerationCategory, ModerationSeverity] = {}
-    for wire_key, raw_score in _extract_category_scores(response).items():
-        category = _OPENAI_CATEGORY_MAP.get(wire_key)
-        if category is None:
-            continue
-        severity = score_to_severity(float(raw_score))
-        if severity > severities.get(category, ModerationSeverity.NONE):
-            severities[category] = severity
-    return severities
+    scores = _extract_category_scores(response)
+    return max_severities(
+        (_OPENAI_CATEGORY_MAP[wire_key], score_to_severity(float(raw_score)))
+        for wire_key, raw_score in scores.items()
+        if wire_key in _OPENAI_CATEGORY_MAP
+    )
 
 
 def _extract_category_scores(response: Any) -> Mapping[str, float]:

@@ -20,8 +20,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from llm._context_buffer import ContextBuffer
-from llm.call_logger import agent_stack, current_session_id
+from llm.call_logger import ContextBuffer, agent_stack, current_session_id
 
 _TurnEventEntry = dict[str, Any]
 

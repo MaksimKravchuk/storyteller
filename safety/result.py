@@ -14,7 +14,7 @@ defaults via the ``safety_threshold_*`` fields on :class:`config.Config`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 import functools
 from dataclasses import dataclass, field
 from enum import Enum
@@ -123,6 +123,20 @@ class ModerationThresholds:
     def is_violation(self, category: ModerationCategory, severity: ModerationSeverity) -> bool:
         """Return True if ``severity`` meets or exceeds the configured threshold."""
         return category not in self.exempt and severity >= self.threshold_for(category)
+
+
+def max_severities(
+    scored: Iterable[tuple[ModerationCategory, ModerationSeverity]],
+) -> dict[ModerationCategory, ModerationSeverity]:
+    """Merge ``(category, severity)`` pairs by keeping the worst severity per category.
+
+    ``NONE`` severities never create an entry, so "nothing scored" stays an empty map.
+    """
+    merged: dict[ModerationCategory, ModerationSeverity] = {}
+    for category, severity in scored:
+        if severity > merged.get(category, ModerationSeverity.NONE):
+            merged[category] = severity
+    return merged
 
 
 class ModerationProvider(Protocol):

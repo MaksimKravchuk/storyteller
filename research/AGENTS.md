@@ -20,12 +20,12 @@ guards and knowledge-node creation stay in `cast/` and `prompts/`.
 # Contents
 
 - `search.py` — `SearchResult` (frozen dataclass), abstract
-  `BaseSearchClient.search(query, *, max_results)`, the `WikipediaSearchClient`
+  `BaseSearchClient.search(query, *, max_results)`, `WikipediaClient` (httpx,
+  per-call `AsyncClient`, Wikipedia REST summaries), the `WikipediaSearchClient`
   (default backend; wraps `WikipediaClient` and exposes it as `.wikipedia`),
   `TavilySearchClient` / `SearXNGSearchClient` (httpx clients for hosted Tavily
   and self-hosted SearXNG), `create_search_client(provider, ...)` and the
   `PROVIDER_*` names.
-- `wikipedia_client.py` — httpx client (per-call `AsyncClient`) for Wikipedia REST/MediaWiki.
 
 # Local Rules
 

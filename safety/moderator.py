@@ -44,6 +44,7 @@ from safety.result import (
     ModerationResult,
     ModerationSeverity,
     ModerationThresholds,
+    max_severities,
 )
 
 if TYPE_CHECKING:
@@ -164,19 +165,7 @@ async def _score_all(
             )
             continue
         scored_lists.append(outcome)
-    return _merge_severities(scored_lists)
-
-
-def _merge_severities(
-    scored_lists: Sequence[Mapping[ModerationCategory, ModerationSeverity]],
-) -> Mapping[ModerationCategory, ModerationSeverity]:
-    """Element-wise max merge across every provider's category→severity map."""
-    merged: dict[ModerationCategory, ModerationSeverity] = {}
-    for scored in scored_lists:
-        for category, severity in scored.items():
-            if severity > merged.get(category, ModerationSeverity.NONE):
-                merged[category] = severity
-    return merged
+    return max_severities(pair for scored in scored_lists for pair in scored.items())
 
 
 def _build_result(
@@ -185,25 +174,15 @@ def _build_result(
     thresholds: ModerationThresholds,
 ) -> ModerationResult:
     """Assemble a :class:`ModerationResult` from merged severities + the threshold policy."""
-    triggering = _triggering_categories(severities, thresholds)
+    triggering = tuple(
+        category for category, severity in severities.items() if thresholds.is_violation(category, severity)
+    )
     return ModerationResult(
         flagged=bool(triggering),
         severities=severities,
         triggering_categories=triggering,
         provider=",".join(provider.name for provider in providers),
     )
-
-
-def _triggering_categories(
-    severities: Mapping[ModerationCategory, ModerationSeverity],
-    thresholds: ModerationThresholds,
-) -> tuple[ModerationCategory, ...]:
-    """Return the tuple of categories whose severity meets or exceeds its threshold."""
-    triggering: list[ModerationCategory] = []
-    for category, severity in severities.items():
-        if thresholds.is_violation(category, severity):
-            triggering.append(category)
-    return tuple(triggering)
 
 
 def _log_flagged(moderation: ModerationResult, direction: ModerationDirection, text_length: int) -> None:

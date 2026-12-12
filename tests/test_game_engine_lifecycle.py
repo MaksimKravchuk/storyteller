@@ -143,7 +143,7 @@ async def test_start_game_materialises_setting_locations(simple_setting) -> None
 @allure.title("start_game passes the DataMiner instance into wire_director so agents share research state")
 @pytest.mark.asyncio
 async def test_start_game_wires_director_with_data_miner(simple_setting) -> None:
-    """wire_director must receive the DataMiner instance as its 4th positional argument."""
+    """wire_director must receive the DataMiner instance as its 5th positional argument."""
     engine = GameEngine(language="Italian")
     with _StartGameHarness(simple_setting) as harness:
         await engine.start_game("Medieval Florence")
@@ -151,8 +151,8 @@ async def test_start_game_wires_director_with_data_miner(simple_setting) -> None
         harness.wire_mock.assert_called_once()
         call = harness.wire_mock.call_args
         assert call.args[0] is harness.clients
-        assert call.args[4] == "Italian"
-        assert call.args[5] is harness.data_miner
+        assert call.args[3] == "Italian"
+        assert call.args[4] is harness.data_miner
 
 
 @allure.feature("GameEngine lifecycle")
@@ -207,8 +207,8 @@ async def test_start_game_builds_data_miner_with_session_language(simple_setting
 
     Regression guard: earlier versions built the initial DataMiner with the default ``language="English"``,
     so a Russian session received English setting data and every downstream agent's system prompt ended up
-    layered over an English summary. Cross-check against ``wire_director``'s ``data_miner or DataMiner(...)``
-    short-circuit — the pre-built instance wins, so it must be localised here at construction time.
+    layered over an English summary. ``wire_director`` reuses the pre-built
+    instance, so it must be localised here at construction time.
     """
     engine = GameEngine(language="Russian")
     with _StartGameHarness(simple_setting) as harness:
@@ -283,14 +283,13 @@ async def test_restore_session_wires_director_and_restores_actors(simple_setting
         wire_mock.assert_called_once()
         wire_call = wire_mock.call_args
         assert wire_call.args[0] is clients
-        assert wire_call.args[4] == "French"
+        assert wire_call.args[3] == "French"
         restore_mock.assert_called_once()
         restore_args = restore_mock.call_args.args
         assert restore_args[0] is director
         assert restore_args[1] is saved_state
-        assert restore_args[2] is graph
-        assert restore_args[3] is clients.agent
-        assert restore_args[4] == "French"
+        assert restore_args[2] is clients.agent
+        assert restore_args[3] == "French"
 
     game_state, knowledge_graph, event_manager = engine.assert_running()
     assert game_state is saved_state

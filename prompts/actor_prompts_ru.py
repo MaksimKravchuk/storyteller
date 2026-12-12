@@ -196,7 +196,8 @@ _OUTPUT_ACTION_RU = PromptSection(
     "персонажу прямо сейчас.",
 )
 
-ACTOR_SYSTEM_DIALOGUE_RU = PromptTemplate.from_sections(
+# Both output modes share every section up to the output contract.
+_SHARED_RU = (
     _IDENTITY_RU,
     _INVENTORY_RU,
     _KNOWLEDGE_RU,
@@ -205,19 +206,8 @@ ACTOR_SYSTEM_DIALOGUE_RU = PromptTemplate.from_sections(
     _GOAL_RU,
     _GOAL_OUTCOME_RU,
     _CONSTRAINTS_RU,
-    _OUTPUT_DIALOGUE_RU,
-    _LANGUAGE_RU,
 )
 
-ACTOR_SYSTEM_ACTION_RU = PromptTemplate.from_sections(
-    _IDENTITY_RU,
-    _INVENTORY_RU,
-    _KNOWLEDGE_RU,
-    _MEMORY_RU,
-    _HOSTILITY_RU,
-    _GOAL_RU,
-    _GOAL_OUTCOME_RU,
-    _CONSTRAINTS_RU,
-    _OUTPUT_ACTION_RU,
-    _LANGUAGE_RU,
-)
+ACTOR_SYSTEM_DIALOGUE_RU = PromptTemplate.from_sections(*_SHARED_RU, _OUTPUT_DIALOGUE_RU, _LANGUAGE_RU)
+
+ACTOR_SYSTEM_ACTION_RU = PromptTemplate.from_sections(*_SHARED_RU, _OUTPUT_ACTION_RU, _LANGUAGE_RU)

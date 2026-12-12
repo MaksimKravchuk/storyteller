@@ -25,9 +25,10 @@ personal memories. Prompt text and agent decisions stay in
 - `query.py` — `KnowledgeQueryEngine` plus its scope, education, location and
   hearsay-ownership filter predicates; salience+recency ranking.
 - `memory.py` — `MemoryManager` (LLM summaries); `memory_dedup.py`,
-  `memory_slots.py`, `salience.py`, `charge.py` (emotional presets, shared
+  `memory_slots.py` (slots + the shared `write_event_memory` writer),
+  `salience.py`, `charge.py` (emotional presets, shared
   `recency_factor`, decay).
-- `rumor.py` — hearsay writes (`write_hearsay_node`, `fan_out_hearsay`),
+- `rumor.py` — hearsay writes (`fan_out_hearsay`), shared `witnesses_at`,
   city-scope listener walk, CITY+ rumor spread; `memory_preservation.py` —
   departing-NPC preservation via the same hearsay primitives.
 - `scene_state.py` — persistent object deltas per location;
@@ -47,7 +48,9 @@ personal memories. Prompt text and agent decisions stay in
 
 - Use `salience.py` and `charge.py` presets at every `PERSONAL_EXPERIENCE`
   construction site instead of literals.
-- Write hearsay only through `write_hearsay_node(graph, HearsayDraft(...))`.
+- Write hearsay only through `fan_out_hearsay(...)`; write witnessed events only
+  through `MemoryManager.create_memory_from_event` or
+  `memory_slots.write_event_memory(graph, MemoryEvent(...))`.
 - Register NPCs with `register_actor_node` (no `data` payload) so they are
   edge endpoints but invisible to queries.
 - Mutate edges via `add_edge` / `remove_node` so the witness index stays in

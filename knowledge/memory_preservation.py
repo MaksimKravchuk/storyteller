@@ -18,7 +18,7 @@ This module walks a departing NPC's ``WITNESSED`` memories and
 creates one ``HEARSAY`` :class:`knowledge.node.KnowledgeNode` per
 non-witness NPC in the same city, mirroring the shape produced by
 :func:`knowledge.rumor.propagate_rumors` via the shared
-:func:`knowledge.rumor.write_hearsay_node` primitive. The
+:func:`knowledge.rumor.fan_out_hearsay` primitive. The
 original ``WITNESSED`` edge is left intact so the departing NPC
 keeps their own memory if they later return.
 

@@ -14,7 +14,7 @@ import pytest
 
 from config import Config
 from engine.factory import SearchSettings, create_engine, load_search_override
-from research import search as search_mod, wikipedia_client as wikipedia_client_mod
+from research import search as search_mod
 
 
 pytestmark = [allure.epic("World Setup")]
@@ -28,7 +28,7 @@ SearXNGSearchClient = search_mod.SearXNGSearchClient
 TavilySearchClient = search_mod.TavilySearchClient
 WikipediaSearchClient = search_mod.WikipediaSearchClient
 create_search_client = search_mod.create_search_client
-WikipediaClient = wikipedia_client_mod.WikipediaClient
+WikipediaClient = search_mod.WikipediaClient
 
 _HTTP_OK = 200
 _HTTP_ERROR = 500
@@ -213,7 +213,7 @@ class _FakeSession:
 def _patch_session(resp: _FakeResp):
     session = _FakeSession(resp)
     return patch(
-        "research.wikipedia_client.httpx.AsyncClient",
+        "research.search.httpx.AsyncClient",
         MagicMock(return_value=session),
     ), session
 

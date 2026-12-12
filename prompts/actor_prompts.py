@@ -176,7 +176,8 @@ _OUTPUT_ACTION = PromptSection(
     "fits this character right now.",
 )
 
-ACTOR_SYSTEM_DIALOGUE = PromptTemplate.from_sections(
+# Both output modes share every section up to the output contract.
+_SHARED = (
     _IDENTITY,
     _INVENTORY,
     _KNOWLEDGE,
@@ -185,22 +186,11 @@ ACTOR_SYSTEM_DIALOGUE = PromptTemplate.from_sections(
     _GOAL,
     _GOAL_OUTCOME,
     _CONSTRAINTS,
-    _OUTPUT_DIALOGUE,
-    _LANGUAGE,
 )
 
-ACTOR_SYSTEM_ACTION = PromptTemplate.from_sections(
-    _IDENTITY,
-    _INVENTORY,
-    _KNOWLEDGE,
-    _MEMORY,
-    _HOSTILITY,
-    _GOAL,
-    _GOAL_OUTCOME,
-    _CONSTRAINTS,
-    _OUTPUT_ACTION,
-    _LANGUAGE,
-)
+ACTOR_SYSTEM_DIALOGUE = PromptTemplate.from_sections(*_SHARED, _OUTPUT_DIALOGUE, _LANGUAGE)
+
+ACTOR_SYSTEM_ACTION = PromptTemplate.from_sections(*_SHARED, _OUTPUT_ACTION, _LANGUAGE)
 
 
 # English renderings of structured off-scene outcomes. ``{detail}`` is a

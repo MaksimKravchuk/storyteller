@@ -19,8 +19,7 @@ from cast.schemas.setting_response import (
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import KnowledgeScope, KnowledgeSource
 from models.setting import Setting
-from research.wikipedia_client import WikipediaClient
-from research.search import WikipediaSearchClient
+from research.search import WikipediaClient, WikipediaSearchClient
 
 
 pytestmark = [allure.epic("World Setup"), allure.feature("Data Miner"), pytest.mark.asyncio]

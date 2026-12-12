@@ -44,16 +44,21 @@ class _StrictSchemaNormalizer:
         Behavior-compatible for enum/literal fields (the LLM just picks a
         valid value), but worth knowing when adding new optional fields.
         """
-        normalized = copy.deepcopy(schema)
-        cls._walk(normalized)
         return {
             _KEY_TYPE: _TYPE_JSON_SCHEMA,
             _TYPE_JSON_SCHEMA: {
                 "name": name,
-                "schema": normalized,
+                "schema": cls.normalize(schema),
                 "strict": True,
             },
         }
+
+    @classmethod
+    def normalize(cls, schema: dict[str, Any]) -> dict[str, Any]:
+        """Return a strict-normalized deep copy of *schema* (the input is never mutated)."""
+        normalized = copy.deepcopy(schema)
+        cls._walk(normalized)
+        return normalized
 
     @classmethod
     def _walk(cls, node: Any) -> None:
@@ -85,13 +90,6 @@ class _StrictSchemaNormalizer:
             if isinstance(composite, list):
                 children.extend(composite)
         return children
-
-
-def _normalize_tool_parameters(schema: dict[str, Any]) -> dict[str, Any]:
-    """Apply OpenAI strict-function constraints to a tool's parameters schema."""
-    normalized = copy.deepcopy(schema)
-    _StrictSchemaNormalizer._walk(normalized)
-    return normalized
 
 
 def _build_wire_tools(tools: tuple[Tool, ...] | None) -> _WireToolsList | None:
@@ -140,7 +138,7 @@ def _wire_tool_entry(tool: Tool) -> dict[str, Any]:
         _TYPE_FUNCTION: {
             "name": tool.name,
             "description": tool.description,
-            "parameters": _normalize_tool_parameters(tool.parameters_schema),
+            "parameters": _StrictSchemaNormalizer.normalize(tool.parameters_schema),
             "strict": True,
         },
     }

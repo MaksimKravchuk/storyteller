@@ -130,3 +130,18 @@ async def test_start_game_passes_search_client_to_data_miner(simple_setting) -> 
     ):
         await engine.start_game("Renaissance Florence")
     assert data_miner_cls.call_args.kwargs["search_client"] is sentinel
+
+
+@allure.story("Provider threading")
+@allure.title("restore_session hands wire_director a DataMiner bound to the engine's configured search client")
+@pytest.mark.asyncio
+async def test_restore_session_passes_search_client_to_data_miner(game_state) -> None:
+    sentinel = _FakeSearchClient([])
+    engine = GameEngine(search_client=sentinel)
+    with (
+        patch("engine.game_engine.create_llm_clients", return_value=MagicMock()),
+        patch("engine.game_engine.wire_director", return_value=MagicMock()) as wire_mock,
+        patch("engine.game_engine.restore_actors"),
+    ):
+        await engine.restore_session(game_state, game_state.knowledge_graph, [])
+    assert wire_mock.call_args.args[4]._search is sentinel
