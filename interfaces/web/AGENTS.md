@@ -62,15 +62,18 @@ Moderation, turn logic and persistence rules stay in `safety/`,
 - NPC names shown to the player come only from
   `NPCCard.label_for_player` (ADR-0006, ADR-0010).
 - Restore engines through `service.restore_engine`, which calls
-  `engine.session_restore.restore_engine_with_admin_settings`.
+  `engine.session_ops.restore_engine_with_admin_settings`.
 - Spend-producing work runs under `beta_policy.player_lock(player_id)`.
 
 # Anti-patterns
 
 - Do not let the client send natural-language for taps; it sends a gesture
   and `player_gestures.py` composes the phrase server-side (ADR-0010).
-- Do not call `create_engine_from_state` directly to resume; admin
-  model/search overrides were skipped that way (commit eb30c09).
+- Do not resume web games outside
+  `engine.session_ops.restore_engine_with_admin_settings`: it applies the current
+  `admin_settings` model/search overrides. Bare `create_engine` +
+  `restore_session` is the env-only benchmark path; web resumes that used it
+  skipped the overrides (commit eb30c09).
 - Do not drop buffered AI-call logs on a failed turn; `runtime.py`
   `_commit_failed_spend` keeps them so the budget gate sees the spend
   (commit 711d765).

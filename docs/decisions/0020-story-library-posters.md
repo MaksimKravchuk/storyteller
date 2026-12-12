@@ -13,7 +13,6 @@ governs:
   - interfaces/web/playbill.py
   - interfaces/web/view_schemas.py
   - cast
-  - db/repo_posters.py
   - interfaces/web/playbill.py
   - llm
   - tests/test_web_playbill.py
@@ -50,7 +49,7 @@ Amended: 2026-09-30. The default image model is now `gpt-image-2.5-flare`, and M
 Decision owner: Max. He chose the hybrid variant in session on 2026-09-30: every story gets a playbill generated after the prologue, and a painted illustration is made only when the player asks ("just do it"). Turning paid illustrations on for a deployed beta is a separate operator action; see Consequences. *(Max took that action for the Fly beta on 2026-09-30; see the amendment.)*
 Decision type: Product (player-facing library UX, an optional paid feature) + Architecture (a new image-model client, new web routes) + Persistence (a new `story_posters` table) + Operations (spend, quota, moderation)
 Extends: `docs/decisions/0019-player-ui-stage-visual-language.md` (the "stage" visual language, `PLACE_ICONS` / `DAYPART_ICONS`, name-gated cast chips)
-Related: founder-register D004 (cost budget), D006 (PWA online-required), D007 (privacy posture) and D010 (release approval / material spend) in `docs/studio/09-founder-decision-register.md`; `docs/decisions/0006-content-safety-moderation-pipeline.md`; `interfaces/web/{playbill.py,errors.py,service_poster.py,routes_library.py,view_schemas.py,service.py,auth_routes.py}`, `interfaces/web/static/{app.js,style.css}`, `llm/image_client.py`, `db/{tables.py,repo_posters.py,repo_web_games.py,repo_ai_logs.py}`, `alembic/versions/a9b0c1d2e3f4_add_story_posters.py`, `config.py`, `costs/model_pricing.py`, `.env.example`, `fly.toml`
+Related: founder-register D004 (cost budget), D006 (PWA online-required), D007 (privacy posture) and D010 (release approval / material spend) in `docs/studio/09-founder-decision-register.md`; `docs/decisions/0006-content-safety-moderation-pipeline.md`; `interfaces/web/{playbill.py,errors.py,service_poster.py,routes_library.py,view_schemas.py,service.py,auth_routes.py}`, `interfaces/web/static/{app.js,style.css}`, `llm/image_client.py`, `db/{tables.py,repo_web_games.py,repo_ai_logs.py}`, `alembic/versions/a9b0c1d2e3f4_add_story_posters.py`, `config.py`, `costs/model_pricing.py`, `.env.example`, `fly.toml`
 
 ## Context
 
@@ -100,7 +99,7 @@ Alembic revision `a9b0c1d2e3f4` (revises `e8f9a0b1c2d3`) creates one row per ses
 | `image_created_at` | timestamptz, nullable | Set with `clock_timestamp()` on save; the daily quota counts it |
 | `created_at` | timestamptz, not null | `now()` |
 
-`db/repo_posters.py` `PosterStore` is reached as `repo.web_games.posters`, which keeps `GameRepository` the single persistence access point. `save_playbill` upserts the playbill and leaves any image alone. `save_image` updates the existing row. `get_playbill` returns `(playbill, has_image)` without reading the image bytes.
+`db/repo_web_games.py` `PosterStore` is reached as `repo.web_games.posters`, which keeps `GameRepository` the single persistence access point. `save_playbill` upserts the playbill and leaves any image alone. `save_image` updates the existing row. `get_playbill` returns `(playbill, has_image)` without reading the image bytes.
 
 ### 3. The library contract gains an optional playbill
 
@@ -374,7 +373,7 @@ What future agents must preserve:
 - `interfaces/web/static/app.js`, `interfaces/web/static/style.css`
 - `interfaces/web/beta_policy.py`
 - `llm/image_client.py`
-- `db/tables.py` (`story_posters`), `db/repo_posters.py`, `db/repo_web_games.py`
+- `db/tables.py` (`story_posters`), `db/repo_web_games.py` (`PosterStore`)
 - `alembic/versions/a9b0c1d2e3f4_add_story_posters.py`
 - `config.py`, `.env.example`, `costs/model_pricing.py`
 - `fly.toml` (`[env] POSTER_IMAGES_ENABLED`, 2026-09-30 amendment), `fly.test.toml` (must stay without the flag)

@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from loguru import logger
 
 from config import Config
-from db.repo_posters import PosterImage
+from db.repo_web_games import PosterImage
 from db.repository import GameRepository
 from engine.moderation import moderate_input
 from interfaces.web import beta_policy, errors

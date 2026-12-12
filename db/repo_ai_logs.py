@@ -1,4 +1,7 @@
-"""AI call log helpers for GameRepository."""
+"""Telemetry stores for GameRepository: AI call logs and structured turn events.
+
+Turn events are dice rolls, item responses, NPC actions, and reliability snapshots.
+"""
 
 from __future__ import annotations
 
@@ -11,8 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
 
+_COL_AGENT_NAME = "agent_name"
 _PROMPT_TOKENS_KEY = "prompt_tokens"
 _COMPLETION_TOKENS_KEY = "completion_tokens"
+_TURN_EVENTS_DEFAULT_LIMIT = 500
 
 
 class AILogStore:
@@ -38,7 +43,7 @@ class AILogStore:
                 "turn_number": turn_number,
                 "user_id": user_id,
                 "game_state_id": game_state_id,
-                "agent_name": entry["agent_name"],
+                _COL_AGENT_NAME: entry[_COL_AGENT_NAME],
                 "model": entry["model"],
                 "system_prompt": entry["system_prompt"],
                 "messages": entry["messages"],
@@ -106,6 +111,66 @@ class AILogStore:
         )
         query_result = await self._session.execute(stmt)
         return int(query_result.scalar() or 0)
+
+
+class TurnEventStore:
+    """Persists and retrieves structured per-turn events."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def save(
+        self,
+        events: list[dict[str, Any]],
+        *,
+        session_id: str,
+        turn_number: int | None,
+        scene_number: int | None = None,
+    ) -> None:
+        """Batch insert turn event rows. No-op when ``events`` is empty."""
+        if not events:
+            return
+        rows = [
+            {
+                "id": str(_uuid.uuid4()),
+                "session_id": session_id,
+                "turn_number": turn_number,
+                "scene_number": scene_number,
+                "event_type": entry["event_type"],
+                _COL_AGENT_NAME: entry.get(_COL_AGENT_NAME),
+                "npc_id": entry.get("npc_id"),
+                "payload": entry["payload"],
+                "sequence": entry.get("sequence"),
+            }
+            for entry in events
+        ]
+        await self._session.execute(tbl.turn_events.insert(), rows)
+
+    async def get(
+        self,
+        session_id: str,
+        *,
+        turn_number: int | None = None,
+        npc_id: str | None = None,
+        event_type: str | None = None,
+        limit: int = _TURN_EVENTS_DEFAULT_LIMIT,
+    ) -> list[dict]:
+        """Get turn events for a session, optionally filtered by turn/npc/type."""
+        conditions = [tbl.turn_events.c.session_id == session_id]
+        if turn_number is not None:
+            conditions.append(tbl.turn_events.c.turn_number == turn_number)
+        if npc_id is not None:
+            conditions.append(tbl.turn_events.c.npc_id == npc_id)
+        if event_type is not None:
+            conditions.append(tbl.turn_events.c.event_type == event_type)
+        stmt = (
+            select(tbl.turn_events)
+            .where(*conditions)
+            .order_by(tbl.turn_events.c.created_at, tbl.turn_events.c.sequence)
+            .limit(limit)
+        )
+        events_query = await self._session.execute(stmt)
+        return list(map(dict, events_query.mappings()))
 
 
 def _usage_conditions(start_at: datetime | None, end_at: datetime | None) -> list[Any]:

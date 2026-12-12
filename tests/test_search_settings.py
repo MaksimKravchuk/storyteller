@@ -1,4 +1,4 @@
-"""Tests for engine.search_settings.load_search_override and the factory override path."""
+"""Tests for engine.factory.load_search_override and the factory override path."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 
 from config import Config
 from engine.factory import create_engine
-from engine.search_settings import SearchSettings, load_search_override
+from engine.factory import SearchSettings, load_search_override
 from research.search import SearXNGSearchClient
 from research.search import TavilySearchClient
 from research.search import WikipediaSearchClient

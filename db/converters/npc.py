@@ -1,8 +1,10 @@
-"""NPCCard ↔ DB row converters."""
+"""NPCCard ↔ DB row converters, including the relationships field."""
 
 from __future__ import annotations
 
-from db.converters._columns import (
+import re
+
+from db.converters._common import (
     COL_APPEARANCE,
     COL_GAME_STATE_ID,
     COL_ID,
@@ -10,23 +12,49 @@ from db.converters._columns import (
     COL_LOCATION_ID,
     COL_NAME,
 )
-from db.converters._npc_relationships import relationships_to_row, row_to_relationships
-from db.converters._uuid_text import uuid_to_text
+from db.converters._common import model_to_row, models_to_rows, row_to_model, uuid_to_text
 from models.goal import Goal
 from models.npc_card import NPCCard
+from models.relationship import Relationship, RelationshipKind
 from models.values_vector import ValuesVector
 
+_HOSTILITY_KEYWORDS: frozenset[str] = frozenset(
+    ("kill", "murder", "murderous", "harm", "wound", "enemy", "rival", "foe", "vendetta", "vengeance", "hostile"),
+)
+_HOSTILITY_RE = re.compile(
+    r"(?:^|[^a-zA-Z])(?:{0})(?:[^a-zA-Z]|$)".format("|".join(_HOSTILITY_KEYWORDS)),
+    re.IGNORECASE,
+)
 
-def _goal_to_row(goal: Goal | None) -> dict | None:
-    if goal is None:
-        return None
-    return goal.model_dump(mode="json")
+
+def _infer_kind(label: str) -> RelationshipKind:
+    if _HOSTILITY_RE.search(label):
+        return RelationshipKind.ENEMY
+    return RelationshipKind.NEUTRAL
 
 
-def _row_to_goal(payload: dict | None) -> Goal | None:
+def _upcast_legacy(legacy: dict) -> list[Relationship]:
+    rels: list[Relationship] = []
+    for target_uuid, label in legacy.items():
+        safe_label = label or ""
+        kind = _infer_kind(safe_label)
+        rels.append(
+            Relationship(
+                target_uuid=target_uuid,
+                kind=kind,
+                intensity=-3 if kind == RelationshipKind.ENEMY else 0,
+                note=safe_label,
+            )
+        )
+    return rels
+
+
+def row_to_relationships(payload: list | dict | None) -> list[Relationship]:
     if not payload:
-        return None
-    return Goal.model_validate(payload)
+        return []
+    if isinstance(payload, dict):
+        return _upcast_legacy(payload)
+    return [Relationship.model_validate(entry) for entry in payload]
 
 
 def npc_to_row(npc: NPCCard, game_state_id: str) -> dict:
@@ -44,15 +72,15 @@ def npc_to_row(npc: NPCCard, game_state_id: str) -> dict:
         "attributes": npc.attributes,
         COL_INVENTORY: npc.inventory,
         COL_LOCATION_ID: uuid_to_text(npc.location_id),
-        "relationships": relationships_to_row(npc.relationships),
+        "relationships": models_to_rows(npc.relationships),
         "conversation_history": npc.conversation_history,
         "current_mood": npc.current_mood,
         "physical_status": npc.physical_status,
         "hostility_level": npc.hostility_level,
         "recent_hostile_actions": npc.recent_hostile_actions,
-        "values_vector": npc.values_vector.model_dump(mode="json"),
-        "life_goal": _goal_to_row(npc.life_goal),
-        "tactical_goal": _goal_to_row(npc.tactical_goal),
+        "values_vector": model_to_row(npc.values_vector),
+        "life_goal": model_to_row(npc.life_goal),
+        "tactical_goal": model_to_row(npc.tactical_goal),
     }
 
 
@@ -77,6 +105,6 @@ def row_to_npc(row) -> NPCCard:
         hostility_level=row["hostility_level"],
         recent_hostile_actions=row["recent_hostile_actions"],
         values_vector=ValuesVector.model_validate(row.get("values_vector") or {}),
-        life_goal=_row_to_goal(row.get("life_goal")),
-        tactical_goal=_row_to_goal(row.get("tactical_goal")),
+        life_goal=row_to_model(Goal, row.get("life_goal")),
+        tactical_goal=row_to_model(Goal, row.get("tactical_goal")),
     )

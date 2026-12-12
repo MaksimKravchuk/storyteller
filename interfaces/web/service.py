@@ -15,8 +15,7 @@ from loguru import logger
 from config import Config
 from db.repository import GameRepository
 from engine.game_engine import GameEngine
-from engine.session_ops import begin_session, resume_session
-from engine.session_restore import restore_engine_with_admin_settings
+from engine.session_ops import begin_session, restore_engine_with_admin_settings, resume_session
 from interfaces.web import beta_policy, player_gestures, playbill, runtime, schemas, transcript, views
 from interfaces.web.errors import (
     GameNotFoundError,

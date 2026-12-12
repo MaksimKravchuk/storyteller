@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import allure
 
-from db.repo_loader_helpers import _hydrate_scene_action_log
+from db.repo_loader import _hydrate_scene_action_log
 from models.scene_action_log import ActorKind
 from tests._uuid_helpers import make_uuid
 

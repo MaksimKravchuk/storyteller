@@ -1,19 +1,54 @@
-"""Admin query helpers for GameRepository."""
+"""Admin read-only query helpers for GameRepository.
+
+Also holds per-session AI-model aggregation (``fetch_session_models``) and
+the reliability aggregation (``reliability_aggregates``), which reads
+``turn_events`` rows where ``event_type = 'reliability_snapshot'`` and sums
+the per-``(agent, event_type)`` counters stored in ``payload.counters`` (a
+JSON array of ``{agent, event_type, count}`` records), grouped by a time
+window (24 h / 7 d / 30 d). No DB migration required — the snapshot
+piggybacks on the existing ``turn_events.payload`` JSONB column per ADR-0002.
+"""
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import repo_admin_helpers as helpers
-from db import repo_admin_npc
-from db import repo_admin_users
-from db import tables as tbl
+from db import repo_admin_helpers as helpers, repo_admin_users, tables as tbl
 
 _COL_ID = "id"
+_DAYS_IN_MONTH = 30
+_ONE_DAY = timedelta(hours=24)
+_ONE_WEEK = timedelta(days=7)
+_ONE_MONTH = timedelta(days=_DAYS_IN_MONTH)
+
+_WINDOW_DELTAS: tuple[tuple[str, timedelta], ...] = (
+    ("24h", _ONE_DAY),
+    ("7d", _ONE_WEEK),
+    ("30d", _ONE_MONTH),
+)
+
+VALID_WINDOWS: frozenset[str] = frozenset(key for key, _ in _WINDOW_DELTAS)
+_DEFAULT_WINDOW = "24h"
+
+_RELIABILITY_QUERY = text(
+    """
+    SELECT
+        counter->>'agent'      AS agent,
+        counter->>'event_type' AS event_type,
+        SUM((counter->>'count')::int) AS total
+    FROM turn_events,
+         jsonb_array_elements(payload->'counters') AS counter
+    WHERE event_type = 'reliability_snapshot'
+      AND created_at >= :since
+    GROUP BY 1, 2
+    ORDER BY 1, 2
+    """
+)
 
 
 async def fetch_events(session: AsyncSession, session_id: str) -> list[dict]:
@@ -46,6 +81,64 @@ async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
     nodes = await helpers.joined_rows_by_gs(session, tbl.knowledge_nodes, game_state_id)
     edges = await helpers.joined_rows_by_gs(session, tbl.knowledge_edges, game_state_id)
     return {"nodes": nodes, "edges": edges}
+
+
+async def fetch_session_models(session: AsyncSession, session_id: str) -> list[dict]:
+    """Return distinct ``(agent_name, model, calls)`` rows for a session.
+
+    Reads from ``ai_call_logs`` so the report reflects what was really
+    dispatched — not what admin-settings overrides would imply today.
+    """
+    call_count = func.count().label("calls")
+    stmt = (
+        select(
+            tbl.ai_call_logs.c.agent_name,
+            tbl.ai_call_logs.c.model,
+            call_count,
+        )
+        .where(tbl.ai_call_logs.c.session_id == session_id)
+        .group_by(tbl.ai_call_logs.c.agent_name, tbl.ai_call_logs.c.model)
+        .order_by(tbl.ai_call_logs.c.agent_name, call_count.desc())
+    )
+    rows_query = await session.execute(stmt)
+    return [dict(row) for row in rows_query.mappings().all()]
+
+
+def _delta_for_window(window: str) -> timedelta:
+    """Return the timedelta for the given window key, defaulting to 24h."""
+    for key, delta in _WINDOW_DELTAS:
+        if key == window:
+            return delta
+    return _ONE_DAY
+
+
+def _window_start(window: str) -> datetime:
+    """Return the UTC start timestamp for the given window key."""
+    return datetime.now(tz=timezone.utc) - _delta_for_window(window)
+
+
+def _to_row(mapping: Any) -> dict[str, object]:
+    return {
+        "agent": mapping["agent"],
+        "event_type": mapping["event_type"],
+        "total": int(mapping["total"]),
+    }
+
+
+async def reliability_aggregates(
+    session: AsyncSession,
+    window: str = _DEFAULT_WINDOW,
+) -> list[dict[str, object]]:
+    """Return aggregated reliability counters for the given time window.
+
+    Returns a list of ``{agent, event_type, total}`` dicts sorted by
+    ``(agent, event_type)``. Empty list when no snapshots exist.
+    ``window`` must be one of ``"24h"``, ``"7d"``, ``"30d"``; unknown
+    values fall back to ``"24h"``.
+    """
+    since = _window_start(window)
+    query_result = await session.execute(_RELIABILITY_QUERY, {"since": since})
+    return [_to_row(row) for row in query_result.mappings()]
 
 
 class AdminQueries:
@@ -151,4 +244,4 @@ class AdminQueries:
 
     async def get_npc_detail(self, session_id: str, npc_id: str) -> dict | None:
         """Return one NPC's row plus its memory graph subset, or ``None``."""
-        return await repo_admin_npc.fetch_npc_detail(self.session, session_id, npc_id)
+        return await helpers.fetch_npc_detail(self.session, session_id, npc_id)

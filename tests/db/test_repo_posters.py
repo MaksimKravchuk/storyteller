@@ -11,7 +11,7 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from db import tables as tbl
-from db.repo_posters import PosterImage
+from db.repo_web_games import PosterImage
 from tests.db.conftest import GameRepository
 
 pytestmark = pytest.mark.db

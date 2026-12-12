@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from db.converters._columns import (
+from db.converters._common import (
     COL_APPEARANCE,
     COL_GAME_STATE_ID,
     COL_ID,
     COL_INVENTORY,
     COL_LOCATION_ID,
     COL_NAME,
+    uuid_to_text,
 )
-from db.converters._uuid_text import uuid_to_text
 from models.game_state import PlayerState
 
 _COL_KNOWN_NPCS = "known_npcs"

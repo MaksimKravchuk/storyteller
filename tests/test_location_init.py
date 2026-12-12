@@ -6,7 +6,7 @@ import allure
 
 from cast.narrator import _resolve_current_location
 from db.converters.location import location_to_row
-from engine.location_init import materialise_setting_locations
+from engine.setting_seed import materialise_setting_locations
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.location import Location

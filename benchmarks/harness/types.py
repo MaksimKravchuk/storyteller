@@ -106,7 +106,7 @@ class Scenario:
 
 @dataclass
 class ScenarioState:
-    """Seed state passed to ``engine.factory.create_engine_from_state``."""
+    """Seed state the harness restores via ``GameEngine.restore_session``."""
 
     game_state: "GameState"
     events: list["GameEvent"] = field(default_factory=list)

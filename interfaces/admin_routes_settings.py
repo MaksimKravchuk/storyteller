@@ -2,7 +2,7 @@
 
 The model overrides and the search provider selection (plus its credentials) are persisted in
 ``admin_settings`` and consumed by new-game engine builds; the search side is read through
-:func:`engine.search_settings.load_search_override`.
+:func:`engine.factory.load_search_override`.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from pydantic import BaseModel, StrictStr, ValidationInfo, field_validator
 
 from config import Config, get_api_key_for_provider, list_api_key_status, resolve_model_config
 from db import repo_settings
-from db.repo_settings_search import ALLOWED_SEARCH_PROVIDERS
 from defaults.models import AI_MODELS, ModelConfig
 from interfaces import admin_route_helpers as helpers
 from research.search import PROVIDER_SEARXNG, PROVIDER_TAVILY
@@ -70,7 +69,7 @@ class SetSearchRequest(BaseModel):
     @field_validator(FIELD_PROVIDER)
     @classmethod
     def _known_provider(cls, provider: str) -> str:
-        if provider not in ALLOWED_SEARCH_PROVIDERS:
+        if provider not in repo_settings.ALLOWED_SEARCH_PROVIDERS:
             raise ValueError("invalid provider")
         return provider
 
@@ -159,7 +158,7 @@ def build_search_view(stored: dict[str, str], cfg: Any) -> dict[str, Any]:
     return {
         FIELD_PROVIDER: stored.get(FIELD_PROVIDER) or cfg.search_provider,
         _SOURCE: "db" if stored.get(FIELD_PROVIDER) else "env",
-        "providers": sorted(ALLOWED_SEARCH_PROVIDERS),
+        "providers": sorted(repo_settings.ALLOWED_SEARCH_PROVIDERS),
         "tavily_api_key_set": bool(stored.get(FIELD_TAVILY_API_KEY) or cfg.tavily_api_key),
         FIELD_SEARXNG_BASE_URL: stored.get(FIELD_SEARXNG_BASE_URL) or cfg.searxng_base_url or "",
     }

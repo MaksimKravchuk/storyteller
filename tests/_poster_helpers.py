@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from db.repo_posters import PosterImage
+from db.repo_web_games import PosterImage
 from interfaces.web import service_poster
 from interfaces.web.view_schemas import Playbill, PlaybillCastMember
 from llm.image_client import GeneratedImage

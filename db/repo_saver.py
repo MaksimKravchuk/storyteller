@@ -1,8 +1,10 @@
-"""State saving helpers for GameRepository."""
+"""State saving for GameRepository: upsert game_states, replace child rows."""
 
 from __future__ import annotations
 
-from sqlalchemy import update
+from typing import Any
+
+from sqlalchemy import delete, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,20 +19,50 @@ from db.converters import (
     setting as conv_setting,
     world_state as conv_world_state,
 )
-from db import repo_saver_helpers as saver_helpers
+from db.converters._common import models_to_rows
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from timeline.event import GameEvent
 
+_COL_ID = "id"
+_COL_GAME_STATE_ID = "game_state_id"
+
+
+def updatable_fields(row: dict) -> dict:
+    """Return row fields excluding primary/foreign key columns."""
+    skip = {_COL_ID, _COL_GAME_STATE_ID}
+    return {key: col_val for key, col_val in row.items() if key not in skip}
+
+
+async def replace_rows(session: AsyncSession, table: Any, game_state_id: str, rows: list) -> None:
+    """Delete all rows for game_state_id, then bulk-insert replacements."""
+    del_stmt = delete(table).where(table.c.game_state_id == game_state_id)
+    await session.execute(del_stmt)
+    if rows:
+        await session.execute(table.insert(), rows)
+
+
+async def upsert_one_to_one(session: AsyncSession, table: Any, row: dict) -> None:
+    """Upsert a single row keyed by game_state_id."""
+    stmt = (
+        pg_insert(table)
+        .values(**row)
+        .on_conflict_do_update(
+            index_elements=[_COL_GAME_STATE_ID],
+            set_=updatable_fields(row),
+        )
+    )
+    await session.execute(stmt)
+
 
 async def _save_setting_and_player(session: AsyncSession, game_state_id: str, game_state: GameState) -> None:
     """Upsert setting and player rows."""
-    await saver_helpers.upsert_one_to_one(
+    await upsert_one_to_one(
         session,
         tbl.settings,
         conv_setting.setting_to_row(game_state.setting, game_state_id),
     )
-    await saver_helpers.upsert_one_to_one(
+    await upsert_one_to_one(
         session,
         tbl.players,
         conv_player.player_to_row(game_state.player, game_state_id),
@@ -40,10 +72,10 @@ async def _save_setting_and_player(session: AsyncSession, game_state_id: str, ga
 async def _save_world_objects(session: AsyncSession, game_state_id: str, game_state: GameState) -> None:
     """Replace locations, NPCs, and scene rows."""
     loc_rows = [conv_loc.location_to_row(loc, game_state_id) for loc in game_state.locations.values()]
-    await saver_helpers.replace_rows(session, tbl.locations, game_state_id, loc_rows)
+    await replace_rows(session, tbl.locations, game_state_id, loc_rows)
 
     npc_rows = [conv_npc.npc_to_row(npc, game_state_id) for npc in game_state.npcs.values()]
-    await saver_helpers.replace_rows(session, tbl.npcs, game_state_id, npc_rows)
+    await replace_rows(session, tbl.npcs, game_state_id, npc_rows)
 
     await _save_scenes(session, game_state_id, game_state)
 
@@ -67,8 +99,8 @@ async def _save_scenes(session: AsyncSession, game_state_id: str, game_state: Ga
             pg_insert(tbl.scenes)
             .values(**row)
             .on_conflict_do_update(
-                index_elements=["id"],
-                set_=saver_helpers.updatable_fields(row),
+                index_elements=[_COL_ID],
+                set_=updatable_fields(row),
             )
         )
         await session.execute(stmt)
@@ -77,13 +109,13 @@ async def _save_scenes(session: AsyncSession, game_state_id: str, game_state: Ga
 async def _save_knowledge(session: AsyncSession, game_state_id: str, knowledge_graph: KnowledgeGraph) -> None:
     """Replace knowledge nodes and edges."""
     nodes = knowledge_graph.all_nodes()
-    await saver_helpers.replace_rows(
+    await replace_rows(
         session,
         tbl.knowledge_nodes,
         game_state_id,
         [conv_knowledge.knowledge_node_to_row(node, game_state_id) for node in nodes],
     )
-    await saver_helpers.replace_rows(
+    await replace_rows(
         session,
         tbl.knowledge_edges,
         game_state_id,
@@ -112,7 +144,7 @@ async def _persist_children(
     await _save_world_objects(session, game_state_id, game_state)
     await _save_knowledge(session, game_state_id, knowledge_graph)
     event_rows = [conv_event.game_event_to_row(ev, game_state_id) for ev in events] if events else []
-    await saver_helpers.replace_rows(session, tbl.game_events, game_state_id, event_rows)
+    await replace_rows(session, tbl.game_events, game_state_id, event_rows)
 
 
 class StateSaver:
@@ -130,7 +162,7 @@ class StateSaver:
     ) -> None:
         """Persist full game state to PG (upsert game_states, delete+insert children)."""
         world_state_payload = conv_world_state.world_state_to_dict(game_state.world_state)
-        scene_action_log_payload = [entry.model_dump(mode="json") for entry in game_state.scene_action_log]
+        scene_action_log_payload = models_to_rows(game_state.scene_action_log)
         stmt = (
             pg_insert(tbl.game_states)
             .values(

@@ -59,7 +59,7 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
   shared code (`admin_route_helpers.py`).
   `max-module-members` is 15, so do not split just to fit the lint limit.
 - Allowed admin values come from their owner, e.g.
-  `db.repo_settings_search.ALLOWED_SEARCH_PROVIDERS`.
+  `db.repo_settings.ALLOWED_SEARCH_PROVIDERS`.
 
 # Anti-patterns
 
@@ -69,7 +69,7 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - Do not put player- or LLM-derived text into `admin_dashboard.html` via
   `innerHTML` without `escapeHtml()` (commit 711d765 fixed this).
 - Do not compute admin settings overrides in interface code; resume goes
-  through `engine.session_restore` (commit eb30c09 fixed overrides being
+  through `engine.session_ops.restore_engine_with_admin_settings` (commit eb30c09 fixed overrides being
   skipped on resume).
 
 # Related

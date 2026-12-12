@@ -1,30 +1,41 @@
-"""Populate a KnowledgeGraph from Setting data."""
+"""Seed a fresh game from researched Setting data.
+
+``populate_graph_from_setting`` turns the setting into FACT knowledge nodes;
+``materialise_setting_locations`` turns its location entries into ``Location``
+objects and places a player without a location in the first one.
+"""
 
 from __future__ import annotations
 
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from models.game_state import GameState
+from models.location import Location
 from models.setting import Setting
+
+_KEY_NAME = "name"
+_KEY_DESCRIPTION = "description"
+_KEY_TYPE = "type"
 
 
 def _format_person_content(person: dict) -> str:
-    name = person.get("name", "Unknown")
+    name = person.get(_KEY_NAME, "Unknown")
     role = person.get("role", "")
-    description = person.get("description", "")
+    description = person.get(_KEY_DESCRIPTION, "")
     return f"{name}: {role}. {description}"
 
 
 def _format_event_content(event: dict) -> str:
-    name = event.get("name", "Unknown event")
+    name = event.get(_KEY_NAME, "Unknown event")
     date = event.get("date", "")
-    description = event.get("description", "")
+    description = event.get(_KEY_DESCRIPTION, "")
     return f"{name} ({date}): {description}"
 
 
 def _format_location_content(loc: dict) -> str:
-    name = loc.get("name", "Unknown place")
-    loc_type = loc.get("type", "")
-    description = loc.get("description", "")
+    name = loc.get(_KEY_NAME, "Unknown place")
+    loc_type = loc.get(_KEY_TYPE, "")
+    description = loc.get(_KEY_DESCRIPTION, "")
     return f"{name} ({loc_type}): {description}"
 
 
@@ -110,3 +121,21 @@ def populate_graph_from_setting(graph: KnowledgeGraph, setting: Setting) -> None
     )
     _add_persons_and_events(graph, setting)
     _add_locations_and_culture(graph, setting)
+
+
+def materialise_setting_locations(game_state: GameState) -> None:
+    """No-op when ``game_state.locations`` already has entries — restored sessions arrive with locations preserved."""
+    if game_state.locations:
+        return
+    for entry in game_state.setting.locations:
+        name = (entry.get(_KEY_NAME) or "").strip()
+        if not name:
+            continue
+        loc = Location(
+            name=name,
+            description=entry.get(_KEY_DESCRIPTION, ""),
+            location_type=entry.get(_KEY_TYPE) or "generic",
+        )
+        game_state.locations[loc.uuid] = loc
+        if game_state.player.location_id is None:
+            game_state.player.location_id = loc.uuid

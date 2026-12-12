@@ -101,7 +101,6 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("llm/*", ALL_AGENTS),
     ("engine/factory.py", ALL_AGENTS),
     ("engine/engine_wiring.py", ALL_AGENTS),
-    ("engine/model_overrides.py", ALL_AGENTS),
     ("config.py", ALL_AGENTS),
     ("defaults/models.py", ALL_AGENTS),
     ("prompts/base_template.py", ALL_AGENTS),

@@ -10,15 +10,13 @@ from typing import TYPE_CHECKING
 
 from cast import _reliability_metrics as reliability_metrics
 from config import Config
-from engine.factory import create_engine
-from engine.session_restore import restore_engine_with_admin_settings
+from engine.factory import create_engine, load_role_overrides, load_search_override
 from engine.game_engine import GameEngine
-from engine.model_overrides import load_role_overrides
-from engine.search_settings import load_search_override
 from llm.call_logger import current_session_id, get_and_clear_buffer, reset_buffer
 from llm.turn_event_logger import get_and_clear_events, record_turn_event, reset_events
 
 if TYPE_CHECKING:
+    from db.repo_loader import LoadedState
     from db.repository import GameRepository
 
 
@@ -109,6 +107,26 @@ async def begin_session(
     overrides = await load_role_overrides(repo)
     search_override = await load_search_override(repo)
     return create_engine(cfg, language=language, overrides=overrides, search_override=search_override)
+
+
+async def restore_engine_with_admin_settings(
+    repo: "GameRepository",
+    cfg: Config,
+    loaded: LoadedState,
+    language: str,
+) -> GameEngine:
+    """Restore an engine from saved state using the *current* admin overrides.
+
+    Models are not persisted per game (ADR-0007), so every resume follows the admin panel.
+    """
+    engine = create_engine(
+        cfg,
+        language,
+        await load_role_overrides(repo),
+        search_override=await load_search_override(repo),
+    )
+    await engine.restore_session(*loaded)
+    return engine
 
 
 async def resume_session(

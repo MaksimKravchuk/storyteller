@@ -7,8 +7,7 @@ from typing import Any
 
 from fastapi import Request
 
-from db.repo_admin import fetch_events, fetch_scenes
-from db.repo_admin_models import fetch_session_models
+from db.repo_admin import fetch_events, fetch_scenes, fetch_session_models
 from interfaces import admin_route_helpers as helpers
 
 _HTTP_NOT_FOUND = 404

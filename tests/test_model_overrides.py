@@ -1,4 +1,4 @@
-"""Tests for engine.model_overrides — bridge between DB overrides and ModelConfig."""
+"""Tests for engine.factory.load_role_overrides — bridge between DB overrides and ModelConfig."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from engine.model_overrides import load_role_overrides
+from engine.factory import load_role_overrides
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),

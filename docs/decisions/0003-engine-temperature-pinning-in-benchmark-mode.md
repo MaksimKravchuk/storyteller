@@ -50,6 +50,9 @@ and applies it via `dataclasses.replace` on each role's `ModelConfig`.
 benchmark path calls `create_engine(temperature_override=...)` followed
 by `engine.restore_session(...)` directly. This keeps the public restored-
 game API narrow and reflects the constraint below.
+(`create_engine_from_state` was later deleted as dead code; restore paths
+now use `create_engine` + `restore_session` or
+`engine.session_ops.restore_engine_with_admin_settings`.)
 
 ## Rationale
 

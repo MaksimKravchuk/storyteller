@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from db.repo_posters import PosterImage
+from db.repo_web_games import PosterImage
 from interfaces.web import errors, service_poster
 from safety.moderator import SafetyRejectedError
 from tests._poster_helpers import (

@@ -132,7 +132,7 @@ class TestNPCConverter:
 
         row = npc_conv.npc_to_row(npc, GAME_STATE_ID)
         assert row["game_state_id"] == GAME_STATE_ID
-        # relationships_to_row dumps with mode="json": the relationship's own UUID must be a
+        # npc_to_row dumps relationships with mode="json": the relationship's own UUID must be a
         # plain JSON str, not a UUID object — mode=None/other modes leave it a UUID.
         rel_row = row["relationships"][0]
         assert isinstance(rel_row["uuid"], str)
@@ -577,3 +577,25 @@ class TestGameEventConverter:
 
         restored = ev_conv.row_to_game_event(row)
         assert restored.effects[0].effect_data == {}
+
+
+@allure.epic("Persistence")
+@allure.feature("Domain↔row converters")
+class TestTransientFieldsNotPersisted:
+    @allure.story("Transient fields")
+    @allure.title("Transient per-turn fields never reach a DB row and do not survive a reload")
+    def test_transient_fields_excluded(self):
+        npc = npc_card.NPCCard(name="Marcus", emotional_mood_floor="wary")
+        npc_row = npc_conv.npc_to_row(npc, GAME_STATE_ID)
+        assert "emotional_mood_floor" not in npc_row
+        assert npc_conv.row_to_npc(npc_row).emotional_mood_floor is None
+
+        scene_obj = scene.Scene(location_id=make_uuid("loc-1"), place_name="The Forum")
+        scene_row = sc_conv.scene_to_row(scene_obj, GAME_STATE_ID)
+        assert "place_name" not in scene_row
+        assert sc_conv.row_to_scene(scene_row).place_name == ""
+
+        player = game_state.PlayerState(name="Hero", origin_era="1920s")
+        player_row = pl_conv.player_to_row(player, GAME_STATE_ID)
+        assert "origin_era" not in player_row
+        assert pl_conv.row_to_player(player_row).origin_era == ""

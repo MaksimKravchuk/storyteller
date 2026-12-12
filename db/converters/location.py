@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from db.converters._columns import (
+from db.converters._common import (
     COL_DESCRIPTION,
     COL_GAME_STATE_ID,
     COL_ID,
@@ -12,7 +12,7 @@ from db.converters._columns import (
     COL_POINTS_OF_INTEREST,
     COL_TAGS,
 )
-from db.converters._uuid_text import uuid_to_text
+from db.converters._common import models_to_rows, uuid_to_text
 from models.location import Location
 
 
@@ -27,7 +27,7 @@ def location_to_row(loc: Location, game_state_id: str) -> dict:
         COL_TAGS: loc.tags,
         "connected_locations": [str(uid) for uid in loc.connected_locations],
         COL_NPCS_PRESENT: [str(uid) for uid in loc.npcs_present],
-        COL_POINTS_OF_INTEREST: [poi.model_dump(mode="json") for poi in loc.points_of_interest],
+        COL_POINTS_OF_INTEREST: models_to_rows(loc.points_of_interest),
         COL_OBJECT_STATES: loc.object_states,
     }
 

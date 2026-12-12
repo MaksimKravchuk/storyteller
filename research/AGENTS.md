@@ -39,7 +39,7 @@ guards and knowledge-node creation stay in `cast/` and `prompts/`.
 
 - New provider: subclass `BaseSearchClient`, add a `PROVIDER_*` constant and
   branch in `create_search_client` (all in `search.py`), and add it to
-  `db.repo_settings_search.ALLOWED_SEARCH_PROVIDERS` for the admin switch.
+  `db.repo_settings.ALLOWED_SEARCH_PROVIDERS` for the admin switch.
 - Required config is checked in `__init__` and raises `ValueError`
   (`TavilySearchClient`, `SearXNGSearchClient`).
 - Soft misses return `[]`: non-200 status, missing article or zero hits
