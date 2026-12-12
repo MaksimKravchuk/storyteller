@@ -14,6 +14,7 @@ from benchmarks.cli import _args, _calibrate, _calibrate_io, _golden_update, _ma
 from benchmarks.cli._run import RunContext
 from benchmarks.harness import baselines, golden
 from benchmarks.harness.types import Scenario, ScenarioAggregate, ScenarioReport
+from tests._benchmark_helpers import _scenario_report
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -30,20 +31,12 @@ pytestmark = [
 
 
 def _report(scenario_id: str, *, awarded: int) -> ScenarioReport:
-    return ScenarioReport(
-        scenario_id=scenario_id,
-        scenario_label=scenario_id,
-        iteration=0,
+    return _scenario_report(
+        scenario_id,
         total_base=10,
         total_awarded=awarded,
-        element_scores=[],
-        captured_turns=[],
-        panel=[],
-        skipped_panel_candidates=[],
         engine_git_sha="deadbee1",
         engine_models={"director_model": "gpt-5.4-mini"},
-        started_at="2026-04-20T00:00:00+00:00",
-        duration_seconds=1.0,
     )
 
 

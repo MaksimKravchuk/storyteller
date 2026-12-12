@@ -9,19 +9,18 @@ pytestmark = [
     pytest.mark.db,
     allure.epic("Admin panel"),
     allure.feature("Search provider settings"),
+    pytest.mark.asyncio,
 ]
 
 
 @allure.story("Empty store")
 @allure.title("search_overrides returns an empty dict when nothing is stored")
-@pytest.mark.asyncio
 async def test_empty_returns_empty(repo) -> None:
     assert await repo.settings.search_overrides() == {}
 
 
 @allure.story("Upsert")
 @allure.title("save_search inserts a provider row and search_overrides reads it back")
-@pytest.mark.asyncio
 async def test_set_and_get_roundtrip(repo) -> None:
     await repo.settings.save_search("provider", "tavily")
     assert (await repo.settings.search_overrides())["provider"] == "tavily"
@@ -29,7 +28,6 @@ async def test_set_and_get_roundtrip(repo) -> None:
 
 @allure.story("Upsert")
 @allure.title("save_search upserts the same field idempotently")
-@pytest.mark.asyncio
 async def test_set_search_updates_existing(repo) -> None:
     await repo.settings.save_search("provider", "tavily")
     await repo.settings.save_search("provider", "searxng")
@@ -38,7 +36,6 @@ async def test_set_search_updates_existing(repo) -> None:
 
 @allure.story("Upsert")
 @allure.title("provider and both credentials round-trip together")
-@pytest.mark.asyncio
 async def test_credentials_roundtrip(repo) -> None:
     await repo.settings.save_search("provider", "tavily")
     await repo.settings.save_search("tavily_api_key", "tvly-x")
@@ -52,7 +49,6 @@ async def test_credentials_roundtrip(repo) -> None:
 
 @allure.story("Clear")
 @allure.title("clear_search deletes every stored search setting")
-@pytest.mark.asyncio
 async def test_clear_deletes(repo) -> None:
     await repo.settings.save_search("provider", "tavily")
     await repo.settings.save_search("tavily_api_key", "tvly-x")
@@ -62,7 +58,6 @@ async def test_clear_deletes(repo) -> None:
 
 @allure.story("Validation")
 @allure.title("save_search rejects an unknown field, provider, or empty value")
-@pytest.mark.asyncio
 async def test_set_search_validation(repo) -> None:
     with pytest.raises(ValueError, match="unknown search field"):
         await repo.settings.save_search("nonsense", "x")

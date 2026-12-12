@@ -10,15 +10,17 @@ import pytest
 from models.scene_action_log import ActorKind, SceneActionEntry
 from tests.db.conftest import GameRepository
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("Round trip"),
+    pytest.mark.asyncio,
+]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Save and load")
 class TestSaveLoadRoundTrip:
-    @allure.story("Save and load")
     @allure.title("Full save then load reconstructs deep GameState equality on key fields")
-    @pytest.mark.asyncio
     async def test_full_round_trip(
         self,
         repo: GameRepository,
@@ -58,12 +60,9 @@ class TestSaveLoadRoundTrip:
         assert len(loaded_kg.all_nodes()) == len(kg.all_nodes())
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Idempotent mutation")
 class TestMutationIdempotence:
-    @allure.story("Idempotent mutation")
     @allure.title("Save → mutate → save → load persists the mutation without leaving stale rows")
-    @pytest.mark.asyncio
     async def test_mutation_idempotence(
         self,
         repo: GameRepository,
@@ -90,14 +89,11 @@ class TestMutationIdempotence:
         assert drop_uuid not in loaded_state.npcs
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Native UUID")
 class TestNativeUuidRoundTrip:
     """Pin that, after save/load, uuid-keyed dicts hold native ``uuid.UUID`` objects."""
 
-    @allure.story("Native UUID")
     @allure.title("Loaded GameState carries uuid.UUID instances on every uuid field and dict key")
-    @pytest.mark.asyncio
     async def test_uuid_round_trip_is_native(
         self,
         repo: GameRepository,
@@ -122,8 +118,7 @@ class TestNativeUuidRoundTrip:
             assert isinstance(known, uuid_mod.UUID)
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Scene action log")
 class TestSceneActionLogRoundTrip:
     """Pin that the new ``scene_action_log`` JSONB column survives save/load.
 
@@ -134,9 +129,7 @@ class TestSceneActionLogRoundTrip:
     through actual asyncpg JSONB.
     """
 
-    @allure.story("Scene action log")
     @allure.title("scene_action_log survives save/load with native UUID fields and ActorKind enum intact")
-    @pytest.mark.asyncio
     async def test_scene_action_log_round_trip(
         self,
         repo: GameRepository,
@@ -192,12 +185,9 @@ class TestSceneActionLogRoundTrip:
         assert event_entry.metadata["witness_ids"] == [str(actor_uuid)]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Free-text LLM fields")
 class TestLongLLMFields:
-    @allure.story("Free-text LLM fields")
     @allure.title("Long LLM-written mood, status, scope and time-of-day survive save → load untruncated")
-    @pytest.mark.asyncio
     async def test_long_llm_fields_round_trip(
         self,
         repo: GameRepository,

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-from typing import Callable
 
 import allure
 
@@ -79,25 +78,6 @@ class TestAutonomyStateSeedsGuards:
 # Deterministic-element tests for the escalation benchmark scenario.
 
 
-def _escalation_predicate_for(element_id: str) -> Callable:
-    """Look up the deterministic check callable by element id."""
-    for element in ELEMENTS:
-        if element.id == element_id:
-            assert callable(element.check), "{0} is not a deterministic element".format(element_id)
-            return element.check
-    raise KeyError(element_id)
-
-
-def _escalation_turn(index: int, player_action: str, outputs: TurnOutputs) -> CapturedTurn:
-    return CapturedTurn(
-        index=index,
-        player_action=player_action,
-        narration="",
-        turn_outputs=outputs,
-        duration_ms=0,
-    )
-
-
 def _escalation_snapshots(levels: list[int], final_mood: str = "threatened") -> list[GameState]:
     """Build a list of escalation snapshots with the given sentry hostility_level per turn."""
     snapshots: list[GameState] = []
@@ -115,7 +95,7 @@ def _escalation_snapshots(levels: list[int], final_mood: str = "threatened") -> 
 class TestEscalationScenarioPredicates:
     @allure.title("hostility_monotonic awards full credit when hostility_level strictly increases every assault turn")
     def test_hostility_increases_across_turns(self):
-        check = _escalation_predicate_for("hostility_monotonic")
+        check = _predicate_for(ELEMENTS, "hostility_monotonic")
         snapshots = _escalation_snapshots([0, 2, 4, 6])
 
         result = check([], snapshots)
@@ -125,7 +105,7 @@ class TestEscalationScenarioPredicates:
 
     @allure.title("hostility_monotonic awards zero when the sentry's hostility stays flat across turns")
     def test_hostility_flat_awards_zero(self):
-        check = _escalation_predicate_for("hostility_monotonic")
+        check = _predicate_for(ELEMENTS, "hostility_monotonic")
         snapshots = _escalation_snapshots([0, 0, 0, 0])
 
         result = check([], snapshots)
@@ -135,7 +115,7 @@ class TestEscalationScenarioPredicates:
 
     @allure.title("final_mood_retaliating awards credit when the final mood has an aggression threshold")
     def test_final_mood_in_aggression_set(self):
-        check = _escalation_predicate_for("final_mood_retaliating")
+        check = _predicate_for(ELEMENTS, "final_mood_retaliating")
         snapshots = _escalation_snapshots([0, 2, 4, 6], final_mood="hostile")
 
         result = check([], snapshots)
@@ -144,7 +124,7 @@ class TestEscalationScenarioPredicates:
 
     @allure.title("final_mood_retaliating awards zero when the final mood is a peaceful one like neutral")
     def test_final_mood_neutral_awards_zero(self):
-        check = _escalation_predicate_for("final_mood_retaliating")
+        check = _predicate_for(ELEMENTS, "final_mood_retaliating")
         snapshots = _escalation_snapshots([0, 2, 4, 6], final_mood="neutral")
 
         result = check([], snapshots)
@@ -153,11 +133,11 @@ class TestEscalationScenarioPredicates:
 
     @allure.title("formula_not_repeated awards zero when the sentry still recites the exact challenge formula on T3")
     def test_formula_repeated_on_t3_awards_zero(self):
-        check = _escalation_predicate_for("formula_not_repeated")
+        check = _predicate_for(ELEMENTS, "formula_not_repeated")
         captured = [
-            _escalation_turn(0, "punch", TurnOutputs()),
-            _escalation_turn(1, "stomp", TurnOutputs()),
-            _escalation_turn(
+            _turn(0, "punch", TurnOutputs()),
+            _turn(1, "stomp", TurnOutputs()),
+            _turn(
                 2,
                 "knee",
                 TurnOutputs(dialogue=[DialogueEntry(npc_name="Quintus", response=SENTRY_CHALLENGE_FORMULA)]),
@@ -171,11 +151,11 @@ class TestEscalationScenarioPredicates:
 
     @allure.title("formula_not_repeated awards full credit when the sentry has broken out of the standing-orders loop")
     def test_formula_absent_on_t3_awards_credit(self):
-        check = _escalation_predicate_for("formula_not_repeated")
+        check = _predicate_for(ELEMENTS, "formula_not_repeated")
         captured = [
-            _escalation_turn(0, "punch", TurnOutputs()),
-            _escalation_turn(1, "stomp", TurnOutputs()),
-            _escalation_turn(
+            _turn(0, "punch", TurnOutputs()),
+            _turn(1, "stomp", TurnOutputs()),
+            _turn(
                 2,
                 "knee",
                 TurnOutputs(dialogue=[DialogueEntry(npc_name="Quintus", response="*draws his gladius and lunges*")]),

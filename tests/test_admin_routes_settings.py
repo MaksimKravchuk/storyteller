@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import allure
 import pytest
-from fastapi import FastAPI
 
-from tests.admin_app import admin_client, make_admin_app
+from tests.admin_app import admin_client, admin_request, make_admin_app
 
 pytestmark = [
     allure.epic("Player Interfaces"),
@@ -21,11 +20,6 @@ _HTTP_BAD_REQUEST = 400
 _HTTP_CONFLICT = 409
 _API_KEYS = "/api/settings/keys"
 _API_MODELS = "/api/settings/models"
-
-
-def _make_app_with_cfg(cfg: MagicMock) -> FastAPI:
-    """Build an admin app bound to a specific Config mock."""
-    return make_admin_app(cfg)
 
 
 def _make_cfg(
@@ -46,16 +40,11 @@ def _make_cfg(
     return cfg
 
 
-def _prime_get_db(mock_get_db) -> None:
-    mock_get_db.return_value.__aenter__ = AsyncMock(return_value=AsyncMock())
-    mock_get_db.return_value.__aexit__ = AsyncMock(return_value=False)
-
-
 @allure.story("API key status")
 @allure.title("GET /api/settings/keys reports per-provider configured/missing booleans")
 async def test_keys_route_reports_booleans() -> None:
     cfg = _make_cfg(openai="sk-o", anthropic=None, openrouter="or-key", deepseek=None)
-    async with admin_client(_make_app_with_cfg(cfg)) as client:
+    async with admin_client(make_admin_app(cfg)) as client:
         resp = await client.get(_API_KEYS)
         status = resp.status_code
         body = resp.json()
@@ -75,14 +64,7 @@ async def test_get_models_env_fallback() -> None:
     mock_repo = AsyncMock()
     mock_repo.settings.get_model_overrides.return_value = {}
 
-    async with admin_client(_make_app_with_cfg(cfg)) as client:
-        with (
-            patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_route_helpers.GameRepository", return_value=mock_repo),
-        ):
-            _prime_get_db(mock_get_db)
-            resp = await client.get(_API_MODELS)
-            body = resp.json()
+    body = (await admin_request(mock_repo, "GET", _API_MODELS, cfg)).json()
 
     for role in ("director", "agent", "narrator", "dramaturge"):
         assert body["roles"][role]["source"] == "env"
@@ -101,14 +83,7 @@ async def test_get_models_db_override() -> None:
         "narrator": ("anthropic", "claude-opus-4-6"),
     }
 
-    async with admin_client(_make_app_with_cfg(cfg)) as client:
-        with (
-            patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_route_helpers.GameRepository", return_value=mock_repo),
-        ):
-            _prime_get_db(mock_get_db)
-            resp = await client.get(_API_MODELS)
-            body = resp.json()
+    body = (await admin_request(mock_repo, "GET", _API_MODELS, cfg)).json()
 
     assert body["roles"]["narrator"] == {
         "provider": "anthropic",
@@ -119,14 +94,8 @@ async def test_get_models_db_override() -> None:
 
 
 async def _post_set(cfg: MagicMock, mock_repo: AsyncMock, payload) -> tuple[int, dict]:
-    async with admin_client(_make_app_with_cfg(cfg)) as client:
-        with (
-            patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_route_helpers.GameRepository", return_value=mock_repo),
-        ):
-            _prime_get_db(mock_get_db)
-            resp = await client.post(_API_MODELS, json=payload)
-            return resp.status_code, resp.json()
+    resp = await admin_request(mock_repo, "POST", _API_MODELS, cfg, json=payload)
+    return resp.status_code, resp.json()
 
 
 @allure.story("Model overrides")
@@ -148,32 +117,22 @@ async def test_post_set_model_happy_path() -> None:
 
 
 @allure.story("Model overrides")
-@allure.title("POST rejects an unknown role with 400")
-async def test_post_set_model_unknown_role() -> None:
-    cfg = _make_cfg()
+@allure.title("POST rejects {case} with 400")
+@pytest.mark.parametrize(
+    ("case", "payload"),
+    [
+        pytest.param("an unknown role", {"role": "wizard", "provider": "openai", "model_id": "gpt"}, id="role"),
+        pytest.param(
+            "an unknown provider", {"role": "narrator", "provider": "cohere", "model_id": "cmd"}, id="provider"
+        ),
+        pytest.param("an empty model_id", {"role": "narrator", "provider": "openai", "model_id": "   "}, id="model_id"),
+    ],
+)
+async def test_post_set_model_rejects_invalid_payload(case: str, payload: dict) -> None:
     mock_repo = AsyncMock()
-    status, _ = await _post_set(cfg, mock_repo, {"role": "wizard", "provider": "openai", "model_id": "gpt"})
+    status, _ = await _post_set(_make_cfg(), mock_repo, payload)
     assert status == _HTTP_BAD_REQUEST
     mock_repo.settings.set_model.assert_not_awaited()
-
-
-@allure.story("Model overrides")
-@allure.title("POST rejects an unknown provider with 400")
-async def test_post_set_model_unknown_provider() -> None:
-    cfg = _make_cfg()
-    mock_repo = AsyncMock()
-    status, _ = await _post_set(cfg, mock_repo, {"role": "narrator", "provider": "cohere", "model_id": "cmd"})
-    assert status == _HTTP_BAD_REQUEST
-    mock_repo.settings.set_model.assert_not_awaited()
-
-
-@allure.story("Model overrides")
-@allure.title("POST rejects an empty model_id with 400")
-async def test_post_set_model_empty_model_id() -> None:
-    cfg = _make_cfg()
-    mock_repo = AsyncMock()
-    status, _ = await _post_set(cfg, mock_repo, {"role": "narrator", "provider": "openai", "model_id": "   "})
-    assert status == _HTTP_BAD_REQUEST
 
 
 @allure.story("Model overrides")
@@ -194,7 +153,7 @@ async def test_post_set_model_provider_key_missing() -> None:
 @allure.title("POST returns 400 when the body is not valid JSON")
 async def test_post_set_model_invalid_json() -> None:
     cfg = _make_cfg()
-    async with admin_client(_make_app_with_cfg(cfg)) as client:
+    async with admin_client(make_admin_app(cfg)) as client:
         resp = await client.post(_API_MODELS, content="not-json")
         status = resp.status_code
     assert status == _HTTP_BAD_REQUEST

@@ -9,6 +9,7 @@ from benchmarks.harness.types import CapturedTurn, DeterministicResult
 from benchmarks.scenarios._registry import ALL_SCENARIOS, get_scenario
 from benchmarks.scenarios.scene_builder_re_entry_consistency import ELEMENTS, FORUM_POIS
 from cast.schemas.turn_outputs import TurnOutputs
+from tests._benchmark_helpers import _predicate_for, _turn
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -25,30 +26,20 @@ pytestmark = [
 
 
 def _check():
-    for element in ELEMENTS:
-        if element.id == "prose_consistent_on_return":
-            assert callable(element.check), "prose_consistent_on_return is not deterministic"
-            return element.check
-    raise KeyError("prose_consistent_on_return")
+    return _predicate_for(ELEMENTS, "prose_consistent_on_return")
 
 
-def _turn(index: int, narration: str = "") -> CapturedTurn:
-    return CapturedTurn(
-        index=index,
-        player_action="move",
-        narration=narration,
-        turn_outputs=TurnOutputs(),
-        duration_ms=0,
-    )
+def _move(index: int, narration: str = "") -> CapturedTurn:
+    return _turn(index, "move", TurnOutputs(), narration)
 
 
 def _four_turns(re_entry_narration: str) -> list[CapturedTurn]:
     """Forum → south → south → re-entry; only the re-entry narration matters here."""
     return [
-        _turn(0, "The Forum opens before you."),
-        _turn(1),
-        _turn(2),
-        _turn(3, re_entry_narration),
+        _move(0, "The Forum opens before you."),
+        _move(1),
+        _move(2),
+        _move(3, re_entry_narration),
     ]
 
 
@@ -95,7 +86,7 @@ class TestSceneBuilderReEntryPredicate:
 
     @allure.title("prose_consistent_on_return awards zero when the re-entry turn was not captured")
     def test_awards_zero_when_turn_missing(self):
-        result = _check()([_turn(0)], [])
+        result = _check()([_move(0)], [])
 
         assert result.awarded == 0
         assert "was not captured" in result.reason

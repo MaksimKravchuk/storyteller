@@ -24,10 +24,9 @@ belong to a group already here.
   through `run_scenario_once`, marked `@pytest.mark.benchmark`.
 - `test_golden_narration.py` — no-LLM golden narration snapshot checks
   (ADR-0016).
-- `test_temperature_override.py`, `test_temperature_override_seam.py`,
-  `_temperature_test_env.py` — env parsing and the consumer seam into the
+- `test_temperature_override.py` — env parsing and the consumer seam into the
   engine factory (ADR-0003).
-- `test_calibrate_drift.py`, `test_calibrate_drift_table.py` — drift math.
+- `test_calibrate_drift.py` — drift math and the drift table.
 - `test_npc_autonomy_murder_plot_detectors.py` — rubric detector logic.
 
 # Local Rules
@@ -40,11 +39,11 @@ belong to a group already here.
 
 # Patterns
 
-- Consumer-seam style for harness wiring: `test_temperature_override_seam.py`
+- Consumer-seam style for harness wiring: `test_temperature_override.py`
   asserts the env value reaches the factory's `temperature_override` kwarg
   through `_prepare_engine`, not just that the parser returns it.
-- Shared env setup lives in a `_`-prefixed helper module
-  (`_temperature_test_env.py`) rather than a conftest.
+- Env setup shared by a file's tests lives in that file (`_set_env` in
+  `test_temperature_override.py`) rather than a conftest.
 - Detector regressions get a synthetic `CapturedTurn` test, as
   `test_npc_autonomy_murder_plot_detectors.py` does for the concealed-weapon
   false positive on `clash_occurred`.

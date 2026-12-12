@@ -49,7 +49,7 @@ domain/ORM conversion. It does not own schema migrations
 - Do not merge ORM shape into [models](/models/AGENTS.md).
 - Prove persistence changes through repository round-trip tests
   (`tests/db/`, Docker required; mocked-session tests such as
-  `tests/test_repo_saver_uuid.py` run anywhere).
+  `tests/test_repo_mocked.py` run anywhere).
 - Coordinate model conversion changes with [db converters](/db/converters/AGENTS.md).
 - A schema change in `tables.py` ships with an Alembic revision.
 
@@ -72,7 +72,7 @@ domain/ORM conversion. It does not own schema migrations
 
 - Do not assume `game_state.uuid` is the stored id: the upsert on
   `session_id` keeps the old row id, and `StateSaver.save` copies it back.
-  Guarded by `tests/test_repo_saver_uuid.py`.
+  Guarded by `tests/test_repo_mocked.py`.
 - Do not drop knowledge-edge metadata or actor-root edges on save/load
   (ADR-0008; `tests/db/test_repo_loader.py`).
 - Do not discard `connect_args` from `_adapt_url_for_asyncpg`; SSL settings

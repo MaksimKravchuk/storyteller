@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import allure
 import pytest
-from fastapi import FastAPI
 from pydantic import ValidationError
 
 from config import Config
-from tests.admin_app import admin_client, make_admin_app
+from tests.admin_app import admin_request
 from interfaces.admin_routes_settings import (
     SetSearchRequest,
     build_search_view,
@@ -27,26 +26,10 @@ _HTTP_BAD_REQUEST = 400
 _API_SEARCH = "/api/settings/search"
 
 
-def _make_app(cfg: Config) -> FastAPI:
-    return make_admin_app(cfg)
-
-
 def _repo_with(stored: dict) -> AsyncMock:
     repo = AsyncMock()
     repo.settings.search_overrides.return_value = stored
     return repo
-
-
-def _prime_get_db(mock_get_db) -> None:
-    mock_get_db.return_value.__aenter__ = AsyncMock(return_value=AsyncMock())
-    mock_get_db.return_value.__aexit__ = AsyncMock(return_value=False)
-
-
-def _patched(repo: AsyncMock):
-    return (
-        patch("interfaces.admin_route_helpers.get_db"),
-        patch("interfaces.admin_route_helpers.GameRepository", return_value=repo),
-    )
 
 
 @allure.story("Search settings API")
@@ -54,12 +37,8 @@ def _patched(repo: AsyncMock):
 @pytest.mark.asyncio
 async def test_get_search_default() -> None:
     repo = _repo_with({})
-    get_db_patch, repo_patch = _patched(repo)
-    async with admin_client(_make_app(Config(openai_api_key="k", tavily_api_key=None))) as client:
-        with get_db_patch as mock_get_db, repo_patch:
-            _prime_get_db(mock_get_db)
-            resp = await client.get(_API_SEARCH)
-            body = resp.json()
+    resp = await admin_request(repo, "GET", _API_SEARCH, Config(openai_api_key="k", tavily_api_key=None))
+    body = resp.json()
     assert body["provider"] == "wikipedia"
     assert body["source"] == "env"
     assert body["tavily_api_key_set"] is False
@@ -70,12 +49,8 @@ async def test_get_search_default() -> None:
 @pytest.mark.asyncio
 async def test_get_search_masks_secret() -> None:
     repo = _repo_with({"provider": "tavily", "tavily_api_key": "tvly-super-secret"})
-    get_db_patch, repo_patch = _patched(repo)
-    async with admin_client(_make_app(Config(openai_api_key="k"))) as client:
-        with get_db_patch as mock_get_db, repo_patch:
-            _prime_get_db(mock_get_db)
-            resp = await client.get(_API_SEARCH)
-            body = resp.json()
+    resp = await admin_request(repo, "GET", _API_SEARCH, Config(openai_api_key="k"))
+    body = resp.json()
     assert body["provider"] == "tavily"
     assert body["source"] == "db"
     assert body["tavily_api_key_set"] is True
@@ -87,12 +62,10 @@ async def test_get_search_masks_secret() -> None:
 @pytest.mark.asyncio
 async def test_set_search_tavily_with_key() -> None:
     repo = _repo_with({})
-    get_db_patch, repo_patch = _patched(repo)
-    async with admin_client(_make_app(Config(openai_api_key="k"))) as client:
-        with get_db_patch as mock_get_db, repo_patch:
-            _prime_get_db(mock_get_db)
-            resp = await client.post(_API_SEARCH, json={"provider": "tavily", "tavily_api_key": "tvly-x"})
-            assert resp.status_code == _HTTP_OK
+    resp = await admin_request(
+        repo, "POST", _API_SEARCH, Config(openai_api_key="k"), json={"provider": "tavily", "tavily_api_key": "tvly-x"}
+    )
+    assert resp.status_code == _HTTP_OK
     repo.settings.save_search.assert_any_await("provider", "tavily")
     repo.settings.save_search.assert_any_await("tavily_api_key", "tvly-x")
 
@@ -102,12 +75,8 @@ async def test_set_search_tavily_with_key() -> None:
 @pytest.mark.asyncio
 async def test_set_search_tavily_missing_key() -> None:
     repo = _repo_with({})
-    get_db_patch, repo_patch = _patched(repo)
-    async with admin_client(_make_app(Config(openai_api_key="k"))) as client:
-        with get_db_patch as mock_get_db, repo_patch:
-            _prime_get_db(mock_get_db)
-            resp = await client.post(_API_SEARCH, json={"provider": "tavily"})
-            assert resp.status_code == _HTTP_BAD_REQUEST
+    resp = await admin_request(repo, "POST", _API_SEARCH, Config(openai_api_key="k"), json={"provider": "tavily"})
+    assert resp.status_code == _HTTP_BAD_REQUEST
     repo.settings.save_search.assert_not_awaited()
 
 
@@ -116,12 +85,8 @@ async def test_set_search_tavily_missing_key() -> None:
 @pytest.mark.asyncio
 async def test_set_search_invalid_provider() -> None:
     repo = _repo_with({})
-    get_db_patch, repo_patch = _patched(repo)
-    async with admin_client(_make_app(Config(openai_api_key="k"))) as client:
-        with get_db_patch as mock_get_db, repo_patch:
-            _prime_get_db(mock_get_db)
-            resp = await client.post(_API_SEARCH, json={"provider": "bing"})
-            assert resp.status_code == _HTTP_BAD_REQUEST
+    resp = await admin_request(repo, "POST", _API_SEARCH, Config(openai_api_key="k"), json={"provider": "bing"})
+    assert resp.status_code == _HTTP_BAD_REQUEST
 
 
 @allure.story("Search settings API")
@@ -129,12 +94,8 @@ async def test_set_search_invalid_provider() -> None:
 @pytest.mark.asyncio
 async def test_clear_search() -> None:
     repo = _repo_with({"provider": "tavily"})
-    get_db_patch, repo_patch = _patched(repo)
-    async with admin_client(_make_app(Config(openai_api_key="k"))) as client:
-        with get_db_patch as mock_get_db, repo_patch:
-            _prime_get_db(mock_get_db)
-            resp = await client.delete(_API_SEARCH)
-            assert resp.status_code == _HTTP_OK
+    resp = await admin_request(repo, "DELETE", _API_SEARCH, Config(openai_api_key="k"))
+    assert resp.status_code == _HTTP_OK
     repo.settings.clear_search.assert_awaited_once()
 
 

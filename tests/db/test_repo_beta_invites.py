@@ -13,7 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db import tables as tbl
 from db.repo_accounts import BetaInviteStore
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("Beta invites"),
+    allure.story("Invite management"),
+    pytest.mark.asyncio,
+]
 
 
 async def _create_account(async_session: AsyncSession, email: str, created_at=None) -> dict:
@@ -24,12 +30,8 @@ async def _create_account(async_session: AsyncSession, email: str, created_at=No
     return dict(rows.mappings().one())
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Beta invites")
 class TestBetaInvites:
-    @allure.story("Invite management")
     @allure.title("upsert_invite normalizes and creates a beta invite")
-    @pytest.mark.asyncio
     async def test_upsert_invite_normalizes_and_creates_invite(self, async_session: AsyncSession) -> None:
         invite = await BetaInviteStore(async_session).upsert_invite(" Tester@Example.COM ")
 
@@ -37,9 +39,7 @@ class TestBetaInvites:
         assert invite["status"] == "invited"
         assert invite["accepted_at"] is None
 
-    @allure.story("Invite management")
     @allure.title("upsert_invite re-enables an existing revoked invite")
-    @pytest.mark.asyncio
     async def test_upsert_invite_reenables_existing_invite(self, async_session: AsyncSession) -> None:
         await async_session.execute(
             insert(tbl.beta_invites).values(email="tester@example.com", status="revoked"),
@@ -51,9 +51,7 @@ class TestBetaInvites:
         assert invite["status"] == "invited"
         assert invite["accepted_at"] is None
 
-    @allure.story("Invite management")
     @allure.title("upsert_invite preserves an already accepted invite")
-    @pytest.mark.asyncio
     async def test_upsert_invite_preserves_accepted_invite(self, async_session: AsyncSession) -> None:
         await async_session.execute(
             insert(tbl.beta_invites).values(
@@ -69,9 +67,7 @@ class TestBetaInvites:
         assert invite["status"] == "accepted"
         assert invite["accepted_at"] is not None
 
-    @allure.story("Invite management")
     @allure.title("list_invites returns beta invites newest first")
-    @pytest.mark.asyncio
     async def test_list_invites_returns_newest_first(self, async_session: AsyncSession) -> None:
         await async_session.execute(
             insert(tbl.beta_invites).values(email="old@example.com", status="invited"),
@@ -83,9 +79,7 @@ class TestBetaInvites:
 
         assert [invite["email"] for invite in invites[:2]] == ["new@example.com", "old@example.com"]
 
-    @allure.story("Invite management")
     @allure.title("list_invites attaches account_id when an account with that email exists")
-    @pytest.mark.asyncio
     async def test_list_invites_includes_account_id_when_email_matches(self, async_session: AsyncSession) -> None:
         account = await _create_account(async_session, "tester@example.com")
         store = BetaInviteStore(async_session)
@@ -95,9 +89,7 @@ class TestBetaInvites:
         match = next(invite for invite in invites if invite["email"] == "tester@example.com")
         assert str(match["account_id"]) == str(account["id"])
 
-    @allure.story("Invite management")
     @allure.title("list_invites returns null account_id when no account exists for the invite email")
-    @pytest.mark.asyncio
     async def test_list_invites_account_id_null_when_no_account(self, async_session: AsyncSession) -> None:
         store = BetaInviteStore(async_session)
         await store.upsert_invite("orphan@example.com")
@@ -106,9 +98,7 @@ class TestBetaInvites:
         match = next(invite for invite in invites if invite["email"] == "orphan@example.com")
         assert match["account_id"] is None
 
-    @allure.story("Invite management")
     @allure.title("list_invites resolves email collisions deterministically to the most-recent account")
-    @pytest.mark.asyncio
     async def test_list_invites_resolves_email_collision_to_most_recent_account(
         self,
         async_session: AsyncSession,
@@ -130,9 +120,7 @@ class TestBetaInvites:
         # Determinism: repeated calls must return the same winner.
         assert match_first["account_id"] == match_second["account_id"]
 
-    @allure.story("Invite management")
     @allure.title("list_invites JOIN resolves through case-folding for legacy mixed-case account emails")
-    @pytest.mark.asyncio
     async def test_list_invites_join_handles_mixed_case_account_email(self, async_session: AsyncSession) -> None:
         # Insert account email raw (bypass normalize_email) to simulate legacy mixed-case rows.
         await async_session.execute(

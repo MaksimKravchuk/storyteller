@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from tests.admin_app import admin_client, make_admin_app as _make_app
+from tests.admin_app import admin_request
 
 pytestmark = [
     allure.epic("Player Interfaces"),
@@ -22,25 +22,9 @@ _HTTP_BAD_REQUEST = 400
 _BASE_URL = "/api/admin/reliability"
 
 
-def _prime_get_db(mock_get_db) -> None:
-    mock_get_db.return_value.__aenter__ = AsyncMock(return_value=AsyncMock())
-    mock_get_db.return_value.__aexit__ = AsyncMock(return_value=False)
-
-
-async def _reliability_request(
-    mock_repo: AsyncMock,
-    window: str = "24h",
-) -> tuple[int, Any]:
-    async with admin_client(_make_app()) as client:
-        with (
-            patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-            patch("interfaces.admin_route_helpers.GameRepository", return_value=mock_repo),
-        ):
-            _prime_get_db(mock_get_db)
-            resp = await client.get("{0}?window={1}".format(_BASE_URL, window))
-            status = resp.status_code
-            body = resp.json()
-    return status, body
+async def _reliability_request(mock_repo: AsyncMock, window: str = "24h") -> tuple[int, Any]:
+    resp = await admin_request(mock_repo, "GET", "{0}?window={1}".format(_BASE_URL, window))
+    return resp.status_code, resp.json()
 
 
 @allure.story("Reliability route")
@@ -93,9 +77,16 @@ async def test_reliability_route_empty_rows() -> None:
 
 
 @allure.story("Reliability aggregation")
-@allure.title("reliability_aggregates filters by the correct time window")
-async def test_reliability_aggregates_window_cutoff() -> None:
-    """The helper passes a UTC ``since`` timestamp within the expected window."""
+@allure.title("reliability_aggregates computes the since cutoff for window {window}")
+@pytest.mark.parametrize(
+    ("window", "span"),
+    [
+        pytest.param("7d", timedelta(days=7), id="filters by the correct time window"),
+        pytest.param("bogus", timedelta(hours=24), id="falls back to 24h for unknown window strings"),
+    ],
+)
+async def test_reliability_aggregates_window_cutoff(window: str, span: timedelta) -> None:
+    """The helper passes a UTC ``since`` timestamp within the window; unknown windows fall back to 24h."""
     from db.repo_admin import reliability_aggregates
 
     mock_session = AsyncMock()
@@ -104,36 +95,13 @@ async def test_reliability_aggregates_window_cutoff() -> None:
     mock_session.execute.return_value = mock_result
 
     before = datetime.now(tz=timezone.utc)
-    await reliability_aggregates(mock_session, window="7d")
+    await reliability_aggregates(mock_session, window=window)
     after = datetime.now(tz=timezone.utc)
 
     mock_session.execute.assert_awaited_once()
     bind_params: dict[str, Any] = mock_session.execute.call_args.args[1]
     since: datetime = bind_params["since"]
 
-    expected_min = before - timedelta(days=7, seconds=1)
-    expected_max = after - timedelta(days=7) + timedelta(seconds=1)
-    assert expected_min < since < expected_max
-
-
-@allure.story("Reliability aggregation")
-@allure.title("reliability_aggregates falls back to 24h for unknown window strings")
-async def test_reliability_aggregates_unknown_window_fallback() -> None:
-    """Unknown window strings silently fall back to the 24h default."""
-    from db.repo_admin import reliability_aggregates
-
-    mock_session = AsyncMock()
-    mock_result = MagicMock()
-    mock_result.mappings.return_value = []
-    mock_session.execute.return_value = mock_result
-
-    before = datetime.now(tz=timezone.utc)
-    await reliability_aggregates(mock_session, window="bogus")
-    after = datetime.now(tz=timezone.utc)
-
-    bind_params: dict[str, Any] = mock_session.execute.call_args.args[1]
-    since: datetime = bind_params["since"]
-
-    expected_min = before - timedelta(hours=24, seconds=1)
-    expected_max = after - timedelta(hours=24) + timedelta(seconds=1)
+    expected_min = before - span - timedelta(seconds=1)
+    expected_max = after - span + timedelta(seconds=1)
     assert expected_min < since < expected_max

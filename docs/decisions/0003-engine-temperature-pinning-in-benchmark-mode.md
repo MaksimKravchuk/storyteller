@@ -10,7 +10,6 @@ governs:
   - engine
   - cast
   - tests/benchmarks/test_temperature_override.py
-  - tests/benchmarks/test_temperature_override_seam.py
   - tests/test_engine_factory.py
 ---
 # 0003 — Engine-side temperature pinning in benchmark mode
@@ -115,8 +114,7 @@ now use `create_engine` + `restore_session` or
 ## Verification
 
 - Unit tests: `tests/benchmarks/test_temperature_override.py` (env-var
-  parsing) and `tests/benchmarks/test_temperature_override_seam.py`
-  (consumer-seam — env → factory kwarg).
+  parsing and the consumer seam — env → factory kwarg).
 - Engine factory tests: `tests/test_engine_factory.py`
   (`test_create_engine_applies_temperature_override`,
   `test_create_engine_partial_temperature_override`,

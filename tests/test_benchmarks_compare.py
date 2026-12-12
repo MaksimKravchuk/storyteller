@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import sys
 from pathlib import Path
 
@@ -14,7 +13,7 @@ import pytest
 from benchmarks.cli import _auto_compare, _compare, _main, _narration_diff, _pr_comment, _pr_comment_tables
 from benchmarks.harness import baselines
 from benchmarks.harness.bayes._report import verdict_for_scenario
-from tests._benchmark_helpers import _aggregate_dict, _pin_baseline, _rate
+from tests._benchmark_helpers import _aggregate_dict, _aggregate_payload, _pin_baseline, _rate, _write_json
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -26,76 +25,48 @@ pytestmark = [
 # Unit tests for the `benchmarks compare` command and its classifiers.
 
 
-def _aggregate_payload(*, scenario_id="memory", mean=7.0, low_high=(6, 8), stdev=0.5, element_pass_rates=None):
-    """Build a synthetic aggregate payload for compare_command tests."""
-    iterations = 3
-    low, high = low_high
-    return {
-        "scenario_id": scenario_id,
-        "scenario_label": scenario_id,
-        "iterations": iterations,
-        "total_base": 10,
-        "mean_awarded": mean,
-        "min_awarded": low,
-        "max_awarded": high,
-        "stdev_awarded": stdev,
-        "iteration_totals": [low, high, high],
-        "element_pass_rates": element_pass_rates
-        or [
-            {
-                "element_id": "e1",
-                "label": "recall",
-                "base_value": 3,
-                "passes": 2,
-                "iterations": iterations,
-            },
-        ],
-    }
-
-
-def _write_aggregate(path, **overrides):
+def _write_aggregate(path: Path, **overrides) -> None:
     """Write a synthetic aggregate JSON file using overrides over the default payload."""
-    path.write_text(json.dumps(_aggregate_payload(**overrides)), encoding="utf-8")
+    _write_json(path, _aggregate_payload(**overrides))
 
 
 @allure.story("Compare command")
-class TestClassifyRange:
-    @allure.title("non-overlapping current-max < baseline-min is classified as regression")
-    def test_regression_when_current_max_below_baseline_min(self):
-        assert _compare.classify_range(6, 8, 3, 5) == "regression"
-
-    @allure.title("non-overlapping current-min > baseline-max is classified as improvement")
-    def test_improvement_when_current_min_above_baseline_max(self):
-        assert _compare.classify_range(3, 5, 6, 8) == "improvement"
-
-    @allure.title("overlapping ranges are classified as noise — the signal is absent")
-    def test_overlap_is_noise(self):
-        assert _compare.classify_range(4, 8, 5, 9) == "noise"
-        assert _compare.classify_range(5, 9, 4, 8) == "noise"
-        assert _compare.classify_range(4, 8, 4, 8) == "noise"
+@allure.title("classify_range: {title}")
+@pytest.mark.parametrize(
+    ("title", "ranges", "expected"),
+    [
+        pytest.param("non-overlapping current-max < baseline-min is a regression", (6, 8, 3, 5), "regression"),
+        pytest.param("non-overlapping current-min > baseline-max is an improvement", (3, 5, 6, 8), "improvement"),
+        pytest.param("overlapping ranges are noise (current above)", (4, 8, 5, 9), "noise"),
+        pytest.param("overlapping ranges are noise (current below)", (5, 9, 4, 8), "noise"),
+        pytest.param("identical ranges are noise", (4, 8, 4, 8), "noise"),
+    ],
+)
+def test_classify_range(title: str, ranges: tuple[int, int, int, int], expected: str) -> None:
+    assert _compare.classify_range(*ranges) == expected
 
 
 @allure.story("Compare command")
-class TestClassifyPassRate:
-    @allure.title("3/3 baseline → 1/3 current is a regression (majority → minority)")
-    def test_regression_on_majority_loss(self):
-        pair = _compare.PassRatePair(label="e", baseline_passes=3, baseline_iters=3, current_passes=1, current_iters=3)
-        assert _compare.classify_pass_rate(pair) == "regression"
-
-    @allure.title("2/3 baseline → 3/3 current is noise — both sides remain in the majority")
-    def test_noise_when_both_majority(self):
-        pair = _compare.PassRatePair(label="e", baseline_passes=2, baseline_iters=3, current_passes=3, current_iters=3)
-        assert _compare.classify_pass_rate(pair) == "noise"
-
-    @allure.title("1/3 baseline → 3/3 current is an improvement (minority → majority)")
-    def test_improvement_on_majority_gain(self):
-        pair = _compare.PassRatePair(label="e", baseline_passes=1, baseline_iters=3, current_passes=3, current_iters=3)
-        assert _compare.classify_pass_rate(pair) == "improvement"
-
-    @allure.title("Zero-iteration inputs render as - rather than silently claiming noise")
-    def test_zero_iters_renders_dash(self):
-        pair = _compare.PassRatePair(label="e", baseline_passes=0, baseline_iters=0, current_passes=0, current_iters=0)
-        assert _compare.classify_pass_rate(pair) == "-"
+@allure.title("classify_pass_rate: {title}")
+@pytest.mark.parametrize(
+    ("title", "passes", "expected"),
+    [
+        pytest.param("3/3 baseline → 1/3 current is a regression (majority → minority)", (3, 3, 1, 3), "regression"),
+        pytest.param("2/3 baseline → 3/3 current is noise — both sides in the majority", (2, 3, 3, 3), "noise"),
+        pytest.param("1/3 baseline → 3/3 current is an improvement (minority → majority)", (1, 3, 3, 3), "improvement"),
+        pytest.param("zero-iteration inputs render as - rather than claiming noise", (0, 0, 0, 0), "-"),
+    ],
+)
+def test_classify_pass_rate(title: str, passes: tuple[int, int, int, int], expected: str) -> None:
+    baseline_passes, baseline_iters, current_passes, current_iters = passes
+    pair = _compare.PassRatePair(
+        label="e",
+        baseline_passes=baseline_passes,
+        baseline_iters=baseline_iters,
+        current_passes=current_passes,
+        current_iters=current_iters,
+    )
+    assert _compare.classify_pass_rate(pair) == expected
 
 
 @allure.story("Compare command")
@@ -169,10 +140,7 @@ class TestCompareCommand:
     @allure.title("compare_command rejects per-iteration reports with a clear error")
     def test_rejects_per_iteration_report(self, tmp_path):
         per_iter = tmp_path / "per_iter.json"
-        per_iter.write_text(
-            json.dumps({"scenario_id": "x", "iteration": 0, "total_awarded": 1, "total_base": 2}),
-            encoding="utf-8",
-        )
+        _write_json(per_iter, {"scenario_id": "x", "iteration": 0, "total_awarded": 1, "total_base": 2})
         good = tmp_path / "good.json"
         _write_aggregate(good)
         args = argparse.Namespace(baseline=str(per_iter), current=str(good))
@@ -185,47 +153,51 @@ class TestCompareCommand:
 # Unit tests for :func:`classify_stdev_overlap` — the k-sigma overlap rule.
 
 
+_ZERO = float(0)
+
+
 @allure.story("Auto-compare")
-class TestClassifyStdevOverlap:
-    @allure.title("regression when current's k-sigma upper band sits strictly below baseline's lower band")
-    def test_regression_non_overlap(self):
+@allure.title("classify_stdev_overlap: {title}")
+@pytest.mark.parametrize(
+    ("title", "bands", "sigma_multiplier", "expected"),
+    [
         # baseline 8 ± 1 = [7, 9]; current 5 ± 1 = [4, 6]; 6 < 7 → regression
-        assert _compare.classify_stdev_overlap(8.0, 1.0, 5.0, 1.0) == "regression"
-
-    @allure.title("improvement when current's k-sigma lower band sits strictly above baseline's upper band")
-    def test_improvement_non_overlap(self):
+        pytest.param(
+            "current's upper band strictly below baseline's lower band", (8.0, 1.0, 5.0, 1.0), 1.0, "regression"
+        ),
         # baseline 5 ± 1 = [4, 6]; current 8 ± 1 = [7, 9]; 7 > 6 → improvement
-        assert _compare.classify_stdev_overlap(5.0, 1.0, 8.0, 1.0) == "improvement"
-
-    @allure.title("noise when k-sigma bands overlap (even partially)")
-    def test_noise_overlap(self):
+        pytest.param(
+            "current's lower band strictly above baseline's upper band", (5.0, 1.0, 8.0, 1.0), 1.0, "improvement"
+        ),
         # baseline 7 ± 1 = [6, 8]; current 6.5 ± 1 = [5.5, 7.5]; overlap on [6, 7.5]
-        assert _compare.classify_stdev_overlap(7.0, 1.0, 6.5, 1.0) == "noise"
-
-    @allure.title("noise when current and baseline share the same mean regardless of stdev")
-    def test_equal_means_is_noise(self):
-        assert _compare.classify_stdev_overlap(7.0, 0.5, 7.0, 0.5) == "noise"
-
-    @allure.title("stdev=0 collapses to strict mean comparison (regression / improvement / equal)")
-    def test_zero_stdev_collapses_to_mean(self):
-        zero = float(0)
-        assert _compare.classify_stdev_overlap(8.0, zero, 5.0, zero) == "regression"
-        assert _compare.classify_stdev_overlap(5.0, zero, 8.0, zero) == "improvement"
-        assert _compare.classify_stdev_overlap(7.0, zero, 7.0, zero) == "noise"
-
-    @allure.title("larger sigma_multiplier widens the bands, turning a previous regression into noise")
-    def test_sigma_multiplier_widens_band(self):
+        pytest.param("noise when bands overlap (even partially)", (7.0, 1.0, 6.5, 1.0), 1.0, "noise"),
+        pytest.param("noise when both share the same mean regardless of stdev", (7.0, 0.5, 7.0, 0.5), 1.0, "noise"),
+        pytest.param("stdev=0 collapses to strict mean comparison: lower", (8.0, _ZERO, 5.0, _ZERO), 1.0, "regression"),
+        pytest.param(
+            "stdev=0 collapses to strict mean comparison: higher", (5.0, _ZERO, 8.0, _ZERO), 1.0, "improvement"
+        ),
+        pytest.param("stdev=0 collapses to strict mean comparison: equal", (7.0, _ZERO, 7.0, _ZERO), 1.0, "noise"),
         # baseline 7 ± 1 = [6, 8]; current 5 ± 1 = [4, 6] — touching at 6 → noise at k=1
-        assert _compare.classify_stdev_overlap(7.0, 1.0, 5.0, 1.0) == "noise"
+        pytest.param("bands touching at k=1 are noise", (7.0, 1.0, 5.0, 1.0), 1.0, "noise"),
         # k=2: baseline [5, 9], current [3, 7] — still overlap → noise
-        assert _compare.classify_stdev_overlap(7.0, 1.0, 5.0, 1.0, sigma_multiplier=2.0) == "noise"
+        pytest.param("larger sigma_multiplier widens the bands into noise", (7.0, 1.0, 5.0, 1.0), 2.0, "noise"),
         # k=0.5: baseline [6.5, 7.5], current [4.5, 5.5] — 5.5 < 6.5 → regression
-        assert _compare.classify_stdev_overlap(7.0, 1.0, 5.0, 1.0, sigma_multiplier=0.5) == "regression"
+        pytest.param(
+            "smaller sigma_multiplier narrows the bands into regression", (7.0, 1.0, 5.0, 1.0), 0.5, "regression"
+        ),
+    ],
+)
+def test_classify_stdev_overlap(
+    title: str,
+    bands: tuple[float, float, float, float],
+    sigma_multiplier: float,
+    expected: str,
+) -> None:
+    assert _compare.classify_stdev_overlap(*bands, sigma_multiplier=sigma_multiplier) == expected
 
 
 def _write_aggregate_pr_comment(directory: Path, scenario_id: str, payload: dict) -> None:
-    path = directory / "{0}_aggregate.json".format(scenario_id)
-    path.write_text(json.dumps(payload), encoding="utf-8")
+    _write_json(directory / "{0}_aggregate.json".format(scenario_id), payload)
 
 
 def _write_iteration(directory: Path, scenario_id: str, narration: str) -> None:
@@ -234,7 +206,7 @@ def _write_iteration(directory: Path, scenario_id: str, narration: str) -> None:
         "iteration": 0,
         "captured_turns": [{"index": 0, "player_action": "look", "narration": narration}],
     }
-    (directory / "{0}_iter0.json".format(scenario_id)).write_text(json.dumps(payload), encoding="utf-8")
+    _write_json(directory / "{0}_iter0.json".format(scenario_id), payload)
 
 
 def _verdict(
@@ -250,30 +222,22 @@ def _verdict(
 
 
 @allure.story("PR comment")
-class TestHeadlineBadge:
-    @allure.title("a regression anywhere flips the badge to red")
-    def test_regression_wins(self):
-        verdicts = [_verdict("a", "noise"), _verdict("b", "regression")]
-
-        assert "🔴 Regression detected" in _pr_comment.format_headline(verdicts)
-
-    @allure.title("all-noise scenarios read as no regression")
-    def test_clean(self):
-        assert "✅ No regression" in _pr_comment.format_headline([_verdict("a", "noise")])
-
-    @allure.title("improvement without regression reads as improvement")
-    def test_improvement(self):
-        verdicts = [_verdict("a", "noise"), _verdict("b", "improvement")]
-
-        assert "🟢 Improvement" in _pr_comment.format_headline(verdicts)
-
-    @allure.title("only unpinned scenarios read as no pinned baselines")
-    def test_no_baseline(self):
-        assert "⚪ No pinned baselines yet" in _pr_comment.format_headline([_verdict("a", "no_baseline")])
-
-    @allure.title("no scenarios at all reads as no results")
-    def test_empty(self):
-        assert "⚪ No results produced" in _pr_comment.format_headline([])
+@allure.title("format_headline: {title}")
+@pytest.mark.parametrize(
+    ("title", "classifications", "badge"),
+    [
+        pytest.param("a regression anywhere flips the badge to red", ("noise", "regression"), "🔴 Regression detected"),
+        pytest.param("all-noise scenarios read as no regression", ("noise",), "✅ No regression"),
+        pytest.param("improvement without regression reads as improvement", ("noise", "improvement"), "🟢 Improvement"),
+        pytest.param(
+            "only unpinned scenarios read as no pinned baselines", ("no_baseline",), "⚪ No pinned baselines yet"
+        ),
+        pytest.param("no scenarios at all reads as no results", (), "⚪ No results produced"),
+    ],
+)
+def test_format_headline(title: str, classifications: tuple, badge: str) -> None:
+    verdicts = [_verdict(chr(ord("a") + offset), kind) for offset, kind in enumerate(classifications)]
+    assert badge in _pr_comment.format_headline(verdicts)
 
 
 @allure.story("PR comment")
@@ -438,17 +402,17 @@ def _write_iteration_narration_diff(
             {"index": index, "player_action": action, "narration": narration} for index, action, narration in turns
         ],
     }
-    path = directory / name
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    return path
+    return _write_json(directory / name, payload)
 
 
-def _write_aggregate_narration_diff(directory: Path, name: str, scenario_id: str) -> Path:
-    """Persist an aggregate archive (carries element_pass_rates, no captured_turns)."""
-    payload = {"scenario_id": scenario_id, "element_pass_rates": [], "mean_awarded": 0}
-    path = directory / name
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    return path
+def _turns(scenario_id: str, *specs: _TurnSpec) -> dict[str, list[_narration_diff.TurnText]]:
+    """Build a one-scenario turn index from ``(index, action, narration)`` specs."""
+    return {
+        scenario_id: [
+            _narration_diff.TurnText(index=index, player_action=action, narration=narration)
+            for index, action, narration in specs
+        ],
+    }
 
 
 @allure.story("Narration diff")
@@ -473,148 +437,124 @@ def test_build_turn_index_first_iteration_wins(tmp_path: Path) -> None:
 
 
 @allure.story("Narration diff")
-@allure.title("build_turn_index skips aggregate archives")
-def test_build_turn_index_skips_aggregates(tmp_path: Path) -> None:
-    _write_aggregate_narration_diff(tmp_path, "scene_a_aggregate.json", "scene_a")
+@allure.title("build_turn_index skips {title}")
+@pytest.mark.parametrize(
+    ("title", "name", "payload"),
+    [
+        pytest.param(
+            "aggregate archives",
+            "scene_a_aggregate.json",
+            {"scenario_id": "scene_a", "element_pass_rates": [], "mean_awarded": 0},
+            id="aggregate",
+        ),
+        pytest.param(
+            "a per-iteration archive missing its scenario id",
+            "broken_iter0.json",
+            {"captured_turns": [{"index": 0}]},
+            id="missing_scenario_id",
+        ),
+        pytest.param(
+            "an aggregate-shaped payload with a non-aggregate name",
+            "scene_a_iter0.json",
+            {"scenario_id": "scene_a", "element_pass_rates": []},
+            id="unsuffixed_aggregate",
+        ),
+    ],
+)
+def test_build_turn_index_skips(tmp_path: Path, title: str, name: str, payload: dict) -> None:
+    _write_json(tmp_path / name, payload)
 
     assert _narration_diff.build_turn_index(tmp_path) == {}
 
 
-@allure.story("Narration diff")
-@allure.title("build_turn_index skips a per-iteration archive missing its scenario id")
-def test_build_turn_index_skips_missing_scenario_id(tmp_path: Path) -> None:
-    path = tmp_path / "broken_iter0.json"
-    path.write_text(json.dumps({"captured_turns": [{"index": 0}]}), encoding="utf-8")
-
-    assert _narration_diff.build_turn_index(tmp_path) == {}
+_OLD = (0, "look", "old prose")
+_NEW = (0, "look", "new prose")
+_X = (0, "look", "x")
+_Z = (1, "move", "z")
 
 
 @allure.story("Narration diff")
-@allure.title("build_turn_index skips an aggregate-shaped payload with a non-aggregate name")
-def test_build_turn_index_skips_unsuffixed_aggregate(tmp_path: Path) -> None:
-    path = tmp_path / "scene_a_iter0.json"
-    path.write_text(
-        json.dumps({"scenario_id": "scene_a", "element_pass_rates": []}),
-        encoding="utf-8",
-    )
-
-    assert _narration_diff.build_turn_index(tmp_path) == {}
-
-
-@allure.story("Narration diff")
-@allure.title("format_report flags an unchanged turn")
-def test_format_report_unchanged_turn() -> None:
-    turns = [_narration_diff.TurnText(index=0, player_action="look", narration="same")]
-
-    report = _narration_diff.format_report({"scene_a": turns}, {"scene_a": turns})
-
-    assert "_unchanged_" in report
-    assert "_previous:_" not in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report shows previous + current blockquotes for a changed turn")
-def test_format_report_changed_turn() -> None:
-    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="old prose")]}
-    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="new prose")]}
-
+@allure.title("format_report {title}")
+@pytest.mark.parametrize(
+    ("title", "previous", "current", "present", "absent"),
+    [
+        pytest.param(
+            "flags an unchanged turn",
+            _turns("scene_a", (0, "look", "same")),
+            _turns("scene_a", (0, "look", "same")),
+            ("_unchanged_",),
+            ("_previous:_",),
+            id="unchanged_turn",
+        ),
+        pytest.param(
+            "shows previous + current blockquotes for a changed turn",
+            _turns("scene_a", _OLD),
+            _turns("scene_a", _NEW),
+            ("_previous:_", "> old prose", "_current:_", "> new prose"),
+            (),
+            id="changed_turn",
+        ),
+        pytest.param(
+            "notes a new scenario absent from the baseline",
+            _turns("scene_a", _X),
+            _turns("scene_b", (0, "move", "y")),
+            ("### scene_b", "_New scenario — no prior version to compare._"),
+            (),
+            id="new_scenario",
+        ),
+        pytest.param(
+            "emits the no-baseline banner once when previous is empty",
+            {},
+            _turns("scene_a", (0, "look", "y")),
+            ("_No baseline content available — first run or no prior artifact._", "_no prior turn at this index_"),
+            ("_New scenario",),
+            id="no_baseline",
+        ),
+        pytest.param(
+            "notes a current turn with no prior counterpart",
+            _turns("scene_a", _X),
+            _turns("scene_a", _X, _Z),
+            ("_no prior turn at this index_",),
+            (),
+            id="new_turn_index",
+        ),
+        pytest.param(
+            "notes a turn that exists only in the previous version",
+            _turns("scene_a", _X, _Z),
+            _turns("scene_a", _X),
+            ("_turn 1 present in previous version only_",),
+            (),
+            id="removed_turn",
+        ),
+        pytest.param(
+            "blockquotes each line of multi-line narration",
+            _turns("scene_a", (0, "look", "line one\nline two")),
+            _turns("scene_a", (0, "look", "changed")),
+            ("> line one", "> line two"),
+            (),
+            id="multiline_blockquote",
+        ),
+        # A blank line must sit between each label and its quote, and between the
+        # previous blockquote and the current label — otherwise GitHub-flavoured
+        # markdown lazy-continuation merges both narrations into one blockquote.
+        pytest.param(
+            "separates the previous and current blockquotes with blank lines",
+            _turns("scene_a", _OLD),
+            _turns("scene_a", _NEW),
+            ("_previous:_\n\n> old prose", "> old prose\n\n_current:_\n\n> new prose"),
+            (),
+            id="separated_blocks",
+        ),
+        pytest.param("renders the empty-current placeholder", {}, {}, ("_No current results found._",), (), id="empty"),
+    ],
+)
+def test_format_report(title: str, previous: dict, current: dict, present: tuple, absent: tuple) -> None:
     report = _narration_diff.format_report(previous, current)
 
-    assert "_previous:_" in report
-    assert "> old prose" in report
-    assert "_current:_" in report
-    assert "> new prose" in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report notes a new scenario absent from the baseline")
-def test_format_report_new_scenario() -> None:
-    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="x")]}
-    current = {"scene_b": [_narration_diff.TurnText(index=0, player_action="move", narration="y")]}
-
-    report = _narration_diff.format_report(previous, current)
-
-    assert "### scene_b" in report
-    assert "_New scenario — no prior version to compare._" in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report emits the no-baseline banner once when previous is empty")
-def test_format_report_no_baseline() -> None:
-    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="y")]}
-
-    report = _narration_diff.format_report({}, current)
-
-    assert "_No baseline content available — first run or no prior artifact._" in report
-    assert "_New scenario" not in report
-    assert "_no prior turn at this index_" in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report notes a current turn with no prior counterpart")
-def test_format_report_new_turn_index() -> None:
-    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="x")]}
-    current = {
-        "scene_a": [
-            _narration_diff.TurnText(index=0, player_action="look", narration="x"),
-            _narration_diff.TurnText(index=1, player_action="move", narration="z"),
-        ],
-    }
-
-    report = _narration_diff.format_report(previous, current)
-
-    assert "_no prior turn at this index_" in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report notes a turn that exists only in the previous version")
-def test_format_report_removed_turn() -> None:
-    previous = {
-        "scene_a": [
-            _narration_diff.TurnText(index=0, player_action="look", narration="x"),
-            _narration_diff.TurnText(index=1, player_action="move", narration="z"),
-        ],
-    }
-    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="x")]}
-
-    report = _narration_diff.format_report(previous, current)
-
-    assert "_turn 1 present in previous version only_" in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report blockquotes each line of multi-line narration")
-def test_format_report_multiline_blockquote() -> None:
-    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="line one\nline two")]}
-    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="changed")]}
-
-    report = _narration_diff.format_report(previous, current)
-
-    assert "> line one" in report
-    assert "> line two" in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report separates the previous and current blockquotes with blank lines")
-def test_format_report_separates_previous_and_current_blocks() -> None:
-    previous = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="old prose")]}
-    current = {"scene_a": [_narration_diff.TurnText(index=0, player_action="look", narration="new prose")]}
-
-    report = _narration_diff.format_report(previous, current)
-
-    # A blank line must sit between each label and its quote, and between the
-    # previous blockquote and the current label — otherwise GitHub-flavoured
-    # markdown lazy-continuation merges both narrations into one blockquote.
-    assert "_previous:_\n\n> old prose" in report
-    assert "> old prose\n\n_current:_\n\n> new prose" in report
-
-
-@allure.story("Narration diff")
-@allure.title("format_report renders the empty-current placeholder")
-def test_format_report_empty_current() -> None:
-    report = _narration_diff.format_report({}, {})
-
-    assert "_No current results found._" in report
+    for fragment in present:
+        assert fragment in report
+    for fragment in absent:
+        assert fragment not in report
 
 
 @allure.story("CLI dispatch")

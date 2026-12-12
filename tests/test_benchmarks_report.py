@@ -23,6 +23,7 @@ from benchmarks.harness.types import (
     ScenarioReport,
     SkippedCandidate,
 )
+from tests._benchmark_helpers import _scenario_report
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -35,24 +36,15 @@ pytestmark = [
 
 
 def _report(**overrides) -> ScenarioReport:
-    """Build a minimal :class:`ScenarioReport` with overridable fields."""
-    defaults = {
+    """Build a minimal archive-test :class:`ScenarioReport` with overridable fields."""
+    fields: dict = {
         "scenario_id": "memory_follow_up_marcus",
         "scenario_label": "Memory follow-up",
-        "iteration": 0,
         "total_base": 1,
         "total_awarded": 1,
         "element_scores": [
-            ElementScore(
-                element_id="e1",
-                label="e1",
-                kind="deterministic",
-                base_value=1,
-                awarded=1,
-                reason="ok",
-            ),
+            ElementScore(element_id="e1", label="e1", kind="deterministic", base_value=1, awarded=1, reason="ok"),
         ],
-        "captured_turns": [],
         "panel": [PanelMember(provider="openai", model_id="gpt-x")],
         "skipped_panel_candidates": [
             SkippedCandidate(alias="opus", provider="anthropic", model_id="opus-4", reason="no key"),
@@ -62,8 +54,8 @@ def _report(**overrides) -> ScenarioReport:
         "started_at": "2025-01-02T03:04:05",
         "duration_seconds": 1.5,
     }
-    defaults.update(overrides)
-    return ScenarioReport(**defaults)  # type: ignore[arg-type]
+    fields.update(overrides)
+    return _scenario_report(**fields)
 
 
 @allure.story("Archive naming")
@@ -146,25 +138,6 @@ def _element(element_id: str, *, base: int, awarded: int, kind=KIND_DETERMINISTI
     )
 
 
-def _report_aggregate(*, iteration: int, awarded: int, element_scores: list[ElementScore]) -> ScenarioReport:
-    """Build a minimal :class:`ScenarioReport` for aggregation tests."""
-    return ScenarioReport(
-        scenario_id="s1",
-        scenario_label="s1",
-        iteration=iteration,
-        total_base=5,
-        total_awarded=awarded,
-        element_scores=element_scores,
-        captured_turns=[],
-        panel=[],
-        skipped_panel_candidates=[],
-        engine_git_sha="abcdef1",
-        engine_models={},
-        started_at="2026-04-20T00:00:00+00:00",
-        duration_seconds=1.0,
-    )
-
-
 @allure.story("Aggregation")
 class TestElementPassed:
     @allure.title("element_passed is True when awarded is at least half of base (majority credit)")
@@ -184,9 +157,9 @@ class TestAggregateReports:
     @allure.title("aggregate_reports computes mean, min, and max across iteration totals")
     def test_mean_min_max(self):
         reports = [
-            _report_aggregate(iteration=0, awarded=3, element_scores=[_element("e1", base=5, awarded=3)]),
-            _report_aggregate(iteration=1, awarded=5, element_scores=[_element("e1", base=5, awarded=5)]),
-            _report_aggregate(iteration=2, awarded=4, element_scores=[_element("e1", base=5, awarded=4)]),
+            _scenario_report(iteration=0, total_awarded=3, element_scores=[_element("e1", base=5, awarded=3)]),
+            _scenario_report(iteration=1, total_awarded=5, element_scores=[_element("e1", base=5, awarded=5)]),
+            _scenario_report(iteration=2, total_awarded=4, element_scores=[_element("e1", base=5, awarded=4)]),
         ]
 
         result = aggregate_reports(reports)
@@ -200,17 +173,17 @@ class TestAggregateReports:
     @allure.title("aggregate_reports reports per-element pass rates in first-seen element order")
     def test_element_pass_rates(self):
         reports = [
-            _report_aggregate(
+            _scenario_report(
                 iteration=0,
-                awarded=5,
+                total_awarded=5,
                 element_scores=[
                     _element("a", base=3, awarded=3),
                     _element("b", base=2, awarded=0, kind=KIND_EVIDENCE_LLM),
                 ],
             ),
-            _report_aggregate(
+            _scenario_report(
                 iteration=1,
-                awarded=5,
+                total_awarded=5,
                 element_scores=[
                     _element("a", base=3, awarded=1),
                     _element("b", base=2, awarded=2, kind=KIND_EVIDENCE_LLM),
@@ -229,7 +202,7 @@ class TestAggregateReports:
     @allure.title("aggregate_reports on a single iteration reports mean == min == max (covers --quick)")
     def test_single_iteration_collapses_to_point(self):
         reports = [
-            _report_aggregate(iteration=0, awarded=4, element_scores=[_element("e1", base=3, awarded=3)]),
+            _scenario_report(iteration=0, total_awarded=4, element_scores=[_element("e1", base=3, awarded=3)]),
         ]
 
         result = aggregate_reports(reports)
@@ -244,9 +217,9 @@ class TestAggregateReports:
     def test_stdev_population(self):
         # totals = [3, 5, 4], mean = 4, variance = (1+1+0)/3 = 2/3, stdev = sqrt(2/3)
         reports = [
-            _report_aggregate(iteration=0, awarded=3, element_scores=[]),
-            _report_aggregate(iteration=1, awarded=5, element_scores=[]),
-            _report_aggregate(iteration=2, awarded=4, element_scores=[]),
+            _scenario_report(iteration=0, total_awarded=3, element_scores=[]),
+            _scenario_report(iteration=1, total_awarded=5, element_scores=[]),
+            _scenario_report(iteration=2, total_awarded=4, element_scores=[]),
         ]
 
         result = aggregate_reports(reports)
@@ -260,9 +233,9 @@ class TestAggregateReports:
 
     @allure.title("aggregate_reports rejects mixed scenario ids so callers cannot conflate unrelated runs")
     def test_mixed_scenarios_raise(self):
-        first = _report_aggregate(iteration=0, awarded=3, element_scores=[])
+        first = _scenario_report(iteration=0, total_awarded=3, element_scores=[])
         second = dataclasses.replace(
-            _report_aggregate(iteration=1, awarded=3, element_scores=[]),
+            _scenario_report(iteration=1, total_awarded=3, element_scores=[]),
             scenario_id="s2",
         )
 

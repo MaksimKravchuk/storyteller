@@ -13,7 +13,7 @@ from cast._reliability_metrics import reset_counters, snapshot_counters
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from config import Config
 from tests import test_anthropic_client, test_openai_client
-from tests._benchmark_helpers import _cfg
+from tests._benchmark_helpers import _cfg, _turn
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -23,17 +23,6 @@ pytestmark = [
 
 # --- judge -----------------------------------------------------------------
 # Unit tests for :mod:`benchmarks.harness.judge` — quote + verdict logic.
-
-
-def _turn(index: int, player_action: str, narration: str, outputs: TurnOutputs) -> CapturedTurn:
-    """Build a :class:`CapturedTurn` with zero latency — deterministic for tests."""
-    return CapturedTurn(
-        index=index,
-        player_action=player_action,
-        narration=narration,
-        turn_outputs=outputs,
-        duration_ms=0,
-    )
 
 
 @allure.story("Quote verification")
@@ -242,8 +231,8 @@ def _captured_turn_pair() -> list[CapturedTurn]:
         npc_turns=[NPCTurnEntry(npc_name="Marcus", action="shrugs", action_type="IDLE")],
     )
     return [
-        _turn(0, "greet Marcus", "The baker waves.", greeting),
-        _turn(1, "ask about the loaf", "Marcus recalls the theft.", recall),
+        _turn(0, "greet Marcus", greeting, "The baker waves."),
+        _turn(1, "ask about the loaf", recall, "Marcus recalls the theft."),
     ]
 
 
@@ -296,7 +285,7 @@ class TestTurnTextExcerpt:
     def test_excerpt_truncated_for_huge_turns(self):
         huge_narration = "x" * 8000
         huge = TurnOutputs(dialogue=[])
-        turn = _turn(0, "look", huge_narration, huge)
+        turn = _turn(0, "look", huge, huge_narration)
         spec = EvidencePromptSpec(scenario_brief="b", question="q", evidence_turn=0)
 
         text = judge.turn_text_for_spec(spec, [turn])

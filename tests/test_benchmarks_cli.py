@@ -14,7 +14,7 @@ import pytest
 from loguru import logger
 
 from benchmarks.cli import _args, _main, _run, _summary
-from benchmarks.harness.types import ScenarioReport
+from tests._benchmark_helpers import _scenario_report
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -240,34 +240,16 @@ class TestRunScenarioIsolation:
 # Tests for the per-scenario grouping + archival flow.
 
 
-def _report(scenario_id: str, iteration: int) -> ScenarioReport:
-    return ScenarioReport(
-        scenario_id=scenario_id,
-        scenario_label=scenario_id,
-        iteration=iteration,
-        total_base=5,
-        total_awarded=3,
-        element_scores=[],
-        captured_turns=[],
-        panel=[],
-        skipped_panel_candidates=[],
-        engine_git_sha="abcdef1",
-        engine_models={},
-        started_at="2026-04-20T00:00:00+00:00",
-        duration_seconds=1.0,
-    )
-
-
 @allure.story("Run orchestration")
 class TestFinaliseAggregates:
     @allure.title("interleaved scenarios group back into per-scenario aggregates in first-seen order")
     def test_interleaved_scenarios(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
         reports = [
-            _report("s1", 0),
-            _report("s2", 0),
-            dataclasses.replace(_report("s1", 1), total_awarded=5),
-            dataclasses.replace(_report("s2", 1), total_awarded=1),
+            _scenario_report("s1", iteration=0),
+            _scenario_report("s2", iteration=0),
+            dataclasses.replace(_scenario_report("s1", iteration=1), total_awarded=5),
+            dataclasses.replace(_scenario_report("s2", iteration=1), total_awarded=1),
         ]
 
         aggregates = _summary.finalise_aggregates(reports, sha="cafe123")
@@ -291,11 +273,11 @@ class TestFinaliseAggregates:
 
         monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
         first = dataclasses.replace(
-            _report("s1", 0),
+            _scenario_report("s1", iteration=0),
             engine_models={"director_model": "gpt-5.4-mini", "narrator_model": "gpt-5.4-mini"},
         )
         second = dataclasses.replace(
-            _report("s1", 1),
+            _scenario_report("s1", iteration=1),
             engine_models={"director_model": "gpt-5.4-mini", "narrator_model": "gpt-5.4-mini"},
         )
 

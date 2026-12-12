@@ -193,65 +193,40 @@ _PROSE_ELEMENT_IDS = frozenset(
 )
 
 
+_PROSE_FACTORIES = (no_cliches, no_purple_prose, no_action_repetition, no_invented_inner_states)
+
+
 @allure.story("Prose quality elements")
 class TestProseQualityFactories:
-    @allure.title("no_cliches returns an EvidencePromptSpec with a non-empty brief and question")
-    def test_no_cliches_returns_spec(self):
-        spec = no_cliches(_BRIEF)
-
-        assert isinstance(spec, EvidencePromptSpec)
-        assert spec.scenario_brief
-        assert spec.question
-
-    @allure.title("no_purple_prose returns an EvidencePromptSpec with a non-empty brief and question")
-    def test_no_purple_prose_returns_spec(self):
-        spec = no_purple_prose(_BRIEF)
-
-        assert isinstance(spec, EvidencePromptSpec)
-        assert spec.scenario_brief
-        assert spec.question
-
-    @allure.title("no_action_repetition returns an EvidencePromptSpec with a non-empty brief and question")
-    def test_no_action_repetition_returns_spec(self):
-        spec = no_action_repetition(_BRIEF)
-
-        assert isinstance(spec, EvidencePromptSpec)
-        assert spec.scenario_brief
-        assert spec.question
-
-    @allure.title("no_invented_inner_states returns an EvidencePromptSpec with a non-empty brief and question")
-    def test_no_invented_inner_states_returns_spec(self):
-        spec = no_invented_inner_states(_BRIEF)
+    @allure.title("{factory_name} returns an EvidencePromptSpec with a non-empty brief and question")
+    @pytest.mark.parametrize(
+        ("factory_name", "factory"),
+        [(factory.__name__, factory) for factory in _PROSE_FACTORIES],
+        ids=[factory.__name__ for factory in _PROSE_FACTORIES],
+    )
+    def test_factory_returns_spec(self, factory_name, factory):
+        spec = factory(_BRIEF)
 
         assert isinstance(spec, EvidencePromptSpec)
         assert spec.scenario_brief
         assert spec.question
 
     @allure.title("All factories forward the scenario_brief argument unchanged")
-    @pytest.mark.parametrize(
-        "factory",
-        [no_cliches, no_purple_prose, no_action_repetition, no_invented_inner_states],
-    )
+    @pytest.mark.parametrize("factory", _PROSE_FACTORIES)
     def test_brief_is_forwarded(self, factory):
         spec = factory(_BRIEF)
 
         assert spec.scenario_brief == _BRIEF
 
     @allure.title("All factories default evidence_turn to None when no turn index is provided")
-    @pytest.mark.parametrize(
-        "factory",
-        [no_cliches, no_purple_prose, no_action_repetition, no_invented_inner_states],
-    )
+    @pytest.mark.parametrize("factory", _PROSE_FACTORIES)
     def test_evidence_turn_defaults_to_none(self, factory):
         spec = factory(_BRIEF)
 
         assert spec.evidence_turn is None
 
     @allure.title("All factories forward an explicit evidence_turn integer to the spec")
-    @pytest.mark.parametrize(
-        "factory",
-        [no_cliches, no_purple_prose, no_action_repetition, no_invented_inner_states],
-    )
+    @pytest.mark.parametrize("factory", _PROSE_FACTORIES)
     def test_evidence_turn_is_forwarded(self, factory):
         spec = factory(_BRIEF, evidence_turn=2)
 
@@ -259,13 +234,7 @@ class TestProseQualityFactories:
 
     @allure.title("Each factory produces a distinct question so the four checks remain independent")
     def test_all_questions_are_distinct(self):
-        specs = [
-            no_cliches(_BRIEF),
-            no_purple_prose(_BRIEF),
-            no_action_repetition(_BRIEF),
-            no_invented_inner_states(_BRIEF),
-        ]
-        questions = [spec.question for spec in specs]
+        questions = [factory(_BRIEF).question for factory in _PROSE_FACTORIES]
 
         assert len(set(questions)) == len(questions)
 

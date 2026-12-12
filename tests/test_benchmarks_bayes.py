@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
-from pathlib import Path
 
 import allure
 import pytest
@@ -20,7 +18,7 @@ from benchmarks.harness.bayes._posterior import (
     scenario_delta_posterior,
 )
 from benchmarks.harness.bayes._report import element_inferiority, portfolio_verdict, prob_below, verdict_for_scenario
-from tests._benchmark_helpers import _aggregate_dict, _pin_baseline, _rate
+from tests._benchmark_helpers import _aggregate_dict, _pin_baseline, _rate, _write_json
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -261,10 +259,6 @@ class TestVerdictForScenario:
         assert portfolio.total.p_regression > _CONFIDENT
 
 
-def _write_aggregate(path: Path, payload: dict) -> None:
-    path.write_text(json.dumps(payload), encoding="utf-8")
-
-
 class TestBayesFormat:
     @allure.title("scenario line carries the delta, credible interval, and three probabilities")
     def test_scenario_line(self):
@@ -305,7 +299,7 @@ class TestBayesReportCommand:
         for idx in range(3):
             scenario = "s{0}".format(idx)
             _pin_baseline(scenario, mean=10.0, noise=1.0, rates=[])
-            _write_aggregate(
+            _write_json(
                 results / "{0}_aggregate.json".format(scenario),
                 _aggregate_dict(scenario_id=scenario, mean=9.0, iterations=1, total=10, rates=[]),
             )
@@ -327,11 +321,11 @@ class TestBayesReportCommand:
         results.mkdir()
         _pin_baseline("s0", mean=10.0, noise=1.0, rates=[])
         # Two historical aggregate files for the SAME scenario — must not double-count.
-        _write_aggregate(
+        _write_json(
             results / "2026-01-01T00-00-00_aaa_s0_aggregate.json",
             _aggregate_dict(scenario_id="s0", mean=9.0, iterations=1, total=10, rates=[]),
         )
-        _write_aggregate(
+        _write_json(
             results / "2026-02-02T00-00-00_bbb_s0_aggregate.json",
             _aggregate_dict(scenario_id="s0", mean=8.0, iterations=1, total=10, rates=[]),
         )
@@ -348,7 +342,7 @@ class TestBayesReportCommand:
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path / "baselines")
         results = tmp_path / "results"
         results.mkdir()
-        _write_aggregate(
+        _write_json(
             results / "orphan_aggregate.json",
             _aggregate_dict(scenario_id="orphan", mean=9.0, iterations=1, total=10, rates=[]),
         )
@@ -375,11 +369,11 @@ class TestCompareAugmentation:
     def test_compare_emits_bayes_line(self, tmp_path, capsys):
         baseline_path = tmp_path / "base_aggregate.json"
         current_path = tmp_path / "cur_aggregate.json"
-        _write_aggregate(
+        _write_json(
             baseline_path,
             _aggregate_dict(scenario_id="s1", mean=10.0, iterations=3, total=10, rates=[]),
         )
-        _write_aggregate(
+        _write_json(
             current_path,
             _aggregate_dict(scenario_id="s1", mean=6.0, iterations=1, total=10, rates=[]),
         )

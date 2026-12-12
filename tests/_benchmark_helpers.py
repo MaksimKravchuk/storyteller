@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Callable
+import json
+from pathlib import Path
+from typing import Any, Callable
 
 from benchmarks.harness import baselines
-from benchmarks.harness.types import CapturedTurn, ElementPassRate, PinnedBaseline, ScenarioAggregate
+from benchmarks.harness.types import CapturedTurn, ElementPassRate, PinnedBaseline, ScenarioAggregate, ScenarioReport
 from cast.schemas.turn_outputs import TurnOutputs
 from config import Config
 
@@ -86,3 +88,55 @@ def _turn(index: int, player_action: str, outputs: TurnOutputs, narration: str =
 
 def _cfg() -> Config:
     return Config(openai_api_key="sk-test", anthropic_api_key=None)
+
+
+def _write_json(path: Path, payload: Any) -> Path:
+    """Persist ``payload`` as a JSON archive file and return its path."""
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def _aggregate_payload(
+    *,
+    scenario_id: str = "memory",
+    mean: float = 7.0,
+    low_high: tuple[int, int] = (6, 8),
+    stdev: float = 0.5,
+    element_pass_rates: list[dict] | None = None,
+) -> dict:
+    """Build a synthetic three-iteration aggregate archive payload."""
+    iterations = 3
+    low, high = low_high
+    default_rate = dict(element_id="e1", label="recall", base_value=3, passes=2, iterations=iterations)
+    return dict(
+        scenario_id=scenario_id,
+        scenario_label=scenario_id,
+        iterations=iterations,
+        total_base=10,
+        mean_awarded=mean,
+        min_awarded=low,
+        max_awarded=high,
+        stdev_awarded=stdev,
+        iteration_totals=[low, high, high],
+        element_pass_rates=element_pass_rates or [default_rate],
+    )
+
+
+def _scenario_report(scenario_id: str = "s1", **overrides: Any) -> ScenarioReport:
+    """Build a minimal :class:`ScenarioReport`; any field can be overridden."""
+    fields: dict[str, Any] = {
+        "scenario_label": scenario_id,
+        "iteration": 0,
+        "total_base": 5,
+        "total_awarded": 3,
+        "element_scores": [],
+        "captured_turns": [],
+        "panel": [],
+        "skipped_panel_candidates": [],
+        "engine_git_sha": "abcdef1",
+        "engine_models": {},
+        "started_at": "2026-04-20T00:00:00+00:00",
+        "duration_seconds": 1.0,
+    }
+    fields.update(overrides)
+    return ScenarioReport(scenario_id=scenario_id, **fields)

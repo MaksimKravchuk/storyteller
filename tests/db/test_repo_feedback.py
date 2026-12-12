@@ -13,7 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db import tables as tbl
 from tests.db.conftest import GameRepository
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("Beta feedback"),
+    allure.story("Feedback list"),
+    pytest.mark.asyncio,
+]
 
 
 async def _create_account(async_session: AsyncSession, email: str) -> dict:
@@ -41,12 +47,8 @@ async def feedback_setup(repo: GameRepository, async_session, populated_game_sta
     return account, game_id
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Beta feedback")
 class TestFeedbackJoin:
-    @allure.story("Feedback list")
     @allure.title("list_recent surfaces the live account email via LEFT JOIN on user_id")
-    @pytest.mark.asyncio
     async def test_list_recent_joins_account_email(self, repo: GameRepository, feedback_setup) -> None:
         account, game_id = feedback_setup
         await repo.feedback.create(str(account["id"]), "current@example.com", game_id, "bug", "msg")
@@ -55,9 +57,7 @@ class TestFeedbackJoin:
         match = next(row for row in rows if row["category"] == "bug")
         assert match["account_email"] == "current@example.com"
 
-    @allure.story("Feedback list")
     @allure.title("list_recent returns null account_email when user_id has no matching account")
-    @pytest.mark.asyncio
     async def test_list_recent_account_email_null_when_user_id_orphan(
         self,
         repo: GameRepository,
@@ -73,9 +73,7 @@ class TestFeedbackJoin:
         # Legacy denormalized fallback must still be present for orphan rendering.
         assert match["user_email"] == "cached@old.example.com"
 
-    @allure.story("Feedback list")
     @allure.title("list_recent preserves the legacy user_email alongside account_email when both exist")
-    @pytest.mark.asyncio
     async def test_list_recent_preserves_legacy_user_email_alongside_account_email(
         self,
         repo: GameRepository,

@@ -14,22 +14,22 @@ from knowledge.query import KnowledgeQueryEngine
 from tests._uuid_helpers import make_uuid
 from tests.db.conftest import GameRepository
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("State loader"),
+    pytest.mark.asyncio,
+]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State loader")
+@allure.story("Empty state")
 class TestLoadEmpty:
-    @allure.story("Empty state")
     @allure.title("load returns None when the session has no game_states row")
-    @pytest.mark.asyncio
     async def test_returns_none_when_no_game(self, repo: GameRepository, test_session_id: str) -> None:
         loaded = await repo.load_game_state(test_session_id)
         assert loaded is None
 
-    @allure.story("Empty state")
     @allure.title("load returns None when game_states exists but the settings row is missing")
-    @pytest.mark.asyncio
     async def test_returns_none_when_setting_missing(
         self,
         repo: GameRepository,
@@ -49,12 +49,9 @@ class TestLoadEmpty:
         assert loaded is None
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State loader")
+@allure.story("Happy path")
 class TestLoadHappyPath:
-    @allure.story("Happy path")
     @allure.title("load hydrates turn, round, player, locations, npcs, scene, and events")
-    @pytest.mark.asyncio
     async def test_full_hydration_after_save(
         self,
         repo: GameRepository,
@@ -81,19 +78,14 @@ class TestLoadHappyPath:
         assert len(loaded_kg.all_nodes()) == len(kg.all_nodes())
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State loader")
+@allure.story("Knowledge graph")
 class TestLoadKnowledgeGraph:
-    @allure.story("Knowledge graph")
     @allure.title("load_knowledge_graph returns an empty graph when no nodes exist")
-    @pytest.mark.asyncio
     async def test_empty_graph_for_unknown_state(self, async_session) -> None:
         kg = await load_knowledge_graph(async_session, "00000000-0000-0000-0000-000000000000")
         assert kg.all_nodes() == []
 
-    @allure.story("Knowledge graph")
     @allure.title("load_knowledge_graph reconstructs nodes and edges with correct EdgeType coercion")
-    @pytest.mark.asyncio
     async def test_reconstructs_nodes_and_edges(
         self,
         repo: GameRepository,
@@ -119,9 +111,7 @@ class TestLoadKnowledgeGraph:
         assert EdgeType.TOLD_BY in edge_types
         assert EdgeType.WITNESSED in edge_types
 
-    @allure.story("Knowledge graph")
     @allure.title("load reconstructs actor-root WITNESSED edges into the personal-memory index")
-    @pytest.mark.asyncio
     async def test_actor_root_witnessed_edge_rebuilds_memory_index_after_reload(
         self,
         repo: GameRepository,
@@ -151,9 +141,7 @@ class TestLoadKnowledgeGraph:
         assert [node.text for node in memories] == [memory.text]
         assert loaded_kg.edge_has_flag(npc_id, memory.uuid, "propagated_on_departure") is True
 
-    @allure.story("Knowledge graph")
     @allure.title("load preserves TOLD_BY recipient metadata for HEARSAY visibility")
-    @pytest.mark.asyncio
     async def test_told_by_metadata_preserves_recipient_visibility_after_reload(
         self,
         repo: GameRepository,
@@ -196,9 +184,7 @@ class TestLoadKnowledgeGraph:
         assert hearsay.text in recipient_context
         assert hearsay.text not in nonrecipient_context
 
-    @allure.story("Knowledge graph")
     @allure.title("load keeps legacy unowned HEARSAY location-visible after save/reload")
-    @pytest.mark.asyncio
     async def test_legacy_told_by_without_recipient_stays_location_visible_after_reload(
         self,
         repo: GameRepository,

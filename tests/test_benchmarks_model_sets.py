@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import allure
 import pytest
 
 from benchmarks.model_sets import _gather
+from tests._benchmark_helpers import _write_json
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -21,13 +21,11 @@ pytestmark = [
 
 
 def _write_aggregate(path: Path, *, total_base: int, totals: list[int]) -> None:
-    payload = {"iteration_totals": totals, "total_base": total_base, "iterations": len(totals)}
-    path.write_text(json.dumps(payload), encoding="utf-8")
+    _write_json(path, {"iteration_totals": totals, "total_base": total_base, "iterations": len(totals)})
 
 
 def _write_iter(path: Path, *, awarded: int, total_base: int, models: dict[str, str]) -> None:
-    payload = {"total_awarded": awarded, "total_base": total_base, "engine_models": models}
-    path.write_text(json.dumps(payload), encoding="utf-8")
+    _write_json(path, {"total_awarded": awarded, "total_base": total_base, "engine_models": models})
 
 
 @allure.story("Baseline selection")
