@@ -1,4 +1,4 @@
-"""Coverage for interfaces.admin_routes_detail — all 6 detail endpoints."""
+"""Coverage for interfaces.admin.routes — all 6 detail endpoints."""
 
 from __future__ import annotations
 
@@ -153,7 +153,7 @@ async def test_repo_backed_detail_route(title: str, request_spec: tuple, outcome
 @allure.title("{title}")
 @pytest.mark.parametrize(("title", "fetcher", "path", "envelope", "rows"), _FETCH_ROUTES)
 async def test_fetcher_backed_detail_route(title: str, fetcher: str, path: str, envelope: str, rows: list) -> None:
-    with patch("interfaces.admin_routes.{0}".format(fetcher), new=AsyncMock(return_value=rows)) as fetch_mock:
+    with patch("interfaces.admin.routes.{0}".format(fetcher), new=AsyncMock(return_value=rows)) as fetch_mock:
         resp = await admin_request(AsyncMock(), "GET", _BASE + path)
         fetch_mock.assert_awaited_once()
 

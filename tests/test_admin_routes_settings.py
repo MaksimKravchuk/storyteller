@@ -1,4 +1,4 @@
-"""Coverage for interfaces.admin_routes_settings — keys / models / set_model endpoints."""
+"""Coverage for interfaces.admin.routes_settings — keys / models / set_model endpoints."""
 
 from __future__ import annotations
 

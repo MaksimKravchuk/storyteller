@@ -15,7 +15,7 @@ from pydantic import BaseModel, StrictStr, ValidationInfo, field_validator
 from config import Config, get_api_key_for_provider, list_api_key_status, resolve_model_config
 from db import repo_settings
 from defaults.models import AI_MODELS, ModelConfig
-from interfaces import admin_route_helpers as helpers
+from interfaces.admin import route_helpers as helpers
 from research.search import PROVIDER_SEARXNG, PROVIDER_TAVILY
 
 _HTTP_BAD_REQUEST = 400

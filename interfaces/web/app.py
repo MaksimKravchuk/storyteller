@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
-from interfaces.admin import router as admin_router
+from interfaces.admin.router import router as admin_router
 from interfaces.web import auth_routes, errors, routes, routes_library
 from interfaces.web.deps import player_id_middleware
 from safety.moderator import SafetyRejectedError

@@ -8,15 +8,15 @@ governs:
   - run_server.py
   - interfaces/web/auth.py
   - db/tables.py
-  - interfaces/admin.py
+  - interfaces/admin/router.py
   - interfaces/web/static/app.js
   - tests/test_admin_auth.py
   - tests/test_admin.py
   - tests/test_admin_routes_settings*.py
   - tests/test_web_auth.py
-  - interfaces/admin_auth.py
-  - interfaces/admin_dashboard.html
-  - interfaces/admin_route_helpers.py
+  - interfaces/admin/auth.py
+  - interfaces/admin/dashboard.html
+  - interfaces/admin/route_helpers.py
   - interfaces/web/static/index.html
 ---
 # ADR-0021: Gate the admin dashboard on the account admin role; switch player login to email + password
@@ -105,10 +105,10 @@ What future agents must preserve:
 
 ## Related files
 
-- `interfaces/admin_auth.py`
-- `interfaces/admin.py`
-- `interfaces/admin_dashboard.html`
-- `interfaces/admin_route_helpers.py`
+- `interfaces/admin/auth.py`
+- `interfaces/admin/router.py`
+- `interfaces/admin/dashboard.html`
+- `interfaces/admin/route_helpers.py`
 - `interfaces/web/auth.py`
 - `interfaces/web/static/app.js`, `interfaces/web/static/index.html`
 - `run_server.py`

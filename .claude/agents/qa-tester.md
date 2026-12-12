@@ -80,7 +80,7 @@ Recommend: extend `tests/test_db_converters.py` with one assertion per new field
 
 ### 3. Validation & error paths at user-input boundaries
 
-Surface: `interfaces/web/routes.py`, `interfaces/admin.py` + `interfaces/admin_routes*.py`. Anything that turns raw external input into a typed call into the engine.
+Surface: `interfaces/web/routes.py`, `interfaces/admin/router.py` + `interfaces/admin/routes*.py`. Anything that turns raw external input into a typed call into the engine.
 
 Check:
 

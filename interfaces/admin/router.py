@@ -7,11 +7,13 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Request
 from starlette.responses import HTMLResponse, Response
 
-from interfaces import admin_routes, admin_routes_beta, admin_routes_settings
-from interfaces.admin_auth import require_admin
+from interfaces.admin import routes as admin_routes
+from interfaces.admin import routes_beta as admin_routes_beta
+from interfaces.admin import routes_settings as admin_routes_settings
+from interfaces.admin.auth import require_admin
 
 _GET = "GET"
-_DASHBOARD_HTML = Path(__file__).parent / "admin_dashboard.html"
+_DASHBOARD_HTML = Path(__file__).parent / "dashboard.html"
 _HTTP_NOT_FOUND = 404
 _ROUTES = (
     (_GET, "/sessions", admin_routes.list_sessions),
