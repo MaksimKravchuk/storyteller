@@ -75,7 +75,6 @@ class GameEngine:
         director_model: ModelConfig = AI_MODELS.gpt6_luna,
         agent_model: ModelConfig = AI_MODELS.gpt6_luna,
         narrator_model: ModelConfig = AI_MODELS.gpt6_luna,
-        dramaturge_model: ModelConfig | None = None,
         api_keys: dict[str, str | None] | None = None,
         language: str = "English",
         moderator: Moderator | None = None,
@@ -84,7 +83,6 @@ class GameEngine:
         self._director_model = director_model
         self._agent_model = agent_model
         self._narrator_model = narrator_model
-        self._dramaturge_model = dramaturge_model
         self._api_keys: dict[str, str | None] = api_keys or {}
         self._language = language
         self._moderator = moderator
@@ -175,7 +173,6 @@ class GameEngine:
             self._agent_model,
             self._narrator_model,
             self._api_keys,
-            dramaturge_model=self._dramaturge_model,
         )
 
     def _make_data_miner(self, clients: LLMClients) -> DataMiner:

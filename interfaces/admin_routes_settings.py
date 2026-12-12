@@ -26,7 +26,6 @@ _ROLE_TO_ENV_FIELD: Mapping[str, str] = MappingProxyType(
         "director": "director_model",
         "agent": "agent_model",
         "narrator": "narrator_model",
-        "dramaturge": "dramaturge_model",
     },
 )
 _ALLOWED_BY_FIELD: Mapping[str, frozenset[str]] = MappingProxyType(

@@ -926,7 +926,7 @@ async function renderSessionModels(el) {
 const AGENT_COLORS = {
   Director: '#e94560', Narrator: '#5b9bd5', SceneBuilder: '#5bd58a', Actor: '#b57cff',
   NPCGenerator: '#ffb347', DataMiner: '#5bd5c8', MemoryManager: '#d5c85b',
-  Dramaturge: '#ff7cb0', WorldChronicler: '#c8d55b', ItemGenerator: '#5bd5a8',
+  WorldChronicler: '#c8d55b', ItemGenerator: '#5bd5a8',
 };
 function agentColor(name) { return AGENT_COLORS[name] || '#8a8fc4'; }
 
@@ -2009,7 +2009,7 @@ function renderSettingsHtml(keys, models, search) {
   const rolesCard = `<div class="card"><h3>Model roles</h3>
     <p class="help">Pick a model from the catalog or type any model id. Providers without an API key are disabled.</p>
     <div class="role-grid">
-    ${['director', 'agent', 'narrator', 'dramaturge'].map(role => {
+    ${['director', 'agent', 'narrator'].map(role => {
       const current = roles[role] || {provider: '', model_id: '', source: 'default'};
       const currentProvider = providers.includes(current.provider) ? current.provider : '';
 

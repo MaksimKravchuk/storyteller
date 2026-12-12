@@ -24,7 +24,7 @@ never in `.github/workflows/ci.yml`.
 # Contents
 
 - `test_<agent>_real.py` — per-performer smoke tests (actor, data_miner,
-  dramaturge, narrator, npc_generator, scene_builder, world_chronicler) and
+  narrator, npc_generator, scene_builder, world_chronicler) and
   `test_director_agentic_delegation.py` for the Director.
 - `_real_llm.py` — `real_llm_for(agent)`: config -> model -> API key ->
   client, or `pytest.skip` naming the missing `*_API_KEY`.

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from benchmarks.harness.types import ElementScore, PanelMember, Scenario, ScenarioState
 
 
-_ROLES = ("director", "agent", "narrator", "dramaturge")
+_ROLES = ("director", "agent", "narrator")
 _GLOBAL_VAR = "BENCHMARK_TEMPERATURE_OVERRIDE"
 _ROLE_VAR_TEMPLATE = "BENCHMARK_{role}_TEMPERATURE"
 

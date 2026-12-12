@@ -130,7 +130,7 @@ def _make_executor(gs: GameState, monkeypatch) -> director_execution.PlanExecuto
     monkeypatch.setattr(executor, "_process_events", AsyncMock(return_value=[]))
     monkeypatch.setattr(executor, "_process_target_npcs", AsyncMock(return_value=set()))
     monkeypatch.setattr(executor, "_run_action_handler", AsyncMock())
-    monkeypatch.setattr(executor, "_narrate_and_review", AsyncMock(return_value="narrated"))
+    monkeypatch.setattr(executor, "_narrate", AsyncMock(return_value="narrated"))
     monkeypatch.setattr(executor._npc_ticker, "tick", Mock())
     monkeypatch.setattr(executor._events, "propagate_rumors_for_turn", Mock())
     monkeypatch.setattr(executor._dialogue, "init_scene_npcs", AsyncMock(return_value=[]))

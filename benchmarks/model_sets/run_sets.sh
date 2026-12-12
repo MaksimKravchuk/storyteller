@@ -78,24 +78,18 @@ run_set() {
 run_set "max" \
   DIRECTOR_MODEL=gpt-5.4 \
   AGENT_MODEL=google/gemini-2.5-pro \
-  NARRATOR_MODEL=claude-sonnet-5-5 \
-  DRAMATURGE_MODEL=gpt-5.4 \
-  DRAMATURGE_ENABLED=true
+  NARRATOR_MODEL=claude-sonnet-5-5
 
 # Optimal (Pareto sweet spot)
 run_set "optimal" \
   DIRECTOR_MODEL=gpt-5.4-mini \
   AGENT_MODEL=deepseek/deepseek-chat-v3.1 \
-  NARRATOR_MODEL=deepseek/deepseek-v4-pro \
-  DRAMATURGE_MODEL=gpt-5.4-mini \
-  DRAMATURGE_ENABLED=true
+  NARRATOR_MODEL=deepseek/deepseek-v4-pro
 
 # Economy (rock-bottom)
 run_set "economy" \
   DIRECTOR_MODEL=gpt-5.4-nano \
   AGENT_MODEL=deepseek/deepseek-chat-v3.1 \
-  NARRATOR_MODEL=google/gemini-2.5-flash \
-  DRAMATURGE_MODEL=gpt-5.4-nano \
-  DRAMATURGE_ENABLED=false
+  NARRATOR_MODEL=google/gemini-2.5-flash
 
 echo "All model sets attempted. Check benchmarks/model_sets/logs/ and benchmarks/results/ for outputs."

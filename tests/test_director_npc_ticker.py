@@ -7,8 +7,7 @@ The deterministic NPC departure step runs *after*
 (for prompt context) and the Narrator (for the player-facing prose).
 
 The chronicler only runs when (1) a scene was built this turn and (2) the
-cast wires one. On a miss it is skipped entirely. (The matching Dramaturge
-gate tests live in ``test_dramaturge.py``.)
+cast wires one. On a miss it is skipped entirely.
 """
 
 from __future__ import annotations

@@ -85,7 +85,7 @@ async def test_narrator_streams_into_sink(game_state: GameState) -> None:
 
 
 @allure.story("Narrator seam")
-@allure.title("Narrator does not stream a passage marked stream_live=False (Dramaturge will review it)")
+@allure.title("Narrator does not stream a passage marked stream_live=False")
 async def test_narrator_respects_stream_live_false(game_state: GameState) -> None:
     client = _ChunkedClient(["Mist."])
     sink = RecordingSink()

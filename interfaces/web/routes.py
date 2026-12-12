@@ -32,8 +32,6 @@ RepoDep = Annotated[GameRepository, Depends(deps.get_repo)]
 def required_llm_providers(cfg: Config) -> list[str]:
     """Return the distinct LLM providers required to start and narrate a game."""
     model_ids = [cfg.director_model, cfg.agent_model, cfg.narrator_model]
-    if cfg.dramaturge_enabled:
-        model_ids.append(cfg.dramaturge_model)
     return sorted({resolve_model_config(model_id).provider for model_id in model_ids})
 
 

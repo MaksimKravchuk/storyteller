@@ -53,7 +53,6 @@ class Director(base_performer_class.BasePerformer):
         data_miner: Any,
         item_generator: Any,
         world_chronicler: Any | None = None,
-        dramaturge: Any | None = None,
         anachronism_classifier: Any | None = None,
         actors: dict[UUID, Any] | None = None,
         language: str = "English",
@@ -101,7 +100,6 @@ class Director(base_performer_class.BasePerformer):
             data_miner=data_miner,
             item_generator=item_generator,
             world_chronicler=world_chronicler,
-            dramaturge=dramaturge,
             register_npc_fn=self._register_new_npc,
         )
         self._narrator = narrator

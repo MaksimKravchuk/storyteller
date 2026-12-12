@@ -129,7 +129,6 @@ class PlanExecutor:
         data_miner: Any,
         item_generator: Any,
         world_chronicler: Any | None = None,
-        dramaturge: Any | None = None,
         register_npc_fn: Any = None,
     ) -> None:
         self._gs = game_state
@@ -146,7 +145,6 @@ class PlanExecutor:
         self._data_miner = data_miner
         self._item_generator = item_generator
         self._world_chronicler = world_chronicler
-        self._dramaturge = dramaturge
         self._register_npc = register_npc_fn
 
     async def execute_plan(
@@ -188,7 +186,7 @@ class PlanExecutor:
             await self._refresh_scene_ambience(raw_outputs, player_action, completed_events)
 
         self._append_player_event_log(raw_outputs)
-        return await self._narrate_and_review(raw_outputs, player_action)
+        return await self._narrate(raw_outputs, player_action)
 
     def _append_player_event_log(self, raw_outputs: turn_outputs.TurnOutputs) -> None:
         """Append this turn's narrator-consumed highlights to the capped player event log.
@@ -257,42 +255,21 @@ class PlanExecutor:
         if self._world_chronicler is not None:
             await self._advance_world_state(raw_outputs, player_action)
 
-    async def _narrate_and_review(
+    async def _narrate(
         self,
         raw_outputs: turn_outputs.TurnOutputs,
         player_action: str,
     ) -> str:
-        """Narrate the turn and run the Dramaturge pass on new-scene turns only.
-
-        The new-scene gate bounds per-turn latency. Any exception from the review
-        falls back to the raw Narrator output: the player must never see a
-        half-rewritten passage.
-        """
-        narration = await self._narrator.execute(
+        """Narrate the turn; the Narrator streams its prose to any bound turn sink."""
+        return await self._narrator.execute(
             input_data=raw_outputs,
             context={
                 _KEY_PLAYER_ACTION: player_action,
                 _KEY_GAME_STATE: self._gs,
                 "scene_history": self._gs.scene_conversation_log[-5:],
-                # A passage the Dramaturge may rewrite must not stream: the player would watch it change.
-                "stream_live": self._dramaturge is None or raw_outputs.scene is None,
+                "stream_live": True,
             },
         )
-        if self._dramaturge is None or raw_outputs.scene is None:
-            return narration
-        try:
-            return await self._dramaturge.execute(
-                input_data=narration,
-                context={
-                    _KEY_PLAYER_ACTION: player_action,
-                    _KEY_GAME_STATE: self._gs,
-                    "data_miner": self._data_miner,
-                },
-            )
-        except Exception:
-            logger.exception("Dramaturge execute() raised unexpectedly; returning raw Narrator output")
-            reliability_metrics.record_fallback("director", "dramaturge_execute")
-            return narration
 
     async def _advance_world_state(
         self,

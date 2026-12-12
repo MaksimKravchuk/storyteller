@@ -29,15 +29,15 @@ pytestmark = [
 @allure.title("collect_reliability_counts renders counters into nested per-agent shape")
 def test_collect_reliability_counts_nested_shape() -> None:
     reliability_capture.reset_for_scenario()
-    reliability_metrics.record_fallback("dramaturge", "consistency_pass")
-    reliability_metrics.record_fallback("dramaturge", "scene_dispatch")
+    reliability_metrics.record_fallback("actor", "consistency_pass")
+    reliability_metrics.record_fallback("actor", "scene_dispatch")
     reliability_metrics.record_retry("Director", attempt=1)
 
     snapshot = reliability_capture.collect_reliability_counts()
 
     assert snapshot == {
         "Director": {"validation_retry": 1},
-        "dramaturge": {"silent_fallback": 2},
+        "actor": {"silent_fallback": 2},
     }
 
 
@@ -79,19 +79,19 @@ def test_aggregate_counts_sums_iterations(tmp_path: Path) -> None:
     _write_iteration(
         tmp_path,
         "iter0.json",
-        {"dramaturge": {"silent_fallback": 2}, "Director": {"validation_retry": 1}},
+        {"actor": {"silent_fallback": 2}, "Director": {"validation_retry": 1}},
     )
     _write_iteration(
         tmp_path,
         "iter1.json",
-        {"dramaturge": {"silent_fallback": 3}, "narrator": {"silent_fallback": 1}},
+        {"actor": {"silent_fallback": 3}, "narrator": {"silent_fallback": 1}},
     )
 
     totals = _reliability_report.aggregate_counts(tmp_path)
 
     assert totals == {
         ("Director", "validation_retry"): 1,
-        ("dramaturge", "silent_fallback"): 5,
+        ("actor", "silent_fallback"): 5,
         ("narrator", "silent_fallback"): 1,
     }
 
@@ -133,10 +133,10 @@ def test_aggregate_counts_skips_aggregate_payload_in_unsuffixed_file(tmp_path: P
 def test_aggregate_counts_tolerates_non_dict_blob(tmp_path: Path) -> None:
     _write_json(
         tmp_path / "iter0.json",
-        {"reliability_counts": {"narrator": "broken", "dramaturge": {"silent_fallback": 2}}},
+        {"reliability_counts": {"narrator": "broken", "actor": {"silent_fallback": 2}}},
     )
 
-    assert _reliability_report.aggregate_counts(tmp_path) == {("dramaturge", "silent_fallback"): 2}
+    assert _reliability_report.aggregate_counts(tmp_path) == {("actor", "silent_fallback"): 2}
 
 
 @allure.story("Table formatting")
@@ -145,7 +145,7 @@ def test_format_table_sorted_rows() -> None:
     rendered = _reliability_report.format_table(
         {
             ("narrator", "silent_fallback"): 1,
-            ("dramaturge", "silent_fallback"): 5,
+            ("actor", "silent_fallback"): 5,
             ("Director", "validation_retry"): 3,
         },
     )
@@ -153,7 +153,7 @@ def test_format_table_sorted_rows() -> None:
     lines = rendered.splitlines()
     assert lines[0].startswith("agent")
     assert "Director" in lines[2]
-    assert "dramaturge" in lines[3]
+    assert "actor" in lines[3]
     assert "narrator" in lines[4]
     assert lines[2].strip().endswith("3")
     assert lines[3].strip().endswith("5")
@@ -171,7 +171,7 @@ def test_format_table_empty_state() -> None:
 @allure.story("CLI dispatch")
 @allure.title("reliability-report subcommand prints the aggregated table to stdout")
 def test_cli_prints_table(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _write_iteration(tmp_path, "iter0.json", {"dramaturge": {"silent_fallback": 2}})
+    _write_iteration(tmp_path, "iter0.json", {"actor": {"silent_fallback": 2}})
     captured = io.StringIO()
     monkeypatch.setattr(sys, "stdout", captured)
 
@@ -179,7 +179,7 @@ def test_cli_prints_table(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
 
     assert exit_code == 0
     output = captured.getvalue()
-    assert "dramaturge" in output
+    assert "actor" in output
     assert "silent_fallback" in output
     assert "2" in output
 

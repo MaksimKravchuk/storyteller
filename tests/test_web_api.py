@@ -513,8 +513,6 @@ def test_readyz_checks_provider_keys(
     mock_cfg.director_model = main_model
     mock_cfg.agent_model = small_model
     mock_cfg.narrator_model = main_model
-    mock_cfg.dramaturge_model = small_model
-    mock_cfg.dramaturge_enabled = False
     mock_cfg.openai_api_key = openai_key
     mock_cfg.anthropic_api_key = None
     mock_cfg.openrouter_api_key = None

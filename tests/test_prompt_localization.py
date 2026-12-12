@@ -33,7 +33,6 @@ from prompts import (
     chronicler_prompts,
     data_miner_prompts,
     director_prompts,
-    dramaturge_prompts,
     item_generator_prompts,
     narrator_prompts,
     npc_generator_prompts,
@@ -55,7 +54,6 @@ get_actor_prompts = actor_prompts.get_actor_prompts
 get_chronicler_prompts = chronicler_prompts.get_chronicler_prompts
 get_data_miner_prompts = data_miner_prompts.get_data_miner_prompts
 get_director_prompts = director_prompts.get_director_prompts
-get_dramaturge_prompts = dramaturge_prompts.get_dramaturge_prompts
 get_item_generator_prompts = item_generator_prompts.get_item_generator_prompts
 get_narrator_prompts = narrator_prompts.get_narrator_prompts
 get_npc_generator_prompts = npc_generator_prompts.get_npc_generator_prompts
@@ -275,7 +273,6 @@ class TestNPCGeneratorPromptCatalog:
 _CATALOGS = (
     ("npc_generator", get_npc_generator_prompts, ("system", "create"), "Esperanto"),
     ("actor", get_actor_prompts, ("system_dialogue", "system_action"), "Klingon"),
-    ("dramaturge", get_dramaturge_prompts, ("system", "review"), None),
     ("scene_builder", get_scene_builder_prompts, ("system", "generate"), "Klingon"),
     ("item_generator", get_item_generator_prompts, ("system", "batch", "examine", "interact"), "Esperanto"),
     ("chronicler", get_chronicler_prompts, ("system", "advance"), "Klingon"),
@@ -377,16 +374,6 @@ def test_actor_machine_parsed_tags_stay_english() -> None:
     assert '"hostile"' in rendered
     assert "АНГЛИЙСКОЕ" in rendered
     assert "Отвечай на языке: русском." in rendered
-
-
-@allure.feature("Prompt localization")
-@allure.story("Catalog lookup")
-@allure.title("Russian Dramaturge review prompt is Russian and keeps JSON keys English")
-def test_dramaturge_review_prompt_is_russian() -> None:
-    rendered = get_dramaturge_prompts("Russian").review.format(narration="Туман над Невой.")
-    assert "Вывод Рассказчика" in rendered
-    assert '"corrected_narration"' in rendered
-    assert '"unknown_entities"' in rendered
 
 
 @allure.feature("Prompt localization")

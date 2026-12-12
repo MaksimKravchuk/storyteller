@@ -28,7 +28,7 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
   fallback) and `make_locale_lookup`.
 - One EN/RU module pair per agent: `actor_prompts`, `anachronism_classifier`,
   `chronicler_prompts`, `data_miner_prompts`, `director_prompts`,
-  `dramaturge_prompts`, `item_generator_prompts`, `narrator_prompts`,
+  `item_generator_prompts`, `narrator_prompts`,
   `npc_generator_prompts`, `scene_builder_prompts` (`*.py` + `*_ru.py`).
 
 # Local Rules

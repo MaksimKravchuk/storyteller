@@ -35,7 +35,6 @@ AgentKey = Literal[
     "npc_generator",
     "data_miner",
     "actor",
-    "dramaturge",
     "world_chronicler",
 ]
 
@@ -49,7 +48,6 @@ _KEY_SCENE_BUILDER: AgentKey = "scene_builder"
 _KEY_NPC_GENERATOR: AgentKey = "npc_generator"
 _KEY_DATA_MINER: AgentKey = "data_miner"
 _KEY_ACTOR: AgentKey = "actor"
-_KEY_DRAMATURGE: AgentKey = "dramaturge"
 _KEY_WORLD_CHRONICLER: AgentKey = "world_chronicler"
 
 # A single (glob, agent-set) rule in the matrix.
@@ -68,7 +66,6 @@ AGENT_TO_TEST_FILE: Mapping[str, str] = MappingProxyType(
         _KEY_NPC_GENERATOR: "tests/e2e/test_npc_generator_real.py",
         _KEY_DATA_MINER: "tests/e2e/test_data_miner_real.py",
         _KEY_ACTOR: "tests/e2e/test_actor_real.py",
-        _KEY_DRAMATURGE: "tests/e2e/test_dramaturge_real.py",
         _KEY_WORLD_CHRONICLER: "tests/e2e/test_world_chronicler_real.py",
     },
 )
@@ -87,7 +84,6 @@ _SCENE_BUILDER: frozenset[str] = frozenset((_KEY_SCENE_BUILDER,))
 _NPC_GENERATOR: frozenset[str] = frozenset((_KEY_NPC_GENERATOR,))
 _DATA_MINER: frozenset[str] = frozenset((_KEY_DATA_MINER,))
 _ACTOR: frozenset[str] = frozenset((_KEY_ACTOR,))
-_DRAMATURGE: frozenset[str] = frozenset((_KEY_DRAMATURGE,))
 _WORLD_CHRONICLER: frozenset[str] = frozenset((_KEY_WORLD_CHRONICLER,))
 _NARRATOR_AND_CHRONICLER: frozenset[str] = frozenset((_KEY_NARRATOR, _KEY_WORLD_CHRONICLER))
 _ACTOR_AND_DIRECTOR: frozenset[str] = frozenset((_KEY_ACTOR, _KEY_DIRECTOR))
@@ -126,8 +122,8 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("cast/player_context.py", _NARRATOR),
     ("cast/wait_detection.py", _NARRATOR),
     ("cast/schemas/turn_outputs.py", _NARRATOR_AND_CHRONICLER),
-    # Response schemas shared by the Scene Builder, Data Miner and Dramaturge (plus helpers).
-    ("cast/schemas/responses.py", _SCENE_BUILDER | _DATA_MINER | _DRAMATURGE),
+    # Response schemas shared by the Scene Builder and Data Miner (plus helpers).
+    ("cast/schemas/responses.py", _SCENE_BUILDER | _DATA_MINER),
     ("prompts/narrator_prompts*.py", _NARRATOR),
     ("tests/e2e/test_narrator_real.py", _NARRATOR),
     # ── SceneBuilder ──
@@ -165,10 +161,6 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("prompts/actor_prompts*.py", _ACTOR),
     ("tests/actor_helpers.py", _ACTOR_AND_DIRECTOR),
     ("tests/e2e/test_actor_real.py", _ACTOR),
-    # ── Dramaturge ──
-    ("cast/dramaturge.py", _DRAMATURGE),
-    ("prompts/dramaturge_prompts*.py", _DRAMATURGE),
-    ("tests/e2e/test_dramaturge_real.py", _DRAMATURGE),
     # ── WorldChronicler ──
     ("cast/world_chronicler.py", _WORLD_CHRONICLER),
     ("cast/schemas/chronicler_response.py", _WORLD_CHRONICLER),

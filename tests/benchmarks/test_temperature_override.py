@@ -30,7 +30,7 @@ class _Env:
     global_var: str = "BENCHMARK_TEMPERATURE_OVERRIDE"
     narrator_var: str = "BENCHMARK_NARRATOR_TEMPERATURE"
     per_role: str = "BENCHMARK_{0}_TEMPERATURE"
-    roles: tuple[str, ...] = ("DIRECTOR", "AGENT", "NARRATOR", "DRAMATURGE")
+    roles: tuple[str, ...] = ("DIRECTOR", "AGENT", "NARRATOR")
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,6 @@ ALL_ROLES_PINNED: Mapping[str, float] = MappingProxyType(
         "director": TEMPS.pinned,
         "agent": TEMPS.pinned,
         "narrator": TEMPS.pinned,
-        "dramaturge": TEMPS.pinned,
     },
 )
 

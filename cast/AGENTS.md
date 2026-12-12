@@ -30,7 +30,7 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
   object-interaction witnesses).
 - Performers: `actor.py`, `narrator.py` (also per-NPC dialogue dedup),
   `scene_builder.py`, `npc_generator.py` (also goal emission), `data_miner.py`,
-  `dramaturge.py`, `world_chronicler.py`, `item_generator.py`,
+  `world_chronicler.py`, `item_generator.py`,
   `anachronism.py` (also the Director-side assess / encounter memory).
 - NPC autonomy: `npc_ticker.py`, `npc_turn.py`,
   `npc_background_tick.py` (off-scene resolvers), `npc_opportunity.py`
@@ -69,7 +69,7 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
 - Player-visible NPC names go through `NPCCard.label_for_player`, as in
   `npc_ticker._departure_line` (ADR-0007 departure-names).
 - Cold fallbacks call `record_fallback(agent, reason)` from
-  `_reliability_metrics.py` (see `narrator.py`, `dramaturge.py`).
+  `_reliability_metrics.py` (see `narrator.py`, `data_miner.py`).
 - Locale-dependent phrases live in `make_locale_lookup` tables
   (`narrator_labels.py`, `player_gesture_phrases.py`), never inline strings.
 - Keep a feature in one cohesive module up to the 15-member budget; split
@@ -91,7 +91,7 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
   residents left home for good (#373,
   `docs/decisions/0023-pin-scenes-to-persistent-places-and-anchor-npcs.md`).
 - Streaming from a performer other than the Narrator, or streaming
-  Dramaturge-reviewed drafts (`docs/decisions/0022-stream-narrator-prose-over-sse.md`).
+  text a later stage may rewrite (`docs/decisions/0022-stream-narrator-prose-over-sse.md`).
 
 # Related
 

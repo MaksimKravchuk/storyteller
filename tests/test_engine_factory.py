@@ -22,8 +22,6 @@ def _make_config() -> MagicMock:
     cfg.director_model = "gpt-5.4-mini"
     cfg.agent_model = "gpt-5.4-nano"
     cfg.narrator_model = "gpt-5.4-mini"
-    cfg.dramaturge_model = "gpt-5.4-nano"
-    cfg.dramaturge_enabled = False
     cfg.openai_api_key = "openai-key"
     cfg.anthropic_api_key = "anthropic-key"
     cfg.openrouter_api_key = "openrouter-key"
@@ -60,8 +58,6 @@ def test_create_engine_returns_game_engine_with_defaults() -> None:
     assert engine._director_model is AI_MODELS.gpt5_4_mini
     assert engine._agent_model is AI_MODELS.gpt5_4_nano
     assert engine._narrator_model is AI_MODELS.gpt5_4_mini
-    # Dramaturge is off by default — no model should be resolved for it.
-    assert engine._dramaturge_model is None
 
 
 @allure.story("create_engine")
@@ -75,20 +71,17 @@ def test_create_engine_propagates_language() -> None:
 
 
 @allure.story("create_engine")
-@allure.title("create_engine resolves a dramaturge model when dramaturge_enabled is true")
-def test_create_engine_resolves_dramaturge_model_when_enabled() -> None:
-    """When the feature flag is on, the dramaturge model is resolved alongside the core three."""
+@allure.title("create_engine resolves exactly the director, agent and narrator models")
+def test_create_engine_resolves_only_core_roles() -> None:
+    """Only the three engine roles are resolved, in director, agent, narrator order."""
     cfg = _make_config()
-    cfg.dramaturge_enabled = True
     with patch(
         "engine.factory.resolve_model_config",
         side_effect=_resolver_side_effect,
     ) as resolver:
-        engine = create_engine(cfg)
-        assert resolver.call_count == 4
+        create_engine(cfg)
         called_ids = [call.args[0] for call in resolver.call_args_list]
-        assert called_ids == ["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4-mini", "gpt-5.4-nano"]
-    assert engine._dramaturge_model is AI_MODELS.gpt5_4_nano
+    assert called_ids == ["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4-mini"]
 
 
 @allure.story("create_engine")
@@ -125,7 +118,6 @@ _PARTIAL_TEMP = 0.1
 def test_create_engine_applies_temperature_override() -> None:
     """A temperature_override dict pins each named role's temperature."""
     cfg = _make_config()
-    cfg.dramaturge_enabled = True
     with patch(
         "engine.factory.resolve_model_config",
         side_effect=_resolver_side_effect,
@@ -136,15 +128,12 @@ def test_create_engine_applies_temperature_override() -> None:
                 "director": _PINNED_TEMP,
                 "agent": _PARTIAL_TEMP,
                 "narrator": _PINNED_TEMP,
-                "dramaturge": _PINNED_TEMP,
             },
         )
 
     assert engine._director_model.temperature == pytest.approx(_PINNED_TEMP)
     assert engine._agent_model.temperature == pytest.approx(_PARTIAL_TEMP)
     assert engine._narrator_model.temperature == pytest.approx(_PINNED_TEMP)
-    assert engine._dramaturge_model is not None
-    assert engine._dramaturge_model.temperature == pytest.approx(_PINNED_TEMP)
 
 
 @allure.story("create_engine — temperature pinning")

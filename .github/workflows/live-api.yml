@@ -126,7 +126,6 @@ jobs:
           DIRECTOR_MODEL: gpt-6-luna
           AGENT_MODEL: gpt-6-luna
           NARRATOR_MODEL: gpt-6-luna
-          DRAMATURGE_MODEL: gpt-6-luna
         run: uv run pytest ${{ steps.select.outputs.selected }} -m live --alluredir=allure-results -v
 
       - name: Upload Allure results

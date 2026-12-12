@@ -4,7 +4,6 @@ title: "Leave cold silent fallbacks unchanged until reliability data shows heat"
 status: stable
 governs:
   - cast/_reliability_metrics.py
-  - cast/dramaturge.py
   - cast/narrator.py
   - cast/data_miner.py
   - cast/director_execution.py

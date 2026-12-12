@@ -58,7 +58,7 @@ Player action → Director routes it → EventManager advances time → SceneBui
 
 ### Key Modules
 
-- **`cast/`** — All AI agents (director, actor, narrator, scene_builder, npc_generator, data_miner, dramaturge, world_chronicler, dice)
+- **`cast/`** — All AI agents (director, actor, narrator, scene_builder, npc_generator, data_miner, world_chronicler, dice)
 - **`engine/`** — Public API (`GameEngine`) and factory; wires agents together
 - **`models/`** — Domain models (GameState, Setting, NPCCard, Scene, Location); all inherit UUID-based `BaseModel`
 - **`knowledge/`** — NetworkX-backed directed graph with scoped nodes (WORLD→COUNTRY→REGION→CITY→LOCAL), edge types (RELATED_TO, CAUSED_BY, etc.), and scope-filtered querying per NPC education level
@@ -72,7 +72,7 @@ Player action → Director routes it → EventManager advances time → SceneBui
 
 ### Configuration
 
-`config.py` loads from env vars / `.env`. Per-agent model vars: `DIRECTOR_MODEL`, `AGENT_MODEL`, `NARRATOR_MODEL`, `DRAMATURGE_MODEL` (all default gpt-6-luna; `OpenAIClient` pins `reasoning_effort=none` for it — see ADR-0018). Provider is auto-detected from each model name (no global provider var). The Dramaturge consistency pass is off by default — enable with `DRAMATURGE_ENABLED=true`.
+`config.py` loads from env vars / `.env`. Per-agent model vars: `DIRECTOR_MODEL`, `AGENT_MODEL`, `NARRATOR_MODEL` (all default gpt-6-luna; `OpenAIClient` pins `reasoning_effort=none` for it — see ADR-0018). Provider is auto-detected from each model name (no global provider var).
 
 ## Code Conventions
 
