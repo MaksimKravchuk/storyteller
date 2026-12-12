@@ -25,7 +25,7 @@ repository tests stay in `tests/` (e.g. `tests/test_db_converters.py`,
   starts `postgres:16` via testcontainers once per session and runs
   `alembic upgrade head`; provides `async_session`, `async_engine`, `repo`,
   `test_session_id`, and the `populated_game_state` builder.
-- `test_repository.py`, `test_repo_*.py`, `test_web_session.py` — one file
+- `test_repository.py`, `test_repo_*.py`, `test_repository.py` — one file
   per repository area (admin, ai_logs, feedback, posters, settings, ...).
 - `test_round_trip.py`, `test_repo_loader.py`, `test_repo_saver.py` —
   save -> load -> mutate -> save -> load of full `GameState`.

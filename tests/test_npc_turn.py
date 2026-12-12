@@ -10,9 +10,9 @@ import allure
 import pytest
 
 from cast import dice as _dice, npc_opportunity as _npo_mod, npc_turn as npc_turn_mod
+from cast.npc_combat import CombatEvent, OutcomeKind, _format_combat_event
 from cast.schemas.actor_reply import ActorReply
-from knowledge.graph import KnowledgeGraph
-from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from knowledge import graph as graph_mod, node as node_mod
 from models import (
     game_state as gs_mod,
     location as location_mod,
@@ -24,6 +24,13 @@ from models import (
     values_vector as values_vector_mod,
 )
 from tests._uuid_helpers import make_uuid
+
+KnowledgeGraph = graph_mod.KnowledgeGraph
+CanonSource = node_mod.CanonSource
+EdgeType = node_mod.EdgeType
+KnowledgeNode = node_mod.KnowledgeNode
+KnowledgeScope = node_mod.KnowledgeScope
+KnowledgeSource = node_mod.KnowledgeSource
 
 ContestType = _dice.ContestType
 NPCAction = npc_turn_mod.NPCAction
@@ -1297,3 +1304,58 @@ class TestResolveNPCTurnsSceneLogWiring:
         await resolver.resolve_npc_turns("Player looked around.")
 
         assert gs.scene_action_log == []
+
+
+def _pair() -> tuple[NPCCard, NPCCard]:
+    return NPCCard(name="Brutus", occupation="legionary"), NPCCard(name="Marcus", occupation="merchant")
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Autonomous combat memory")
+class TestFormatCombatEvent:
+    """``_format_combat_event`` renders resolution-aware witness memory text."""
+
+    @allure.story("Lethal physical clash")
+    @allure.title("Lethal physical attack reads as a killing blow with the lethality flag")
+    def test_lethal_physical_attack_reads_as_killing_blow(self) -> None:
+        actor, target = _pair()
+        text = _format_combat_event(
+            CombatEvent(actor=actor, target=target, new_value="dead", kind=OutcomeKind.PHYSICAL),
+        )
+
+        assert "Brutus" in text
+        assert "Marcus" in text
+        assert "attacked" in text
+        assert "killed" in text
+        assert "lethal" in text
+        assert "dead" in text
+
+    @allure.story("Non-lethal physical clash")
+    @allure.title("Non-lethal physical attack reads as a wounding hit, not a kill")
+    def test_non_lethal_physical_attack_reads_as_wounding_hit(self) -> None:
+        actor, target = _pair()
+        text = _format_combat_event(
+            CombatEvent(actor=actor, target=target, new_value="wounded", kind=OutcomeKind.PHYSICAL),
+        )
+
+        assert "Brutus" in text
+        assert "Marcus" in text
+        assert "attacked" in text
+        assert "wounded" in text
+        assert "non-lethal" in text
+        assert "killed" not in text
+
+    @allure.story("Intimidation clash")
+    @allure.title("Intimidation outcome reads as cowing the target without lethality")
+    def test_intimidation_reads_as_cowing_outcome(self) -> None:
+        actor, target = _pair()
+        text = _format_combat_event(
+            CombatEvent(actor=actor, target=target, new_value="frightened", kind=OutcomeKind.MOOD),
+        )
+
+        assert "Brutus" in text
+        assert "Marcus" in text
+        assert "intimidated" in text
+        assert "frightened" in text
+        assert "killed" not in text
+        assert "wounded" not in text

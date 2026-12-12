@@ -9,20 +9,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from engine.game_engine import GameEngine
+from config import Config
+from engine.game_engine import GameEngine, _apply_character_to_player
 from interfaces.web.service import snapshot_from_engine
 from knowledge.graph import KnowledgeGraph
-from models.game_state import GameState
-
-pytestmark = [
-    allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("GameEngine lifecycle"),
-]
+from models.game_state import GameState, PlayerState
+from models.player_character_input import PlayerCharacterInput
 
 _OPENING_NARRATION = "You stand in a sunlit forum."
 _PLAYER_ACTION_REPLY = "You move forward."
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 class _StubClients:
     """Namespace mimicking the LLMClients NamedTuple with MagicMock clients."""
 
@@ -67,6 +66,8 @@ async def _record_synthetic_opening_turn(engine: GameEngine, input_data: str, co
     return _OPENING_NARRATION
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 class _StartGameHarness:
     """Bundle every patch and stub required to exercise ``GameEngine.start_game``."""
 
@@ -99,6 +100,8 @@ class _StartGameHarness:
         self._stack.__exit__(exc_type, exc, tb)
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("start_game wiring")
 @allure.title("start_game populates internal state, graph, and event manager from the DataMiner setting")
 @pytest.mark.asyncio
@@ -117,6 +120,8 @@ async def test_start_game_populates_internal_state(simple_setting) -> None:
     assert game_state.setting is simple_setting
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("start_game wiring")
 @allure.title("start_game materialises Setting.locations into game_state.locations and anchors the player")
 @pytest.mark.asyncio
@@ -132,6 +137,8 @@ async def test_start_game_materialises_setting_locations(simple_setting) -> None
     assert next(iter(game_state.locations.values())).name == "Forum Romanum"
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("start_game wiring")
 @allure.title("start_game passes the DataMiner instance into wire_director so agents share research state")
 @pytest.mark.asyncio
@@ -148,6 +155,8 @@ async def test_start_game_wires_director_with_data_miner(simple_setting) -> None
         assert call.args[5] is harness.data_miner
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("start_game player-visible opening")
 @allure.title("start_game opening prompt asks for an actionable NPC/social affordance in investigation premises")
 @pytest.mark.asyncio
@@ -167,6 +176,8 @@ async def test_start_game_opening_prompt_seeds_social_investigation_npc(simple_s
     assert "investigation" in prompt_lower
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("start_game player-visible opening")
 @allure.title("start_game keeps the web transcript focused on opening narration instead of the synthetic prompt")
 @pytest.mark.asyncio
@@ -189,6 +200,8 @@ async def test_start_game_web_snapshot_hides_synthetic_opening_prompt(simple_set
     assert opening_prompt not in snapshot.model_dump_json()
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("start_game wiring")
 @allure.title("start_game builds the initial DataMiner with the engine's session language")
 @pytest.mark.asyncio
@@ -207,6 +220,8 @@ async def test_start_game_builds_data_miner_with_session_language(simple_setting
         assert harness.data_miner_cls.call_args.kwargs["language"] == "Russian"
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("process_action guard")
 @allure.title("process_action raises RuntimeError when called before start_game")
 @pytest.mark.asyncio
@@ -217,6 +232,8 @@ async def test_process_action_before_start_raises() -> None:
         await engine.process_action("look")
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("process_action delegation")
 @allure.title("process_action delegates the raw player input to director.execute and returns its narration")
 @pytest.mark.asyncio
@@ -232,6 +249,8 @@ async def test_process_action_delegates_to_director(simple_setting) -> None:
     assert reply == _PLAYER_ACTION_REPLY
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("assert_running")
 @allure.title("assert_running raises before start and returns live objects after start")
 @pytest.mark.asyncio
@@ -249,6 +268,8 @@ async def test_assert_running_covers_both_states(simple_setting) -> None:
     assert event_manager is not None
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine lifecycle")
 @allure.story("restore_session")
 @allure.title("restore_session rebuilds event manager, wires director, and restores actors from saved state")
 @pytest.mark.asyncio
@@ -283,3 +304,81 @@ async def test_restore_session_wires_director_and_restores_actors(simple_setting
     assert knowledge_graph is graph
     assert event_manager is not None
     assert event_manager.all_events == []
+
+
+def _make_engine() -> GameEngine:
+    return GameEngine()
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine public API")
+@allure.story("State before start")
+@allure.title("GameEngine.assert_running raises RuntimeError before start_game has been called")
+def test_assert_running_raises_before_start():
+    """assert_running must raise before start_game has wired all components."""
+    engine = _make_engine()
+    with pytest.raises(RuntimeError, match="Game not started"):
+        engine.assert_running()
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine public API")
+@allure.story("Default models")
+@allure.title("GameEngine() role model defaults match the Config role defaults")
+def test_default_role_models_match_config_defaults() -> None:
+    engine = _make_engine()
+    fields = Config.model_fields
+    assert engine._director_model.model_id == fields["director_model"].default
+    assert engine._agent_model.model_id == fields["agent_model"].default
+    assert engine._narrator_model.model_id == fields["narrator_model"].default
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine public API")
+@allure.story("Character apply")
+@allure.title("_apply_character_to_player copies appearance and inventory onto the player state")
+def test_apply_character_copies_fields() -> None:
+    player = PlayerState()
+    character = PlayerCharacterInput(
+        name="Alex",
+        appearance="grey hoodie",
+        inventory=["phone", "keys"],
+        origin_era="modern day",
+    )
+
+    _apply_character_to_player(player, character)
+
+    assert player.name == "Alex"
+    assert player.appearance == "grey hoodie"
+    assert player.inventory == ["phone", "keys"]
+    assert player.origin_era == "modern day"
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine public API")
+@allure.story("Character apply")
+@allure.title("_apply_character_to_player preserves the default name when the input name is empty")
+def test_apply_character_preserves_default_name_when_blank() -> None:
+    player = PlayerState()
+    character = PlayerCharacterInput(name="", appearance="x", inventory=[])
+
+    _apply_character_to_player(player, character)
+
+    assert player.name == "Player"
+    assert player.appearance == "x"
+    assert player.inventory == []
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("GameEngine public API")
+@allure.story("Character apply")
+@allure.title("_apply_character_to_player copies the inventory as a fresh list (no aliasing)")
+def test_apply_character_copies_inventory_list() -> None:
+    player = PlayerState()
+    items = ["phone"]
+    character = PlayerCharacterInput(inventory=items)
+
+    _apply_character_to_player(player, character)
+    items.append("leaked")
+
+    assert player.inventory == ["phone"]

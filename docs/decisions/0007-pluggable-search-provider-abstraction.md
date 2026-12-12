@@ -14,7 +14,6 @@ governs:
   - llm/factory.py
   - research
   - tests/test_search_clients.py
-  - tests/test_search_factory.py
   - tests/test_data_miner_search_seam.py
   - tests/test_config.py
   - tests/test_engine_factory.py
@@ -109,7 +108,7 @@ What future agents must preserve:
 ## Verification / tests
 
 - `tests/test_search_clients.py` — per-provider behavior: Wikipedia extract wrapping + empty-extract soft miss, Tavily/SearXNG result mapping, non-200 → empty list, and missing-key / missing-URL → `ValueError`.
-- `tests/test_search_factory.py` — `SearchResult` shape, `BaseSearchClient` abstractness, and factory routing for each provider (including the unknown-provider `ValueError`).
+- `tests/test_search_clients.py` — `SearchResult` shape, `BaseSearchClient` abstractness, and factory routing for each provider (including the unknown-provider `ValueError`).
 - `tests/test_data_miner_search_seam.py` — **consumer-seam** assertions: `search()` results reach the rendered synthesis prompt as title+snippet; untrusted research is wrapped in `<research_data>` with the do-not-obey guard placed before the data; `ensure_fact` concatenates the top-3 snippets into a `WORLD`/`FACT` node on a multi-result backend.
 - `tests/test_config.py`, `tests/test_engine_factory.py` — `SEARCH_PROVIDER`/key/URL config plumbed through to `create_search_client` at the engine seam.
 - `tests/test_npc_generator.py`, `tests/test_scene_builder.py`, `tests/test_item_generator.py` — raised `setting_summary` (1500) / `social_structure` (800) truncation caps.
@@ -122,7 +121,7 @@ What future agents must preserve:
 - `engine/factory.py`, `config.py`, `.env.example`
 - `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`
 - `cast/npc_generator.py`, `cast/scene_builder.py`, `cast/item_generator.py`
-- `tests/test_search_clients.py`, `tests/test_search_factory.py`, `tests/test_data_miner_search_seam.py`
+- `tests/test_search_clients.py`, `tests/test_data_miner_search_seam.py`
 
 
 ## Update — operator-managed provider via admin settings

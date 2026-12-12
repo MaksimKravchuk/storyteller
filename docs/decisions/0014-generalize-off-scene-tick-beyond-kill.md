@@ -7,7 +7,7 @@ governs:
   - models/goal.py
   - prompts/actor_prompts*.py
   - tests/test_npc_background_tick.py
-  - tests/test_goal_prompt_vars.py
+  - tests/test_actor_prompt.py
   - tests/test_npc_generator_goals.py
   - tests/prompts/test_consumer_seam_contract.py
   - cast/actor_config.py
@@ -19,7 +19,6 @@ governs:
   - prompts/npc_generator_prompts_ru.py
   - prompts/chronicler_prompts.py
   - prompts/chronicler_prompts_ru.py
-  - tests/test_actor_prompt.py
   - tests/test_prompt_localization.py
 ---
 # ADR-0014: Generalize the off-scene background tick beyond KILL-only
@@ -211,7 +210,7 @@ What future agents must preserve:
 - `tests/test_actor_prompt.py::TestActorPromptOffSceneOutcome`: consumer
   seam — a non-KILL `last_outcome` reaches the rendered Actor prompt; a KILL
   goal renders no outcome section.
-- `tests/test_goal_prompt_vars.py`: `goal_outcome_var` is gated on an
+- `tests/test_actor_prompt.py`: `goal_outcome_var` is gated on an
   outcome being present, renders localized (EN + RU), and survives goal
   completion.
 - `tests/test_npc_background_tick.py`: dead-quarry PURSUE abandons,
@@ -249,7 +248,7 @@ What future agents must preserve:
 - `prompts/chronicler_prompts_ru.py`
 - `tests/test_npc_background_tick.py`
 - `tests/test_actor_prompt.py`
-- `tests/test_goal_prompt_vars.py`
+- `tests/test_actor_prompt.py`
 - `tests/test_npc_generator_goals.py`
 - `tests/test_prompt_localization.py`
 - `tests/prompts/test_consumer_seam_contract.py`

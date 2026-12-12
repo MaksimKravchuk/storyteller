@@ -17,7 +17,6 @@ governs:
   - llm
   - tests/test_web_playbill.py
   - tests/test_web_poster.py
-  - tests/test_web_poster_routes.py
   - tests/test_image_client.py
   - db
   - tests/db/test_repo_posters.py
@@ -276,7 +275,7 @@ What future agents must preserve:
   - the quota counts the `PosterIllustrator` agent;
   - each refusal: unavailable, not owned, missing or existing playbill, quota, moderation, provider failure;
   - owner-scoped image lookup.
-- **Routes (automated).** `tests/test_web_poster_routes.py` covers 201 on paint, the HTTP mapping of every refusal, and image bytes with MIME, including the 404 for a missing image.
+- **Routes (automated).** `tests/test_web_poster.py` covers 201 on paint, the HTTP mapping of every refusal, and image bytes with MIME, including the 404 for a missing image.
 - **Image client (automated).** `tests/test_image_client.py` covers base64 decode, usage extraction, missing usage and a missing image.
 - **Persistence (automated, `db` marker).** `tests/db/test_repo_posters.py` covers:
   - the playbill round trip;
@@ -379,7 +378,7 @@ What future agents must preserve:
 - `fly.toml` (`[env] POSTER_IMAGES_ENABLED`, 2026-09-30 amendment), `fly.test.toml` (must stay without the flag)
 - `tests/test_model_pricing.py` (`test_poster_image_model_price`)
 - `safety/moderator.py`
-- `tests/test_web_playbill.py`, `tests/test_web_poster.py`, `tests/test_web_poster_routes.py`, `tests/test_image_client.py`, `tests/db/test_repo_posters.py`, `tests/test_config.py`, `tests/test_web_auth.py`, `tests/_poster_helpers.py`
+- `tests/test_web_playbill.py`, `tests/test_web_poster.py`, `tests/test_image_client.py`, `tests/db/test_repo_posters.py`, `tests/test_config.py`, `tests/test_web_auth.py`, `tests/_poster_helpers.py`
 - `docs/decisions/0019-player-ui-stage-visual-language.md`
 - `docs/decisions/0006-content-safety-moderation-pipeline.md`
 - `docs/decisions/0006-player-dashboard-gui.md` (§5 single name-gating path)

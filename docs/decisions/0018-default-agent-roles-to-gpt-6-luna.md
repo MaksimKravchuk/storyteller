@@ -16,7 +16,7 @@ governs:
   - benchmarks/cli/_auto_compare.py
   - benchmarks/baselines/*.json
   - tests/test_openai_reasoning_effort.py
-  - tests/test_admin_cost_reports.py
+  - tests/test_admin.py
   - llm/openai_client.py
   - .github/workflows/benchmark-on-pr.yml
   - .github/workflows/benchmark-baseline.yml
@@ -27,7 +27,7 @@ governs:
   - README.md
   - CLAUDE.md
   - tests/test_config.py
-  - tests/test_game_engine.py
+  - tests/test_game_engine_lifecycle.py
   - tests/test_model_pricing.py
 ---
 # ADR-0018: Default every agent role to gpt-6-luna with reasoning pinned off
@@ -131,13 +131,13 @@ This is a paid, human-gated step. It never runs on CI (ADR-0002).
 
 - `tests/test_config.py::TestDefaultsExports::test_role_models_default_to_gpt6_luna`: all four role fields default to `gpt-6-luna`.
 - `tests/test_config.py::TestDefaultsExports::test_ai_models_gpt6_luna`: registry entry.
-- `tests/test_game_engine.py::test_default_role_models_match_config_defaults`: `GameEngine()` direct-construction defaults match `Config`'s.
+- `tests/test_game_engine_lifecycle.py::test_default_role_models_match_config_defaults`: `GameEngine()` direct-construction defaults match `Config`'s.
 - `tests/test_openai_reasoning_effort.py`:
   - `test_gpt6_luna_pins_reasoning_effort_none`: a luna tool-call request carries `reasoning_effort: none` next to `temperature` and `tool_choice`.
   - `test_other_models_omit_reasoning_effort`: GPT-5.4, GPT-4, and DeepSeek payloads have no such field.
   - `test_default_role_model_pins_reasoning_none_on_wire`: consumer-side seam; each role default, resolved through `resolve_model_config` and `create_llm_client`, reaches the SDK call with the pin.
 - `tests/test_model_pricing.py::test_checked_in_openai_prices_match_published_rates` and `test_known_model_cost_uses_decimal_prices`: corrected table and luna pricing.
-- `tests/test_admin_cost_reports.py`: admin cost summary totals re-priced.
+- `tests/test_admin.py`: admin cost summary totals re-priced.
 - Review check: `grep -n "_MODEL:" .github/workflows/benchmark*.yml .github/workflows/noise-floor-recalibration.yml` shows the GPT-5.4 set in every scoring workflow and matches `engine_models` in `benchmarks/baselines/*.json`. `ci.yml`'s e2e job shows `gpt-6-luna`.
 
 ## Related files
@@ -152,4 +152,4 @@ This is a paid, human-gated step. It never runs on CI (ADR-0002).
 - `benchmarks/baselines/*.json`, `benchmarks/baselines/.calibration.json`
 - `.github/workflows/benchmark-on-pr.yml`, `.github/workflows/benchmark-baseline.yml`, `.github/workflows/benchmark.yml`, `.github/workflows/noise-floor-recalibration.yml`, `.github/workflows/ci.yml`
 - `.env.example`, `README.md`, `CLAUDE.md`
-- `tests/test_config.py`, `tests/test_game_engine.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_model_pricing.py`, `tests/test_admin_cost_reports.py`
+- `tests/test_config.py`, `tests/test_game_engine_lifecycle.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_model_pricing.py`, `tests/test_admin.py`

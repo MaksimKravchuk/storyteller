@@ -13,7 +13,6 @@ governs:
   - tests/test_admin_auth.py
   - tests/test_run_server_admin_auth.py
   - tests/test_admin.py
-  - tests/test_admin_lifecycle.py
   - tests/test_admin_routes_settings*.py
   - tests/test_web_auth.py
   - interfaces/admin_auth.py
@@ -101,7 +100,7 @@ What future agents must preserve:
 
 - `tests/test_admin_auth.py`: a missing or invalid token gives 401, a non-admin or missing account gives 403, an admin account passes, and `/config/public` returns only public values. The auth-off (no gate) path is covered implicitly by the other admin route tests, which run with beta auth off.
 - `tests/test_run_server_admin_auth.py`: Fly without beta auth exits, and Fly with beta auth boots.
-- `tests/test_admin.py`, `tests/test_admin_lifecycle.py`, `tests/test_admin_routes_settings*.py`: `AdminServer` is built without a `token` argument.
+- `tests/test_admin.py`, `tests/test_admin_routes_settings*.py`: `AdminServer` is built without a `token` argument.
 - `tests/test_web_auth.py`: the player shell includes the password, reset and new-password controls, and `/api/config/public` exposes only public Supabase values.
 - Manual: sign in to the admin dashboard with an `is_admin` account (data loads) and with a non-admin account (role message shown). Run the player "Forgot password?" flow end to end against the Supabase project.
 

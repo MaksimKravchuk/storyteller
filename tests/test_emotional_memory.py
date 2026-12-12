@@ -5,15 +5,24 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 import allure
+import pytest
+from pydantic import ValidationError
 
 from cast import emotional_memory as em
 from cast.hostility import _MOOD_INTENSITY, apply_llm_mood_update, bump_hostility
-from knowledge import charge
-from knowledge.graph import KnowledgeGraph
-from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
-from models.npc_card import NPCCard
-from models.relationship import Relationship, RelationshipKind
-from models.values_vector import ValuesVector
+from knowledge import charge, graph as graph_mod, node as node_mod
+from models import npc_card as npc_card_mod, relationship as relationship_mod, values_vector as values_vector_mod
+
+KnowledgeGraph = graph_mod.KnowledgeGraph
+CanonSource = node_mod.CanonSource
+EdgeType = node_mod.EdgeType
+KnowledgeNode = node_mod.KnowledgeNode
+KnowledgeScope = node_mod.KnowledgeScope
+KnowledgeSource = node_mod.KnowledgeSource
+NPCCard = npc_card_mod.NPCCard
+Relationship = relationship_mod.Relationship
+RelationshipKind = relationship_mod.RelationshipKind
+ValuesVector = values_vector_mod.ValuesVector
 
 pytestmark = [
     allure.epic("NPC Interaction"),
@@ -330,3 +339,115 @@ class TestMoodPrecedence:
         assert npc.emotional_mood_floor is None
         apply_llm_mood_update(npc, "calm")
         assert npc.current_mood == "calm"
+
+
+@allure.story("Read-time decay")
+class TestDecay:
+    @allure.title("Charge intensity decays linearly to half over half the recency window")
+    def test_intensity_decays_linearly(self):
+        # now = half of tau → half intensity.
+        assert charge.decayed_intensity(1.0, timestamp=0, now=36.0) == pytest.approx(0.5)
+
+    @allure.title("Decay clamps to zero at and beyond the recency window")
+    def test_decay_clamps_at_tau(self):
+        assert charge.decayed_intensity(1.0, timestamp=0, now=72.0) == pytest.approx(0)
+        assert charge.decayed_intensity(1.0, timestamp=0, now=200.0) == pytest.approx(0)
+
+    @allure.title("Full intensity is returned when read at the creation clock")
+    def test_full_intensity_at_creation_clock(self):
+        assert charge.decayed_intensity(0.85, timestamp=10.0, now=10.0) == pytest.approx(0.85)
+
+    @allure.title("A missing timestamp contributes zero recency")
+    def test_missing_timestamp_zero_recency(self):
+        assert charge.decayed_intensity(0.9, timestamp=None, now=5.0) == pytest.approx(0)
+
+    @allure.title("A future-dated memory clamps age to zero (full intensity)")
+    def test_future_memory_clamps_age_to_zero(self):
+        # now < timestamp (clock skew): age floors at 0 → full intensity.
+        assert charge.decayed_intensity(0.7, timestamp=10.0, now=5.0) == pytest.approx(0.7)
+
+    @allure.title("Decay keys off the passed game clock, not a pool reference")
+    def test_decay_uses_passed_clock_not_pool_reference(self):
+        fresh = charge.decayed_intensity(1.0, timestamp=0, now=0)
+        stale = charge.decayed_intensity(1.0, timestamp=0, now=36.0)
+        assert fresh == pytest.approx(1.0)
+        assert stale == pytest.approx(0.5)
+
+
+@allure.story("Values-weighted valence")
+class TestValuesAdjustedValence:
+    @allure.title("A law-valuing witness feels witnessed violence more negatively")
+    def test_law_valuing_witness_feels_violence_worse(self):
+        base = charge.COMBAT.base_valence
+        law_abider = charge.values_adjusted_valence(base, charge.VIOLENCE, ValuesVector(law=1.0))
+        indifferent = charge.values_adjusted_valence(base, charge.VIOLENCE, ValuesVector())
+        assert law_abider < indifferent
+
+    @allure.title("An anti-law witness feels witnessed violence less badly")
+    def test_outlaw_witness_feels_violence_less_badly(self):
+        base = -0.5
+        outlaw = charge.values_adjusted_valence(base, charge.VIOLENCE, ValuesVector(law=-1.0))
+        assert outlaw > base
+
+    @allure.title("Opposite values vectors land on opposite valence signs")
+    def test_opposite_vectors_land_on_opposite_signs(self):
+        base = 0
+        pos = charge.values_adjusted_valence(base, charge.RETALIATION_CATEGORY, ValuesVector(valor=1.0))
+        neg = charge.values_adjusted_valence(base, charge.RETALIATION_CATEGORY, ValuesVector(valor=-1.0))
+        assert pos > 0
+        assert neg < 0
+
+    @allure.title("Values-weighted valence clamps to the [-1, 1] interval")
+    def test_clamps_to_unit_interval(self):
+        strong = ValuesVector(law=1.0, valor=1.0, kinship=1.0)
+        assert charge.values_adjusted_valence(-0.9, charge.VIOLENCE, strong) == pytest.approx(-1.0)
+        assert charge.values_adjusted_valence(0.9, charge.RETALIATION_CATEGORY, ValuesVector(valor=1.0)) <= 1
+
+    @allure.title("The neutral category returns the base valence unchanged")
+    def test_neutral_category_returns_base(self):
+        adjusted = charge.values_adjusted_valence(-0.3, charge.NEUTRAL_CATEGORY, ValuesVector(law=1.0))
+        assert adjusted == pytest.approx(-0.3)
+
+    @allure.title("An unknown category returns the clamped base valence")
+    def test_unknown_category_returns_clamped_base(self):
+        assert charge.values_adjusted_valence(0.4, "no_such_category", ValuesVector(law=1.0)) == pytest.approx(0.4)
+
+
+@allure.story("Node charge bounds")
+class TestNodeChargeBounds:
+    @allure.title("KnowledgeNode rejects valence outside [-1, 1]")
+    def test_valence_bounds_rejected(self):
+        with pytest.raises(ValidationError):
+            KnowledgeNode(text="x", valence=2.0)
+        with pytest.raises(ValidationError):
+            KnowledgeNode(text="x", valence=-1.5)
+
+    @allure.title("KnowledgeNode rejects charge_intensity outside [0, 1]")
+    def test_charge_intensity_bounds_rejected(self):
+        with pytest.raises(ValidationError):
+            KnowledgeNode(text="x", charge_intensity=-0.1)
+        with pytest.raises(ValidationError):
+            KnowledgeNode(text="x", charge_intensity=1.5)
+
+    @allure.title("KnowledgeNode charge fields default to neutral")
+    def test_defaults_are_neutral(self):
+        node = KnowledgeNode(text="x")
+        assert node.valence == 0
+        assert node.charge_intensity == 0
+        assert node.charge_category == ""
+
+
+@allure.story("Values vector bounds")
+class TestValuesVectorBounds:
+    @allure.title("ValuesVector rejects an axis weight outside [-1, 1]")
+    def test_axis_bounds_rejected(self):
+        with pytest.raises(ValidationError):
+            ValuesVector(law=1.5)
+        with pytest.raises(ValidationError):
+            ValuesVector(honor=-1.5)
+
+    @allure.title("ValuesVector defaults every axis to zero")
+    def test_defaults_all_zero(self):
+        vector = ValuesVector()
+        for axis in ("law", "kinship", "honor", "wealth", "faith", "valor", "tradition"):
+            assert getattr(vector, axis) == 0

@@ -2,21 +2,35 @@
 
 from __future__ import annotations
 
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import allure
 import pytest
+from pydantic import BaseModel
 
-from cast._performer_retry import _strip_markdown_fence
-from cast.base_performer_class import BasePerformer
-from llm.call_logger import reset_buffer
-from tests.base_performer_helpers import (
-    EMPTY_PROMPT,
-    OKPerformer,
-    RaisingPerformer,
-    StackRecorder,
-    get_stack,
-    make_mock,
+from cast import _performer_retry as _performer_retry_mod, base_performer_class as base_performer_class_mod
+from llm import call_logger as call_logger_mod, message as message_mod
+from prompts.base_template import PromptTemplate
+from tests import (
+    base_performer_helpers as base_performer_helpers_mod,
+    base_performer_nested as base_performer_nested_mod,
 )
-from tests.base_performer_nested import ContextCapture, ContextRawCapture, OuterCatcher, OuterDelegator
+
+_strip_markdown_fence = _performer_retry_mod._strip_markdown_fence
+BasePerformer = base_performer_class_mod.BasePerformer
+reset_buffer = call_logger_mod.reset_buffer
+LLMResponse = message_mod.LLMResponse
+EMPTY_PROMPT = base_performer_helpers_mod.EMPTY_PROMPT
+OKPerformer = base_performer_helpers_mod.OKPerformer
+RaisingPerformer = base_performer_helpers_mod.RaisingPerformer
+StackRecorder = base_performer_helpers_mod.StackRecorder
+get_stack = base_performer_helpers_mod.get_stack
+make_mock = base_performer_helpers_mod.make_mock
+ContextCapture = base_performer_nested_mod.ContextCapture
+ContextRawCapture = base_performer_nested_mod.ContextRawCapture
+OuterCatcher = base_performer_nested_mod.OuterCatcher
+OuterDelegator = base_performer_nested_mod.OuterDelegator
 
 _INPUT = "input"
 _captured_stack: list[str] = []
@@ -161,3 +175,169 @@ class TestStripMarkdownFence:
         raw = '```json\n{"key": "value"}\n```\nNote: here you go.'
         result = _strip_markdown_fence(raw)
         assert result == '{"key": "value"}'
+
+
+_MESSAGE_KEY = "message"
+
+
+_EMPTY_PROMPT = PromptTemplate([])
+
+
+class _OKLogging(BasePerformer):
+    async def act(self, input_data, context):
+        return "hello"
+
+
+class _RaiserLogging(BasePerformer):
+    async def act(self, input_data, context):
+        raise ValueError("boom")
+
+
+class _KeyPayload(BaseModel):
+    key: str
+
+
+class _JsonLogging(BasePerformer):
+    async def act(self, input_data, context):
+        return await self._send_json(input_data, response_model=_KeyPayload)
+
+
+@pytest.fixture(autouse=True)
+def _clean_logging():
+    reset_buffer()
+    yield
+    reset_buffer()
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("BasePerformer logging")
+class TestExecuteLogging:
+    @allure.story("Start/done records")
+    @allure.title(
+        "BasePerformer.execute emits a 'start' log record and a 'done' record with duration_ms on the happy path"
+    )
+    @pytest.mark.asyncio
+    async def test_emits_start_and_done_logs(self, loguru_sink):
+        await _OKLogging(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT).execute("input")
+        messages = [rec[_MESSAGE_KEY] for rec in loguru_sink]
+        has_start = any("| start" in msg and "_OKLogging" in msg for msg in messages)
+        done_messages = [msg for msg in messages if "| done" in msg and "_OKLogging" in msg]
+        has_done = any("duration_ms=" in msg for msg in done_messages)
+        assert has_start
+        assert has_done
+
+    @allure.story("Error records")
+    @allure.title("BasePerformer.execute emits an ERROR log that captures the exception type, duration, and traceback")
+    @pytest.mark.asyncio
+    async def test_error_log_has_exc_type(self, loguru_sink):
+        with pytest.raises(ValueError):
+            await _RaiserLogging(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT).execute("input")
+        error_records = [rec for rec in loguru_sink if rec["level"].name == "ERROR"]
+        assert len(error_records) == 1
+        error_message = error_records[0][_MESSAGE_KEY]
+        assert "| error" in error_message
+        assert "exc_type=ValueError" in error_message
+        assert "duration_ms=" in error_message
+        assert error_records[0]["exception"] is not None
+
+    @allure.story("JSON warnings")
+    @allure.title(
+        "BasePerformer._send_json no longer logs warnings on the fallback path when the LLM "
+        "returns non-JSON; the call raises ValueError immediately",
+    )
+    @pytest.mark.asyncio
+    async def test_send_json_decode_failure_raises_without_warnings(self, loguru_sink):
+        performer = _JsonLogging(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT)
+        strict_unavailable = AsyncMock(side_effect=NotImplementedError)
+        with (
+            patch("cast.base_performer_class._send_json_strict", new=strict_unavailable),
+            patch.object(performer, "_send", new=AsyncMock(return_value="not json")),
+        ):
+            with pytest.raises(ValueError, match="non-JSON response on fallback path"):
+                await performer._send_json("prompt", retries=1, response_model=_KeyPayload)
+        warnings = [rec for rec in loguru_sink if rec["level"].name == "WARNING"]
+        assert warnings == []
+
+
+_HI = "hi"
+
+
+def _mock_llm() -> AsyncMock:
+    """Create a mock LLM client that returns a valid LLMResponse."""
+    client = AsyncMock()
+    client.model = "test-model"
+    client.send_message = AsyncMock(
+        return_value=LLMResponse(
+            body="test response",
+            model="test-model",
+            usage={"prompt_tokens": 10, "completion_tokens": 5},
+        )
+    )
+    return client
+
+
+class _AgentB(BasePerformer):
+    def __init__(self, llm_client):
+        super().__init__(llm_client=llm_client, system_prompt_template=PromptTemplate())
+
+    async def act(self, input_data: Any, context: dict) -> Any:
+        await self._send("hello from B")
+        return "done B"
+
+
+class _AgentAWithChild(BasePerformer):
+    """Agent that delegates to a child agent after sending its own message."""
+
+    def __init__(self, llm_client, child):
+        super().__init__(llm_client=llm_client, system_prompt_template=PromptTemplate())
+        self.child = child
+
+    async def act(self, input_data, context):
+        await self._send("hello from A")
+        await self.child.execute(input_data, context)
+        return "done A"
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Call chain logging")
+class TestCallChainLogging:
+    @allure.story("Structured LLM log")
+    @allure.title(
+        "BasePerformer._send emits a 'LLM |' structured log line tagged with agent, model, and prompt token count"
+    )
+    @pytest.mark.asyncio
+    async def test_send_emits_llm_structured_log(self, loguru_sink):
+        reset_buffer()
+        agent = _AgentB(llm_client=_mock_llm())
+        await agent.execute(_HI)
+        llm_records = [rec for rec in loguru_sink if rec[_MESSAGE_KEY].startswith("LLM |")]
+        assert len(llm_records) == 1
+        msg = llm_records[0][_MESSAGE_KEY]
+        assert "agent=_AgentB" in msg
+        assert "model=test-model" in msg
+        assert "prompt_tokens=10" in msg
+
+    @allure.story("Structured LLM log")
+    @allure.title("BasePerformer._send's LLM log line includes completion_tokens and a duration_ms measurement")
+    @pytest.mark.asyncio
+    async def test_send_log_has_completion_tokens(self, loguru_sink):
+        reset_buffer()
+        agent = _AgentB(llm_client=_mock_llm())
+        await agent.execute(_HI)
+        llm_records = [rec for rec in loguru_sink if rec[_MESSAGE_KEY].startswith("LLM |")]
+        msg = llm_records[0][_MESSAGE_KEY]
+        assert "completion_tokens=5" in msg
+        assert "duration_ms=" in msg
+
+    @allure.story("Parent agent in nested calls")
+    @allure.title("A child agent's 'start' log record names the parent agent it was delegated from")
+    @pytest.mark.asyncio
+    async def test_execute_log_parent_in_nested_call(self, loguru_sink):
+        reset_buffer()
+
+        child = _AgentB(llm_client=_mock_llm())
+        parent = _AgentAWithChild(llm_client=_mock_llm(), child=child)
+        await parent.execute(_HI)
+        start_records = [rec for rec in loguru_sink if "| start" in rec[_MESSAGE_KEY]]
+        child_start = next(rec for rec in start_records if "_AgentB" in rec[_MESSAGE_KEY])
+        assert "parent=_AgentAWithChild" in child_start[_MESSAGE_KEY]

@@ -9,11 +9,32 @@ import allure
 import pytest
 from pydantic import ValidationError
 
-from models.base_model import StorytellerBase
-from models.character import Character
-from models.location import Location
-from models.npc_card import NPCCard, _dedup_preserving_order
-from models.setting import Setting
+from defaults.player_character import TEMPLATE_CHARACTER
+from knowledge.graph import KnowledgeGraph
+from models import (
+    base_model as base_model_mod,
+    character as character_mod,
+    game_state as game_state_mod,
+    location as location_mod,
+    npc_card as npc_card_mod,
+    relationship as relationship_mod,
+    scene as scene_mod,
+    setting as setting_mod,
+)
+from models.player_character_input import PlayerCharacterInput
+from tests._uuid_helpers import make_uuid
+
+StorytellerBase = base_model_mod.StorytellerBase
+Character = character_mod.Character
+GameState = game_state_mod.GameState
+PlayerState = game_state_mod.PlayerState
+Location = location_mod.Location
+NPCCard = npc_card_mod.NPCCard
+_dedup_preserving_order = npc_card_mod._dedup_preserving_order
+Relationship = relationship_mod.Relationship
+RelationshipKind = relationship_mod.RelationshipKind
+SceneNPC = scene_mod.SceneNPC
+Setting = setting_mod.Setting
 
 _DAGGER = "dagger"
 _NPC_A = "npc-1"
@@ -303,3 +324,398 @@ class TestSetting:
     @allure.title("A Setting inherits a UUID from BaseModel")
     def test_has_uuid(self, simple_setting):
         assert isinstance(simple_setting.uuid, uuid_mod.UUID)
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Relationship model")
+class TestRelationshipKindCoercion:
+    @allure.story("Kind coercion")
+    @allure.title("A valid lowercase kind string is accepted and coerced to the enum member")
+    def test_valid_kind_string_accepted(self):
+        rel = Relationship(target_uuid="npc-1", kind="enemy")
+        assert rel.kind == RelationshipKind.ENEMY
+
+    @allure.story("Kind coercion")
+    @allure.title("An uppercase kind string is normalised to the correct enum member")
+    def test_kind_is_case_insensitive(self):
+        rel = Relationship(target_uuid="npc-1", kind="ENEMY")
+        assert rel.kind == RelationshipKind.ENEMY
+
+    @allure.story("Kind coercion")
+    @allure.title("Leading and trailing whitespace is stripped before enum coercion")
+    def test_kind_strips_whitespace(self):
+        rel = Relationship(target_uuid="npc-1", kind="  ally  ")
+        assert rel.kind == RelationshipKind.ALLY
+
+    @allure.story("Kind coercion")
+    @allure.title("An unrecognised kind string (e.g. an LLM typo) falls back to NEUTRAL with no error")
+    def test_unknown_kind_falls_back_to_neutral(self):
+        rel = Relationship(target_uuid="npc-1", kind="muderous")
+        assert rel.kind == RelationshipKind.NEUTRAL
+
+    @allure.story("Kind coercion")
+    @allure.title("Every valid RelationshipKind value is accepted as a kind string")
+    def test_all_valid_kinds_accepted(self):
+        for kind in RelationshipKind:
+            rel = Relationship(target_uuid="npc-1", kind=kind)
+            assert rel.kind == kind
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Relationship model")
+class TestRelationshipIntensity:
+    @allure.story("Intensity bounds")
+    @allure.title("Default intensity is 0 when not specified")
+    def test_default_intensity_is_zero(self):
+        rel = Relationship(target_uuid="npc-1", kind=RelationshipKind.NEUTRAL)
+        assert rel.intensity == 0
+
+    @allure.story("Intensity bounds")
+    @allure.title("Minimum intensity of -3 is accepted")
+    def test_min_intensity_accepted(self):
+        rel = Relationship(target_uuid="npc-1", kind=RelationshipKind.ENEMY, intensity=-3)
+        assert rel.intensity == -3
+
+    @allure.story("Intensity bounds")
+    @allure.title("Maximum intensity of +3 is accepted")
+    def test_max_intensity_accepted(self):
+        rel = Relationship(target_uuid="npc-1", kind=RelationshipKind.ALLY, intensity=3)
+        assert rel.intensity == 3
+
+    @allure.story("Intensity bounds")
+    @allure.title("Intensity below -3 raises a ValidationError")
+    def test_intensity_below_min_raises(self):
+        with pytest.raises(ValidationError):
+            Relationship(target_uuid="npc-1", kind=RelationshipKind.ENEMY, intensity=-4)
+
+    @allure.story("Intensity bounds")
+    @allure.title("Intensity above +3 raises a ValidationError")
+    def test_intensity_above_max_raises(self):
+        with pytest.raises(ValidationError):
+            Relationship(target_uuid="npc-1", kind=RelationshipKind.ALLY, intensity=4)
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Relationship model")
+class TestRelationshipValidation:
+    @allure.story("Schema validation")
+    @allure.title("Omitting target_uuid raises a ValidationError")
+    def test_missing_target_uuid_raises(self):
+        with pytest.raises(ValidationError):
+            Relationship(kind=RelationshipKind.ENEMY)  # type: ignore[call-arg]
+
+    @allure.story("Schema validation")
+    @allure.title("Omitting kind raises a ValidationError")
+    def test_missing_kind_raises(self):
+        with pytest.raises(ValidationError):
+            Relationship(target_uuid="npc-1")  # type: ignore[call-arg]
+
+    @allure.story("Schema validation")
+    @allure.title("Optional fields default to empty string and None when not provided")
+    def test_optional_fields_default_correctly(self):
+        rel = Relationship(target_uuid="npc-1", kind=RelationshipKind.FRIEND)
+        assert rel.note == ""
+        assert rel.established_turn is None
+        assert rel.source_thread_uuid is None
+
+    @allure.story("Round-trip")
+    @allure.title("Relationship round-trips through model_dump(mode=json) without losing any field")
+    def test_round_trip_via_model_dump(self):
+        rel = Relationship(
+            target_uuid="npc-42",
+            kind=RelationshipKind.ENEMY,
+            intensity=-2,
+            note="old grudge",
+            established_turn=5,
+        )
+        dumped = rel.model_dump(mode="json")
+        restored = Relationship.model_validate(dumped)
+        assert restored.target_uuid == rel.target_uuid
+        assert restored.kind == rel.kind
+        assert restored.intensity == rel.intensity
+        assert restored.note == rel.note
+        assert restored.established_turn == rel.established_turn
+
+
+_GUARD = "guard"
+
+
+_MORNING_CLOCK = 8.0
+
+
+_AFTERNOON_HOURS = 13
+
+
+_EVENING_HOURS = 19
+
+
+_PAST_MIDNIGHT_HOURS = 25
+
+
+_ACCUMULATED_CLOCK = 12.0
+
+
+_HALF_DAY_HOURS = 6
+
+
+_NIGHT_HOURS = 3
+
+
+_DAWN_BOUNDARY = 6.0
+
+
+_NOON_BOUNDARY = 12.0
+
+
+_EVENING_BOUNDARY = 18.0
+
+
+_FULL_DAY_HOURS = 24.0
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("GameState model")
+class TestGameStateFields:
+    """Tests for GameState fields and initial values."""
+
+    @allure.story("Model fields")
+    @allure.title("GameState declares fields for turn_count, game_clock, and conversation_log")
+    def test_has_own_fields(self):
+        field_names = set(GameState.model_fields)
+        assert "turn_count" in field_names
+        assert "game_clock" in field_names
+        assert "conversation_log" in field_names
+
+    @allure.story("Initial values")
+    @allure.title("A new GameState begins at turn 0, scene 0, clock 0.0, 'morning' time, with no NPCs")
+    def test_initial_values(self, game_state):
+        assert game_state.turn_count == 0
+        assert game_state.scene_number == 0
+        assert game_state.game_clock == float(0)
+        assert game_state.game_time == "morning"
+        assert game_state.npcs == {}
+
+    @allure.story("Initial values")
+    @allure.title("A new GameState starts with empty locations dict and empty scene_conversation_log")
+    def test_initial_collections(self, game_state):
+        assert game_state.locations == {}
+        assert game_state.scene_conversation_log == []
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("GameState model")
+class TestGameStateClockAdvance:
+    """Tests for GameState.advance_clock time-of-day transitions."""
+
+    @allure.story("Clock advance")
+    @allure.title("Advancing the clock to 8.0 hours places the game in the 'morning' time-of-day bucket")
+    def test_advance_clock_morning(self, game_state):
+        game_state.advance_clock(_MORNING_CLOCK)
+        assert game_state.game_clock == _MORNING_CLOCK
+        assert game_state.game_time == "morning"
+
+    @allure.story("Clock advance")
+    @allure.title("Advancing the clock past 13 hours places the game in the 'afternoon' time-of-day bucket")
+    def test_advance_clock_afternoon(self, game_state):
+        game_state.advance_clock(_AFTERNOON_HOURS)
+        assert game_state.game_time == "afternoon"
+
+    @allure.story("Clock advance")
+    @allure.title("Advancing the clock past 19 hours places the game in the 'evening' time-of-day bucket")
+    def test_advance_clock_evening(self, game_state):
+        game_state.advance_clock(_EVENING_HOURS)
+        assert game_state.game_time == "evening"
+
+    @allure.story("Clock advance")
+    @allure.title("Advancing the clock by 3 hours from the start places the game into 'night'")
+    def test_advance_clock_night(self, game_state):
+        game_state.advance_clock(_NIGHT_HOURS)
+        assert game_state.game_time == "night"
+
+    @allure.story("Clock advance")
+    @allure.title("Advancing the clock beyond 24 hours wraps around midnight and resolves to 'night'")
+    def test_advance_clock_wraps_around_midnight(self, game_state):
+        game_state.advance_clock(_PAST_MIDNIGHT_HOURS)
+        assert game_state.game_time == "night"
+
+    @allure.story("Clock advance")
+    @allure.title("Successive calls to advance_clock sum the hours rather than replacing them")
+    def test_advance_clock_accumulates(self, game_state):
+        game_state.advance_clock(_HALF_DAY_HOURS)
+        game_state.advance_clock(_HALF_DAY_HOURS)
+        assert game_state.game_clock == _ACCUMULATED_CLOCK
+
+    @allure.story("Clock advance")
+    @allure.title("Time-of-day boundaries are exclusive lower edges: 6h is morning, 12h afternoon, 18h evening")
+    def test_time_of_day_boundaries_are_exclusive(self, game_state):
+        # Each boundary pins a `<` against its `<=` mutant: at exactly the edge
+        # the later bucket must win (6→morning not night, 12→afternoon, 18→evening).
+        game_state.advance_clock(_DAWN_BOUNDARY)
+        assert game_state.game_time == "morning"
+        game_state.advance_clock(_NOON_BOUNDARY - _DAWN_BOUNDARY)
+        assert game_state.game_time == "afternoon"
+        game_state.advance_clock(_EVENING_BOUNDARY - _NOON_BOUNDARY)
+        assert game_state.game_time == "evening"
+
+    @allure.story("Clock advance")
+    @allure.title("A clock of exactly 24h wraps to 0 (midnight → night), confirming the modulo-24 reduction")
+    def test_clock_wraps_at_exactly_24_hours(self, game_state):
+        # Pins `new_clock % 24`: 24 % 24 == 0 → night, whereas 24 % 25 == 24 → evening.
+        game_state.advance_clock(_FULL_DAY_HOURS)
+        assert game_state.game_clock == _FULL_DAY_HOURS
+        assert game_state.game_time == "night"
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("GameState model")
+class TestPlayerState:
+    @allure.story("PlayerState")
+    @allure.title("PlayerState declares fields for name, location_id, and inventory")
+    def test_has_own_fields(self):
+        field_names = set(PlayerState.model_fields)
+        assert "name" in field_names
+        assert "location_id" in field_names
+        assert "inventory" in field_names
+
+    @allure.story("PlayerState")
+    @allure.title("A new PlayerState defaults to name 'Player', empty inventory, and no location")
+    def test_defaults(self):
+        ps = PlayerState()
+        assert ps.name == "Player"
+        assert ps.inventory == []
+        assert ps.location_id is None
+        assert ps.known_npcs == set()
+        assert ps.player_event_log == []
+        assert ps.learned_facts == set()
+
+    @allure.story("PlayerState")
+    @allure.title("PlayerState accepts a custom player name at construction time")
+    def test_custom_name(self):
+        ps = PlayerState(name="Maximus")
+        assert ps.name == "Maximus"
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("GameState model")
+class TestSceneNPCInit:
+    """Tests for SceneNPC initialization."""
+
+    @allure.story("SceneNPC init")
+    @allure.title("A SceneNPC constructed with only a role has no UUID yet")
+    def test_uuid_none_by_default(self):
+        snpc = SceneNPC(role=_GUARD)
+        assert snpc.uuid is None
+
+    @allure.story("SceneNPC init")
+    @allure.title("Constructing a SceneNPC with an explicit UUID stores it on the model")
+    def test_uuid_arg_stored(self):
+        snpc = SceneNPC(role="merchant", uuid=make_uuid("abc-123"))
+        assert snpc.uuid == make_uuid("abc-123")
+
+    @allure.story("SceneNPC init")
+    @allure.title("SceneNPC repr exposes role and uuid=None before init and the UUID afterwards")
+    def test_repr(self):
+        snpc = SceneNPC(role=_GUARD)
+        assert _GUARD in repr(snpc)
+        assert "None" in repr(snpc)
+        snpc.uuid = make_uuid("abc")
+        assert str(make_uuid("abc")) in repr(snpc)
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("GameState model")
+class TestSceneNPCSerialization:
+    """Tests for SceneNPC pydantic serialization round-tripping."""
+
+    @allure.story("SceneNPC serialization")
+    @allure.title("SceneNPC.model_dump serializes role and UUID into a plain dict")
+    def test_model_dump(self):
+        snpc = SceneNPC(role="beggar", uuid=make_uuid("uuid-42"))
+        assert snpc.model_dump() == {"role": "beggar", "uuid": make_uuid("uuid-42")}
+
+    @allure.story("SceneNPC serialization")
+    @allure.title("An uninitialized SceneNPC serializes with uuid=None")
+    def test_model_dump_uninitialised(self):
+        snpc = SceneNPC(role=_GUARD)
+        assert snpc.model_dump() == {"role": "guard", "uuid": None}
+
+    @allure.story("SceneNPC serialization")
+    @allure.title("SceneNPC model_dump/model_validate round-trips role and UUID")
+    def test_model_validate_roundtrip(self):
+        original = SceneNPC(role="scribe", uuid=make_uuid("uuid-99"))
+        restored = SceneNPC.model_validate(original.model_dump())
+        assert restored.role == "scribe"
+        assert restored.uuid == make_uuid("uuid-99")
+
+    @allure.story("SceneNPC serialization")
+    @allure.title("SceneNPC.model_validate without a UUID produces a fresh uninitialized SceneNPC")
+    def test_model_validate_without_uuid(self):
+        restored = SceneNPC.model_validate({"role": "merchant"})
+        assert restored.role == "merchant"
+        assert restored.uuid is None
+
+
+@allure.epic("Player Interfaces")
+@allure.feature("Character creation")
+@allure.story("Template character")
+@allure.title("TEMPLATE_CHARACTER is a valid PlayerCharacterInput instance")
+def test_template_is_player_character_input() -> None:
+    assert isinstance(TEMPLATE_CHARACTER, PlayerCharacterInput)
+
+
+@allure.epic("Player Interfaces")
+@allure.feature("Character creation")
+@allure.story("Template character")
+@allure.title("TEMPLATE_CHARACTER carries a non-empty appearance and inventory")
+def test_template_has_visual_attributes_and_inventory() -> None:
+    assert TEMPLATE_CHARACTER.appearance.strip()
+    assert TEMPLATE_CHARACTER.inventory
+    # No empty items leaked in.
+    assert all(item.strip() for item in TEMPLATE_CHARACTER.inventory)
+
+
+def _make_game_state(**kwargs) -> GameState:
+    kg = KnowledgeGraph()
+    return GameState(
+        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
+        knowledge_graph=kg,
+        **kwargs,
+    )
+
+
+@allure.epic("Game Timeline")
+@allure.feature("Turn & round tracking")
+class TestPlayerStatePhysicalStatus:
+    @allure.story("Player physical status")
+    @allure.title("A freshly constructed PlayerState defaults to 'healthy' physical status")
+    def test_default_is_healthy(self):
+        ps = PlayerState()
+        assert ps.physical_status == "healthy"
+
+    @allure.story("Player physical status")
+    @allure.title("PlayerState accepts a custom physical_status argument at construction time")
+    def test_can_set_status(self):
+        ps = PlayerState(physical_status="stunned")
+        assert ps.physical_status == "stunned"
+
+    @allure.story("Player physical status")
+    @allure.title("GameState exposes the player's physical status through the player attribute")
+    def test_game_state_player_has_status(self):
+        gs = _make_game_state()
+        assert gs.player.physical_status == "healthy"
+
+
+@allure.epic("Game Timeline")
+@allure.feature("Turn & round tracking")
+class TestGameStateRoundNumber:
+    @allure.story("Round number")
+    @allure.title("A freshly constructed GameState starts with round_number equal to zero")
+    def test_default_round_number_is_zero(self):
+        gs = _make_game_state()
+        assert gs.round_number == 0
+
+    @allure.story("Round number")
+    @allure.title("GameState accepts a non-zero round_number at construction time")
+    def test_can_set_round_number(self):
+        gs = _make_game_state(round_number=5)
+        assert gs.round_number == 5

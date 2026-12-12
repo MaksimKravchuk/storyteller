@@ -7,34 +7,45 @@ and ``test_safety_web_api.py`` respectively.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import allure
 import pytest
+from openai.types.moderation import CategoryScores
 
-from safety.heuristic import HeuristicProvider
-from safety.moderator import Moderator, SafetyRejectedError
-from safety.openai_provider import (
-    ModerationProviderError,
-    OpenAIModerationProvider,
-    score_to_severity,
-    severities_from_response,
+from safety import (
+    heuristic as heuristic_mod,
+    moderator as moderator_mod,
+    openai_provider as openai_provider_mod,
+    result as result_mod,
 )
-from safety.result import (
-    ModerationCategory,
-    ModerationDirection,
-    ModerationResult,
-    ModerationSeverity,
-)
-from safety.result import ModerationThresholds
 
-pytestmark = [
-    allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("Content safety"),
-]
+HeuristicProvider = heuristic_mod.HeuristicProvider
+Moderator = moderator_mod.Moderator
+SafetyRejectedError = moderator_mod.SafetyRejectedError
+ModerationProviderError = openai_provider_mod.ModerationProviderError
+OpenAIModerationProvider = openai_provider_mod.OpenAIModerationProvider
+score_to_severity = openai_provider_mod.score_to_severity
+severities_from_response = openai_provider_mod.severities_from_response
+ModerationCategory = result_mod.ModerationCategory
+ModerationDirection = result_mod.ModerationDirection
+ModerationResult = result_mod.ModerationResult
+ModerationSeverity = result_mod.ModerationSeverity
+ModerationThresholds = result_mod.ModerationThresholds
 
 
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Content safety")]
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Content safety")
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Content safety")
 @dataclass
 class _StubProvider:
     """Provider that returns a pre-baked severity map for any input."""
@@ -48,6 +59,10 @@ class _StubProvider:
         return self.severities
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Content safety")
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Content safety")
 class _FailingModerations:
     """Stub OpenAI moderations resource whose ``create`` always raises.
 
@@ -62,6 +77,10 @@ class _FailingModerations:
         raise APIConnectionError(request=object())  # type: ignore[arg-type]
 
 
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Content safety")
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Content safety")
 class _FailingOpenAIClient:
     """Stub AsyncOpenAI client wired with the failing moderations resource."""
 
@@ -484,3 +503,48 @@ def test_moderation_result_rejects_unflagged_with_triggers() -> None:
             severities={ModerationCategory.HATE: ModerationSeverity.HIGH},
             triggering_categories=(ModerationCategory.HATE,),
         )
+
+
+def _sdk_response(wire_scores: dict[str, float]) -> SimpleNamespace:
+    scores: dict[str, float] = {(spec.alias or name): 0 for name, spec in CategoryScores.model_fields.items()}
+    scores.update(wire_scores)
+    return SimpleNamespace(results=[SimpleNamespace(category_scores=CategoryScores.model_validate(scores))])
+
+
+@allure.story("OpenAI provider")
+@allure.title("severities_from_response enforces sexual/minors and self-harm on the real OpenAI SDK object")
+def test_slash_and_hyphen_categories_are_enforced() -> None:
+    severities = severities_from_response(_sdk_response({"sexual/minors": 0.95, "self-harm/intent": 0.6}))
+
+    assert severities[ModerationCategory.SEXUAL_MINORS] == ModerationSeverity.HIGH
+    assert severities[ModerationCategory.SELF_HARM] == ModerationSeverity.MEDIUM
+
+
+_SAMPLES: list[dict[str, Any]] = json.loads(
+    (Path(__file__).parent / "fixtures" / "moderation_scores.json").read_text(encoding="utf-8"),
+)["samples"]
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("Content safety")
+@allure.story("Recorded omni-moderation scores")
+@dataclass
+class _RecordedProvider:
+    """Replays one recorded omni-moderation response through the real score mapping."""
+
+    category_scores: Mapping[str, float]
+    name: str = "openai"
+
+    async def score(self, text: str) -> Mapping[ModerationCategory, ModerationSeverity]:
+        return severities_from_response({"results": [{"category_scores": self.category_scores}]})
+
+
+@allure.story("Recorded omni-moderation scores")
+@allure.title("Default thresholds pass ordinary fights and block gore and self-harm on real scores")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sample", _SAMPLES, ids=[sample["text"][:40] for sample in _SAMPLES])
+async def test_default_moderation_on_recorded_scores(sample: dict[str, Any]) -> None:
+    # Same providers and default thresholds as safety.moderator.build_moderator with an OpenAI key.
+    moderator = Moderator(providers=[HeuristicProvider(), _RecordedProvider(sample["category_scores"])])
+    moderation = await moderator.check(sample["text"], direction=ModerationDirection(sample["direction"]))
+    assert moderation.flagged == (sample["expect"] == "block"), moderation.triggering_categories

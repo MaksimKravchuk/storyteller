@@ -10,8 +10,8 @@ import pytest
 
 from llm import message as msg
 from llm.base_client import OutputFormat
-from llm.openai_client import OpenAIClient, _StrictSchemaNormalizer
 from llm.message import Tool
+from llm.openai_client import OpenAIClient, _sanitize, _StrictSchemaNormalizer
 
 
 def _to_strict_schema(schema: dict, name: str) -> dict:
@@ -428,3 +428,44 @@ class TestToStrictSchema:
         _to_strict_schema(schema, "Widget")
         assert "additionalProperties" not in schema
         assert property_a["default"] == "x"
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("OpenAI client sanitization")
+@allure.story("Control character stripping")
+@allure.title(
+    "_sanitize strips null bytes, C0 control characters, and DEL while preserving text, tabs, newlines, and Unicode"
+)
+@pytest.mark.parametrize(
+    "input_text, expected",
+    [
+        # Null byte stripped
+        ("hello\x00world", "helloworld"),
+        # Only null bytes
+        ("\x00\x00", ""),
+        # Null byte at start/end
+        ("\x00hello\x00", "hello"),
+        # Normal text unchanged
+        ("hello world", "hello world"),
+        # Tab, newline, CR preserved
+        ("line1\nline2\ttab\rcarriage", "line1\nline2\ttab\rcarriage"),
+        # Other C0 control characters stripped (BEL, BS, VT, FF, ESC, etc.)
+        ("a\x07\x08\x0b\x0c\x1b\x1fz", "az"),
+        # DEL (0x7F) stripped
+        ("abc\x7fdef", "abcdef"),
+        # Unicode non-ASCII preserved
+        ("Привет мир 🌍", "Привет мир 🌍"),
+        # Empty string
+        ("", ""),
+    ],
+)
+def test_sanitize(input_text: str, expected: str) -> None:
+    assert _sanitize(input_text) == expected
+
+
+@allure.epic("Engine & LLM Infrastructure")
+@allure.feature("OpenAI client sanitization")
+@allure.story("Control character stripping")
+@allure.title("_sanitize replaces a lone UTF-16 surrogate with three U+FFFD replacement characters")
+def test_sanitize_lone_surrogate() -> None:
+    assert _sanitize("test\x00\ud800end") == "test\ufffd\ufffd\ufffdend"

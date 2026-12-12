@@ -48,7 +48,7 @@ computation: no DB queries (rows come from callers in
 - Dropping a price for a model that may be switched back to; budget gates
   then see zero spend (`gpt-image-1-mini` comment, #355).
 - Changing `_Fields` JSON names in `reports.py`; admin report consumers read
-  them (`tests/test_admin_cost_reports.py`).
+  them (`tests/test_admin.py`).
 
 # Related
 

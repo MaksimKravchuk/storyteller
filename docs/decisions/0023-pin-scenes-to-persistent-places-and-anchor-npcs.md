@@ -6,7 +6,7 @@ governs:
   - db/converters/location.py
   - tests/test_scene_place.py
   - tests/test_npc_place_persistence.py
-  - tests/test_scene_builder_known_places.py
+  - tests/test_scene_builder.py
   - tests/test_npc_generator.py
   - benchmarks/scenarios/memory_return_visit.py
   - tests/test_benchmarks_scenarios_memory.py
@@ -132,7 +132,7 @@ What future agents must preserve:
 
 - `tests/test_scene_place.py`: place resolution and registration rules (MOVE vs non-travel, coarse vs fine parent, fallback names), two-way links with no self or duplicate links, seating order, dropping re-described roles, the dead and off-shift filter, met-first ordering and the cap, `resident_named`, and `format_known_places` (lines, the cap keeping the current place, the empty case).
 - `tests/test_npc_place_persistence.py`: end-to-end through the Director. A resident comes back with the same identity, the returning NPC's prompt recalls the first conversation (a consumer-seam check), a new place becomes a connected location, a resident named as a dialogue target joins the scene, and walking back to an NPC who is not in the current scene travels instead of staying put.
-- `tests/test_scene_builder_known_places.py`: a known short id resolves, a new key keeps the sentinel and the name, and the known-places text reaches the rendered system prompt in both EN and RU (a consumer-seam check).
+- `tests/test_scene_builder.py`: a known short id resolves, a new key keeps the sentinel and the name, and the known-places text reaches the rendered system prompt in both EN and RU (a consumer-seam check).
 - `tests/test_npc_generator.py`: names are unique across the story.
 - `benchmarks/scenarios/memory_return_visit.py` and `tests/test_benchmarks_scenarios_memory.py`: a replay of the production report. Deterministic elements check that the player is back at the landing and that the original Eira (seeded UUID), not a duplicate, is in the final scene. Evidence-LLM elements check that her reply recalls the player's name, the brother, the scarf and the boat.
 - Prompt-consumer-seam kwargs fixture updated: `tests/prompts/_consumer_seam_kwargs.py`.

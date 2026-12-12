@@ -15,11 +15,10 @@ governs:
   - tests/test_safety_engine_integration.py
   - tests/test_safety_web_api.py
   - tests/test_safety_factory.py
-  - tests/test_safety_recorded_scores.py
   - tests/fixtures/moderation_scores.json
   - tests/fixtures/record_moderation_scores.py
   - tests/test_web_mature_content.py
-  - tests/db/test_repo_accounts_mature.py
+  - tests/db/test_repository.py
   - interfaces/web/errors.py
   - interfaces/web/service.py
   - interfaces/web/deps.py
@@ -120,9 +119,9 @@ What future agents must preserve:
 - `tests/test_safety_web_api.py` — flagged input returns HTTP 400 at the route seam.
 - `tests/test_safety_factory.py` — provider selection from config (heuristic always; OpenAI only when keyed); `test_build_moderator_mature_content_exemptions` / `test_build_moderator_default_has_no_exemptions` lock the exempt set to exactly `VIOLENCE` + `SEXUAL`.
 - `tests/test_safety_moderator.py::test_severities_from_response_ignores_plain_violence` — plain `violence` scores are dropped; `test_exempt_category_is_never_a_violation` covers the exemption rule.
-- `tests/test_safety_recorded_scores.py` — default moderation decisions on scores recorded from the live `omni-moderation-latest` endpoint (`tests/fixtures/moderation_scores.json`): ordinary EN/RU fights, threats, theft, arson and fight narration pass; gore and self-harm block. Hand-picked scores elsewhere never matched the real distribution (a sword blow scores `violence` ≈ 0.9, not MEDIUM). Re-record with `tests/fixtures/record_moderation_scores.py` when the moderation model changes.
+- `tests/test_safety_moderator.py` — default moderation decisions on scores recorded from the live `omni-moderation-latest` endpoint (`tests/fixtures/moderation_scores.json`): ordinary EN/RU fights, threats, theft, arson and fight narration pass; gore and self-harm block. Hand-picked scores elsewhere never matched the real distribution (a sword blow scores `violence` ≈ 0.9, not MEDIUM). Re-record with `tests/fixtures/record_moderation_scores.py` when the moderation model changes.
 - `tests/test_web_mature_content.py` — `/api/me` reports the switch, `PUT /api/me/preferences` stores it (auth required), and start/turn engines get the player's mature config.
-- `tests/db/test_repo_accounts_mature.py` — `accounts.mature_content` DB round-trip.
+- `tests/db/test_repository.py` — `accounts.mature_content` DB round-trip.
 
 ## Related files
 

@@ -133,7 +133,7 @@ Paths:
 - `interfaces/admin.py`
 - `interfaces/admin_dashboard.html`
 - optional new `interfaces/admin_reports.py`
-- tests: `tests/test_admin_cost_reports.py`
+- tests: `tests/test_admin.py`
 
 Tasks:
 
@@ -559,7 +559,7 @@ Tests/verification:
 Run the narrow checks in each PR plus, before Gate 3:
 
 ```bash
-uv run pytest tests/test_web_api.py tests/test_admin_lifecycle.py
+uv run pytest tests/test_web_api.py tests/test_admin.py
 uv run pytest tests/test_ai_cost_reports.py tests/test_beta_quotas.py tests/test_web_feedback.py
 uv run pytest
 ```

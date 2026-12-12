@@ -7,12 +7,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.scene_place import UNKNOWN_SCENE_LOCATION
 from cast.npc_generator import NPCGenerator
+from cast.scene_place import UNKNOWN_SCENE_LOCATION
 from cast.schemas.npc_response import NPCAttributes, NPCResponse
 from db.converters import npc as npc_conv
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
+from prompts.npc_generator_prompts import NPC_GENERATOR_CREATE
 from tests._uuid_helpers import make_uuid
 
 _GHOST_LOCATION_TEXT = str(UNKNOWN_SCENE_LOCATION)
@@ -310,3 +311,55 @@ class TestNameUniquenessAcrossStory:
             cards = await gen.act(["net-mender"], {"game_state": game_state})
         assert "Eira" in send_json.await_args_list[0].args[0]
         assert cards[0].name != "Eira"
+
+
+def _render_create_prompt() -> str:
+    return NPC_GENERATOR_CREATE.render(npc_request="city guard")
+
+
+@allure.epic("NPC Interaction")
+@allure.feature("NPC Generator prompt template")
+class TestNPCGeneratorSpeechStyleInstruction:
+    @allure.story("Speech style descriptors")
+    @allure.title("NPC generator asks for style descriptors, not generated dialogue")
+    def test_asks_for_style_descriptors(self) -> None:
+        rendered = _render_create_prompt().lower()
+        assert "register" in rendered
+        assert "vocabulary" in rendered
+        # Rhythm and emotional control round out the descriptor set.
+        assert "rhythm" in rendered
+        assert "emotional control" in rendered
+
+    @allure.story("Speech style descriptors")
+    @allure.title("NPC generator forbids verbatim example phrases in speech_style")
+    def test_forbids_verbatim_example_phrases(self) -> None:
+        rendered = _render_create_prompt().lower()
+        assert "verbatim" in rendered
+        assert "catchphrase" in rendered
+
+    @allure.story("Speech style descriptors")
+    @allure.title("NPC generator frames speech_style as HOW they speak, never WHAT they say")
+    def test_frames_how_not_what(self) -> None:
+        rendered = _render_create_prompt()
+        assert "HOW they speak" in rendered
+        assert "never WHAT they say" in rendered
+
+
+@allure.epic("NPC Interaction")
+@allure.feature("NPC Generator prompt template")
+class TestNPCGeneratorShortDescriptorInstruction:
+    """Guards KER-28: the prompt must elicit a glance-level visible-features
+    phrase that is safe to surface before the player has been introduced.
+    """
+
+    @allure.story("Short descriptor")
+    @allure.title("NPC generator requests a short_descriptor field in the JSON contract")
+    def test_declares_short_descriptor_field(self) -> None:
+        assert '"short_descriptor"' in _render_create_prompt()
+
+    @allure.story("Short descriptor")
+    @allure.title("NPC generator caps short_descriptor at 80 chars and forbids name or occupation")
+    def test_constrains_short_descriptor_content(self) -> None:
+        rendered = _render_create_prompt()
+        assert "≤80 chars" in rendered
+        assert "name or occupation" in rendered.lower()

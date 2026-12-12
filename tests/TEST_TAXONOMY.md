@@ -48,7 +48,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 | File | Feature | Example story |
 |---|---|---|
 | `test_knowledge.py` | Knowledge graph | "Scope ordering", "Query filtering", "Serialization" |
-| `test_scene_tracking.py` | Scene tracking | "Conversation log scene number", "Scene converter" |
+| `test_scene_state.py` | Scene tracking | "Conversation log scene number", "Scene converter" |
 | `test_scene_builder.py` | Scene Builder | "Scene construction", "Persistent world changes", "Object state persistence" |
 | `test_object_state_persists.py` | Scene Builder / Narrator | "Object state persistence" (cross-cuts Scene & Exploration and Narrative Delivery) |
 
@@ -72,7 +72,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 | `test_dice_contest.py` | Contest dice | "Outcome classification", "Social contest types", "Statistics" |
 | `test_contested_action.py` | Contested actions | "Combat contest", "Social contest" |
 | `test_combat_status.py` | Combat status & recovery | "Status hint", "Recovery scheduling" |
-| `test_director_combat.py` | Combat routing | "Dice injection", "Aggressive classification" |
+| `test_director.py` | Combat routing | "Dice injection", "Aggressive classification" |
 | `test_director_retaliation.py` | NPC retaliation | "Retaliation on next turn", "Aggression roll integration" |
 
 ### Narrative Delivery
@@ -80,7 +80,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 | File | Feature | Example story |
 |---|---|---|
 | `test_narrator.py` | Narrator | "Scene type selection", "Dialogue rendering" |
-| `test_markdown_render.py` | Markdown rendering | "HTML output" |
+| `test_entity_markup.py` | Markdown rendering | "HTML output" |
 
 ### Game Timeline
 
@@ -91,7 +91,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 | `test_director_routing.py` | Action routing | "Turn counting", "Scene transitions", "Clarification flow" |
 | `test_director_wait.py` | Wait action | "Skips dialogue", "Advances clock" |
 | `test_wait_action.py` | Wait intent detection | "English keywords", "Forced wait", "Incapacitation" |
-| `test_game_state_turns.py` | Turn & round tracking | "Player physical status", "Round number" |
+| `test_models.py` | Turn & round tracking | "Player physical status", "Round number" |
 
 ### Memory & Persistence
 
@@ -99,7 +99,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 |---|---|---|
 | `test_known_npcs.py` | Player knowledge | "Self token", "Name token", "Mixed tokens", "Scene isolation", "Unknown token", "Whole-word match", "Word-boundary guard", "Cyrillic names", "Uninitialised SceneNPC", "Side-effect wrapper", "Signal A via Director", "Signal A helper", "Signal B via Director" |
 | `test_models.py` | Domain models | "BaseModel UUID", "Character defaults", "NPCCard fields" |
-| `test_models_game.py` | GameState model | "Initial values", "Dataclass fields", "PlayerState" |
+| `test_models.py` | GameState model | "Initial values", "Dataclass fields", "PlayerState" |
 | `test_world_state.py` | WorldState model | "Defaults", "GameState plumbing", "Round-trip", "Backwards compatibility" |
 | `test_director_history.py` | Scene history & delegation | "Message pair building", "Call chain delegation" |
 | `test_db_engine.py` | Database engine | "URL sslmode strip", "Engine creation" |
@@ -118,15 +118,15 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 
 | File | Feature | Example story |
 |---|---|---|
-| `test_game_engine.py` | GameEngine public API | "State before start" |
+| `test_game_engine_lifecycle.py` | GameEngine public API | "State before start" |
 | `test_director.py` | Director orchestration | "Private attribute encapsulation", "GameState scene fields" |
 | `test_base_performer.py` | BasePerformer execution | "Agent stack tracking", "Exception safety" |
 | `test_base_performer_json.py` | BasePerformer JSON send | "Successful parse", "Retry on bad JSON", "Bracket extraction" |
-| `test_base_performer_logging.py` | BasePerformer logging | "Start/done records", "Error records", "JSON warnings" |
+| `test_base_performer.py` | BasePerformer logging | "Start/done records", "Error records", "JSON warnings" |
 | `test_call_chain.py` | Call chain tracking | "Execute wrapper", "Parent/sequence capture" |
-| `test_call_chain_logging.py` | Call chain logging | "Structured LLM log", "Parent agent in nested calls" |
+| `test_base_performer.py` | Call chain logging | "Structured LLM log", "Parent agent in nested calls" |
 | `test_call_logger.py` | Call logger context | "Buffer reset", "Agent stack context", "Sequence counter" |
-| `test_openai_sanitize.py` | OpenAI client sanitization | "Control character stripping" |
+| `test_openai_client.py` | OpenAI client sanitization | "Control character stripping" |
 | `test_config.py` | Defaults & model config | "ModelConfig dataclass", "AI_MODELS registry" |
 | `test_benchmarks_judge.py` | Benchmark harness | "Quote verification", "Verdict parsing", "Judge payload parsing", "Vote construction", "Turn text excerpt" |
 | `test_benchmarks_scoring.py` | Benchmark harness | "Key-based filtering", "Panel size capping", "Judge overrides", "Panel aggregation", "Deterministic scoring" |

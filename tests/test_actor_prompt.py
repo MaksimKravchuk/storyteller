@@ -3,12 +3,28 @@
 from __future__ import annotations
 
 import allure
+import pytest
 
-from cast.actor_config import goal_outcome_var, goal_prompt_vars
-from models.goal import Goal, GoalKind, OffSceneOutcome, OffSceneOutcomeKind
+from cast.actor_config import (
+    _HOSTILE_GOAL_KINDS,
+    _RECOVERY_GOAL_KINDS,
+    _goal_coaching,
+    goal_outcome_var,
+    goal_prompt_vars,
+)
+from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.npc_card import NPCCard
-from prompts.actor_prompts import ACTOR_SYSTEM_ACTION, ACTOR_SYSTEM_DIALOGUE
+from prompts.actor_prompts import (
+    ACTOR_SYSTEM_ACTION,
+    ACTOR_SYSTEM_DIALOGUE,
+    GOAL_COACHING_AVOID,
+    GOAL_COACHING_HOSTILE,
+    GOAL_COACHING_RECOVERY,
+    GOAL_COACHING_SOCIAL,
+    get_actor_prompts,
+)
 from prompts.actor_prompts_ru import ACTOR_SYSTEM_DIALOGUE_RU
+from tests._uuid_helpers import make_uuid
 from tests.actor_helpers import BASE_ACTOR_PROMPT_VARS, render_actor_system
 
 
@@ -297,3 +313,234 @@ class TestActorPromptOffSceneOutcome:
         outcome_text = goal_outcome_var(npc, language)
         extra = {} if outcome_text is None else {"goal_last_outcome": outcome_text}
         return template.render(**{**BASE_ACTOR_PROMPT_VARS, **goal_vars, **extra})
+
+
+_HOSTILE_DISTINCTIVE = "commit to ATTACK now"
+
+
+_SOCIAL_DISTINCTIVE = "through conversation"
+
+
+_AVOID_DISTINCTIVE = "steer clear"
+
+
+_RECOVERY_DISTINCTIVE = "recover and conserve"
+
+
+_SOCIAL_KINDS: tuple[GoalKind, ...] = (
+    GoalKind.BEFRIEND,
+    GoalKind.COURT,
+    GoalKind.GOSSIP,
+    GoalKind.TRADE,
+    GoalKind.HELP,
+    GoalKind.WARN,
+    GoalKind.ASK,
+    GoalKind.ACQUIRE,
+    GoalKind.PROTECT,
+    GoalKind.ERRAND,
+)
+
+
+@allure.epic("NPC Interaction")
+@allure.feature("Actor goal coaching")
+class TestGoalCoachingSelection:
+    """``_goal_coaching`` maps every kind to exactly one non-empty locale bank."""
+
+    @allure.story("Category mapping")
+    @allure.title("Hostile kinds get the combat escalation bank")
+    @pytest.mark.parametrize(
+        "kind",
+        [GoalKind.KILL, GoalKind.PURSUE, GoalKind.DEFEND, GoalKind.FLEE, GoalKind.FLEE_SCENE],
+    )
+    def test_hostile_kinds_get_hostile_bank(self, kind: GoalKind) -> None:
+        assert kind in _HOSTILE_GOAL_KINDS
+        assert _goal_coaching(kind, "English") == GOAL_COACHING_HOSTILE
+
+    @allure.story("Category mapping")
+    @allure.title("Social and neutral kinds get the social bank")
+    @pytest.mark.parametrize("kind", _SOCIAL_KINDS)
+    def test_social_kinds_get_social_bank(self, kind: GoalKind) -> None:
+        assert _goal_coaching(kind, "English") == GOAL_COACHING_SOCIAL
+
+    @allure.story("Category mapping")
+    @allure.title("Recovery kinds (REST/EAT) get the conserve-yourself bank")
+    @pytest.mark.parametrize("kind", [GoalKind.REST, GoalKind.EAT])
+    def test_recovery_kinds_get_recovery_bank(self, kind: GoalKind) -> None:
+        assert kind in _RECOVERY_GOAL_KINDS
+        assert _goal_coaching(kind, "English") == GOAL_COACHING_RECOVERY
+
+    @allure.story("Category mapping")
+    @allure.title("AVOID gets its own disengage bank")
+    def test_avoid_gets_avoid_bank(self) -> None:
+        assert _goal_coaching(GoalKind.AVOID, "English") == GOAL_COACHING_AVOID
+
+    @allure.story("Exhaustiveness")
+    @allure.title("Every GoalKind maps to exactly one non-empty coaching bank")
+    def test_every_kind_maps_to_one_bank(self) -> None:
+        banks = {GOAL_COACHING_HOSTILE, GOAL_COACHING_SOCIAL, GOAL_COACHING_AVOID, GOAL_COACHING_RECOVERY}
+        assert len(banks) == 4  # the four banks are distinct
+        for kind in GoalKind:
+            coaching = _goal_coaching(kind, "English")
+            assert coaching
+            assert coaching in banks
+
+    @allure.story("Combat preservation")
+    @allure.title("Hostile bank keeps the verbatim STEALTH→ATTACK escalation")
+    def test_hostile_bank_is_verbatim_escalation(self) -> None:
+        assert _HOSTILE_DISTINCTIVE in GOAL_COACHING_HOSTILE
+        assert "STEALTH" in GOAL_COACHING_HOSTILE
+
+
+@allure.epic("NPC Interaction")
+@allure.feature("Actor goal coaching")
+class TestGoalCoachingLocaleAware:
+    """Coaching is locale-aware — an RU Actor must not receive English coaching."""
+
+    @allure.story("Locale")
+    @allure.title("Russian coaching banks are Cyrillic, not the English fallback")
+    @pytest.mark.parametrize("kind", [GoalKind.KILL, GoalKind.BEFRIEND, GoalKind.AVOID, GoalKind.REST])
+    def test_russian_coaching_is_cyrillic(self, kind: GoalKind) -> None:
+        english = _goal_coaching(kind, "English")
+        russian = _goal_coaching(kind, "Russian")
+
+        assert russian != english
+        assert any("а" <= ch.lower() <= "я" for ch in russian)
+
+
+def _npc_with_goal(kind: GoalKind) -> NPCCard:
+    npc = NPCCard(name="Drusilla", occupation="herbalist")
+    npc.uuid = make_uuid("npc-drusilla")
+    npc.life_goal = Goal(scope=GoalScope.LIFE, kind=kind, description="standing agenda")
+    return npc
+
+
+@allure.epic("NPC Interaction")
+@allure.feature("Actor goal coaching")
+class TestGoalCoachingReachesPromptBody:
+    """Consumer seam: the selected coaching renders into the goal section body."""
+
+    @allure.story("Consumer seam")
+    @allure.title("A social-kind goal renders social coaching, not combat coaching (EN + RU)")
+    @pytest.mark.parametrize("language", ["English", "Russian"])
+    def test_social_goal_renders_social_coaching(self, language: str) -> None:
+        npc = _npc_with_goal(GoalKind.BEFRIEND)
+        goal_vars = goal_prompt_vars(npc, "Livia", language)
+        assert goal_vars is not None
+
+        rendered = get_actor_prompts(language).system_action.render(**goal_vars)
+
+        if language == "English":
+            assert _SOCIAL_DISTINCTIVE in rendered
+            assert _HOSTILE_DISTINCTIVE not in rendered
+
+    @allure.story("Consumer seam")
+    @allure.title("A combat-kind goal still renders the unchanged combat coaching")
+    def test_combat_goal_renders_combat_coaching(self) -> None:
+        npc = _npc_with_goal(GoalKind.KILL)
+        goal_vars = goal_prompt_vars(npc, "Marcus", "English")
+        assert goal_vars is not None
+
+        rendered = get_actor_prompts("English").system_action.render(**goal_vars)
+
+        assert _HOSTILE_DISTINCTIVE in rendered
+        assert _SOCIAL_DISTINCTIVE not in rendered
+
+
+def _kill_marcus(npc_name: str = "Brutus") -> NPCCard:
+    return NPCCard(
+        name=npc_name,
+        occupation="former legionary",
+        life_goal=Goal(
+            kind=GoalKind.KILL,
+            description="Avenge brother by killing Marcus",
+            target_uuid=make_uuid("npc-marcus"),
+        ),
+    )
+
+
+@allure.epic("NPC Interaction")
+@allure.feature("NPC autonomous goals")
+class TestGoalPromptVars:
+    """``goal_prompt_vars`` gates the optional Actor goal section by NPC state."""
+
+    @allure.story("Section gating")
+    @allure.title("Returns None when the NPC has no goal at all")
+    def test_no_goal_returns_none(self) -> None:
+        npc = NPCCard(name="Anon", occupation="merchant")
+        assert goal_prompt_vars(npc, "Marcus", "English") is None
+
+    @allure.story("Section gating")
+    @allure.title("Returns None when the goal exists but is no longer ACTIVE")
+    def test_completed_goal_returns_none(self) -> None:
+        npc = _kill_marcus()
+        assert npc.life_goal is not None
+        npc.life_goal.status = GoalStatus.COMPLETED
+        assert goal_prompt_vars(npc, "Marcus", "English") is None
+
+    @allure.story("Active goal rendering")
+    @allure.title("Active goal returns the full var bundle the prompt section expects")
+    def test_active_goal_returns_full_vars(self) -> None:
+        npc = _kill_marcus()
+        assert npc.life_goal is not None
+        npc.life_goal.last_attempted_action = "STEALTH"
+        npc.life_goal.record_progress("approached the table from the shadows")
+
+        rendered = goal_prompt_vars(npc, "Marcus", "English")
+
+        assert rendered is not None
+        assert rendered["goal_kind"] == "kill"
+        assert rendered["goal_target"] == "Marcus"
+        assert rendered["goal_description"] == "Avenge brother by killing Marcus"
+        assert rendered["goal_last_action"] == "STEALTH"
+        assert "approached the table" in rendered["goal_progress_notes"]
+        # A KILL goal is hostile — the coaching var carries the combat escalation.
+        assert "commit to ATTACK now" in rendered["goal_coaching"]
+
+    @allure.story("Active goal rendering")
+    @allure.title("Empty progress and unset last_action render fallbacks instead of the empty string")
+    def test_fallbacks_when_no_history(self) -> None:
+        npc = _kill_marcus()
+        rendered = goal_prompt_vars(npc, None, "English")
+
+        assert rendered is not None
+        assert rendered["goal_target"] == "(unspecified)"
+        assert rendered["goal_last_action"] == "(none yet)"
+        assert "no notes yet" in rendered["goal_progress_notes"]
+
+    @allure.story("Off-scene outcome")
+    @allure.title("goal_outcome_var is None when the life goal has no recorded outcome")
+    def test_no_outcome_var_when_unset(self) -> None:
+        npc = _kill_marcus()
+        assert goal_outcome_var(npc, "English") is None
+
+    @allure.story("Off-scene outcome")
+    @allure.title("goal_outcome_var renders the structured outcome as a localized sentence")
+    def test_outcome_var_localized(self) -> None:
+        npc = NPCCard(
+            name="Cassia",
+            occupation="thief",
+            life_goal=Goal(kind=GoalKind.ACQUIRE, description="the senator's ledger"),
+        )
+        assert npc.life_goal is not None
+        npc.life_goal.last_outcome = OffSceneOutcome(
+            kind=OffSceneOutcomeKind.ACQUIRE_SECURED, detail="the senator's ledger"
+        )
+
+        assert goal_outcome_var(npc, "English") == "secured the senator's ledger"
+        assert goal_outcome_var(npc, "Russian") == "добыл(а) желаемое: the senator's ledger"
+
+    @allure.story("Off-scene outcome")
+    @allure.title("goal_outcome_var surfaces a completed life goal's outcome (consumer-seam gap)")
+    def test_outcome_var_survives_goal_completion(self) -> None:
+        npc = NPCCard(
+            name="Cassia",
+            occupation="thief",
+            life_goal=Goal(kind=GoalKind.ACQUIRE, description="a relic"),
+        )
+        assert npc.life_goal is not None
+        npc.life_goal.status = GoalStatus.COMPLETED
+        npc.life_goal.last_outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.ACQUIRE_SECURED, detail="a relic")
+
+        # select_active_goal would drop a COMPLETED goal, but the outcome must still surface.
+        assert goal_prompt_vars(npc, None, "English") is None
+        assert goal_outcome_var(npc, "English") == "secured a relic"

@@ -45,8 +45,8 @@ guards and knowledge-node creation stay in `cast/` and `prompts/`.
 - Soft misses return `[]`: non-200 status, missing article or zero hits
   (`TavilySearchClient.search`).
 - Test with patched HTTP clients, no network: `_patch_httpx` in
-  `tests/test_search_clients.py`; also `tests/test_search_factory.py` and
-  `tests/test_wikipedia_client.py`.
+  `tests/test_search_clients.py`; also `tests/test_search_clients.py` and
+  `tests/test_search_clients.py`.
 
 # Anti-patterns
 

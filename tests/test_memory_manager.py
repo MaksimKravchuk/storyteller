@@ -2,30 +2,31 @@
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock
 from uuid import UUID
 
 import allure
 import pytest
 
-from knowledge.graph import KnowledgeGraph
-from knowledge.memory import MemoryEvent, MemoryEventResult, MemoryManager, record_player_learned_fact
-from knowledge.node import (
-    CanonSource,
-    EdgeType,
-    KnowledgeNode,
-    KnowledgeScope,
-    KnowledgeSource,
-)
-from knowledge.query import KnowledgeQueryEngine
+from db.repo_loader import _hydrate_scene_action_log
+from knowledge import graph as graph_mod, memory as memory_mod, node as node_mod, query as query_mod
 from llm.message import LLMResponse
 from models.game_state import PlayerState
+from models.scene_action_log import ActorKind
 from tests._uuid_helpers import make_uuid
 
-pytestmark = [
-    allure.epic("Memory & Persistence"),
-    allure.feature("Memory manager"),
-]
+KnowledgeGraph = graph_mod.KnowledgeGraph
+MemoryEvent = memory_mod.MemoryEvent
+MemoryEventResult = memory_mod.MemoryEventResult
+MemoryManager = memory_mod.MemoryManager
+record_player_learned_fact = memory_mod.record_player_learned_fact
+CanonSource = node_mod.CanonSource
+EdgeType = node_mod.EdgeType
+KnowledgeNode = node_mod.KnowledgeNode
+KnowledgeScope = node_mod.KnowledgeScope
+KnowledgeSource = node_mod.KnowledgeSource
+KnowledgeQueryEngine = query_mod.KnowledgeQueryEngine
 
 _SUMMARY_TEXT = "The merchant now trusts the traveller and shared a rumour."
 _EVENT_DESCRIPTION = "A ceremonial explosion rocked the agora."
@@ -54,6 +55,8 @@ def _seed_npc_node(graph: KnowledgeGraph) -> UUID:
     return graph.add_node(npc_node)
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("summarize_interactions_batch creates a memory node and links it to an existing NPC with WITNESSED")
 @pytest.mark.asyncio
@@ -79,6 +82,8 @@ async def test_summarize_batch_links_to_existing_npc() -> None:
     llm.send_message.assert_awaited_once()
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("summarize_interactions_batch still creates a node when the npc_id is missing from the graph")
 @pytest.mark.asyncio
@@ -91,6 +96,8 @@ async def test_summarize_batch_no_edge_when_npc_missing() -> None:
     assert graph.get_edges_from(_UNKNOWN_NPC) == []
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("summarize_interactions_batch creates a WITNESSED edge that is queryable via get_memories_held_by")
 @pytest.mark.asyncio
@@ -117,6 +124,8 @@ async def test_summarize_batch_creates_witnessed_edge_and_is_queryable() -> None
     assert memories[0].text == _SUMMARY_TEXT
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("summarize_interactions_batch tags every produced memory node with the supplied location_id")
 @pytest.mark.asyncio
@@ -135,6 +144,8 @@ async def test_summarize_batch_propagates_location_id() -> None:
     assert memory_nodes[0].location_id == _LOCATION_ID
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("create_memory_from_event")
 @allure.title("create_memory_from_event at LOCAL scope creates ONE shared PERSONAL_EXPERIENCE node + N WITNESSED edges")
 @pytest.mark.asyncio
@@ -172,6 +183,8 @@ async def test_create_memory_local_scope_shares_one_canonical_node() -> None:
         assert (result.canonical_id, EdgeType.WITNESSED) in edges
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("create_memory_from_event")
 @allure.title(
     "create_memory_from_event at LOCAL scope with no witnesses returns an empty result with canonical_id=None"
@@ -194,6 +207,8 @@ async def test_create_memory_local_scope_no_witnesses_returns_empty_result() -> 
     assert result.all_ids == ()
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("create_memory_from_event")
 @allure.title("create_memory_from_event at CITY scope writes one RUMOR + one shared PERSONAL_EXPERIENCE node")
 @pytest.mark.asyncio
@@ -232,6 +247,8 @@ async def test_create_memory_city_scope_canonical_is_broadcast_rumor() -> None:
         assert personal_id in target_ids
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("create_memory_from_event")
 @allure.title("create_memory_from_event at WORLD scope marks the broadcast canonical node as a FACT")
 @pytest.mark.asyncio
@@ -254,6 +271,8 @@ async def test_create_memory_world_scope_uses_fact_source() -> None:
     assert fact_node.canon == CanonSource.SESSION
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("create_memory_from_event")
 @allure.title("create_memory_from_event propagates location_id to every node it creates")
 @pytest.mark.asyncio
@@ -275,6 +294,8 @@ async def test_create_memory_propagates_location_id() -> None:
         assert node.location_id == _LOCATION_ID
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("create_memory_from_event")
 @allure.title("create_memory_from_event stamps the supplied salience on every node it creates")
 @pytest.mark.asyncio
@@ -297,6 +318,8 @@ async def test_create_memory_stamps_salience_on_all_nodes() -> None:
         assert node.salience == pytest.approx(0.85)
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("summarize_interactions_batch stamps the supplied salience on the produced memory node")
 @pytest.mark.asyncio
@@ -315,6 +338,8 @@ async def test_summarize_batch_stamps_salience() -> None:
     assert memory_nodes[0].salience == pytest.approx(0.85)
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("record_player_learned_fact")
 @allure.title("record_player_learned_fact stores the explicit canonical UUID even when it is not all_ids[0]")
 def test_record_player_learned_fact_uses_canonical_not_first() -> None:
@@ -329,6 +354,8 @@ def test_record_player_learned_fact_uses_canonical_not_first() -> None:
     assert player.learned_facts == {canonical}
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("record_player_learned_fact")
 @allure.title("record_player_learned_fact is a no-op when canonical_id is None")
 def test_record_player_learned_fact_noop_on_none() -> None:
@@ -338,6 +365,8 @@ def test_record_player_learned_fact_noop_on_none() -> None:
     assert player.learned_facts == set()
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("near-duplicate dialogue summary for the same NPC is skipped on write")
 @pytest.mark.asyncio
@@ -364,6 +393,8 @@ async def test_summarize_batch_skips_near_duplicate_for_same_npc() -> None:
     assert memories[0].text == "The merchant trusts the traveller and shares a rumour."
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("dissimilar dialogue summaries for the same NPC are kept as distinct memories")
 @pytest.mark.asyncio
@@ -389,6 +420,8 @@ async def test_summarize_batch_keeps_dissimilar_memories() -> None:
     assert len(memories) == 2
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("summaries with high token overlap but below the dedup threshold are kept distinct")
 @pytest.mark.asyncio
@@ -426,6 +459,8 @@ async def test_summarize_batch_keeps_high_similarity_below_threshold() -> None:
     assert len(engine.get_memories_held_by(npc_id)) == 2
 
 
+@allure.epic("Memory & Persistence")
+@allure.feature("Memory manager")
 @allure.story("summarize_interactions_batch")
 @allure.title("duplicate detection is scoped per NPC — another NPC's identical summary is still recorded")
 @pytest.mark.asyncio
@@ -453,3 +488,116 @@ async def test_summarize_batch_dedup_is_per_npc() -> None:
     engine = KnowledgeQueryEngine(graph)
     assert len(engine.get_memories_held_by(npc_a)) == 1
     assert len(engine.get_memories_held_by(npc_b)) == 1
+
+
+_SUMMARY_TEXT_m = "A heated argument over silver."
+
+
+_GOOD_NPC = make_uuid("npc-good")
+
+
+_BAD_NPC = make_uuid("npc-bad")
+
+
+def _fail_summary_on_bad_pair(messages, **_kwargs) -> LLMResponse:
+    """Summariser stub: raise for the pair whose transcript contains BAD."""
+    if "BAD" in messages[0].body:
+        raise RuntimeError("LLM timeout for one NPC")
+    return LLMResponse(body=_SUMMARY_TEXT_m, model="stub", usage={})
+
+
+def _make_manager_m() -> tuple[MemoryManager, KnowledgeGraph, AsyncMock]:
+    graph = KnowledgeGraph()
+    llm = AsyncMock()
+    return MemoryManager(graph=graph, llm_client=llm), graph, llm
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Summary batch resilience")
+@allure.story("summarize_interactions_batch")
+@allure.title("one NPC's summariser failure does not destroy every other present NPC's summary")
+@pytest.mark.asyncio
+async def test_summarize_batch_isolates_one_failed_pair(loguru_sink) -> None:
+    manager, graph, llm = _make_manager_m()
+    graph.register_actor_node(_GOOD_NPC, label="Marcus")
+    graph.register_actor_node(_BAD_NPC, label="Cassia")
+    llm.send_message = AsyncMock(side_effect=_fail_summary_on_bad_pair)
+
+    await manager.summarize_interactions_batch([(_GOOD_NPC, "GOOD"), (_BAD_NPC, "BAD")])
+
+    memory_nodes = [n for n in graph.all_nodes() if n.source == KnowledgeSource.PERSONAL_EXPERIENCE]
+    assert len(memory_nodes) == 1
+    assert graph.get_edges_from(_GOOD_NPC)[0][0] == memory_nodes[0].uuid
+    assert any(rec["level"].name == "ERROR" for rec in loguru_sink)
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Summary batch resilience")
+@allure.story("summarize_interactions_batch")
+@allure.title("cooperative cancellation propagates instead of being swallowed as a log line")
+@pytest.mark.asyncio
+async def test_summarize_batch_propagates_cancellation() -> None:
+    manager, _graph, llm = _make_manager_m()
+    llm.send_message = AsyncMock(side_effect=asyncio.CancelledError())
+
+    with pytest.raises(asyncio.CancelledError):
+        await manager.summarize_interactions_batch([(_GOOD_NPC, "x")])
+
+
+def _valid_player_row() -> dict:
+    return {
+        "actor_kind": ActorKind.PLAYER.value,
+        "actor_uuid": str(make_uuid("player")),
+        "actor_name": "Player",
+        "action_type": "TALK",
+        "description": "I greet the guard.",
+        "game_clock": 1.0,
+    }
+
+
+def _legacy_player_row_without_uuid() -> dict:
+    """A pre-validator PLAYER row: no ``actor_uuid``. Now illegal."""
+    return {
+        "actor_kind": ActorKind.PLAYER.value,
+        "actor_name": "Player",
+        "action_type": "TALK",
+        "description": "I greet the guard.",
+        "game_clock": 1.0,
+    }
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Scene action log loader")
+@allure.story("G1")
+@allure.title("A malformed legacy entry is dropped loudly; valid entries still load")
+def test_malformed_entry_is_dropped_not_fatal(loguru_sink) -> None:
+    rebuilt = _hydrate_scene_action_log([_legacy_player_row_without_uuid(), _valid_player_row()])
+
+    # Session still loads: the one valid entry survives.
+    assert len(rebuilt) == 1
+    assert rebuilt[0].actor_kind == ActorKind.PLAYER
+    assert rebuilt[0].description == "I greet the guard."
+
+    # And the drop is loud, not silent.
+    errors = [rec["message"] for rec in loguru_sink if rec["level"].name == "ERROR"]
+    assert any("scene_action_log" in msg for msg in errors)
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Scene action log loader")
+@allure.story("G1")
+@allure.title("An all-valid log round-trips unchanged")
+def test_all_valid_entries_load(loguru_sink) -> None:
+    rebuilt = _hydrate_scene_action_log([_valid_player_row(), _valid_player_row()])
+
+    assert len(rebuilt) == 2
+    assert [rec for rec in loguru_sink if rec["level"].name == "ERROR"] == []
+
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Scene action log loader")
+@allure.story("G1")
+@allure.title("None / empty JSONB normalises to an empty list")
+def test_none_and_empty_normalise() -> None:
+    assert _hydrate_scene_action_log(None) == []
+    assert _hydrate_scene_action_log([]) == []
