@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import allure
 
-from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.npc_card import NPCCard
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 from timeline.event import EventEffect, EventStatus, GameEvent
 from timeline.event_manager import EventManager
@@ -15,10 +14,7 @@ from timeline.time_costs import BASE_ACTION_COSTS, resolve_time_cost
 
 
 def _make_state(npc: NPCCard | None = None) -> GameState:
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     if npc is not None:
         gs.npcs[npc.uuid] = npc
     return gs

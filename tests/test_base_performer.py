@@ -16,6 +16,7 @@ from tests import (
     base_performer_helpers as base_performer_helpers_mod,
     base_performer_nested as base_performer_nested_mod,
 )
+from tests._factories import make_mock_llm_client
 
 _strip_markdown_fence = _performer_retry_mod._strip_markdown_fence
 BasePerformer = base_performer_class_mod.BasePerformer
@@ -262,20 +263,6 @@ class TestExecuteLogging:
 _HI = "hi"
 
 
-def _mock_llm() -> AsyncMock:
-    """Create a mock LLM client that returns a valid LLMResponse."""
-    client = AsyncMock()
-    client.model = "test-model"
-    client.send_message = AsyncMock(
-        return_value=LLMResponse(
-            body="test response",
-            model="test-model",
-            usage={"prompt_tokens": 10, "completion_tokens": 5},
-        )
-    )
-    return client
-
-
 class _AgentB(BasePerformer):
     def __init__(self, llm_client):
         super().__init__(llm_client=llm_client, system_prompt_template=PromptTemplate())
@@ -308,7 +295,7 @@ class TestCallChainLogging:
     @pytest.mark.asyncio
     async def test_send_emits_llm_structured_log(self, loguru_sink):
         reset_buffer()
-        agent = _AgentB(llm_client=_mock_llm())
+        agent = _AgentB(llm_client=make_mock_llm_client())
         await agent.execute(_HI)
         llm_records = [rec for rec in loguru_sink if rec[_MESSAGE_KEY].startswith("LLM |")]
         assert len(llm_records) == 1
@@ -322,7 +309,7 @@ class TestCallChainLogging:
     @pytest.mark.asyncio
     async def test_send_log_has_completion_tokens(self, loguru_sink):
         reset_buffer()
-        agent = _AgentB(llm_client=_mock_llm())
+        agent = _AgentB(llm_client=make_mock_llm_client())
         await agent.execute(_HI)
         llm_records = [rec for rec in loguru_sink if rec[_MESSAGE_KEY].startswith("LLM |")]
         msg = llm_records[0][_MESSAGE_KEY]
@@ -335,8 +322,8 @@ class TestCallChainLogging:
     async def test_execute_log_parent_in_nested_call(self, loguru_sink):
         reset_buffer()
 
-        child = _AgentB(llm_client=_mock_llm())
-        parent = _AgentAWithChild(llm_client=_mock_llm(), child=child)
+        child = _AgentB(llm_client=make_mock_llm_client())
+        parent = _AgentAWithChild(llm_client=make_mock_llm_client(), child=child)
         await parent.execute(_HI)
         start_records = [rec for rec in loguru_sink if "| start" in rec[_MESSAGE_KEY]]
         child_start = next(rec for rec in start_records if "_AgentB" in rec[_MESSAGE_KEY])

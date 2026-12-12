@@ -8,12 +8,11 @@ import allure
 import pytest
 
 from cast import director_execution
-from knowledge.graph import KnowledgeGraph
 from knowledge.memory import MemoryManager
 from models import scene as scene_mod, scene_action_log as scene_action_log_mod
 from models.game_state import GameState
 from models.npc_card import NPCCard
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
 ActorKind = scene_action_log_mod.ActorKind
@@ -31,10 +30,7 @@ pytestmark = [
 
 
 def _make_gs_with_outgoing_scene() -> GameState:
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     marcus = NPCCard(name="Marcus", occupation="guard")
     marcus.uuid = _NPC_UUID
     gs.npcs[_NPC_UUID] = marcus

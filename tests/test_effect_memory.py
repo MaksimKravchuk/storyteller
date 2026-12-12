@@ -18,6 +18,7 @@ from models import (
     npc_card as npc_card_mod,
     setting as setting_mod,
 )
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 from timeline import effect_applier as _ea, event as _ev, event_manager as _em
 from timeline.effect_memory import EffectPreState, capture_pre_state, emit_memory
@@ -38,13 +39,6 @@ EventManager = _em.EventManager
 
 _LOC_1 = make_uuid("loc-1")
 _LOC_2 = make_uuid("loc-2")
-
-
-def _make_game_state() -> GameState:
-    return GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
 
 
 def _register_witness(gs: GameState, witness: NPCCard, location_id: UUID) -> None:
@@ -75,7 +69,7 @@ class TestDeathMemoryPropagation:
     def test_scheduled_death_creates_witness_memory(self):
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
         witness = NPCCard(name="Livia", occupation="baker", location_id=_LOC_1)
-        gs = _make_game_state()
+        gs = make_game_state()
         _populate_co_located_pair(gs, target, witness, _LOC_1)
 
         mgr = EventManager(gs, gs.knowledge_graph)
@@ -105,7 +99,7 @@ class TestDeathMemoryPropagation:
     def test_death_emits_city_scope_rumor(self):
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
         witness = NPCCard(name="Livia", occupation="baker", location_id=_LOC_1)
-        gs = _make_game_state()
+        gs = make_game_state()
         _populate_co_located_pair(gs, target, witness, _LOC_1)
 
         EffectApplier(gs, gs.knowledge_graph).apply(
@@ -138,7 +132,7 @@ class TestItemMemoryPropagation:
             inventory=["sword"],
         )
         witness = NPCCard(name="Livia", occupation="baker", location_id=_LOC_1)
-        gs = _make_game_state()
+        gs = make_game_state()
         _populate_co_located_pair(gs, target, witness, _LOC_1)
 
         mgr = EventManager(gs, gs.knowledge_graph)
@@ -171,7 +165,7 @@ class TestMoveNpcMemory:
     def test_departure_recorded_for_origin_witnesses(self):
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
         witness = NPCCard(name="Livia", occupation="baker", location_id=_LOC_1)
-        gs = _make_game_state()
+        gs = make_game_state()
         _populate_co_located_pair(gs, target, witness, _LOC_1)
         gs.locations[_LOC_2] = Location(name="Market")
 
@@ -205,7 +199,7 @@ class TestSharedCanonicalWitnessNode:
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
         first_witness = NPCCard(name="Livia", occupation="baker", location_id=_LOC_1)
         second_witness = NPCCard(name="Cassia", occupation="bard", location_id=_LOC_1)
-        gs = _make_game_state()
+        gs = make_game_state()
         _populate_co_located_pair(gs, target, first_witness, _LOC_1)
         _register_witness(gs, second_witness, _LOC_1)
 
@@ -232,7 +226,7 @@ class TestMemorySilencing:
     @allure.title("Effects without co-located witnesses emit no LOCAL-scope graph memories")
     def test_no_memory_when_target_is_alone(self):
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
-        gs = _make_game_state()
+        gs = make_game_state()
         gs.npcs[target.uuid] = target
         gs.locations[_LOC_1] = Location(name="Forum")
         gs.locations[_LOC_1].add_npc(target.uuid)
@@ -250,7 +244,7 @@ class TestMemorySilencing:
     @allure.story("No spurious writes")
     @allure.title("ADD_KNOWLEDGE does not double-write a memory (handler already writes the graph node)")
     def test_add_knowledge_is_not_double_written(self):
-        gs = _make_game_state()
+        gs = make_game_state()
         gs.locations[_LOC_1] = Location(name="Forum")
 
         EffectApplier(gs, gs.knowledge_graph).apply(
@@ -278,10 +272,7 @@ _CLOCK = 7.0
 
 
 def _bare_state() -> GameState:
-    return GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    return make_game_state()
 
 
 def _state_with_target_only() -> GameState:

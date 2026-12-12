@@ -2,36 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Any
-from unittest.mock import AsyncMock
-
 import asyncio
+from typing import Any
 
 import allure
 import pytest
 
 from cast.base_performer_class import BasePerformer
 from llm.call_logger import agent_stack, call_log_buffer, current_session_id, reset_buffer
-from llm.message import LLMResponse
 from prompts.base_template import PromptTemplate
+from tests._factories import make_mock_llm_client
 
 _SESSION_ID = "test-session"
 _HI = "hi"
 _CALL_SEQUENCE = "call_sequence"
-
-
-def _mock_llm() -> AsyncMock:
-    """Create a mock LLM client that returns a valid LLMResponse."""
-    client = AsyncMock()
-    client.model = "test-model"
-    client.send_message = AsyncMock(
-        return_value=LLMResponse(
-            body="test response",
-            model="test-model",
-            usage={"prompt_tokens": 10, "completion_tokens": 5},
-        )
-    )
-    return client
 
 
 class _AgentB(BasePerformer):
@@ -93,7 +77,7 @@ class TestExecuteAndParent:
     @pytest.mark.asyncio
     async def test_stack_empty_before_and_after(self):
         _init_test_context()
-        agent = _AgentB(llm_client=_mock_llm())
+        agent = _AgentB(llm_client=make_mock_llm_client())
         assert agent_stack.get([]) == []
         await agent.execute(_HI)
         assert agent_stack.get([]) == []
@@ -104,7 +88,7 @@ class TestExecuteAndParent:
     async def test_stack_cleaned_on_exception(self):
         _init_test_context()
 
-        agent = _FailingAgent(llm_client=_mock_llm(), system_prompt_template=PromptTemplate())
+        agent = _FailingAgent(llm_client=make_mock_llm_client(), system_prompt_template=PromptTemplate())
         with pytest.raises(RuntimeError, match="boom"):
             await agent.execute(_HI)
         assert agent_stack.get([]) == []
@@ -114,7 +98,7 @@ class TestExecuteAndParent:
     @pytest.mark.asyncio
     async def test_root_agent_has_no_parent(self):
         _init_test_context()
-        await _AgentB(llm_client=_mock_llm()).execute(_HI)
+        await _AgentB(llm_client=make_mock_llm_client()).execute(_HI)
         buf = call_log_buffer.get([])
         assert len(buf) == 1
         assert buf[0]["agent_name"] == "_AgentB"
@@ -126,8 +110,8 @@ class TestExecuteAndParent:
     async def test_nested_agent_has_parent(self):
         _init_test_context()
 
-        child = _AgentB(llm_client=_mock_llm())
-        parent = _AgentAWithChild(llm_client=_mock_llm(), child=child)
+        child = _AgentB(llm_client=make_mock_llm_client())
+        parent = _AgentAWithChild(llm_client=make_mock_llm_client(), child=child)
         await parent.execute(_HI)
         buf = call_log_buffer.get([])
         assert len(buf) == 2
@@ -142,8 +126,8 @@ class TestExecuteAndParent:
     async def test_sequence_increments(self):
         _init_test_context()
 
-        child = _AgentB(llm_client=_mock_llm())
-        parent = _AgentAWithChild(llm_client=_mock_llm(), child=child)
+        child = _AgentB(llm_client=make_mock_llm_client())
+        parent = _AgentAWithChild(llm_client=make_mock_llm_client(), child=child)
         await parent.execute(_HI)
         buf = call_log_buffer.get([])
         assert buf[0][_CALL_SEQUENCE] == 0
@@ -155,7 +139,7 @@ class TestExecuteAndParent:
     async def test_parallel_calls_get_unique_sequences(self):
         """asyncio.gather'd LLM calls must each get a unique call_sequence."""
         _init_test_context()
-        agent = _ParallelAgent(llm_client=_mock_llm(), num_parallel=5)
+        agent = _ParallelAgent(llm_client=make_mock_llm_client(), num_parallel=5)
         await agent.execute(_HI)
         buf = call_log_buffer.get([])
         # 1 sequential + 5 parallel = 6 entries
@@ -169,8 +153,8 @@ class TestExecuteAndParent:
     async def test_consecutive_turns_each_start_at_zero(self):
         """Regression: sequence must restart at 0 for each new turn (reset_buffer)."""
         _init_test_context()
-        child = _AgentB(llm_client=_mock_llm())
-        parent = _AgentAWithChild(llm_client=_mock_llm(), child=child)
+        child = _AgentB(llm_client=make_mock_llm_client())
+        parent = _AgentAWithChild(llm_client=make_mock_llm_client(), child=child)
         await parent.execute(_HI)
         buf1 = call_log_buffer.get([])
         assert buf1[0][_CALL_SEQUENCE] == 0

@@ -13,7 +13,7 @@ import allure
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.location import Location
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 from timeline.effect_applier import EffectApplier
 from timeline.event import EventEffect
@@ -25,10 +25,7 @@ _STATE_DESC = "splintered; frame torn loose"
 
 
 def _make_game_state_with_location() -> GameState:
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     gs.locations[_LOCATION_ID] = Location(uuid=_LOCATION_ID, name="Tavern")
     return gs
 

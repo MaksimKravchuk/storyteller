@@ -11,11 +11,10 @@ from cast.director_events import EventProcessor, _scope_from_string
 from knowledge import graph as _kg, memory as _km, node as _kn, salience as salience_presets
 from models.game_state import GameState, PlayerState
 from models.location import Location
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 from timeline.event import GameEvent
 from timeline.event_manager import EventManager
-
 
 pytestmark = [allure.epic("Game Timeline"), allure.feature("Director event processor")]
 
@@ -25,9 +24,7 @@ KnowledgeScope = _kn.KnowledgeScope
 
 def _make_state() -> GameState:
     tavern_id = make_uuid("tavern")
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
+    gs = make_game_state(
         player=PlayerState(location_id=tavern_id),
     )
     gs.locations[tavern_id] = Location(

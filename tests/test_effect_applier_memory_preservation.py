@@ -27,6 +27,7 @@ from knowledge.node import (
 )
 from knowledge.query import KnowledgeQueryEngine
 from models import game_state as _gs, location as _loc, npc_card as _npc, setting as _setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 from timeline.effect_applier import EffectApplier
 from timeline.event import EventEffect
@@ -55,10 +56,7 @@ _MEMORY_TEXT = "The player confessed to stealing the senator's ring."
 
 def _build_city_state() -> GameState:
     """Build a Rome city with three locations: tavern (victim), market (baker), forum (merchant)."""
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     gs.locations[_CITY_ID] = Location(
         name="Rome",
         location_type="city",

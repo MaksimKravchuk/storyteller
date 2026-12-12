@@ -25,8 +25,14 @@ from cast import scene_log
 from knowledge import graph as kg_mod, node as _node, scene_consolidation
 from knowledge.memory import MemoryEvent, MemoryManager
 from llm.message import LLMResponse
-from models import game_state as gs_mod, npc_card as npc_mod, scene as scene_mod
-from models import scene_action_log as sal_mod, setting as setting_mod
+from models import (
+    game_state as gs_mod,
+    npc_card as npc_mod,
+    scene as scene_mod,
+    scene_action_log as sal_mod,
+    setting as setting_mod,
+)
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
 KnowledgeGraph = kg_mod.KnowledgeGraph
@@ -182,10 +188,7 @@ def _gs_with_scene_npcs(scene_npcs: list[scene_mod.SceneNPC]) -> tuple[GameState
     ``[]`` for the zero-witness case, a mix of registered/unregistered
     SceneNPCs for the partial-drop case.
     """
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     marcus = NPCCard(name="Marcus", occupation="guard")
     marcus.uuid = _MARCUS_UUID
     gs.npcs[marcus.uuid] = marcus

@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import json
 from typing import Any
-from uuid import UUID
 
 import allure
 import pytest
@@ -18,6 +17,7 @@ from cast.npc_turn import NPCTurnResolver
 from cast.schemas.actor_reply import ActorReply
 from knowledge.graph import KnowledgeGraph
 from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
+from tests._factories import make_npc
 from tests._uuid_helpers import make_uuid
 
 GameState = gs_mod.GameState
@@ -42,23 +42,15 @@ def _make_gs() -> GameState:
     )
 
 
-def _make_npc(uuid: UUID, name: str) -> NPCCard:
-    npc = NPCCard(name=name, occupation="test")
-    npc.uuid = uuid
-    npc.current_mood = "neutral"
-    npc.physical_status = "healthy"
-    return npc
-
-
 def _idle_response(npc_name: str) -> dict:
     return {"action": "{0} continues watching the crowd.".format(npc_name), "type": "IDLE", "target": None}
 
 
 def _build_three_npc_scene(gs: GameState) -> None:
     """Register three distinct NPCs (guard / merchant / cook) in the current scene."""
-    gs.npcs[_NPC_UUID_A] = _make_npc(_NPC_UUID_A, _GUARD)
-    gs.npcs[_NPC_UUID_B] = _make_npc(_NPC_UUID_B, _MERCHANT)
-    gs.npcs[_NPC_UUID_C] = _make_npc(_NPC_UUID_C, _COOK)
+    gs.npcs[_NPC_UUID_A] = make_npc(_NPC_UUID_A, _GUARD)
+    gs.npcs[_NPC_UUID_B] = make_npc(_NPC_UUID_B, _MERCHANT)
+    gs.npcs[_NPC_UUID_C] = make_npc(_NPC_UUID_C, _COOK)
     gs.current_scene = Scene(
         location_id=make_uuid("forum"),
         description="The bustling Forum.",

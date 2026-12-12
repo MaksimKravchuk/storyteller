@@ -8,18 +8,17 @@ import allure
 import pytest
 
 from cast.npc_ticker import (
-    NPCScheduleSlot,
-    NPCTicker,
     _ALWAYS_PRESENT,
     _DAY_SHIFT_SCHEDULE,
     _TAVERN_SCHEDULE,
+    NPCScheduleSlot,
+    NPCTicker,
     get_schedule_for,
 )
 from cast.schemas.turn_outputs import TurnOutputs
-from knowledge.graph import KnowledgeGraph
 from models import game_state as _gs, goal as _goal, npc_card as _npc, scene as _scene, setting as _setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC schedule ticker")]
 
@@ -39,10 +38,7 @@ _UNKNOWN_UUID = make_uuid("npc-unknown")
 
 
 def _make_game_state(game_time: str = "morning") -> GameState:
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     gs.game_time = game_time
     return gs
 

@@ -10,11 +10,10 @@ from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 from timeline.effect_applier import EffectApplier
 from timeline.event import EventEffect
-
 
 pytestmark = [allure.epic("Game Timeline"), allure.feature("Effect application")]
 
@@ -23,19 +22,9 @@ _LOC_2 = make_uuid("loc-2")
 
 
 def _make_game_state_with_npc(npc: NPCCard) -> GameState:
-    gs = GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     gs.npcs[npc.uuid] = npc
     return gs
-
-
-def _empty_game_state() -> GameState:
-    return GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
 
 
 class TestChangeStatusEffect:
@@ -151,7 +140,7 @@ class TestMoveNpcEffect:
     @allure.story("Move NPC")
     @allure.title("MOVE_NPC is silently ignored when the target NPC does not exist")
     def test_noop_on_missing_npc(self):
-        gs = _empty_game_state()
+        gs = make_game_state()
 
         # Should not raise even though the NPC is not in game_state.
         EffectApplier(gs, KnowledgeGraph()).apply(
@@ -229,7 +218,7 @@ class TestAddKnowledgeEffect:
     @allure.story("Add knowledge")
     @allure.title("ADD_KNOWLEDGE inserts a FACT KnowledgeNode into the graph with scope/tags/location")
     def test_adds_node_with_scope_and_tags(self):
-        gs = _empty_game_state()
+        gs = make_game_state()
         graph = KnowledgeGraph()
 
         EffectApplier(gs, graph).apply(
@@ -258,7 +247,7 @@ class TestAddKnowledgeEffect:
     @allure.title("ADD_KNOWLEDGE defaults to LOCAL scope when 'scope' is omitted")
     def test_defaults_to_local_scope(self):
         graph = KnowledgeGraph()
-        EffectApplier(_empty_game_state(), graph).apply(
+        EffectApplier(make_game_state(), graph).apply(
             EventEffect(
                 effect_type="ADD_KNOWLEDGE",
                 target_id="",
@@ -271,7 +260,7 @@ class TestAddKnowledgeEffect:
     @allure.title("ADD_KNOWLEDGE is a no-op when content is empty")
     def test_empty_content_is_noop(self):
         graph = KnowledgeGraph()
-        EffectApplier(_empty_game_state(), graph).apply(
+        EffectApplier(make_game_state(), graph).apply(
             EventEffect(
                 effect_type="ADD_KNOWLEDGE",
                 target_id="",
@@ -284,7 +273,7 @@ class TestAddKnowledgeEffect:
     @allure.title("ADD_KNOWLEDGE writes nothing when the content key is absent entirely")
     def test_missing_content_key_is_noop(self):
         graph = KnowledgeGraph()
-        EffectApplier(_empty_game_state(), graph).apply(
+        EffectApplier(make_game_state(), graph).apply(
             EventEffect(effect_type="ADD_KNOWLEDGE", target_id="", effect_data={"scope": "city"})
         )
         assert graph.all_nodes() == []
@@ -346,7 +335,7 @@ class TestRemoveNpcEffect:
     @allure.story("Remove NPC")
     @allure.title("REMOVE_NPC targeting an unknown NPC is a silent no-op")
     def test_noop_on_missing_npc(self):
-        gs = _empty_game_state()
+        gs = make_game_state()
 
         EffectApplier(gs, KnowledgeGraph()).apply(
             EventEffect(effect_type="REMOVE_NPC", target_id=str(make_uuid("ghost")), effect_data={}),
@@ -357,7 +346,7 @@ class TestUnknownEffect:
     @allure.story("Unknown effect type")
     @allure.title("Unknown effect types like SPAWN_NPC are silently skipped by the applier")
     def test_unknown_effect_is_skipped(self):
-        gs = _empty_game_state()
+        gs = make_game_state()
 
         # SPAWN_NPC is handled by Director, not EffectApplier — it must not raise.
         EffectApplier(gs, KnowledgeGraph()).apply(
@@ -600,7 +589,7 @@ class TestMoveAndRemoveLocationGuards:
 
 
 def _state_with_location(loc_id) -> GameState:
-    gs = _empty_game_state()
+    gs = make_game_state()
     gs.locations[loc_id] = Location(name="Workshop")
     return gs
 

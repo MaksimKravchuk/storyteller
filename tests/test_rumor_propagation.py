@@ -11,7 +11,7 @@ from knowledge.rumor import non_witness_city_npcs
 from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 from timeline.event import GameEvent
 
@@ -38,10 +38,6 @@ _ABSENT_ID = make_uuid("npc-absent")
 _EVENT_TEXT = "A ceremonial explosion rocked the Forum."
 
 
-def _setting() -> Setting:
-    return Setting(name="Rome", time_period="1 AD", region="Italy", summary="")
-
-
 def _build_city_state() -> GameState:
     """Build a game state with a 3-location city hierarchy and 2 NPCs.
 
@@ -51,7 +47,7 @@ def _build_city_state() -> GameState:
           ├── Tavern (building) — houses the absent NPC
           └── Market (building) — unused, proves the reverse walk
     """
-    game_state = GameState(setting=_setting(), knowledge_graph=KnowledgeGraph())
+    game_state = make_game_state()
     game_state.locations[_CITY_ID] = Location(
         name="Rome",
         location_type="city",
@@ -320,7 +316,7 @@ def _npc_at(location_id: UUID) -> NPCCard:
 @allure.story("non_witness_city_npcs")
 @allure.title("A city that itself has a parent region still anchors the walk so same-city siblings are reached")
 def test_city_root_anchors_at_city_with_parent() -> None:
-    game_state = GameState(setting=_setting(), knowledge_graph=KnowledgeGraph())
+    game_state = make_game_state()
     game_state.locations[_REGION_ID] = Location(name="Latium", location_type="region", parent_location_id=None)
     game_state.locations[_CITY_ID] = Location(name="Rome", location_type="city", parent_location_id=_REGION_ID)
     game_state.locations[_FORUM_ID] = Location(
@@ -351,7 +347,7 @@ def test_city_root_anchors_at_city_with_parent() -> None:
 def test_city_root_terminates_on_cycle() -> None:
     loc_a = make_uuid("loc-cycle-a")
     loc_b = make_uuid("loc-cycle-b")
-    game_state = GameState(setting=_setting(), knowledge_graph=KnowledgeGraph())
+    game_state = make_game_state()
     # Two non-city locations whose parents point at each other form a cycle.
     game_state.locations[loc_a] = Location(name="A", location_type="building", parent_location_id=loc_b)
     game_state.locations[loc_b] = Location(name="B", location_type="building", parent_location_id=loc_a)
@@ -366,7 +362,7 @@ def test_city_root_terminates_on_cycle() -> None:
 @allure.story("non_witness_city_npcs")
 @allure.title("Reachability spans multiple nesting levels regardless of location insertion order")
 def test_reachable_descendants_spans_deep_nesting() -> None:
-    game_state = GameState(setting=_setting(), knowledge_graph=KnowledgeGraph())
+    game_state = make_game_state()
     game_state.locations[_CITY_ID] = Location(name="Rome", location_type="city", parent_location_id=None)
     game_state.locations[_FORUM_ID] = Location(
         name="Forum",

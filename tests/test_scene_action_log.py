@@ -9,13 +9,11 @@ import pytest
 from pydantic import ValidationError
 
 from cast import scene_log as scene_log_mod
-from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene_action_log import ActorKind, SceneActionEntry, this_turn_npc_replies
-from models.setting import Setting
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("NPC short-term memory"), allure.feature("Scene action log")]
 
@@ -24,10 +22,7 @@ _TARGET_UUID = make_uuid("npc-target")
 
 
 def _make_gs() -> GameState:
-    return GameState(
-        setting=Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    return make_game_state()
 
 
 def _make_npc() -> NPCCard:

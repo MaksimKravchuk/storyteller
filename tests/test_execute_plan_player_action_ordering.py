@@ -33,15 +33,14 @@ import allure
 import pytest
 
 from cast import director_execution
-from knowledge.graph import KnowledgeGraph
 from knowledge.memory import MemoryManager
 from models import (
     game_state as gs_mod,
     npc_card as npc_mod,
     scene as scene_mod,
     scene_action_log as sal_mod,
-    setting as setting_mod,
 )
+from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 
 ActorKind = sal_mod.ActorKind
@@ -96,10 +95,7 @@ async def _raise_llm_timeout(_manager, _request) -> None:
 
 
 def _make_gs(*, with_scene: bool) -> GameState:
-    gs = GameState(
-        setting=setting_mod.Setting(name="Rome", time_period="1 AD", region="Italy", summary=""),
-        knowledge_graph=KnowledgeGraph(),
-    )
+    gs = make_game_state()
     marcus = npc_mod.NPCCard(name="Marcus", occupation="guard")
     marcus.uuid = _NPC_UUID
     gs.npcs[_NPC_UUID] = marcus
