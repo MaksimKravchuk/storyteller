@@ -9,7 +9,7 @@ import allure
 import pytest
 
 from cast.data_miner import DataMiner
-from cast.schemas.setting_response import (
+from cast.schemas.responses import (
     SearchTermsResponse,
     SettingEvent,
     SettingLocation,

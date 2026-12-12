@@ -96,8 +96,6 @@ _ACTOR_AND_CHRONICLER: frozenset[str] = frozenset((_KEY_ACTOR, _KEY_WORLD_CHRONI
 PATH_TRIGGERS: tuple[Rule, ...] = (
     # ── Cross-cutting: any change here invalidates every agent ──
     ("cast/base_performer_class.py", ALL_AGENTS),
-    ("cast/_performer_retry.py", ALL_AGENTS),
-    ("cast/constants.py", ALL_AGENTS),
     ("llm/*", ALL_AGENTS),
     ("engine/factory.py", ALL_AGENTS),
     ("engine/engine_wiring.py", ALL_AGENTS),
@@ -128,6 +126,8 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("cast/player_context.py", _NARRATOR),
     ("cast/wait_detection.py", _NARRATOR),
     ("cast/schemas/turn_outputs.py", _NARRATOR_AND_CHRONICLER),
+    # Response schemas shared by the Scene Builder, Data Miner and Dramaturge (plus helpers).
+    ("cast/schemas/responses.py", _SCENE_BUILDER | _DATA_MINER | _DRAMATURGE),
     ("prompts/narrator_prompts*.py", _NARRATOR),
     ("tests/e2e/test_narrator_real.py", _NARRATOR),
     # ── SceneBuilder ──
@@ -135,7 +135,6 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("cast/scene_place.py", _SCENE_BUILDER),
     ("cast/place_residents.py", _SCENE_BUILDER),
     ("cast/scene_log*.py", _SCENE_BUILDER),
-    ("cast/schemas/scene_response.py", _SCENE_BUILDER),
     ("prompts/scene_builder_prompts*.py", _SCENE_BUILDER),
     ("tests/e2e/test_scene_builder_real.py", _SCENE_BUILDER),
     # ── NPCGenerator ──
@@ -147,7 +146,6 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     # ── DataMiner ──
     ("cast/data_miner.py", _DATA_MINER),
     ("research/*", _DATA_MINER),
-    ("cast/schemas/setting_response.py", _DATA_MINER),
     ("prompts/data_miner_prompts*.py", _DATA_MINER),
     ("tests/e2e/test_data_miner_real.py", _DATA_MINER),
     # ── Actor (hostility is shared with Director routing) ──
@@ -169,7 +167,6 @@ PATH_TRIGGERS: tuple[Rule, ...] = (
     ("tests/e2e/test_actor_real.py", _ACTOR),
     # ── Dramaturge ──
     ("cast/dramaturge.py", _DRAMATURGE),
-    ("cast/schemas/dramaturge_response.py", _DRAMATURGE),
     ("prompts/dramaturge_prompts*.py", _DRAMATURGE),
     ("tests/e2e/test_dramaturge_real.py", _DRAMATURGE),
     # ── WorldChronicler ──

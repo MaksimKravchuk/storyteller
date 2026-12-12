@@ -10,7 +10,7 @@ from loguru import logger
 
 from cast.scene_place import format_known_places, place_key, resolve_scene_location_id
 from cast.base_performer_class import BasePerformer
-from cast.schemas.scene_response import SceneResponse
+from cast.schemas.responses import SceneResponse
 from knowledge.scene_state import all_scene_deltas
 from models.scene import PointOfInterest, Scene, SceneNPC, coerce_point_of_interest
 from prompts.scene_builder_prompts import get_scene_builder_prompts

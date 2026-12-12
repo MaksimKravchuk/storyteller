@@ -11,7 +11,7 @@ import httpx
 import pytest
 from anthropic import RateLimitError
 
-from cast import _reliability_metrics, director_tools as director_tools_mod, schemas as schemas_mod
+from cast import _reliability_metrics, director_routing as director_routing_mod, schemas as schemas_mod
 from defaults.models import ModelConfig
 from engine.factory import load_role_overrides
 from llm import (
@@ -28,9 +28,9 @@ LLMResponse = message_mod.LLMResponse
 Message = message_mod.Message
 ToolCall = message_mod.ToolCall
 
-ACTION_TOOLS = director_tools_mod.ACTION_TOOLS
-UnknownToolError = director_tools_mod.UnknownToolError
-parse_tool_call = director_tools_mod.parse_tool_call
+ACTION_TOOLS = director_routing_mod.ACTION_TOOLS
+UnknownToolError = director_routing_mod.UnknownToolError
+parse_tool_call = director_routing_mod.parse_tool_call
 plan_mod = schemas_mod.action_plan
 
 AnthropicClient = anthropic_client_mod.AnthropicClient

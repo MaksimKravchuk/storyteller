@@ -8,7 +8,7 @@ import allure
 import pytest
 
 from cast import scene_builder as scene_builder_mod, scene_place as scene_place_mod
-from cast.schemas.scene_response import PointOfInterestResponse, SceneResponse
+from cast.schemas.responses import PointOfInterestResponse, SceneResponse
 from engine.game_engine import _OPENING_SCENE_PROMPT
 from models import location as location_mod, npc_card as npc_card_mod, scene as scene_mod
 from tests._uuid_helpers import make_uuid

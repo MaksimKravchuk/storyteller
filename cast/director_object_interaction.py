@@ -30,12 +30,12 @@ from __future__ import annotations
 
 import asyncio
 from typing import TYPE_CHECKING, Any
-from uuid import UUID
 
 from loguru import logger
 
 from cast.director_witness import emit_witness_memories
-from cast.schemas.item_response import ObjectInteractionResponse, ObjectInteractionResult
+from cast.npc_common import initialised_scene_witnesses
+from cast.schemas.responses import ObjectInteractionResponse, ObjectInteractionResult
 from knowledge.scene_state import record_scene_delta
 from llm.turn_event_logger import record_turn_event
 
@@ -46,32 +46,12 @@ if TYPE_CHECKING:
 _SCENE_DESC_PREVIEW = 200
 
 
-def _scene_hint(game_state: GameState) -> str:
+def scene_hint(game_state: GameState) -> str:
     """Return the short scene-description preview fed into the LLM prompt."""
     scene = game_state.current_scene
     if scene is None:
         return "unknown location"
     return scene.description[:_SCENE_DESC_PREVIEW]
-
-
-def initialised_scene_witnesses(game_state: GameState) -> list[UUID]:
-    """Return UUIDs of every initialised NPC in the current scene.
-
-    Uninitialised ``SceneNPC`` stubs are skipped for the same reason as
-    KER-11: they have no graph node yet, so a ``WITNESSED`` edge would
-    dangle. A scene NPC counts as initialised when its ``uuid`` is set
-    *and* the matching ``NPCCard`` is already registered.
-
-    Exported (no leading underscore) so the KER-18 witness-broadcast
-    path in :mod:`cast.director_execution` can reuse the same filter
-    instead of duplicating the six-line scan.
-    """
-    scene = game_state.current_scene
-    if scene is None:
-        return []
-    registered = game_state.npcs
-    candidates = (snpc.uuid for snpc in scene.npcs_present)
-    return [uid for uid in candidates if uid is not None and uid in registered]
 
 
 async def _run_single_interaction(
@@ -87,7 +67,7 @@ async def _run_single_interaction(
             "mode": "interact",
             "game_state": game_state,
             "player_action": player_action,
-            "context_hint": _scene_hint(game_state),
+            "context_hint": scene_hint(game_state),
         },
     )
 
@@ -131,14 +111,7 @@ def _persist_and_record(
     player_action: str,
     responses: list[ObjectInteractionResponse],
 ) -> None:
-    """Write deltas to both persistence sinks *and* emit one turn event per target.
-
-    Extracted into its own function so the loop variable does not
-    leak into the enclosing scope — the enclosing coroutine later
-    issues an ``asyncio.gather`` over a comprehension with its own
-    ``delta`` name, which tripped WPS441 when both lived in the same
-    function body.
-    """
+    """Write deltas to both persistence sinks *and* emit one turn event per target."""
     for object_key, resp in zip(object_targets, responses):
         _persist_delta(game_state, object_key, resp.delta)
         record_turn_event(

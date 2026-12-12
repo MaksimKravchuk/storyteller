@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from cast.base_performer_class import BasePerformer
-from cast.schemas.item_response import (
+from cast.schemas.responses import (
     ItemExamineResponse,
     ItemListResponse,
     ObjectInteractionResponse,
@@ -47,41 +47,25 @@ class ItemGenerator(BasePerformer):
               carrying both narration and the persistent delta.
         """
         mode = context.get("mode", "batch")
-        from models.game_state import GameState
-
-        game_state: GameState = context["game_state"]
-
+        self.set_context(setting_summary=context["game_state"].setting.summary[:_SETTING_SUMMARY_MAX])
         if mode == "examine":
-            return await self._examine_item(
-                item_name=input_data,
-                context_hint=context.get("context_hint", ""),
-                game_state=game_state,
-            )
+            return await self._examine_item(item_name=input_data, context_hint=context.get("context_hint", ""))
         if mode == "interact":
             return await self._interact_with_object(
                 object_name=input_data,
                 player_action=context.get("player_action", ""),
                 context_hint=context.get("context_hint", ""),
-                game_state=game_state,
             )
-        return await self._expand_inventory(
-            inventory=input_data,
-            owner_context=context.get("owner_context", ""),
-            game_state=game_state,
-        )
+        return await self._expand_inventory(inventory=input_data, owner_context=context.get("owner_context", ""))
 
     async def _expand_inventory(
         self,
         inventory: list[str],
         owner_context: str,
-        game_state: Any,
     ) -> list[str]:
         """Batch-expand bare item names into precise descriptions."""
         if not inventory:
             return inventory
-
-        self.set_context(setting_summary=game_state.setting.summary[:_SETTING_SUMMARY_MAX])
-
         formatted_list = "\n".join("- {0}".format(entry) for entry in inventory)
         prompt = self._batch_template.format(owner_context=owner_context, item_list=formatted_list)
         response = await self._send_json(prompt, response_model=ItemListResponse)
@@ -103,11 +87,8 @@ class ItemGenerator(BasePerformer):
         self,
         item_name: str,
         context_hint: str,
-        game_state: Any,
     ) -> str:
         """Generate a detailed physical examination of a single item."""
-        self.set_context(setting_summary=game_state.setting.summary[:_SETTING_SUMMARY_MAX])
-
         prompt = self._examine_template.format(item_name=item_name, context_hint=context_hint)
         response = await self._send_json(prompt, response_model=ItemExamineResponse)
         record_turn_event(
@@ -125,7 +106,6 @@ class ItemGenerator(BasePerformer):
         object_name: str,
         player_action: str,
         context_hint: str,
-        game_state: Any,
     ) -> ObjectInteractionResponse:
         """Resolve a physical INTERACT action against a scene object.
 
@@ -135,8 +115,6 @@ class ItemGenerator(BasePerformer):
         means "no lasting change" and signals the caller to skip the
         graph write.
         """
-        self.set_context(setting_summary=game_state.setting.summary[:_SETTING_SUMMARY_MAX])
-
         prompt = self._interact_template.format(
             player_action=player_action,
             object_name=object_name,

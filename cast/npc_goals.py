@@ -29,6 +29,7 @@ import types
 from collections.abc import Iterable, Mapping
 from uuid import UUID
 
+from cast.npc_common import is_dead
 from models.game_state import GameState
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard
@@ -78,7 +79,6 @@ def kill_goals_targeting(actor: NPCCard, target_uuid: UUID | None) -> list[Goal]
 # trading blows" but short enough to retire stale intents the moment
 # the situation moves on (player flees, scene changes).
 TACTICAL_TTL = 3
-_DEAD_STATUS = "dead"
 
 # Tactical kinds that should mirror a life-tier KILL/PURSUE on sight.
 # Mapping is one-to-one because the tactical kind shares the dice path
@@ -190,7 +190,7 @@ def _expiry_reason(goal: Goal, game_state: GameState, current_turn: int, ttl: in
     if not goal.target_uuid:
         return None
     target = game_state.npcs.get(goal.target_uuid)
-    if target is not None and (target.physical_status or "").lower() == _DEAD_STATUS:
+    if target is not None and is_dead(target):
         return "tactical target dead"
     return None
 
@@ -254,7 +254,7 @@ def _living_befriend_target(goal: Goal | None, game_state: GameState) -> NPCCard
     if goal.status is not GoalStatus.ACTIVE or goal.target_uuid is None:
         return None
     target = game_state.npcs.get(goal.target_uuid)
-    if target is None or (target.physical_status or "").lower() == _DEAD_STATUS:
+    if target is None or is_dead(target):
         return None
     return target
 

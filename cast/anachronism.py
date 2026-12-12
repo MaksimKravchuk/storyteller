@@ -7,13 +7,12 @@ are the Director-side handling: perceived rewrite + NPC encounter memory.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
 
 from cast import _reliability_metrics as reliability_metrics, director_witness
 from cast.base_performer_class import BasePerformer
-from cast.schemas.anachronism import AnachronismAssessment
+from cast.schemas.responses import AnachronismAssessment
 from knowledge import salience as salience_presets
 from models.game_state import GameState
 from prompts.anachronism_classifier import get_anachronism_classifier_prompts
@@ -118,8 +117,6 @@ async def assess(classifier: Any | None, game_state: GameState, player_action: s
             player_action,
             {"game_state": game_state, "origin_era": game_state.player.origin_era},
         )
-    except asyncio.CancelledError:
-        raise
     except Exception:
         logger.exception("Anachronism classifier raised unexpectedly; treating the action as ordinary")
         reliability_metrics.record_fallback("director", "anachronism_classify")

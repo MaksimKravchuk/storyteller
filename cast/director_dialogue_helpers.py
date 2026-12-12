@@ -8,7 +8,7 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast import dice as dice_mod
+from cast import dice as dice_mod, director_context, known_npcs
 from cast.dice import (
     ContestOutcome,
     ContestRoll,
@@ -84,7 +84,7 @@ def _format_contest_text(
     )
 
 
-def _combat_status_hint(outcome: ContestOutcome) -> str:
+def combat_status_hint(outcome: ContestOutcome) -> str:
     """Return a status-update hint when the target is injured in combat."""
     if outcome in (ContestOutcome.ACTOR_SUCCEEDS, ContestOutcome.ACTOR_DOMINATES):
         return (
@@ -132,7 +132,7 @@ def _roll_and_format(
     """Roll a contest and format the action text with the result."""
     _actor_attr, target_attr = dice_mod.CONTEST_SKILL_MAP[contest_type]
     contest_roll = roll_contest(contest_type, 0, npc.get_attribute(target_attr, default_skill), _rng=_rng)
-    status_hint = _combat_status_hint(contest_roll.outcome) if contest_type == ContestType.COMBAT else ""
+    status_hint = combat_status_hint(contest_roll.outcome) if contest_type == ContestType.COMBAT else ""
     record_turn_event(
         "dice_contest",
         {
@@ -143,6 +143,24 @@ def _roll_and_format(
         npc_id=getattr(npc, "uuid", None),
     )
     return _format_contest_text(player_action, contest_roll, status_hint), contest_roll
+
+
+async def actor_reply_entry(actor: Any, npc: Any, input_data: str, game_state: GameState) -> dict[str, Any]:
+    """Run one Actor call for *npc*, apply its ``[REVEALED:]`` names, and build the result entry.
+
+    Shared by dialogue and retaliation; ``npc_uuid`` feeds the Narrator's
+    known-name gate and pins retaliation memories to the speaker.
+    """
+    reply = await actor.execute(
+        input_data=input_data,
+        context={
+            "npc": npc,
+            "game_state": game_state,
+            "location_name": director_context.get_location_name(npc.location_id, game_state),
+        },
+    )
+    known_npcs.apply_revealed_reply(reply, npc.uuid, game_state)
+    return {"npc_uuid": npc.uuid, "npc_name": npc.name, "response": reply.text}
 
 
 def format_dialogue_summary_pairs(

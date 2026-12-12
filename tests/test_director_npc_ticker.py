@@ -65,7 +65,7 @@ def _register_into(gs: gs_mod.GameState, card: NPCCard) -> None:
 
     The old fixture passed ``lambda npc: None``, which silently hid
     every freshly-generated NPCCard from ``gs.npcs`` — which in turn
-    made ``NPCTicker._classify`` short-circuit on every same-turn
+    made ``NPCTicker._departure`` short-circuit on every same-turn
     generation path and rendered the skip_uuids feature untestable.
     """
     gs.npcs[card.uuid] = card

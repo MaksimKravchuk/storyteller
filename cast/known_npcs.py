@@ -20,7 +20,7 @@ import re
 from typing import Any, Iterable
 from uuid import UUID
 
-from cast.director_object_interaction import initialised_scene_witnesses
+from cast.npc_common import initialised_scene_witnesses
 from models.game_state import GameState
 
 _SELF_TOKEN = "self"

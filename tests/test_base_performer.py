@@ -9,7 +9,7 @@ import allure
 import pytest
 from pydantic import BaseModel
 
-from cast import _performer_retry as _performer_retry_mod, base_performer_class as base_performer_class_mod
+from cast import base_performer_class as base_performer_class_mod
 from llm import call_logger as call_logger_mod, message as message_mod
 from prompts.base_template import PromptTemplate
 from tests import (
@@ -21,7 +21,7 @@ from tests._factories import make_mock_llm_client
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 
-_strip_markdown_fence = _performer_retry_mod._strip_markdown_fence
+_strip_markdown_fence = base_performer_class_mod._strip_markdown_fence
 BasePerformer = base_performer_class_mod.BasePerformer
 reset_buffer = call_logger_mod.reset_buffer
 LLMResponse = message_mod.LLMResponse

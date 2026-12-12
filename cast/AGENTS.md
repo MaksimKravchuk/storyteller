@@ -21,10 +21,10 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
 # Contents
 
 - `base_performer_class.py` — `BasePerformer`: `set_context`, `_send`,
-  `_send_json` (strict schema first, prompt fallback), `_send_tool`;
-  `_performer_retry.py` holds the JSON retry helpers.
-- `director*.py` — Director split by concern: routing, execution
-  (`PlanExecutor`), dialogue, events, retaliation, tools.
+  `_send_json` (strict schema first, prompt fallback), `_send_tool`, plus
+  the JSON retry helpers.
+- `director*.py` — Director split by concern: routing (also the verb tool
+  definitions), execution (`PlanExecutor`), dialogue, events, retaliation.
   `director_witness.py` owns witnessed-aggression records and every LOCAL
   memory about the player (`write_player_memory`: co-witness overhearing,
   object-interaction witnesses).
@@ -73,7 +73,7 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
 - Locale-dependent phrases live in `make_locale_lookup` tables
   (`narrator_labels.py`, `player_gesture_phrases.py`), never inline strings.
 - Keep a feature in one cohesive module up to the 15-member budget; split
-  only past it, into underscore-private helpers (`_performer_retry.py`).
+  only past it, into underscore-private helper modules.
 - Await per-NPC mutations strictly in order with `npc_common.run_sequential`
   (WPS forbids `await` in loops; `asyncio.gather` would race on shared targets).
 

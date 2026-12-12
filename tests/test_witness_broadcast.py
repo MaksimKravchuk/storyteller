@@ -35,7 +35,7 @@ from cast.director_witness import (
     bump_guard_moods,
     is_guard_occupation,
 )
-from cast.schemas import item_response as item_resp, turn_outputs as to_mod
+from cast.schemas import responses as resp_mod, turn_outputs as to_mod
 from knowledge.memory import MemoryManager
 from llm.message import LLMResponse
 from models.scene import SceneNPC
@@ -55,7 +55,7 @@ def _stub_item_generator(narration: str, delta: str) -> ig_mod.ItemGenerator:
     """Build a real ItemGenerator whose interact call returns fixed text."""
     gen = ig_mod.ItemGenerator(llm_client=MagicMock())
     gen._send_json = AsyncMock(  # type: ignore[method-assign]
-        return_value=item_resp.ObjectInteractionResponse(narration=narration, delta=delta),
+        return_value=resp_mod.ObjectInteractionResponse(narration=narration, delta=delta),
     )
     return gen
 

@@ -35,31 +35,49 @@ from timeline import effect_memory, event as event_mod
 EVENT_HARM = "harm"
 EVENT_KINDNESS = "kindness"
 
-_GOAL_CANDIDATES: MappingProxyType[str, tuple[str, ...]] = MappingProxyType(
-    {
-        EVENT_HARM: ("KILL", "PURSUE"),
-        EVENT_KINDNESS: ("HELP", "PROTECT"),
-    },
-)
+
+@dataclass(frozen=True)
+class _KindSpec:
+    """Everything one social event kind decides: goal seed, relationship shift, memory wording."""
+
+    goal_candidates: tuple[str, ...]
+    intensity_delta: int
+    goal_description: str
+    action: str
+    outcome: str
+    salience: float
+    charge: charge_presets.ChargePreset
+
+
 # Harm lands exactly on the ENEMY band (-2) that opens the npc_opportunity
 # retaliation window; kindness mirrors it onto ALLY (+2).
-_INTENSITY_DELTA_BY_KIND: MappingProxyType[str, int] = MappingProxyType(
+_KIND_SPECS: MappingProxyType[str, _KindSpec] = MappingProxyType(
     {
-        EVENT_HARM: -2,
-        EVENT_KINDNESS: 2,
-    },
-)
-_GOAL_DESCRIPTION_BY_KIND: MappingProxyType[str, str] = MappingProxyType(
-    {
-        EVENT_HARM: "Retaliate against {0} for off-screen harm.",
-        EVENT_KINDNESS: "Repay a debt to {0} after off-screen kindness.",
+        EVENT_HARM: _KindSpec(
+            goal_candidates=("KILL", "PURSUE"),
+            intensity_delta=-2,
+            goal_description="Retaliate against {0} for off-screen harm.",
+            action="harmed",
+            outcome="grudge",
+            salience=salience_presets.RETALIATION,
+            charge=charge_presets.RETALIATION,
+        ),
+        EVENT_KINDNESS: _KindSpec(
+            goal_candidates=("HELP", "PROTECT"),
+            intensity_delta=2,
+            goal_description="Repay a debt to {0} after off-screen kindness.",
+            action="helped",
+            outcome="debt",
+            salience=salience_presets.REMOTE_EVENT,
+            charge=charge_presets.ROUTINE_DIALOGUE,
+        ),
     },
 )
 
 
-def _spawn_follow_on_goal(actor: NPCCard, target: NPCCard, kind: str) -> None:
+def _spawn_follow_on_goal(actor: NPCCard, target: NPCCard, spec: _KindSpec) -> None:
     goal_kind = None
-    for candidate in _GOAL_CANDIDATES.get(kind, ()):
+    for candidate in spec.goal_candidates:
         candidate_goal_kind = getattr(GoalKind, candidate, None)
         if isinstance(candidate_goal_kind, GoalKind):
             goal_kind = candidate_goal_kind
@@ -72,7 +90,7 @@ def _spawn_follow_on_goal(actor: NPCCard, target: NPCCard, kind: str) -> None:
     target.life_goal = Goal(
         scope=GoalScope.LIFE,
         kind=goal_kind,
-        description=_GOAL_DESCRIPTION_BY_KIND[kind].format(actor.name),
+        description=spec.goal_description.format(actor.name),
         target_uuid=actor.uuid,
     )
 
@@ -84,36 +102,11 @@ def apply_social_consequence(actor: NPCCard, target: NPCCard, kind: str, turn: i
     seed a KILL grudge; a ``kindness`` warms it and may seed a HELP debt.
     An already-active life goal is never overwritten.
     """
-    if kind not in _INTENSITY_DELTA_BY_KIND:
+    spec = _KIND_SPECS.get(kind)
+    if spec is None:
         return
-    emotional_memory.shift_relationship(target, actor.uuid, _INTENSITY_DELTA_BY_KIND[kind], turn=turn)
-    _spawn_follow_on_goal(actor, target, kind)
-
-
-_ACTION_BY_KIND: MappingProxyType[str, str] = MappingProxyType(
-    {
-        EVENT_HARM: "harmed",
-        EVENT_KINDNESS: "helped",
-    },
-)
-_OUTCOME_BY_KIND: MappingProxyType[str, str] = MappingProxyType(
-    {
-        EVENT_HARM: "grudge",
-        EVENT_KINDNESS: "debt",
-    },
-)
-_SALIENCE_BY_KIND: MappingProxyType[str, float] = MappingProxyType(
-    {
-        EVENT_HARM: salience_presets.RETALIATION,
-        EVENT_KINDNESS: salience_presets.REMOTE_EVENT,
-    },
-)
-_CHARGE_BY_KIND: MappingProxyType[str, charge_presets.ChargePreset] = MappingProxyType(
-    {
-        EVENT_HARM: charge_presets.RETALIATION,
-        EVENT_KINDNESS: charge_presets.ROUTINE_DIALOGUE,
-    },
-)
+    emotional_memory.shift_relationship(target, actor.uuid, spec.intensity_delta, turn=turn)
+    _spawn_follow_on_goal(actor, target, spec)
 
 
 @dataclass(frozen=True)
@@ -136,32 +129,17 @@ def _location_id_for(event: SocialMemoryEvent, game_state: GameState) -> UUID | 
     return scene.location_id if scene else None
 
 
-def _format_event(event: SocialMemoryEvent) -> str:
-    outcome = _OUTCOME_BY_KIND[event.kind]
-    action = _ACTION_BY_KIND[event.kind]
-    return "{0} formed a {1} after {2} {3} them off-screen.".format(
-        event.target.name,
-        outcome,
-        event.actor.name,
-        action,
-    )
-
-
-def _tags_for(event: SocialMemoryEvent) -> list[str]:
+def _tags_for(event: SocialMemoryEvent, outcome: str) -> list[str]:
     """Return durable identifiers for downstream social-memory queries."""
-    actor_id = event.actor.uuid
-    target_id = event.target.uuid
-    outcome = _OUTCOME_BY_KIND[event.kind]
     tags = [
         "social_memory",
         f"social_memory:{event.kind}",
         f"social_memory:{outcome}",
-        f"actor:{actor_id}",
-        f"target:{target_id}",
+        "actor:{0}".format(event.actor.uuid),
+        "target:{0}".format(event.target.uuid),
     ]
     if event.source_event_id is not None:
-        source_event_id = event.source_event_id
-        tags.append(f"source_event:{source_event_id}")
+        tags.append("source_event:{0}".format(event.source_event_id))
     return tags
 
 
@@ -177,28 +155,34 @@ async def persist_social_memory_and_goal(
     follow-on goal enum is code-owned and may not support every desired
     social stance in older saves.
     """
-    if event.kind not in _OUTCOME_BY_KIND:
+    spec = _KIND_SPECS.get(event.kind)
+    if spec is None:
         return
     location_id = _location_id_for(event, game_state)
-    charge = _CHARGE_BY_KIND[event.kind]
+    charge = spec.charge
     await memory_manager.create_memory_from_event(
         memory_mod.MemoryEvent(
-            event_description=_format_event(event),
+            event_description="{0} formed a {1} after {2} {3} them off-screen.".format(
+                event.target.name,
+                spec.outcome,
+                event.actor.name,
+                spec.action,
+            ),
             witness_ids=npc_common.co_located_witness_ids(event.actor, event.target, game_state, location_id),
             scope=node_mod.KnowledgeScope.LOCAL,
             location_id=location_id,
             game_time=game_state.game_clock,
-            salience=_SALIENCE_BY_KIND[event.kind],
+            salience=spec.salience,
             valence=charge.base_valence,
             charge_intensity=charge.base_intensity,
             charge_category=charge.category,
             subject_id=event.actor.uuid,
-            tags=_tags_for(event),
+            tags=_tags_for(event, spec.outcome),
             slots=slots_mod.MemorySlots(
                 subject=event.actor.name,
                 object=event.target.name,
-                action=_ACTION_BY_KIND[event.kind],
-                outcome=_OUTCOME_BY_KIND[event.kind],
+                action=spec.action,
+                outcome=spec.outcome,
             ),
         ),
     )

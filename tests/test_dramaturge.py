@@ -27,7 +27,7 @@ from cast.dramaturge import (
     _format_historical_facts,
     _format_scene_history,
 )
-from cast.schemas.dramaturge_response import DramaturgeResponse
+from cast.schemas.responses import DramaturgeResponse
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models.game_state import GameState

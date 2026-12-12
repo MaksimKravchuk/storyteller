@@ -20,7 +20,7 @@ from typing import Any
 
 from cast import _reliability_metrics as reliability_metrics
 from cast.base_performer_class import BasePerformer
-from cast.schemas.dramaturge_response import DramaturgeResponse
+from cast.schemas.responses import DramaturgeResponse
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, KnowledgeNode
 from loguru import logger
@@ -115,8 +115,6 @@ class Dramaturge(BasePerformer):
             return narration
         try:
             verdict = await self._review_narration(narration, context)
-        except asyncio.CancelledError:
-            raise
         except Exception:
             logger.exception("Dramaturge review failed; falling back to original narration")
             reliability_metrics.record_fallback("dramaturge", "consistency_pass")
@@ -203,8 +201,6 @@ class Dramaturge(BasePerformer):
             return
         try:
             await self._run_escalations(data_miner, entities, context["game_state"].knowledge_graph)
-        except asyncio.CancelledError:
-            raise
         except Exception:
             logger.exception("Dramaturge: entity escalation failed — narration already corrected")
             reliability_metrics.record_fallback("dramaturge", "scene_dispatch")
@@ -238,8 +234,6 @@ class Dramaturge(BasePerformer):
         """Call ``ensure_fact`` for one entity, log-and-swallow on failure."""
         try:
             await data_miner.ensure_fact(entity, graph=graph)
-        except asyncio.CancelledError:
-            raise
         except Exception:
             logger.exception("Dramaturge: ensure_fact escalation failed for {0!r}", entity)
             reliability_metrics.record_fallback("dramaturge", "scene_finalize")

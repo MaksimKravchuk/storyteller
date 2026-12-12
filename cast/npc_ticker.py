@@ -10,9 +10,7 @@ says they are *not* present at the current ``game_state.game_time``.
 
 Evicted NPCs show up in :attr:`TurnOutputs.npc_departures`, which the
 :class:`cast.narrator.Narrator` renders as ``Someone departs: ...``
-lines in the final prose. The field was shipped dormant in PR #61
-(World Chronicler) specifically so that PR #63 only had to populate
-it.
+lines in the final prose.
 
 Callers can pass ``skip_uuids`` to :meth:`NPCTicker.tick` to shield a
 set of NPCs from eviction for a single turn. :class:`PlanExecutor`
@@ -23,11 +21,7 @@ present, producing ``Someone departs: Marco is still asleep...`` for
 a character the player has never met.
 
 No LLM calls, no schema, no persistence: every decision is a pure
-function of ``game_state.game_time`` + each NPC's ``occupation``, so
-the ticker works for NPCs that existed before PR #63 as well as new
-ones, without any migration. Follow-up PRs can attach per-NPC
-overrides or route schedule generation through the NPC Generator; the
-surface area here is deliberately small.
+function of ``game_state.game_time`` + each NPC's ``occupation``.
 """
 
 from __future__ import annotations
@@ -67,92 +61,35 @@ class NPCScheduleSlot:
 
 # A full daily schedule: one slot per time-of-day label used by
 # :meth:`GameState.advance_clock`. Keys match ``game_state.game_time``.
-# Declared as a read-only ``Mapping`` rather than a mutable ``dict``
-# because the concrete values are ``types.MappingProxyType`` wrappers
-# chosen to prevent any accidental runtime mutation of the default
-# tables.
 DailySchedule = Mapping[str, NPCScheduleSlot]
 
-# Singleton "present and doing the thing you were already doing" slot.
-# Reused across every schedule so the ``(present=True)`` expression
-# never needs to appear in the table bodies.
 _PRESENT = NPCScheduleSlot(present=True)
+_TIMES_OF_DAY = (_MORNING, _AFTERNOON, _EVENING, _NIGHT)
 
-_BARTENDER_MORNING = NPCScheduleSlot(
-    present=False,
-    activity="is still asleep upstairs after a long night behind the bar",
+
+def _schedule(**absent: str) -> DailySchedule:
+    """Build a read-only schedule: present all day except the ``time_of_day=activity`` slots given."""
+    slots = {time: _PRESENT for time in _TIMES_OF_DAY}
+    for time, activity in absent.items():
+        slots[time] = NPCScheduleSlot(present=False, activity=activity)
+    return types.MappingProxyType(slots)
+
+
+_MARKET_CLOSED = "packs up the stall and walks home for supper"
+_BAKER_NIGHT = "heads home to rest before the pre-dawn bake"
+
+_ALWAYS_PRESENT = _schedule()
+_TAVERN_SCHEDULE = _schedule(
+    morning="is still asleep upstairs after a long night behind the bar",
+    afternoon="slips out to the market for supplies before the evening rush",
 )
-_BARTENDER_AFTERNOON = NPCScheduleSlot(
-    present=False,
-    activity="slips out to the market for supplies before the evening rush",
+_DAY_SHIFT_SCHEDULE = _schedule(night="heads off to the barracks for the night watch")
+_MARKET_SCHEDULE = _schedule(evening=_MARKET_CLOSED, night=_MARKET_CLOSED)
+_BAKERY_SCHEDULE = _schedule(
+    afternoon="shutters the bakery once the morning bread is gone",
+    evening=_BAKER_NIGHT,
+    night=_BAKER_NIGHT,
 )
-_GUARD_NIGHT = NPCScheduleSlot(
-    present=False,
-    activity="heads off to the barracks for the night watch",
-)
-_MARKET_CLOSED = NPCScheduleSlot(
-    present=False,
-    activity="packs up the stall and walks home for supper",
-)
-_BAKER_AFTERNOON = NPCScheduleSlot(
-    present=False,
-    activity="shutters the bakery once the morning bread is gone",
-)
-_BAKER_NIGHT = NPCScheduleSlot(
-    present=False,
-    activity="heads home to rest before the pre-dawn bake",
-)
-
-
-_ALWAYS_PRESENT: DailySchedule = types.MappingProxyType(
-    {
-        _MORNING: _PRESENT,
-        _AFTERNOON: _PRESENT,
-        _EVENING: _PRESENT,
-        _NIGHT: _PRESENT,
-    },
-)
-
-
-_TAVERN_SCHEDULE: DailySchedule = types.MappingProxyType(
-    {
-        _MORNING: _BARTENDER_MORNING,
-        _AFTERNOON: _BARTENDER_AFTERNOON,
-        _EVENING: _PRESENT,
-        _NIGHT: _PRESENT,
-    },
-)
-
-
-_DAY_SHIFT_SCHEDULE: DailySchedule = types.MappingProxyType(
-    {
-        _MORNING: _PRESENT,
-        _AFTERNOON: _PRESENT,
-        _EVENING: _PRESENT,
-        _NIGHT: _GUARD_NIGHT,
-    },
-)
-
-
-_MARKET_SCHEDULE: DailySchedule = types.MappingProxyType(
-    {
-        _MORNING: _PRESENT,
-        _AFTERNOON: _PRESENT,
-        _EVENING: _MARKET_CLOSED,
-        _NIGHT: _MARKET_CLOSED,
-    },
-)
-
-
-_BAKERY_SCHEDULE: DailySchedule = types.MappingProxyType(
-    {
-        _MORNING: _PRESENT,
-        _AFTERNOON: _BAKER_AFTERNOON,
-        _EVENING: _BAKER_NIGHT,
-        _NIGHT: _BAKER_NIGHT,
-    },
-)
-
 
 _DEFAULT_SCHEDULES: types.MappingProxyType[str, DailySchedule] = types.MappingProxyType(
     {
@@ -181,6 +118,12 @@ def get_schedule_for(occupation: str | None) -> DailySchedule:
     """
     key = (occupation or "").strip().lower()
     return _DEFAULT_SCHEDULES.get(key, _ALWAYS_PRESENT)
+
+
+def is_on_shift(occupation: str | None, time_of_day: str) -> bool:
+    """Return False only when the occupation's schedule marks the NPC absent at ``time_of_day``."""
+    slot = get_schedule_for(occupation).get(time_of_day)
+    return slot is None or slot.present
 
 
 def _departure_line(npc: Any, slot: NPCScheduleSlot, game_state: GameState) -> str:
@@ -274,64 +217,34 @@ class NPCTicker:
     ) -> tuple[list[Any], list[str], list[UUID]]:
         """Split scene NPCs into (kept, departure_lines, departing_uuids).
 
-        Any NPC whose ``uuid`` appears in ``skip_uuids`` is kept,
-        bypassing the schedule check — used to shield
-        same-turn-generated NPCs from immediate eviction. NPCs with
-        ``uuid=None`` (uninitialised shells) are also kept, but via
-        :meth:`_classify`'s own short-circuit, not via this path.
-
-        ``departing_uuids`` carries the UUIDs of evicted NPCs so
-        :meth:`tick` can hand them to
-        :func:`knowledge.memory_preservation.preserve_departing_npc_memories`
-        before the scene mutation.
+        Uninitialised shells (``uuid=None``) and ``skip_uuids`` (same-turn
+        generated NPCs) are always kept. ``departing_uuids`` lets
+        :meth:`tick` preserve memories before the scene mutation.
         """
         remaining: list[Any] = []
         departures: list[str] = []
         departing_uuids: list[UUID] = []
         for snpc in scene_npcs:
-            departure = self._decide_departure(snpc, time_of_day, skip_uuids)
-            if departure is None:
+            line = self._departure(snpc.uuid, time_of_day, skip_uuids)
+            if line is None:
                 remaining.append(snpc)
                 continue
-            departures.append(departure[0])
-            departing_uuids.append(departure[1])
+            departures.append(line)
+            departing_uuids.append(snpc.uuid)
         return remaining, departures, departing_uuids
 
-    def _decide_departure(
-        self,
-        snpc: Any,
-        time_of_day: str,
-        skip_uuids: AbstractSet[UUID],
-    ) -> tuple[str, UUID] | None:
-        """Return ``(departure_line, uuid)`` if the NPC leaves, ``None`` to keep them.
+    def _departure(self, npc_uuid: UUID | None, time_of_day: str, skip_uuids: AbstractSet[UUID]) -> str | None:
+        """Return a departure line if this NPC should leave, else None.
 
-        By the time this method returns a non-``None`` tuple, ``uuid``
-        is guaranteed to be a concrete string — ``_classify`` short-
-        circuits on ``snpc.uuid is None``, so we can hand the value to
-        the caller without a second defensive check.
+        Shells, shielded and unknown UUIDs stay put. Active tactical goals override the schedule:
+        a guard who just took a swing at the player isn't going to wander off
+        to the barracks because the clock rolled past sundown; the
+        :func:`tick_tactical_ttl` sweep later in the turn retires the override.
         """
-        if snpc.uuid is None or snpc.uuid in skip_uuids:
+        if npc_uuid is None or npc_uuid in skip_uuids:
             return None
-        line = self._classify(snpc, time_of_day)
-        if line is None:
-            return None
-        return line, snpc.uuid
-
-    def _classify(self, snpc: Any, time_of_day: str) -> str | None:
-        """Return a departure line if this scene-NPC should leave, else None.
-
-        Active tactical goals override the schedule: a guard who just
-        took a swing at the player isn't going to wander off to the
-        barracks because the in-game clock rolled past sundown. The
-        :func:`tick_tactical_ttl` sweep run later in the same turn
-        retires the override once the situation moves on.
-        """
-        if snpc.uuid is None:
-            return None
-        npc = self._gs.npcs.get(snpc.uuid)
-        if npc is None:
-            return None
-        if has_active_tactical_goal(npc):
+        npc = self._gs.npcs.get(npc_uuid)
+        if npc is None or has_active_tactical_goal(npc):
             return None
         slot = get_schedule_for(npc.occupation).get(time_of_day)
         if slot is None or slot.present:

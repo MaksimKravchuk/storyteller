@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import types
 from uuid import UUID
 
 from cast.npc_social_events import process_remote_event_memories
 from cast.schemas.chronicler_response import ScheduledEventDraft, ScheduledEventEffectDraft
-from knowledge import memory as memory_mod
-from knowledge import salience as salience_presets
+from knowledge import memory as memory_mod, salience as salience_presets
 from knowledge.node import KnowledgeScope
 from knowledge.rumor import propagate_rumors
 from models.game_state import GameState
@@ -103,16 +103,14 @@ class EventProcessor:
         )
 
 
+_SCOPES_BY_LABEL: types.MappingProxyType[str, KnowledgeScope] = types.MappingProxyType(
+    {name.lower(): scope for name, scope in KnowledgeScope.__members__.items()},
+)
+
+
 def _scope_from_string(scope_str: str) -> KnowledgeScope:
-    """Convert a scope string to a KnowledgeScope enum."""
-    scope_map = {
-        "local": KnowledgeScope.LOCAL,
-        "city": KnowledgeScope.CITY,
-        "region": KnowledgeScope.REGION,
-        "country": KnowledgeScope.COUNTRY,
-        "world": KnowledgeScope.WORLD,
-    }
-    return scope_map.get(scope_str, KnowledgeScope.LOCAL)
+    """Convert a lowercase scope label (``"city"``) to a KnowledgeScope; anything else is LOCAL."""
+    return _SCOPES_BY_LABEL.get(scope_str, KnowledgeScope.LOCAL)
 
 
 def _effects_from_drafts(drafts: list[ScheduledEventEffectDraft]) -> list[EventEffect]:

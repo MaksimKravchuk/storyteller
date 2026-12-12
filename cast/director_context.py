@@ -15,6 +15,15 @@ _UNKNOWN_SETTING_DETAIL = "unknown"
 _KEY_PLAYER_ACTION = "player_action"
 _KEY_ACTION_TYPE = "action_type"
 
+# Actions that increment the turn counter.
+TURN_COUNTING_ACTIONS: frozenset[str] = frozenset(("EXPLORE", "MOVE", "INTERACT", "TALK", "SLEEP", "WAIT"))
+
+# Actions that trigger a scene rebuild (location change or time-of-day shift).
+# EXPLORE / LOOK does not belong here — the player hasn't moved and time
+# hasn't flipped, so re-running SceneBuilder would orphan any pre-seeded or
+# previously-generated NPCs in the scene (KER-33).
+SCENE_CHANGING_ACTIONS: frozenset[str] = frozenset(("MOVE", "SLEEP"))
+
 
 def _format_scene_entry(entry: Any, game_state: GameState | None = None) -> str:
     """Format a recent scene-history entry as a bullet point."""
@@ -69,10 +78,9 @@ def format_scene_history(game_state: GameState) -> str | None:
     source_log = game_state.scene_action_log or game_state.scene_conversation_log
     if not source_log:
         return None
-    if game_state.scene_action_log:
-        lines = [_format_scene_entry(entry, game_state) for entry in source_log[-5:]]
-    else:
-        lines = [_format_scene_entry(entry) for entry in source_log[-5:]]
+    # Action-log entries render through the scene log; legacy conversation entries need no state.
+    entry_state = game_state if game_state.scene_action_log else None
+    lines = [_format_scene_entry(entry, entry_state) for entry in source_log[-5:]]
     return "\n".join(lines)
 
 
@@ -115,8 +123,6 @@ class ContextFormatter:
 
     def append_turn_logs(self, player_action: str, narrated_response: str, action_type: str) -> None:
         """Update game state conversation logs after a turn."""
-        from cast.constants import TURN_COUNTING_ACTIONS
-
         if action_type in TURN_COUNTING_ACTIONS:
             self._gs.turn_count += 1
             self._gs.round_number += 1

@@ -46,7 +46,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from cast import scene_log
+from cast import npc_common, scene_log
 from knowledge import salience as salience_presets
 from knowledge.memory import MemoryEvent, MemoryEventResult, record_player_learned_fact
 from knowledge.memory_slots import MemorySlots
@@ -164,12 +164,7 @@ def build_npc_attack_witness(
 
 
 def _eligible_for_bump(npc: object) -> bool:
-    """Return ``True`` when ``npc`` is a neutral-mood guard witness.
-
-    Extracted so :func:`bump_guard_moods` stays well under the WPS231
-    cognitive-complexity budget — the predicate is purely local to the
-    mood-bump decision and has no call sites elsewhere.
-    """
+    """Return ``True`` when ``npc`` is a neutral-mood guard witness."""
     occupation = getattr(npc, "occupation", None)
     if not is_guard_occupation(occupation):
         return False
@@ -278,27 +273,9 @@ async def emit_witness_memories(
     )
 
 
-def cowitness_uuids(
-    targeted_uuids: set[UUID],
-    game_state: GameState,
-) -> list[UUID]:
-    """Return UUIDs of initialised scene NPCs who aren't the dialogue targets.
-
-    A scene NPC counts as a co-witness when its ``uuid`` is set *and*
-    the matching ``NPCCard`` is already registered in ``game_state.npcs``
-    — that is, :meth:`DialogueHandler.init_scene_npcs` has already run
-    on it this turn (or a previous one). Uninitialised ``SceneNPC``
-    stubs are skipped: they have no graph node yet, so attaching a
-    ``WITNESSED`` edge would dangle.
-    """
-    scene = game_state.current_scene
-    if not scene:
-        return []
-    return [
-        snpc.uuid
-        for snpc in scene.npcs_present
-        if snpc.uuid is not None and snpc.uuid in game_state.npcs and snpc.uuid not in targeted_uuids
-    ]
+def cowitness_uuids(targeted_uuids: set[UUID], game_state: GameState) -> list[UUID]:
+    """Return UUIDs of initialised scene NPCs who aren't the dialogue targets."""
+    return [uid for uid in npc_common.initialised_scene_witnesses(game_state) if uid not in targeted_uuids]
 
 
 def _render_reply(entry: DialogueEntry) -> str:

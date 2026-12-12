@@ -8,7 +8,7 @@ import allure
 import pytest
 
 from cast.item_generator import ItemGenerator
-from cast.schemas.item_response import (
+from cast.schemas.responses import (
     ItemExamineResponse,
     ItemListResponse,
     ObjectInteractionResponse,

@@ -6,7 +6,7 @@ strict outputs) where the response is ``json.loads``-ed and validated into
 the ``response_model``; decode failures hard-raise (the old
 bracket-extraction recovery has been deleted).
 
-Also covers ``_strip_markdown_fence`` (cast/_performer_retry.py) unit-level
+Also covers ``_strip_markdown_fence`` (cast/base_performer_class.py) unit-level
 edge cases: malformed/unclosed fences and fences without a language specifier.
 """
 
@@ -18,7 +18,7 @@ import allure
 import pytest
 from pydantic import BaseModel
 
-from cast._performer_retry import _strip_markdown_fence
+from cast.base_performer_class import _strip_markdown_fence
 from cast.base_performer_class import BasePerformer
 from prompts.base_template import PromptTemplate
 
@@ -128,7 +128,7 @@ class TestSendJson:
 
 @allure.story("Markdown fence recovery")
 class TestStripMarkdownFence:
-    """Unit tests for ``_strip_markdown_fence`` (cast/_performer_retry.py).
+    """Unit tests for ``_strip_markdown_fence`` (cast/base_performer_class.py).
 
     Covers edge cases the integration-level tests above do not reach:
     malformed/unclosed fences and fences with no language specifier.

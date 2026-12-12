@@ -7,12 +7,10 @@ from typing import Any
 from uuid import UUID
 
 from cast import (
-    director_context,
     director_dialogue_helpers as dlg_helpers,
     anachronism,
     director_witness,
     emotional_memory,
-    known_npcs,
     scene_log,
     place_residents,
 )
@@ -65,20 +63,12 @@ async def _execute_npc_dialogue(
         game_state.game_clock,
         turn=game_state.turn_count,
     )
-    reply = await actor.execute(
-        input_data="Player is addressing you, {0}.\nPlayer action: {1}".format(npc.name, action_text),
-        context={
-            "npc": npc,
-            _KEY_GAME_STATE: game_state,
-            "location_name": director_context.get_location_name(npc.location_id, game_state),
-        },
+    result_entry = await dlg_helpers.actor_reply_entry(
+        actor,
+        npc,
+        "Player is addressing you, {0}.\nPlayer action: {1}".format(npc.name, action_text),
+        game_state,
     )
-    known_npcs.apply_revealed_reply(reply, npc.uuid, game_state)
-    result_entry: dict[str, str] = {
-        "npc_uuid": npc.uuid,
-        "npc_name": npc.name,
-        "response": reply.text,
-    }
     if contest_roll:
         actor_total = "{0}+{1}".format(contest_roll.actor_roll, contest_roll.actor_bonus)
         target_total = "{0}+{1}".format(contest_roll.target_roll, contest_roll.target_bonus)
@@ -120,18 +110,9 @@ def _record_dialogue_in_scene_log(
     work_items: list[tuple[Any, Any, str, ContestRoll | None]],
     dialogue_entries: list[DialogueEntry],
 ) -> None:
-    """Append each NPC's dialogue reply to ``GameState.scene_action_log``.
-
-    Lives outside :meth:`DialogueHandler.handle_dialogue` so the host
-    method stays inside the WPS local-variable budget.
-    """
+    """Append each NPC's dialogue reply to ``GameState.scene_action_log``."""
     for work_item, entry in zip(work_items, dialogue_entries):
         scene_log.append_npc_dialogue(game_state, work_item[0], entry.get("response", ""))
-
-
-# ---------------------------------------------------------------------------
-# DialogueHandler class (≤7 methods including __init__)
-# ---------------------------------------------------------------------------
 
 
 class DialogueHandler:

@@ -44,7 +44,6 @@ from uuid import UUID
 
 from cast import npc_combat, npc_common, npc_goal_resolution
 from cast.dice import CONTEST_SKILL_MAP, ContestRoll, ContestType, roll_contest
-from cast.wait_detection import INCAPACITATING_STATES
 from models.game_state import GameState
 from models.goal import GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.npc_card import NPCCard
@@ -59,7 +58,6 @@ _RECOVERABLE_STEMS: frozenset[str] = frozenset(
 # Off-scene ACQUIRE steps needed before the objective is secured.
 _ACQUIRE_TICKS_TO_SECURE = 3
 
-_STATUS_DEAD = "dead"
 _STATUS_HEALTHY = "healthy"
 
 
@@ -133,7 +131,7 @@ async def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float
         outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TRACKING_UNKNOWN)
         record_offscreen_progress(actor, hours_advanced, "still tracking the quarry", outcome=outcome)
         return
-    if (quarry.physical_status or "").lower() == _STATUS_DEAD:
+    if npc_common.is_dead(quarry):
         goal = actor.life_goal
         outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TARGET_DEAD, detail=quarry.name)
         note = "pursuit ended ({0} dead)".format(quarry.name)
@@ -179,8 +177,6 @@ async def resolve_rest(ctx: TickContext, actor: NPCCard, hours_advanced: float) 
     outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.REST_AT_EASE)
     record_offscreen_progress(actor, hours_advanced, "rested", outcome=outcome)
 
-
-_NPC_SKIP_STATUSES: frozenset[str] = INCAPACITATING_STATES | frozenset((_STATUS_DEAD,))
 
 # Skip ticks below 1h: short turns (TALK ~3 min, EXAMINE ~30s) are routine
 # motion, not enough time for an off-scene NPC to commit to a goal step.
@@ -238,7 +234,7 @@ _RESOLVERS: MappingProxyType[GoalKind, Resolver] = MappingProxyType(
 def _is_eligible(npc: NPCCard, present_uuids: set[UUID]) -> bool:
     if npc.uuid in present_uuids:
         return False
-    if (npc.physical_status or "").lower() in _NPC_SKIP_STATUSES:
+    if not npc_common.can_act(npc):
         return False
     goal = npc.life_goal
     if goal is None or goal.status is not GoalStatus.ACTIVE:
@@ -274,7 +270,7 @@ class NPCBackgroundTicker:
         # Re-check liveness: ``eligible`` is snapshotted before the loop, so
         # an earlier KILL resolver may have killed this actor mid-tick. A
         # corpse must not run its resolver (e.g. complete an ACQUIRE goal).
-        if (actor.physical_status or "").lower() in _NPC_SKIP_STATUSES:
+        if not npc_common.can_act(actor):
             return
         goal = actor.life_goal
         if goal is None:

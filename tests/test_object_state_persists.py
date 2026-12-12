@@ -25,7 +25,7 @@ import pytest
 
 from cast.narrator import Narrator
 from cast.scene_builder import SceneBuilder
-from cast.schemas.scene_response import SceneResponse
+from cast.schemas.responses import SceneResponse
 from cast.schemas.turn_outputs import TurnOutputs
 from models.location import Location
 from models.scene import PointOfInterest, Scene

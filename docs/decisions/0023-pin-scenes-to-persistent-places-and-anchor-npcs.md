@@ -14,7 +14,7 @@ governs:
   - cast/scene_place.py
   - cast/place_residents.py
   - cast/scene_builder.py
-  - cast/schemas/scene_response.py
+  - cast/schemas/responses.py
   - models/scene.py
   - cast/director_execution.py
   - cast/director_dialogue.py
@@ -142,7 +142,7 @@ What future agents must preserve:
 - `cast/scene_place.py`: `place_key`, `resolve_scene_location_id`, `enter_scene`, `all_targets_in_scene`, `format_known_places`
 - `cast/scene_place.py` (also): registering new places and the links between places, and the `UNKNOWN_SCENE_LOCATION` sentinel
 - `cast/place_residents.py`: residency, schedule gating, `resident_named`, seating residents and dropping duplicate roles
-- `cast/scene_builder.py`, `cast/schemas/scene_response.py`, `models/scene.py` (`place_name`)
+- `cast/scene_builder.py`, `cast/schemas/responses.py` (`SceneResponse`), `models/scene.py` (`place_name`)
 - `cast/director_execution.py` (`_swap_in_scene`), `cast/director_dialogue.py`, `cast/director.py` (`_register_new_npc`)
 - `cast/npc_generator.py` (`_taken_names`)
 - `knowledge/memory.py` (summariser prompt)

@@ -38,7 +38,6 @@ from models.game_state import GameState
 from models.goal import Goal, GoalScope, GoalStatus
 from models.npc_card import NPCCard
 
-_STATUS_DEAD = "dead"
 _THREAD_OPEN: Final = "open"
 _THREAD_RESOLVED: Final = "resolved"
 
@@ -76,7 +75,7 @@ def maybe_complete_kill_goal(actor: NPCCard, target: NPCCard, game_state: GameSt
     co-targeting tactical and life KILL flip together so the off-scene
     ticker and the Actor prompt agree that the vendetta is over.
     """
-    if (target.physical_status or "").lower() != _STATUS_DEAD:
+    if not npc_common.is_dead(target):
         return
     matched = npc_goals.kill_goals_targeting(actor, target.uuid)
     if not matched:

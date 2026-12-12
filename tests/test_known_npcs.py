@@ -370,7 +370,7 @@ class TestRetaliationAppliesRevealedNames:
     """The retaliation path also consumes ``[REVEALED:]`` tokens.
 
     Guards against a silent regression that would drop the call to
-    :func:`apply_revealed_reply` from ``_execute_retaliation`` — the
+    :func:`apply_revealed_reply` from the retaliation path — the
     same Actor helper that dialogue uses.
     """
 

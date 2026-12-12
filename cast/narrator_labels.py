@@ -156,16 +156,23 @@ def format_wait_line(wait_reason: str | None, labels: NarratorLabels) -> str:
     return labels.cannot_act.format(wait_reason)
 
 
+def _wait_context_lines(ctx: WaitContext, thread: str, on_shift: str, stirring: str) -> list[str]:
+    """Render threads, on-shift NPCs and imminent events through the given templates, in that order."""
+    return [
+        *(thread.format(active.description) for active in ctx.active_threads),
+        *(on_shift.format(npc_label) for npc_label in ctx.on_shift_npcs),
+        *(stirring.format(event_line) for event_line in ctx.imminent_events),
+    ]
+
+
 def format_wait_context_bullets(ctx: WaitContext, labels: NarratorLabels) -> list[str]:
     """Render a :class:`WaitContext` as localised bullet lines."""
-    bullets: list[str] = []
-    for thread in ctx.active_threads:
-        bullets.append(labels.wait_bullet_thread.format(thread.description))
-    for npc_label in ctx.on_shift_npcs:
-        bullets.append(labels.wait_bullet_on_shift.format(npc_label))
-    for event_line in ctx.imminent_events:
-        bullets.append(labels.wait_bullet_stirring.format(event_line))
-    return bullets
+    return _wait_context_lines(
+        ctx,
+        labels.wait_bullet_thread,
+        labels.wait_bullet_on_shift,
+        labels.wait_bullet_stirring,
+    )
 
 
 def append_wait_parts(raw_parts: list[str], input_data: TurnOutputs, labels: NarratorLabels) -> None:
@@ -183,12 +190,9 @@ def append_wait_parts(raw_parts: list[str], input_data: TurnOutputs, labels: Nar
         raw_parts.append(format_wait_line(input_data.wait_reason, labels))
         return
     raw_parts.append(labels.waits_for_hours.format(ctx.hours_waited))
-    for thread in ctx.active_threads:
-        raw_parts.append(labels.ongoing_thread.format(thread.description))
-    for npc_label in ctx.on_shift_npcs:
-        raw_parts.append(labels.on_shift_nearby.format(npc_label))
-    for event_line in ctx.imminent_events:
-        raw_parts.append(labels.stirring_background.format(event_line))
+    raw_parts.extend(
+        _wait_context_lines(ctx, labels.ongoing_thread, labels.on_shift_nearby, labels.stirring_background),
+    )
 
 
 _AKA_SEPARATOR = ", "

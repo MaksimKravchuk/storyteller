@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import Any, Callable
 from uuid import UUID
 
 from cast import (
@@ -16,8 +16,8 @@ from cast import (
     hostility,
     npc_ticker as npc_ticker_mod,
 )
-from cast import _reliability_metrics as reliability_metrics, npc_social_events, scene_log, scene_place
-from cast.constants import SCENE_CHANGING_ACTIONS, TURN_COUNTING_ACTIONS
+from cast import _reliability_metrics as reliability_metrics, npc_common, npc_social_events, scene_log, scene_place
+from cast.director_context import SCENE_CHANGING_ACTIONS, TURN_COUNTING_ACTIONS
 from cast.schemas import (
     chronicler_response as chronicler_schema,
     plan_access,
@@ -36,7 +36,6 @@ _KEY_PLAYER_ACTION = "player_action"
 _KEY_GAME_STATE = "game_state"
 
 
-_SCENE_DESC_PREVIEW = 200
 _WAIT_EVENT_LOOKAHEAD_HOURS = 4.0
 # Cap on ``PlayerState.player_event_log`` length. Older entries are
 # trimmed off the front so the Character sidebar stays bounded.
@@ -326,8 +325,6 @@ class PlanExecutor:
                     "data_miner": self._data_miner,
                 },
             )
-        except asyncio.CancelledError:
-            raise
         except Exception:
             logger.exception("Dramaturge execute() raised unexpectedly; returning raw Narrator output")
             reliability_metrics.record_fallback("director", "dramaturge_execute")
@@ -429,39 +426,19 @@ class PlanExecutor:
         ]
 
     def _collect_on_shift_npcs(self, location_id: UUID | None) -> list[str]:
-        """Return 'Name (Occupation)' labels for NPCs currently on-shift at ``location_id``.
+        """Return player-facing labels for NPCs currently on-shift at ``location_id``.
 
-        Returns an empty list when the location is unknown or the
-        player has no location fix yet — the WAIT turn should still
-        work in that degraded case. The per-NPC shift check is
-        extracted into :meth:`_on_shift_label` to keep both methods
-        under the project-wide cognitive-complexity budget.
+        Returns an empty list when the location is unknown or the player has
+        no location fix yet — the WAIT turn still works in that degraded case.
         """
         if location_id is None or location_id not in self._gs.locations:
             return []
         labels: list[str] = []
         for npc_uuid in self._gs.locations[location_id].npcs_present:
-            label = self._on_shift_label(npc_uuid)
-            if label is not None:
-                labels.append(label)
+            npc = self._gs.npcs.get(npc_uuid)
+            if npc is not None and npc_ticker_mod.is_on_shift(npc.occupation, self._gs.game_time):
+                labels.append(npc.label_for_player(self._gs, npc.occupation or "resident"))
         return labels
-
-    def _on_shift_label(self, npc_uuid: UUID) -> str | None:
-        """Return the display label for an on-shift NPC, or ``None`` otherwise.
-
-        Reuses :func:`cast.npc_ticker.get_schedule_for` so the
-        "is this NPC present right now?" rule stays in one place.
-        Returns ``None`` for unknown UUIDs and for NPCs whose schedule
-        slot is explicitly ``present=False`` at the current
-        ``game_state.game_time``.
-        """
-        npc = self._gs.npcs.get(npc_uuid)
-        if npc is None:
-            return None
-        slot = npc_ticker_mod.get_schedule_for(npc.occupation).get(self._gs.game_time)
-        if slot is not None and not slot.present:
-            return None
-        return npc.label_for_player(self._gs, npc.occupation or "resident")
 
     def _collect_imminent_events(
         self,
@@ -512,7 +489,7 @@ class PlanExecutor:
             is_aggressive=is_aggressive,
             player_action_type=action_type,
         )
-        await self._npc_turns.apply_goal_aftermath(npc_actions, self._memory_manager)
+        await chronicler_goals.resolve_actions_aftermath(npc_actions, self._gs, self._memory_manager)
         if npc_actions:
             raw_outputs.npc_turns = [
                 turn_outputs.NPCTurnEntry(
@@ -651,8 +628,6 @@ class PlanExecutor:
         """
         try:
             await scene_log.consolidate_outgoing_scene(self._memory_manager, self._gs, outgoing_scene)
-        except asyncio.CancelledError:
-            raise
         except Exception:
             logger.exception(
                 "Scene consolidation failed (location={}, log_entries={}); skipping enrichment for this scene",
@@ -667,9 +642,7 @@ class PlanExecutor:
         if not item_targets or not self._item_generator:
             return []
 
-        scene = self._gs.current_scene
-        hint = scene.description[:_SCENE_DESC_PREVIEW] if scene else "unknown location"
-
+        hint = doi_mod.scene_hint(self._gs)
         return list(
             await asyncio.gather(
                 *(
@@ -720,82 +693,43 @@ class PlanExecutor:
         if interaction.narrations:
             raw_outputs.object_interactions = interaction.narrations
         if is_aggressive and any(interaction.deltas):
-            self._publish_object_witness(object_targets, interaction.deltas, player_action, raw_outputs)
+            self._publish_witnesses(
+                raw_outputs,
+                lambda location_id: [
+                    director_witness.build_object_smash_witness(target, delta, player_action, location_id)
+                    for target, delta in zip(object_targets, interaction.deltas)
+                    if delta
+                ],
+            )
 
-    def _publish_object_witness(
+    def _publish_witnesses(
         self,
-        object_targets: list[str],
-        deltas: list[str],
-        player_action: str,
         raw_outputs: turn_outputs.TurnOutputs,
+        build_records: Callable[[UUID | None], list[director_witness.WitnessedAggression]],
     ) -> None:
-        """Broadcast a :class:`WitnessedAggression` + bump guard moods (KER-18).
+        """Broadcast :class:`WitnessedAggression` records + bump guard moods (KER-18 objects, KER-33 NPCs).
 
-        Builds one witness record per non-empty ``(target, delta)``
-        pair and appends it to ``raw_outputs.witnessed_events``. Then
-        flips neutral-mood guard witnesses to ``"threatened"`` so the
-        existing retaliation pipeline wakes up on subsequent aggressive
-        turns, and the same-turn NPC autonomous prompt sees the
-        elevated mood plus an incident clause in
-        :func:`cast.npc_turn._build_turn_prompt`.
+        ``build_records`` gets the current scene's location id. The records
+        land on ``raw_outputs.witnessed_events`` so the same-turn NPC prompt
+        sees an incident clause, then neutral guard witnesses flip to
+        ``"threatened"`` so the retaliation pipeline wakes up. An attacked
+        NPC target is already past ``"neutral"`` (``apply_aggressive_turn``),
+        so the neutral-only gate in :func:`bump_guard_moods` skips them.
         """
         scene = self._gs.current_scene
         if scene is None:
             return
-        for target, delta in zip(object_targets, deltas):
-            if not delta:
-                continue
-            raw_outputs.witnessed_events.append(
-                director_witness.build_object_smash_witness(
-                    target=target,
-                    delta_text=delta,
-                    player_action=player_action,
-                    location_id=scene.location_id,
-                ),
-            )
-        if not raw_outputs.witnessed_events:
-            return
-        guard_uuids = self._guard_witness_uuids()
-        director_witness.bump_guard_moods(self._gs, guard_uuids)
+        raw_outputs.witnessed_events.extend(build_records(scene.location_id))
+        if raw_outputs.witnessed_events:
+            director_witness.bump_guard_moods(self._gs, self._guard_witness_uuids())
 
     def _guard_witness_uuids(self) -> list[UUID]:
         """Return UUIDs of guard-occupation witnesses in the current scene."""
         return [
             uuid
-            for uuid in doi_mod.initialised_scene_witnesses(self._gs)
+            for uuid in npc_common.initialised_scene_witnesses(self._gs)
             if director_witness.is_guard_occupation(self._gs.npcs[uuid].occupation)
         ]
-
-    def _publish_npc_attack_witness(
-        self,
-        target_names: list[str],
-        player_action: str,
-        raw_outputs: turn_outputs.TurnOutputs,
-    ) -> None:
-        """Broadcast a :class:`WitnessedAggression` + bump guard moods for NPC-target aggression (KER-33).
-
-        Mirrors :meth:`_publish_object_witness`: the KER-18 mood-flip
-        originally fired only when the player smashed an object, which
-        left bystander guards standing frozen when the player punched
-        a person instead. Every guard-occupation NPC in the scene gets
-        the bump — the attacked target has already been pushed past
-        ``"neutral"`` by ``apply_aggressive_turn``, so
-        :func:`bump_guard_moods`'s neutral-only gate naturally skips
-        them. Elevated mood is threaded into the NPC-turn prompt on
-        the same turn via ``raw_outputs.witnessed_events``.
-        """
-        scene = self._gs.current_scene
-        if scene is None:
-            return
-        for target_name in target_names:
-            raw_outputs.witnessed_events.append(
-                director_witness.build_npc_attack_witness(
-                    target_name=target_name,
-                    player_action=player_action,
-                    location_id=scene.location_id,
-                ),
-            )
-        director_witness.bump_guard_moods(self._gs, self._guard_witness_uuids())
 
     def _pure_object_targets(self, targets: list[str]) -> list[str]:
         """Return targets that match neither an NPC name nor a scene role.
@@ -835,7 +769,12 @@ class PlanExecutor:
         mood_snapshot = _snapshot_moods(self._gs.npcs)
         force_uuids = hostility.apply_aggressive_turn(self._gs, target_names, player_action) if is_aggressive else set()
         if is_aggressive and target_names:
-            self._publish_npc_attack_witness(target_names, player_action, raw_outputs)
+            self._publish_witnesses(
+                raw_outputs,
+                lambda location_id: [
+                    director_witness.build_npc_attack_witness(name, player_action, location_id) for name in target_names
+                ],
+            )
             # Stamp a tactical DEFEND on every NPC that crossed the
             # retaliation threshold so the immediate next-turn Actor pass
             # has a concrete short-term intent to drive on, separate from

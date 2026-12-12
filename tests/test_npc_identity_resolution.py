@@ -9,7 +9,7 @@ import allure
 import pytest
 
 from cast import director_dialogue as _dlg_mod, director_object_interaction as _doi_mod, item_generator as _ig_mod
-from cast.schemas import item_response as _item_resp
+from cast.schemas import responses as _resp_mod
 from db.converters.knowledge import knowledge_node_to_row, row_to_knowledge_node
 from knowledge import (
     graph as _graph_mod,
@@ -306,7 +306,7 @@ class TestGetMemoriesAboutSubject:
         assert memories[0].text == _STRANGER_MEMORY
 
 
-def _stub_item_generator(response: _item_resp.ObjectInteractionResponse) -> _ig_mod.ItemGenerator:
+def _stub_item_generator(response: _resp_mod.ObjectInteractionResponse) -> _ig_mod.ItemGenerator:
     gen = _ig_mod.ItemGenerator(llm_client=MagicMock())
     gen._send_json = AsyncMock(return_value=response)  # type: ignore[method-assign]
     return gen
@@ -409,7 +409,7 @@ class TestSubjectStampingConsumerSeams:
             npcs_present=[SceneNPC(role="innkeeper", uuid=_HOLDER_A)],
         )
         item_gen = _stub_item_generator(
-            _item_resp.ObjectInteractionResponse(
+            _resp_mod.ObjectInteractionResponse(
                 narration="Glass shatters.",
                 delta="The front window is broken.",
             ),

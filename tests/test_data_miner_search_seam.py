@@ -14,7 +14,7 @@ import allure
 import pytest
 
 from cast.data_miner import DataMiner
-from cast.schemas.setting_response import SearchTermsResponse, SettingResponse
+from cast.schemas.responses import SearchTermsResponse, SettingResponse
 from config import Config
 from engine.factory import create_engine
 from engine.game_engine import GameEngine

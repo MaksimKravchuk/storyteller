@@ -7,7 +7,7 @@ import json
 from uuid import UUID
 
 from cast import _reliability_metrics as reliability_metrics, base_performer_class as _bpc
-from cast.schemas.setting_response import SearchTermsResponse, SettingResponse
+from cast.schemas.responses import SearchTermsResponse, SettingResponse
 from knowledge import graph as knowledge_graph, node as knowledge_node
 from llm.base_client import BaseLLMClient
 from loguru import logger

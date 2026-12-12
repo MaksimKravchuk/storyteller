@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from cast.anachronism import AnachronismClassifier, SEED_CONCEPT_IDENTIFIERS
-from cast.schemas.anachronism import AnachronismAssessment
+from cast.schemas.responses import AnachronismAssessment
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.setting import Setting

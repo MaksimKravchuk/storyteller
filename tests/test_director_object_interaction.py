@@ -17,7 +17,7 @@ import pytest
 
 from cast.scene_place import place_key
 from cast import director_object_interaction as doi_mod, item_generator as ig_mod, scene_builder as sb_mod
-from cast.schemas import item_response as item_resp, scene_response as scene_resp
+from cast.schemas import responses as resp_mod
 from knowledge import memory as _km, query as _kq, salience as salience_presets, scene_state
 from llm.message import LLMResponse
 from models import location as location_mod, scene as scene_mod
@@ -42,7 +42,7 @@ _FORUM = make_uuid("forum")
 _GHOST = make_uuid("ghost")
 
 
-def _stub_item_generator(response: item_resp.ObjectInteractionResponse) -> ig_mod.ItemGenerator:
+def _stub_item_generator(response: resp_mod.ObjectInteractionResponse) -> ig_mod.ItemGenerator:
     """Build a real ItemGenerator whose LLM call returns the given response."""
     gen = ig_mod.ItemGenerator(llm_client=MagicMock())
     gen._send_json = AsyncMock(return_value=response)  # type: ignore[method-assign]
@@ -68,7 +68,7 @@ class TestApplyObjectInteractions:
             npcs_present=[],
         )
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="Glass shatters with a sharp crack.",
                 delta="The front window is broken.",
             ),
@@ -100,7 +100,7 @@ class TestApplyObjectInteractions:
             npcs_present=[scene_mod.SceneNPC(role="innkeeper", uuid=_NPC_UUID)],
         )
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="Shards clatter to the boards.",
                 delta="The front window is broken.",
             ),
@@ -132,7 +132,7 @@ class TestApplyObjectInteractions:
             npcs_present=[scene_mod.SceneNPC(role="innkeeper", uuid=_NPC_UUID)],
         )
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="You bump into the wall; nothing gives.",
                 delta="",
             ),
@@ -166,7 +166,7 @@ class TestApplyObjectInteractions:
             npcs_present=[scene_mod.SceneNPC(role="innkeeper", uuid=_NPC_UUID)],
         )
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="Shards clatter to the boards.",
                 delta="The front window is broken.",
             ),
@@ -200,7 +200,7 @@ class TestApplyObjectInteractions:
     @allure.title("apply_object_interactions returns early when the target list is empty")
     async def test_empty_targets_returns_empty(self):
         gs = make_game_state()
-        item_gen = _stub_item_generator(item_resp.ObjectInteractionResponse())
+        item_gen = _stub_item_generator(resp_mod.ObjectInteractionResponse())
         memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
         result = await doi_mod.apply_object_interactions(item_gen, [], "break everything", gs, memory_manager)
         assert result.narrations == []
@@ -217,7 +217,7 @@ class TestApplyObjectInteractions:
             npcs_present=[scene_mod.SceneNPC(role="beggar")],  # No uuid, no card.
         )
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="Shards clatter to the boards.",
                 delta="The front window is broken.",
             ),
@@ -261,7 +261,7 @@ class TestSceneBuilderDeltaInjection:
 
         # --- Phase 1: break the window at the tavern ---
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="Glass shatters with a sharp crack.",
                 delta="The front window is broken.",
             ),
@@ -281,7 +281,7 @@ class TestSceneBuilderDeltaInjection:
 
         # --- Phase 2: MOVE to the forum ---
         builder = sb_mod.SceneBuilder(llm_client=MagicMock())
-        forum_response = scene_resp.SceneResponse(
+        forum_response = resp_mod.SceneResponse(
             location_id="forum",
             description="A bustling Roman Forum.",
             npcs_present=[],
@@ -298,7 +298,7 @@ class TestSceneBuilderDeltaInjection:
         # --- Phase 3: MOVE back to the tavern ---
         # Capture the system prompt the Scene Builder renders on the
         # second visit: it must contain the broken-window delta.
-        tavern_response = scene_resp.SceneResponse(
+        tavern_response = resp_mod.SceneResponse(
             location_id=place_key(_TAVERN),
             description="The Rusty Anchor — now with a shattered front window.",
             npcs_present=[],
@@ -329,7 +329,7 @@ class TestApplyObjectInteractionsDualSink:
         gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor")
         gs.current_scene = scene_mod.Scene(location_id=_TAVERN, description="The Rusty Anchor.")
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="Glass shatters.",
                 delta="The front window is broken.",
             ),
@@ -353,7 +353,7 @@ class TestApplyObjectInteractionsDualSink:
         gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor")
         gs.current_scene = scene_mod.Scene(location_id=_TAVERN, description="The Rusty Anchor.")
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="You hit the shutter.",
                 delta="The wooden shutter is splintered.",
             ),
@@ -377,11 +377,11 @@ class TestApplyObjectInteractionsDualSink:
         gs.current_scene = scene_mod.Scene(location_id=_TAVERN, description="The Rusty Anchor.")
         gen = ig_mod.ItemGenerator(llm_client=MagicMock())
         responses = [
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="Glass shatters.",
                 delta="The window is broken.",
             ),
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="The door splinters.",
                 delta="The door is splintered.",
             ),
@@ -408,7 +408,7 @@ class TestApplyObjectInteractionsDualSink:
         gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor")
         gs.current_scene = scene_mod.Scene(location_id=_TAVERN, description="The Rusty Anchor.")
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(narration="Nothing happens.", delta="Wall is cracked."),
+            resp_mod.ObjectInteractionResponse(narration="Nothing happens.", delta="Wall is cracked."),
         )
         memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
 
@@ -428,7 +428,7 @@ class TestApplyObjectInteractionsDualSink:
         gs = make_game_state()
         gs.current_scene = scene_mod.Scene(location_id=_GHOST, description="Nowhere.")
         item_gen = _stub_item_generator(
-            item_resp.ObjectInteractionResponse(
+            resp_mod.ObjectInteractionResponse(
                 narration="The wall cracks.",
                 delta="The wall is cracked.",
             ),

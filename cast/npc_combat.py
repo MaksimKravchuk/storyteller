@@ -28,7 +28,6 @@ from knowledge.memory import MemoryEvent, MemoryManager
 from models.game_state import GameState
 from models.npc_card import NPCCard
 
-_STATUS_DEAD = "dead"
 _STATUS_WOUNDED = "wounded"
 _MOOD_FRIGHTENED = "frightened"
 
@@ -53,18 +52,19 @@ class PredictedOutcome:
     kind: OutcomeKind
 
 
-def _combat_outcome(outcome: ContestOutcome) -> PredictedOutcome | None:
-    if outcome is ContestOutcome.ACTOR_DOMINATES:
-        return PredictedOutcome(_STATUS_DEAD, OutcomeKind.PHYSICAL)
-    if outcome is ContestOutcome.ACTOR_SUCCEEDS:
-        return PredictedOutcome(_STATUS_WOUNDED, OutcomeKind.PHYSICAL)
-    return None
-
-
-def _intimidation_outcome(outcome: ContestOutcome) -> PredictedOutcome | None:
-    if outcome is ContestOutcome.ACTOR_DOMINATES:
-        return PredictedOutcome(_MOOD_FRIGHTENED, OutcomeKind.MOOD)
-    return None
+# (contest type, dice outcome) → the state the target ends up in; other pairs leave it untouched.
+_PREDICTED_OUTCOMES: MappingProxyType[tuple[ContestType, ContestOutcome], PredictedOutcome] = MappingProxyType(
+    {
+        (ContestType.COMBAT, ContestOutcome.ACTOR_DOMINATES): PredictedOutcome(
+            npc_common.STATUS_DEAD,
+            OutcomeKind.PHYSICAL,
+        ),
+        (ContestType.COMBAT, ContestOutcome.ACTOR_SUCCEEDS): PredictedOutcome(_STATUS_WOUNDED, OutcomeKind.PHYSICAL),
+        (ContestType.INTIMIDATION, ContestOutcome.ACTOR_DOMINATES): PredictedOutcome(
+            _MOOD_FRIGHTENED, OutcomeKind.MOOD
+        ),
+    },
+)
 
 
 def predict_contest_outcome(contest_roll: ContestRoll | None) -> PredictedOutcome | None:
@@ -75,11 +75,7 @@ def predict_contest_outcome(contest_roll: ContestRoll | None) -> PredictedOutcom
     """
     if contest_roll is None:
         return None
-    if contest_roll.contest_type is ContestType.COMBAT:
-        return _combat_outcome(contest_roll.outcome)
-    if contest_roll.contest_type is ContestType.INTIMIDATION:
-        return _intimidation_outcome(contest_roll.outcome)
-    return None
+    return _PREDICTED_OUTCOMES.get((contest_roll.contest_type, contest_roll.outcome))
 
 
 def commit_outcome(actor: NPCCard, target: NPCCard, predicted: PredictedOutcome, turn: int | None = None) -> None:
@@ -88,22 +84,16 @@ def commit_outcome(actor: NPCCard, target: NPCCard, predicted: PredictedOutcome,
         target.physical_status = predicted.new_value
     elif predicted.kind is OutcomeKind.MOOD:
         target.current_mood = predicted.new_value
-    if predicted.new_value != _STATUS_DEAD:
+    if predicted.new_value != npc_common.STATUS_DEAD:
         npc_social_events.apply_social_consequence(actor, target, npc_social_events.EVENT_HARM, turn)
 
 
-_RESOLUTION_CLAUSE: MappingProxyType[tuple[OutcomeKind, str], str] = MappingProxyType(
+# (kind, new state) → (memory resolution clause, memory-slot action verb).
+_RESOLUTION: MappingProxyType[tuple[OutcomeKind, str], tuple[str, str]] = MappingProxyType(
     {
-        (OutcomeKind.PHYSICAL, "dead"): "attacked and killed {target} with a lethal blow",
-        (OutcomeKind.PHYSICAL, "wounded"): "attacked and wounded {target} in a non-lethal hit",
-        (OutcomeKind.MOOD, "frightened"): "intimidated {target} into submission",
-    },
-)
-_ACTION_BY_KIND: MappingProxyType[tuple[OutcomeKind, str], str] = MappingProxyType(
-    {
-        (OutcomeKind.PHYSICAL, "dead"): "killed",
-        (OutcomeKind.PHYSICAL, "wounded"): "attacked",
-        (OutcomeKind.MOOD, "frightened"): "intimidated",
+        (OutcomeKind.PHYSICAL, npc_common.STATUS_DEAD): ("attacked and killed {target} with a lethal blow", "killed"),
+        (OutcomeKind.PHYSICAL, _STATUS_WOUNDED): ("attacked and wounded {target} in a non-lethal hit", "attacked"),
+        (OutcomeKind.MOOD, _MOOD_FRIGHTENED): ("intimidated {target} into submission", "intimidated"),
     },
 )
 
@@ -112,8 +102,7 @@ _ACTION_BY_KIND: MappingProxyType[tuple[OutcomeKind, str], str] = MappingProxyTy
 class CombatEvent:
     """Inputs for :func:`persist_combat_memory`.
 
-    Bundling keeps the signature within the WPS function-argument
-    budget. ``location_id=None`` falls back to the current scene's
+    ``location_id=None`` falls back to the current scene's
     location; off-scene callers (the background ticker) pass the
     actor's own location id. ``kind`` and ``new_value`` together pick
     the resolution clause in the persisted event text — physical+dead
@@ -137,24 +126,9 @@ def _format_combat_event(event: CombatEvent) -> str:
     that one started. The trailing ``; X is now Y.`` keeps the new
     state explicit alongside the narrative phrasing.
     """
-    clause_template = _RESOLUTION_CLAUSE[(event.kind, event.new_value)]
+    clause_template, _verb = _RESOLUTION[(event.kind, event.new_value)]
     clause = clause_template.format(target=event.target.name)
     return "{0} {1}; {2} is now {3}.".format(event.actor.name, clause, event.target.name, event.new_value)
-
-
-def _slots_for_combat(event: CombatEvent) -> slots_mod.MemorySlots:
-    """Derive structured slots from a combat event.
-
-    Subject is the attacker, object the target, action the verb tied to
-    the outcome (``killed``/``attacked``/``intimidated``), and outcome
-    the resolved target state (``dead``/``wounded``/``frightened``).
-    """
-    return slots_mod.MemorySlots(
-        subject=event.actor.name,
-        object=event.target.name,
-        action=_ACTION_BY_KIND.get((event.kind, event.new_value)),
-        outcome=event.new_value,
-    )
 
 
 async def persist_combat_memory(
@@ -181,7 +155,13 @@ async def persist_combat_memory(
             charge_intensity=charge_presets.COMBAT.base_intensity,
             charge_category=charge_presets.COMBAT.category,
             subject_id=event.actor.uuid,
-            slots=_slots_for_combat(event),
+            # Subject attacks object; action is the outcome's verb, outcome the target's new state.
+            slots=slots_mod.MemorySlots(
+                subject=event.actor.name,
+                object=event.target.name,
+                action=_RESOLUTION[(event.kind, event.new_value)][1],
+                outcome=event.new_value,
+            ),
         ),
     )
     scene_log.append_event(

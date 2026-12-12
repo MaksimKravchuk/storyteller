@@ -173,7 +173,7 @@ class TestWaitInActionTypes:
 
     @allure.title("WAIT appears in the TURN_COUNTING_ACTIONS set so it advances the turn count")
     def test_wait_in_turn_counting_actions(self):
-        from cast.constants import TURN_COUNTING_ACTIONS
+        from cast.director_context import TURN_COUNTING_ACTIONS
 
         assert "WAIT" in TURN_COUNTING_ACTIONS
 

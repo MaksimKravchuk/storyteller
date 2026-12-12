@@ -13,7 +13,6 @@ from cast import (
     director_execution,
     director_retaliation,
     director_routing,
-    director_tools,
 )
 from cast import actor as actor_mod, known_npcs, npc_background_tick, npc_ticker, npc_turn, wait_detection
 from cast.schemas import action_plan
@@ -137,7 +136,7 @@ class Director(base_performer_class.BasePerformer):
         is_opening = bool((context or {}).get("opening"))
 
         forced_plan = _build_opening_plan() if is_opening else self._check_forced_wait(input_data)
-        plan: director_tools.RouteResult = (
+        plan: director_routing.RouteResult = (
             await self._router.route_action(input_data) if forced_plan is None else forced_plan
         )
 
