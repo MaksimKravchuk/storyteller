@@ -7,7 +7,7 @@ governs:
   - benchmarks/harness/runner.py
   - llm/turn_event_logger.py
   - tests/test_dice_default_rng.py
-  - tests/test_benchmarks_runner_seed.py
+  - tests/test_benchmarks_harness.py
 ---
 # ADR-0015: Seed the dice RNG in benchmark mode
 
@@ -120,7 +120,7 @@ What future agents must preserve:
   different bases diverge; the unseeded fallback stays in range; per-task
   seeding is order-independent for the same key and distinct across keys; and
   `seed_task_dice` is a no-op when unseeded.
-- `tests/test_benchmarks_runner_seed.py`: `_dice_seed` is stable per
+- `tests/test_benchmarks_harness.py`: `_dice_seed` is stable per
   (scenario, iteration) and varies by both.
 
 ## Related files
@@ -128,4 +128,4 @@ What future agents must preserve:
 - `cast/dice.py`
 - `benchmarks/harness/runner.py`
 - `tests/test_dice_default_rng.py`
-- `tests/test_benchmarks_runner_seed.py`
+- `tests/test_benchmarks_harness.py`

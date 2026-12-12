@@ -9,10 +9,9 @@ governs:
   - benchmarks/scenarios/scene_builder_re_entry_consistency.py
   - benchmarks/harness/panel.py
   - tests/test_benchmarks_bayes.py
-  - tests/test_benchmarks_bayes_cli.py
-  - tests/test_benchmarks_scene_builder_predicate.py
-  - tests/test_benchmarks_aggregate.py
-  - tests/test_benchmarks_pin.py
+  - tests/test_benchmarks_scenarios_world.py
+  - tests/test_benchmarks_report.py
+  - tests/test_benchmarks_baselines.py
   - benchmarks/cli
   - benchmarks/harness/bayes/__init__.py
   - benchmarks/harness/bayes/_posterior.py
@@ -133,9 +132,9 @@ The judge-level per-element resolution is only fully realized once `main` is **r
 ## Verification / tests
 
 - `tests/test_benchmarks_bayes.py` — the conjugate-Normal delta posterior (P-mass split around the ROPE, CI, zero/degenerate noise-floor and zero-iteration handling), the Beta-Binomial `prob_below` quadrature and `element_inferiority` resolution chain (judges → pass-counts → flat prior), and `pool_deltas` portfolio summation.
-- `tests/test_benchmarks_bayes_cli.py` — the `bayes-report` subcommand (per-scenario block + portfolio line, `--rope`, no-pinned-baseline skip, missing results dir → exit 1, **and dedup: duplicate archive aggregates for one scenario count once**) and the `--rope` non-negative argparse type.
-- `tests/test_benchmarks_scene_builder_predicate.py` — the deterministic `_re_entry_names_landmark` check (names a seeded landmark → awarded; **a paraphrased alias still awards**; names none → 0; re-entry turn not captured → 0).
-- `tests/test_benchmarks_aggregate.py` / baseline round-trip tests — `k_yes`/`n_votes` tally accumulation in `aggregate_reports` and the `.get(..., 0)` backward-compatible codec round-trip; `tests/test_benchmarks_pin.py` asserts `benchmarks pin` carries the tallies into the written baseline.
+- `tests/test_benchmarks_bayes.py` — the `bayes-report` subcommand (per-scenario block + portfolio line, `--rope`, no-pinned-baseline skip, missing results dir → exit 1, **and dedup: duplicate archive aggregates for one scenario count once**) and the `--rope` non-negative argparse type.
+- `tests/test_benchmarks_scenarios_world.py` — the deterministic `_re_entry_names_landmark` check (names a seeded landmark → awarded; **a paraphrased alias still awards**; names none → 0; re-entry turn not captured → 0).
+- `tests/test_benchmarks_report.py` / baseline round-trip tests — `k_yes`/`n_votes` tally accumulation in `aggregate_reports` and the `.get(..., 0)` backward-compatible codec round-trip; `tests/test_benchmarks_baselines.py` asserts `benchmarks pin` carries the tallies into the written baseline.
 - The ADR-0002 auto-compare / ratchet / baseline tests are *not* re-claimed here — they protect the frequentist gate this ADR augments, not the Bayesian layer this ADR adds.
 - Local gauntlet (ruff, ruff format, flake8, mypy, pytest excluding e2e/benchmarks) must pass before commit — this branch carries new and modified Python across `benchmarks/harness/bayes/`, `benchmarks/cli/`, and the scenario rubric, not just the ADR.
 
@@ -154,8 +153,7 @@ The judge-level per-element resolution is only fully realized once `main` is **r
 - `.github/workflows/benchmark-on-pr.yml` (`--max-judges 5`, posts the `bayes-report` block)
 - `.github/workflows/noise-floor-recalibration.yml` / `.github/workflows/benchmark-baseline.yml` (`--max-judges 5`, panel cap kept identical to the PR run)
 - `tests/test_benchmarks_bayes.py`
-- `tests/test_benchmarks_bayes_cli.py`
-- `tests/test_benchmarks_scene_builder_predicate.py`
+- `tests/test_benchmarks_scenarios_world.py`
 - `docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`
 - `docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`
 - `docs/decisions/0009-ci-benchmark-version-comparison-comment.md`

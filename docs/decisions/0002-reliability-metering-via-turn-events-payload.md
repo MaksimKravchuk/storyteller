@@ -11,7 +11,7 @@ governs:
   - benchmarks/results
   - tests/test_reliability_metrics.py
   - tests/test_session_ops_reliability.py
-  - tests/test_benchmarks_reliability_report.py
+  - tests/test_benchmarks_reliability.py
 ---
 # ADR-0002: Reliability counters persist on the turn_events.payload channel, not ai_call_logs
 
@@ -77,7 +77,7 @@ Risk / what future agents must preserve:
 - `tests/test_reliability_metrics.py` — counter map mutates correctly, snapshot is independent of further mutations, recorders no-op outside an initialised buffer.
 - `tests/test_session_ops_reliability.py` — consumer-seam test: `persist_engine_state` writes a `reliability_snapshot` turn-event with the expected payload, and `_bind_session_buffers` resets the counter map.
 - `tests/test_reliability_metering_inert.py` — byte-identical narration with metering on vs off.
-- `tests/test_benchmarks_reliability_report.py` — CLI sums per-iteration archives and prints the `(agent, event_type)` table; aggregate archives are skipped.
+- `tests/test_benchmarks_reliability.py` — CLI sums per-iteration archives and prints the `(agent, event_type)` table; aggregate archives are skipped.
 
 ## Future-agent guardrails
 

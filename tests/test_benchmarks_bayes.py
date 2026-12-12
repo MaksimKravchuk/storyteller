@@ -1,10 +1,16 @@
-"""Unit tests for the Bayesian benchmark-comparison layer."""
+"""Benchmark Bayesian comparison layer: posterior math and the bayes-report CLI."""
 
 from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
 
 import allure
 import pytest
 
+from benchmarks.cli import _bayes_report, _compare
+from benchmarks.harness import baselines
 from benchmarks.harness.bayes._posterior import (
     BetaParams,
     Sample,
@@ -14,18 +20,12 @@ from benchmarks.harness.bayes._posterior import (
     scenario_delta_posterior,
 )
 from benchmarks.harness.bayes._report import element_inferiority, portfolio_verdict, prob_below, verdict_for_scenario
+from tests._benchmark_helpers import _aggregate_dict, _pin_baseline, _rate
 
-
-def _rate(element_id: str, *, passes: int, iterations: int, k_yes: int = 0, n_votes: int = 0) -> dict:
-    return {
-        "element_id": element_id,
-        "label": element_id,
-        "base_value": 2,
-        "passes": passes,
-        "iterations": iterations,
-        "k_yes": k_yes,
-        "n_votes": n_votes,
-    }
+pytestmark = [
+    allure.epic("Engine & LLM Infrastructure"),
+    allure.feature("Benchmark harness"),
+]
 
 
 def _aggregate(*, scenario_id: str, mean: float, iterations: int, rates: list[dict] | None = None) -> dict:
@@ -38,15 +38,18 @@ def _aggregate(*, scenario_id: str, mean: float, iterations: int, rates: list[di
 
 
 _NEAR_CERTAIN = 0.99
+
 _NEGLIGIBLE = 0.01
+
 _CONFIDENT = 0.94
+
 _HIGH = 0.9
+
 _AMBIGUOUS = 0.75
+
 _HALF = 0.5
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestNormalCdf:
     @allure.story("Bayesian compare")
     @allure.title("normal_cdf matches standard-normal reference points")
@@ -63,8 +66,6 @@ class TestNormalCdf:
         assert normal_cdf(5.1, 5.0, 0) == float(1)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestScenarioDelta:
     @allure.story("Bayesian compare")
     @allure.title("scenario delta posterior centres on current minus baseline mean")
@@ -128,8 +129,6 @@ class TestScenarioDelta:
         assert posterior.p_regression == pytest.approx(posterior.p_improvement, abs=1e-9)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestPoolDeltas:
     @allure.story("Bayesian compare")
     @allure.title("pooling sums delta means and adds variances")
@@ -166,8 +165,6 @@ class TestPoolDeltas:
         assert pooled.p_regression > max(dip.p_regression for dip in dips)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestProbBelow:
     @allure.story("Bayesian compare")
     @allure.title("identical Beta posteriors give a coin-flip inferiority probability")
@@ -200,8 +197,6 @@ class TestProbBelow:
         assert prob_below(BetaParams(1, 7), BetaParams(7, 1)) < _NEGLIGIBLE
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestElementInferiority:
     @allure.story("Bayesian compare")
     @allure.title("judge votes are preferred over iteration pass-counts when present")
@@ -241,8 +236,6 @@ class TestElementInferiority:
         assert verdict.p_regression == pytest.approx(0.5, abs=2e-3)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestVerdictForScenario:
     @allure.story("Bayesian compare")
     @allure.title("scenario verdict matches elements by id and skips unmatched ones")
@@ -284,3 +277,143 @@ class TestVerdictForScenario:
 
         assert portfolio.scenario_count == 10
         assert portfolio.total.p_regression > _CONFIDENT
+
+
+def _write_aggregate(path: Path, payload: dict) -> None:
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+class TestBayesFormat:
+    @allure.story("Bayesian compare")
+    @allure.title("scenario line carries the delta, credible interval, and three probabilities")
+    def test_scenario_line(self):
+
+        baseline = _aggregate_dict(scenario_id="s1", mean=10.0, iterations=3, total=10, rates=[])
+        current = _aggregate_dict(scenario_id="s1", mean=6.0, iterations=3, total=10, rates=[])
+        verdict = verdict_for_scenario(baseline, current, noise_floor_stdev=0.5)
+
+        line = _bayes_report.format_scenario_line(verdict)
+
+        assert line.startswith("[bayes] s1:")
+        assert "Δ=-4.00" in line
+        assert "P(reg)=" in line and "P(eq)=" in line and "P(imp)=" in line
+
+    @allure.story("Bayesian compare")
+    @allure.title("scenario block appends notable per-element rows above the confidence threshold")
+    def test_scenario_block_surfaces_notable_elements(self):
+
+        rates_base = [_rate("strong", passes=3, iterations=3), _rate("quiet", passes=2, iterations=3)]
+        rates_cur = [_rate("strong", passes=0, iterations=1), _rate("quiet", passes=1, iterations=1)]
+        baseline = _aggregate_dict(scenario_id="s1", mean=10.0, iterations=3, total=10, rates=rates_base)
+        current = _aggregate_dict(scenario_id="s1", mean=6.0, iterations=1, total=10, rates=rates_cur)
+        verdict = verdict_for_scenario(baseline, current, noise_floor_stdev=0.5)
+
+        block = _bayes_report.format_scenario_block(verdict)
+
+        assert block[0].startswith("[bayes] s1:")
+        assert any("strong" in row for row in block[1:])
+
+
+class TestBayesReportCommand:
+    @allure.story("Bayesian compare")
+    @allure.title("bayes-report prints a graded verdict per scenario plus a pooled portfolio line")
+    def test_reports_scenarios_and_portfolio(self, tmp_path, monkeypatch, capsys):
+        baselines_path = tmp_path / "baselines"
+        baselines_path.mkdir()
+        monkeypatch.setattr(baselines, "baselines_dir", lambda: baselines_path)
+        results = tmp_path / "results"
+        results.mkdir()
+        for idx in range(3):
+            scenario = "s{0}".format(idx)
+            _pin_baseline(scenario, mean=10.0, noise=1.0, rates=[])
+            _write_aggregate(
+                results / "{0}_aggregate.json".format(scenario),
+                _aggregate_dict(scenario_id=scenario, mean=9.0, iterations=1, total=10, rates=[]),
+            )
+
+        exit_code = _bayes_report.bayes_report_command(argparse.Namespace(results=str(results), rope=None))
+
+        out = capsys.readouterr().out
+        assert exit_code == 0
+        assert out.count("[bayes] s") == 3
+        assert "PORTFOLIO (3 scenarios)" in out
+        assert "P(suite worse)=" in out
+
+    @allure.story("Bayesian compare")
+    @allure.title("bayes-report counts each scenario once when the archive holds duplicate aggregates")
+    def test_deduplicates_archive_history(self, tmp_path, monkeypatch, capsys):
+        baselines_path = tmp_path / "baselines"
+        baselines_path.mkdir()
+        monkeypatch.setattr(baselines, "baselines_dir", lambda: baselines_path)
+        results = tmp_path / "results"
+        results.mkdir()
+        _pin_baseline("s0", mean=10.0, noise=1.0, rates=[])
+        # Two historical aggregate files for the SAME scenario — must not double-count.
+        _write_aggregate(
+            results / "2026-01-01T00-00-00_aaa_s0_aggregate.json",
+            _aggregate_dict(scenario_id="s0", mean=9.0, iterations=1, total=10, rates=[]),
+        )
+        _write_aggregate(
+            results / "2026-02-02T00-00-00_bbb_s0_aggregate.json",
+            _aggregate_dict(scenario_id="s0", mean=8.0, iterations=1, total=10, rates=[]),
+        )
+
+        exit_code = _bayes_report.bayes_report_command(argparse.Namespace(results=str(results), rope=None))
+
+        out = capsys.readouterr().out
+        assert exit_code == 0
+        assert out.count("[bayes] s0:") == 1
+        assert "PORTFOLIO (1 scenarios)" in out
+
+    @allure.story("Bayesian compare")
+    @allure.title("bayes-report skips scenarios with no pinned baseline")
+    def test_skips_unpinned(self, tmp_path, monkeypatch, capsys):
+        monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path / "baselines")
+        results = tmp_path / "results"
+        results.mkdir()
+        _write_aggregate(
+            results / "orphan_aggregate.json",
+            _aggregate_dict(scenario_id="orphan", mean=9.0, iterations=1, total=10, rates=[]),
+        )
+
+        exit_code = _bayes_report.bayes_report_command(argparse.Namespace(results=str(results), rope=None))
+
+        out = capsys.readouterr().out
+        assert exit_code == 0
+        assert "no pinned baseline — skipped" in out
+        assert "PORTFOLIO" not in out
+
+    @allure.story("Bayesian compare")
+    @allure.title("bayes-report returns 1 when the results directory is missing")
+    def test_missing_results_dir(self, tmp_path, capsys):
+        exit_code = _bayes_report.bayes_report_command(
+            argparse.Namespace(results=str(tmp_path / "nope"), rope=None),
+        )
+
+        assert exit_code == 1
+        assert "Results directory not found" in capsys.readouterr().err
+
+
+class TestCompareAugmentation:
+    @allure.story("Bayesian compare")
+    @allure.title("compare prints a graded Bayesian line beneath the frequentist banner")
+    def test_compare_emits_bayes_line(self, tmp_path, capsys):
+        baseline_path = tmp_path / "base_aggregate.json"
+        current_path = tmp_path / "cur_aggregate.json"
+        _write_aggregate(
+            baseline_path,
+            _aggregate_dict(scenario_id="s1", mean=10.0, iterations=3, total=10, rates=[]),
+        )
+        _write_aggregate(
+            current_path,
+            _aggregate_dict(scenario_id="s1", mean=6.0, iterations=1, total=10, rates=[]),
+        )
+
+        exit_code = _compare.compare_command(
+            argparse.Namespace(baseline=str(baseline_path), current=str(current_path)),
+        )
+
+        out = capsys.readouterr().out
+        assert exit_code == 0
+        assert "[bayes] s1:" in out
+        assert "Scenario verdict:" in out  # frequentist banner still present

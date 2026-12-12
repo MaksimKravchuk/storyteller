@@ -1,22 +1,32 @@
-"""Unit tests for the ``benchmarks calibrate`` subcommand.
-
-The runner loop hits paid LLMs, so these tests cover the *structure*:
-report-to-CalibrationEntry translation, calibration JSON layout, and the
-high-noise warning. They use synthetic reports / aggregates, never a real run.
-"""
+"""Benchmark calibration runs, drift tables, calibration persistence and golden snapshots."""
 
 from __future__ import annotations
 
 import argparse
 import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
 
 import allure
 import pytest
 
-from benchmarks.cli import _calibrate, _calibrate_io
+from benchmarks.cli import _args, _calibrate, _calibrate_io, _golden_update, _main
 from benchmarks.cli._run import RunContext
-from benchmarks.harness import baselines
+from benchmarks.harness import baselines, golden
 from benchmarks.harness.types import Scenario, ScenarioAggregate, ScenarioReport
+
+pytestmark = [
+    allure.epic("Engine & LLM Infrastructure"),
+    allure.feature("Benchmark harness"),
+]
+
+
+# --- calibrate -------------------------------------------------------------
+# Unit tests for the ``benchmarks calibrate`` subcommand.
+#
+# The runner loop hits paid LLMs, so these tests cover the *structure*:
+# report-to-CalibrationEntry translation, calibration JSON layout, and the
+# high-noise warning. They use synthetic reports / aggregates, never a real run.
 
 
 def _report(scenario_id: str, *, awarded: int) -> ScenarioReport:
@@ -52,8 +62,6 @@ class _RecordingRunner:
         return _report(scenario.id, awarded=7)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestBuildCalibrationResults:
     @allure.story("Calibrate")
     @allure.title("build_calibration_results groups by scenario id and aggregates each group")
@@ -78,8 +86,6 @@ class TestBuildCalibrationResults:
         assert by_id["memory"].engine_models == {"director_model": "gpt-5.4-mini"}
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestPersistCalibration:
     @allure.story("Calibrate")
     @allure.title("persist_calibration writes a calibration JSON keyed by scenario id")
@@ -176,8 +182,6 @@ class TestPersistCalibration:
         assert "high noise" not in out
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestRunScenariosMocked:
     @pytest.mark.asyncio
     @allure.story("Calibrate")
@@ -233,8 +237,6 @@ class TestRunScenariosMocked:
         assert "memory" in payload
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestCalibrateCommandDriftIntegration:
     @pytest.mark.asyncio
     @allure.story("Calibrate")
@@ -274,8 +276,6 @@ class TestCalibrateCommandDriftIntegration:
         assert "YES" in capsys.readouterr().out
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestCalibrationIO:
     @allure.story("Calibrate")
     @allure.title("read_calibration_for returns None when no calibration file exists")
@@ -304,3 +304,179 @@ class TestCalibrationIO:
         assert loaded["memory"].mean == pytest.approx(7.0)
         assert loaded["memory"].stdev == pytest.approx(0.8)
         assert loaded["memory"].models == {"director_model": "gpt-5.4-mini"}
+
+
+# --- golden ----------------------------------------------------------------
+# Unit tests for golden narration snapshot read/write helpers.
+
+
+class _TurnOutputs:
+    """Small stand-in for TurnOutputs with the model_dump contract."""
+
+    def __init__(self, payload: dict) -> None:
+        self._payload = payload
+
+    def model_dump(self, *, mode: str) -> dict:
+        assert mode == "json"
+        return self._payload
+
+
+def _turn(index: int, *, duration_ms: int = 123) -> SimpleNamespace:
+    return SimpleNamespace(
+        index=index,
+        player_action="look around {0}".format(index),
+        narration="Narration {0}".format(index),
+        turn_outputs=_TurnOutputs({"wait": False, "intent": "observe"}),
+        duration_ms=duration_ms,
+    )
+
+
+class TestGoldenSnapshots:
+    @allure.story("Golden narration")
+    @allure.title("write_golden_snapshot writes the canonical golden/<scenario>.json layout")
+    def test_write_golden_snapshot_layout(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(golden, "golden_dir", lambda: tmp_path)
+        scenario = SimpleNamespace(id="memory_follow_up_marcus", label="Memory follow-up")
+
+        path = golden.write_golden_snapshot(
+            scenario,
+            [_turn(0), _turn(1, duration_ms=999)],
+            engine_git_sha="deadbee1",
+            engine_models={"narrator_model": "gpt-5.4-mini", "director_model": "gpt-5.4-mini"},
+        )
+
+        assert path == tmp_path / "memory_follow_up_marcus.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        assert payload == {
+            "engine_git_sha": "deadbee1",
+            "engine_models": {
+                "director_model": "gpt-5.4-mini",
+                "narrator_model": "gpt-5.4-mini",
+            },
+            "scenario_id": "memory_follow_up_marcus",
+            "scenario_label": "Memory follow-up",
+            "schema_version": 1,
+            "turns": [
+                {
+                    "index": 0,
+                    "narration": "Narration 0",
+                    "player_action": "look around 0",
+                    "turn_outputs": {"intent": "observe", "wait": False},
+                },
+                {
+                    "index": 1,
+                    "narration": "Narration 1",
+                    "player_action": "look around 1",
+                    "turn_outputs": {"intent": "observe", "wait": False},
+                },
+            ],
+        }
+        assert "duration_ms" not in path.read_text(encoding="utf-8")
+
+    @allure.story("Golden narration")
+    @allure.title("golden_path uses benchmarks/golden/<scenario>.json")
+    def test_golden_path_layout(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(golden, "golden_dir", lambda: tmp_path)
+
+        assert golden.golden_path("world_gen_vividness_florence") == tmp_path / "world_gen_vividness_florence.json"
+
+
+# --- golden_cli ------------------------------------------------------------
+# Unit tests for the ``benchmarks golden-update`` subcommand.
+
+
+class _GoldenCliTurnOutputs:
+    """Small stand-in for TurnOutputs with the model_dump contract."""
+
+    def model_dump(self, *, mode: str) -> dict:
+        assert mode == "json"
+        return {"wait": False, "intent": "inspect"}
+
+
+def _golden_cli_turn() -> SimpleNamespace:
+    return SimpleNamespace(
+        index=0,
+        player_action="Inspect the shrine",
+        narration="Dust curls around the shrine.",
+        turn_outputs=_GoldenCliTurnOutputs(),
+        duration_ms=321,
+    )
+
+
+def _cfg() -> SimpleNamespace:
+    return SimpleNamespace(
+        director_model="gpt-5.4-mini-2026-04-01",
+        agent_model="gpt-5.4-mini-2026-04-01",
+        narrator_model="gpt-5.4-mini-2026-04-01",
+        dramaturge_model="gpt-5.4-mini-2026-04-01",
+        dramaturge_enabled=False,
+    )
+
+
+class TestGoldenUpdateArgs:
+    @allure.story("CLI parsing")
+    @allure.title("golden-update is discoverable as a scenario-id subcommand")
+    def test_golden_update_args(self):
+        args = _args.parse_args(["golden-update", "memory_follow_up_marcus"])
+
+        assert args.command == "golden-update"
+        assert args.scenario_id == "memory_follow_up_marcus"
+        assert "golden-update" in _main.ASYNC_COMMANDS
+
+
+class TestGoldenUpdateCommand:
+    @allure.story("Golden narration")
+    @allure.title("golden-update captures one scenario and writes deterministic JSON")
+    @pytest.mark.asyncio
+    async def test_writes_golden_snapshot(self, tmp_path, monkeypatch, capsys):
+        scenario = SimpleNamespace(id="memory_follow_up_marcus", label="Memory follow-up")
+        fake_cfg = _cfg()
+        run_script = AsyncMock(return_value=([_golden_cli_turn()], []))
+        monkeypatch.setattr(golden, "golden_dir", lambda: tmp_path)
+        monkeypatch.setattr(_golden_update, "get_scenario", Mock(return_value=scenario))
+        monkeypatch.setattr(_golden_update, "load_config", lambda: fake_cfg)
+        monkeypatch.setattr(_golden_update, "current_git_sha", lambda: "deadbee1")
+        monkeypatch.setattr(_golden_update, "_run_script", run_script)
+
+        exit_code = await _golden_update.golden_update_command(
+            SimpleNamespace(scenario_id="memory_follow_up_marcus"),
+        )
+
+        assert exit_code == 0
+        run_script.assert_awaited_once_with(scenario, fake_cfg)
+        out = capsys.readouterr().out
+        assert "Golden updated memory_follow_up_marcus" in out
+        payload = json.loads((tmp_path / "memory_follow_up_marcus.json").read_text(encoding="utf-8"))
+        assert payload["scenario_id"] == "memory_follow_up_marcus"
+        assert payload["engine_git_sha"] == "deadbee1"
+        assert payload["engine_models"] == {
+            "agent_model": "gpt-5.4-mini-2026-04-01",
+            "director_model": "gpt-5.4-mini-2026-04-01",
+            "dramaturge_enabled": "false",
+            "dramaturge_model": "gpt-5.4-mini-2026-04-01",
+            "narrator_model": "gpt-5.4-mini-2026-04-01",
+        }
+        assert payload["turns"] == [
+            {
+                "index": 0,
+                "narration": "Dust curls around the shrine.",
+                "player_action": "Inspect the shrine",
+                "turn_outputs": {"intent": "inspect", "wait": False},
+            },
+        ]
+
+    @allure.story("Golden narration")
+    @allure.title("golden-update returns exit code 2 for an unknown scenario id")
+    @pytest.mark.asyncio
+    async def test_unknown_scenario_exits_2(self, monkeypatch, capsys):
+        monkeypatch.setattr(
+            _golden_update,
+            "get_scenario",
+            Mock(side_effect=KeyError("Unknown scenario id 'missing'. Known: memory_follow_up_marcus")),
+        )
+
+        exit_code = await _golden_update.golden_update_command(SimpleNamespace(scenario_id="missing"))
+
+        assert exit_code == 2
+        err = capsys.readouterr().err
+        assert err.startswith("Unknown scenario id")

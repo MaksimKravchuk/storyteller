@@ -43,7 +43,7 @@ and archive IO belong in `benchmarks/harness/`.
 
 - Keep CLI parsing separate from scoring and execution internals.
 - Add tests for command dispatch, output formatting, and error paths
-  (`tests/test_benchmarks_cli.py`, `tests/test_benchmarks_pr_comment.py`, ...).
+  (`tests/test_benchmarks_cli.py`, `tests/test_benchmarks_compare.py`, ...).
 - Offline commands (`compare`, `bayes-report`, `pr-comment`, `narration-diff`,
   `reliability-report`, `pin`) must stay pure file IO with no LLM calls.
 
@@ -66,16 +66,16 @@ and archive IO belong in `benchmarks/harness/`.
 - Driving the exit code from the Bayesian `P(regression)`; the k-sigma
   classifier in `_auto_compare.py` is the only gate (ADR-0013).
 - Exiting 1 on `no_baseline`, or exiting non-zero under `--no-compare`
-  (ADR-0002; `tests/test_benchmarks_run_auto_compare.py`,
-  `tests/test_benchmarks_run_isolation.py`).
+  (ADR-0002; `tests/test_benchmarks_baselines.py`,
+  `tests/test_benchmarks_cli.py`).
 - Letting a crashed scenario suppress other scenarios' `[auto-compare]` lines;
-  CI greps them (`tests/test_benchmarks_run_isolation.py`).
+  CI greps them (`tests/test_benchmarks_cli.py`).
 - Loosening the ratchet below strict `delta > 2 * noise_floor_stdev`
   (`should_ratchet`, ADR-0002).
 - Removing the loguru `diagnose` setting in `_main.py`: tracebacks leaked
-  Config secrets into CI logs (#380; `tests/test_benchmarks_cli_logging.py`).
+  Config secrets into CI logs (#380; `tests/test_benchmarks_cli.py`).
 - Counting duplicate aggregates per scenario in `bayes-report`; it must
-  dedupe by `scenario_id` (ADR-0013; `tests/test_benchmarks_bayes_cli.py`).
+  dedupe by `scenario_id` (ADR-0013; `tests/test_benchmarks_bayes.py`).
 
 # Related
 

@@ -10,7 +10,7 @@ governs:
   - cast/director_execution.py
   - tests/test_reliability_metering_inert.py
   - benchmarks/cli/_reliability_report.py
-  - tests/test_benchmarks_reliability_report.py
+  - tests/test_benchmarks_reliability.py
 ---
 # ADR-0016: Leave cold silent fallbacks unchanged until reliability data shows heat
 
@@ -155,4 +155,4 @@ What future agents must preserve:
 - `cast/_reliability_metrics.py`
 - `benchmarks/cli/_reliability_report.py`
 - `tests/test_reliability_metering_inert.py`
-- `tests/test_benchmarks_reliability_report.py`
+- `tests/test_benchmarks_reliability.py`

@@ -37,7 +37,7 @@ and it never decides an exit code.
 - Callers live in `benchmarks/cli/` (`_bayes_report.py`, `_compare.py`,
   `_pr_comment.py`); keep text formatting there, not here.
 - Tests are sync and offline: `tests/test_benchmarks_bayes.py` for the math,
-  `tests/test_benchmarks_bayes_cli.py` for the CLI seam.
+  `tests/test_benchmarks_bayes.py` for the CLI seam.
 - Any change to the ROPE, grid, or fallback chain needs an ADR-0013 update.
 
 # Patterns

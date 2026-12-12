@@ -48,7 +48,7 @@ decide exit codes (`benchmarks/cli/`) and does not define scenarios.
 - Preserve deterministic execution boundaries for regression comparison.
 - Do not run paid judge panels without approval.
 - Test offline with stub engines/clients (`tests/test_benchmarks_scoring.py`,
-  `tests/test_benchmarks_judge.py`, `tests/test_benchmarks_transcript.py`).
+  `tests/test_benchmarks_judge.py`, `tests/test_benchmarks_harness.py`).
 
 # Patterns
 
@@ -73,7 +73,7 @@ decide exit codes (`benchmarks/cli/`) and does not define scenarios.
   (`docs/decisions/0019-refresh-judge-panel-to-current-models.md`).
 - Adding a required field to `ElementPassRate` or `ScenarioAggregate`: pinned
   baselines in `benchmarks/baselines/` predate it and must still load (ADR-0013;
-  `tests/test_benchmarks_pin.py::test_preserves_judge_tallies`).
+  `tests/test_benchmarks_baselines.py::test_preserves_judge_tallies`).
 - Folding `PinnedBaseline.noise_floor_stdev` into
   `ScenarioAggregate.stdev_awarded`; the noise floor belongs to the baseline,
   not the run (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`).
@@ -81,7 +81,7 @@ decide exit codes (`benchmarks/cli/`) and does not define scenarios.
   `archive.report_to_serialisable`; the archive and pin round-trip would drop it.
 - Even judge caps: a 3-3 split rounds 1-point elements to 0 (ADR-0013).
 - Built-in `hash()` for seeds: it is per-process salted
-  (`tests/test_benchmarks_runner_seed.py`).
+  (`tests/test_benchmarks_harness.py`).
 - Writing golden snapshots from regular runs or CI; `golden-update` is
   explicit and per-scenario
   (`docs/decisions/0016-golden-narration-snapshot-workflow.md`).

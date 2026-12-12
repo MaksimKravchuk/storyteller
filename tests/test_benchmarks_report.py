@@ -1,23 +1,142 @@
-"""Unit tests for cross-iteration aggregation of scenario reports."""
+"""Benchmark report archives and aggregation."""
 
 from __future__ import annotations
 
 import dataclasses
 import json
+import subprocess
+from unittest import mock
 
 import allure
 import pytest
 
 from benchmarks.harness.aggregate import aggregate_reports, element_passed
 from benchmarks.harness.aggregate_archive import write_aggregate
+from benchmarks.harness.archive import current_git_sha, file_stem, write_report
 from benchmarks.harness.types import (
-    ElementPassRate,
-    ElementScore,
     KIND_DETERMINISTIC,
     KIND_EVIDENCE_LLM,
+    ElementPassRate,
+    ElementScore,
+    PanelMember,
     ScenarioAggregate,
     ScenarioReport,
+    SkippedCandidate,
 )
+
+pytestmark = [
+    allure.epic("Engine & LLM Infrastructure"),
+    allure.feature("Benchmark harness"),
+]
+
+
+# --- archive ---------------------------------------------------------------
+# Unit tests for archive I/O helpers — file_stem, write_report, git_sha.
+
+
+def _report(**overrides) -> ScenarioReport:
+    """Build a minimal :class:`ScenarioReport` with overridable fields."""
+    defaults = {
+        "scenario_id": "memory_follow_up_marcus",
+        "scenario_label": "Memory follow-up",
+        "iteration": 0,
+        "total_base": 1,
+        "total_awarded": 1,
+        "element_scores": [
+            ElementScore(
+                element_id="e1",
+                label="e1",
+                kind="deterministic",
+                base_value=1,
+                awarded=1,
+                reason="ok",
+            ),
+        ],
+        "captured_turns": [],
+        "panel": [PanelMember(provider="openai", model_id="gpt-x")],
+        "skipped_panel_candidates": [
+            SkippedCandidate(alias="opus", provider="anthropic", model_id="opus-4", reason="no key"),
+        ],
+        "engine_git_sha": "abc1234deadbeef",
+        "engine_models": {"director_model": "a", "agent_model": "b", "narrator_model": "c"},
+        "started_at": "2025-01-02T03:04:05",
+        "duration_seconds": 1.5,
+    }
+    defaults.update(overrides)
+    return ScenarioReport(**defaults)  # type: ignore[arg-type]
+
+
+class TestFileStem:
+    @allure.story("Archive naming")
+    @allure.title("file_stem builds <timestamp>_<short-sha>_<scenario>_iter<N> from the report metadata")
+    def test_happy_path_stem(self):
+        stem = file_stem(_report(started_at="2025-01-02T03:04:05"))
+
+        assert stem == "2025-01-02T03-04-05_abc1234_memory_follow_up_marcus_iter0"
+
+    @allure.story("Archive naming")
+    @allure.title("file_stem falls back to 'nosha' when the engine_git_sha field is empty")
+    def test_missing_sha_uses_nosha(self):
+        stem = file_stem(_report(started_at="2025-01-02T03:04:05", engine_git_sha=""))
+
+        assert "nosha" in stem
+
+    @allure.story("Archive naming")
+    @allure.title("file_stem sanitises filesystem-hostile characters in scenario ids")
+    def test_scenario_id_sanitised(self):
+        stem = file_stem(_report(started_at="2025-01-02T03:04:05", scenario_id="a/b:c"))
+
+        assert "a_b_c" in stem
+        assert "/" not in stem
+        assert ":" not in stem
+
+
+class TestWriteReport:
+    @allure.story("Archive I/O")
+    @allure.title("write_report writes matching .json and .md artefacts into the results directory")
+    def test_writes_both_files(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
+        report = _report()
+
+        json_path, md_path = write_report(report)
+
+        assert json_path.is_file()
+        assert md_path.is_file()
+        assert json_path.suffix == ".json"
+        assert md_path.suffix == ".md"
+        assert json_path.stem == md_path.stem
+
+    @allure.story("Archive I/O")
+    @allure.title("write_report emits a JSON artefact whose element scores round-trip through json.loads")
+    def test_json_artefact_roundtrips(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
+
+        json_path, _ = write_report(_report())
+
+        payload = json.loads(json_path.read_text(encoding="utf-8"))
+        assert payload["scenario_id"] == "memory_follow_up_marcus"
+        assert payload["element_scores"][0]["element_id"] == "e1"
+        assert payload["skipped_panel_candidates"][0]["alias"] == "opus"
+
+
+class TestCurrentGitSha:
+    @allure.story("Archive metadata")
+    @allure.title("current_git_sha returns the empty string when git is not installed")
+    def test_missing_git_returns_empty(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(subprocess, "run", mock.Mock(side_effect=FileNotFoundError))
+
+        assert current_git_sha() == ""
+
+    @allure.story("Archive metadata")
+    @allure.title("current_git_sha returns the stripped stdout of git rev-parse HEAD")
+    def test_returns_stripped_sha(self, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(subprocess, "run", mock.Mock(return_value=mock.Mock(stdout="abc123\n")))
+
+        assert current_git_sha() == "abc123"
+
+
+# --- aggregate -------------------------------------------------------------
+# Unit tests for cross-iteration aggregation of scenario reports.
 
 
 def _element(element_id: str, *, base: int, awarded: int, kind=KIND_DETERMINISTIC) -> ElementScore:
@@ -31,7 +150,7 @@ def _element(element_id: str, *, base: int, awarded: int, kind=KIND_DETERMINISTI
     )
 
 
-def _report(*, iteration: int, awarded: int, element_scores: list[ElementScore]) -> ScenarioReport:
+def _report_aggregate(*, iteration: int, awarded: int, element_scores: list[ElementScore]) -> ScenarioReport:
     """Build a minimal :class:`ScenarioReport` for aggregation tests."""
     return ScenarioReport(
         scenario_id="s1",
@@ -50,8 +169,6 @@ def _report(*, iteration: int, awarded: int, element_scores: list[ElementScore])
     )
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestElementPassed:
     @allure.story("Aggregation")
     @allure.title("element_passed is True when awarded is at least half of base (majority credit)")
@@ -67,16 +184,14 @@ class TestElementPassed:
         assert not element_passed(_element("e1", base=0, awarded=0))
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestAggregateReports:
     @allure.story("Aggregation")
     @allure.title("aggregate_reports computes mean, min, and max across iteration totals")
     def test_mean_min_max(self):
         reports = [
-            _report(iteration=0, awarded=3, element_scores=[_element("e1", base=5, awarded=3)]),
-            _report(iteration=1, awarded=5, element_scores=[_element("e1", base=5, awarded=5)]),
-            _report(iteration=2, awarded=4, element_scores=[_element("e1", base=5, awarded=4)]),
+            _report_aggregate(iteration=0, awarded=3, element_scores=[_element("e1", base=5, awarded=3)]),
+            _report_aggregate(iteration=1, awarded=5, element_scores=[_element("e1", base=5, awarded=5)]),
+            _report_aggregate(iteration=2, awarded=4, element_scores=[_element("e1", base=5, awarded=4)]),
         ]
 
         result = aggregate_reports(reports)
@@ -91,7 +206,7 @@ class TestAggregateReports:
     @allure.title("aggregate_reports reports per-element pass rates in first-seen element order")
     def test_element_pass_rates(self):
         reports = [
-            _report(
+            _report_aggregate(
                 iteration=0,
                 awarded=5,
                 element_scores=[
@@ -99,7 +214,7 @@ class TestAggregateReports:
                     _element("b", base=2, awarded=0, kind=KIND_EVIDENCE_LLM),
                 ],
             ),
-            _report(
+            _report_aggregate(
                 iteration=1,
                 awarded=5,
                 element_scores=[
@@ -121,7 +236,7 @@ class TestAggregateReports:
     @allure.title("aggregate_reports on a single iteration reports mean == min == max (covers --quick)")
     def test_single_iteration_collapses_to_point(self):
         reports = [
-            _report(iteration=0, awarded=4, element_scores=[_element("e1", base=3, awarded=3)]),
+            _report_aggregate(iteration=0, awarded=4, element_scores=[_element("e1", base=3, awarded=3)]),
         ]
 
         result = aggregate_reports(reports)
@@ -137,9 +252,9 @@ class TestAggregateReports:
     def test_stdev_population(self):
         # totals = [3, 5, 4], mean = 4, variance = (1+1+0)/3 = 2/3, stdev = sqrt(2/3)
         reports = [
-            _report(iteration=0, awarded=3, element_scores=[]),
-            _report(iteration=1, awarded=5, element_scores=[]),
-            _report(iteration=2, awarded=4, element_scores=[]),
+            _report_aggregate(iteration=0, awarded=3, element_scores=[]),
+            _report_aggregate(iteration=1, awarded=5, element_scores=[]),
+            _report_aggregate(iteration=2, awarded=4, element_scores=[]),
         ]
 
         result = aggregate_reports(reports)
@@ -155,9 +270,9 @@ class TestAggregateReports:
     @allure.story("Aggregation")
     @allure.title("aggregate_reports rejects mixed scenario ids so callers cannot conflate unrelated runs")
     def test_mixed_scenarios_raise(self):
-        first = _report(iteration=0, awarded=3, element_scores=[])
+        first = _report_aggregate(iteration=0, awarded=3, element_scores=[])
         second = dataclasses.replace(
-            _report(iteration=1, awarded=3, element_scores=[]),
+            _report_aggregate(iteration=1, awarded=3, element_scores=[]),
             scenario_id="s2",
         )
 
@@ -165,8 +280,6 @@ class TestAggregateReports:
             aggregate_reports([first, second])
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
 class TestWriteAggregate:
     @allure.story("Archive")
     @allure.title("write_aggregate emits both a JSON + markdown artefact and persists the core fields")

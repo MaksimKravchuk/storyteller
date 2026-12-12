@@ -45,8 +45,8 @@ archiving belong in `benchmarks/harness/`.
 - The module file name must equal `SCENARIO.id`; baselines and archives
   are keyed by that id.
 - Unit-test deterministic predicates offline
-  (`tests/test_benchmarks_scenario_elements.py`,
-  `tests/test_benchmarks_memory_return_visit.py`).
+  (`tests/test_benchmarks_scenarios_memory.py`,
+  `tests/test_benchmarks_scenarios_autonomy.py`).
 
 # Patterns
 
@@ -57,7 +57,7 @@ archiving belong in `benchmarks/harness/`.
 - Seed ids with `benchmarks._uuid_helpers.make_uuid("npc-...")`, as in
   `memory_follow_up_marcus.py`.
 - `build_state()` must build a fresh `GameState` on every call
-  (`tests/test_benchmarks_registry.py::test_build_state_is_idempotent`).
+  (`tests/test_benchmarks_scenarios_world.py::test_build_state_is_idempotent`).
 - Prefer deterministic `Element`s over judge calls where a fact can be checked
   in code: `NPCSpeaksOn`, snapshot helpers from `benchmarks/harness/snapshots.py`.
 - Reuse judge specs from `benchmarks/harness/prose_quality.py`
@@ -68,7 +68,7 @@ archiving belong in `benchmarks/harness/`.
 - Putting a fixed-set membership test on the judge panel: it adds cost and
   judge noise. `scene_builder_re_entry_consistency` made it deterministic with
   `_LANDMARK_ALIASES` (ADR-0013;
-  `tests/test_benchmarks_scene_builder_predicate.py`).
+  `tests/test_benchmarks_scenarios_world.py`).
 - Adding a per-scenario import to `_registry.py`; it defeats discovery and the
   module-import budget.
 - Re-implementing "NPC X spoke on turn N" per scenario instead of

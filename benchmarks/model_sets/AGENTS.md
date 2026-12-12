@@ -36,7 +36,7 @@ offline. It reuses `benchmarks run`; it must not run scenarios or judges itself.
 - Keep model-set comparison separate from core scenario execution.
 - Do not run paid model-set checks (`run_sets.sh`, `smoke.py`) without approval.
 - Keep the scenario list in `run_sets.sh` and `compare.py` in sync.
-- Offline modules are unit-tested in `tests/test_benchmarks_model_sets_*.py`.
+- Offline modules are unit-tested in `tests/test_benchmarks_model_sets.py`.
 
 # Patterns
 
@@ -48,7 +48,7 @@ offline. It reuses `benchmarks run`; it must not run scenarios or judges itself.
 # Anti-patterns
 
 - Loose filename matching: a scenario id that is a prefix of another must not
-  match (`tests/test_benchmarks_model_sets_patterns.py`,
+  match (`tests/test_benchmarks_model_sets.py`,
   `test_rejects_scenario_id_substring_collision`).
 - Treating set runs as pinned baselines or `pin`-ning them: set runs swap the
   engine models the baselines record (ADR-0002, ADR-0018).

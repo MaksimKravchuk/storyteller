@@ -13,7 +13,7 @@ governs:
   - benchmarks/scenarios
   - benchmarks/results
   - benchmarks/baselines/*.json
-  - tests/test_benchmarks_narration_diff.py
+  - tests/test_benchmarks_compare.py
   - benchmarks/cli
   - benchmarks/cli/_result_files.py
   - benchmarks/cli/_args.py
@@ -99,7 +99,7 @@ What future agents must preserve:
 
 ## Verification / tests
 
-- `tests/test_benchmarks_narration_diff.py` — 16 tests covering `build_turn_index` (turn extraction, first-iteration-wins, aggregate skip, missing/unsuffixed scenario id) and `format_report` (unchanged / changed / new-scenario / no-baseline / new-turn-index / removed-turn / multiline blockquote / empty-current), plus the CLI seam (prints report, missing previous dir, missing current path → exit 2).
+- `tests/test_benchmarks_compare.py` — 16 tests covering `build_turn_index` (turn extraction, first-iteration-wins, aggregate skip, missing/unsuffixed scenario id) and `format_report` (unchanged / changed / new-scenario / no-baseline / new-turn-index / removed-turn / multiline blockquote / empty-current), plus the CLI seam (prints report, missing previous dir, missing current path → exit 2).
 - `.github/workflows/benchmark-baseline.yml` — runs `benchmarks run --no-compare` on main pushes to narrative paths and uploads the `benchmark-baseline` content-only artifact. The header comment and the `--no-compare` flag (no `pin` call, uploads `benchmarks/results/` not `benchmarks/baselines/`) are the guardrail that this never pins.
 - `.github/workflows/benchmark-on-pr.yml` — builds the three-part comment: `grep '^\[auto-compare\]'` for the verdict, a per-scenario `benchmarks compare` loop against `benchmarks/baselines/*.json`, and `benchmarks narration-diff prev_content benchmarks/results`. The job runs under `set -uo pipefail` (no `-e`) and never fails on a regression; the comment footer cites ADR-0002 / ADR-0009 as advisory.
 - The ADR-0002 auto-compare, baseline round-trip, and ratchet tests are *not* re-claimed here — they protect the gate mechanism this ADR builds on, not the comment/artifact layer this ADR adds.
@@ -114,5 +114,5 @@ What future agents must preserve:
 - `.github/workflows/benchmark-on-pr.yml`
 - `.github/workflows/benchmark-baseline.yml`
 - `benchmarks/baselines/` (git-tracked pass/fail reference — ADR-0002)
-- `tests/test_benchmarks_narration_diff.py`
+- `tests/test_benchmarks_compare.py`
 - `docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`
