@@ -14,11 +14,14 @@ governs:
   - cast/actor.py
   - cast/npc_generator.py
   - prompts/actor_prompts.py
-  - prompts/actor_prompts_ru.py
+  - prompts/en/actor.md
+  - prompts/ru/actor.md
   - prompts/npc_generator_prompts.py
-  - prompts/npc_generator_prompts_ru.py
+  - prompts/en/npc_generator.md
+  - prompts/ru/npc_generator.md
   - prompts/chronicler_prompts.py
-  - prompts/chronicler_prompts_ru.py
+  - prompts/en/chronicler.md
+  - prompts/ru/chronicler.md
   - tests/test_prompt_localization.py
 ---
 # ADR-0014: Generalize the off-scene background tick beyond KILL-only

@@ -12,7 +12,7 @@ from cast.schemas import turn_outputs
 from knowledge.graph import KnowledgeGraph
 from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
 from models import game_state as game_state_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
-from prompts import director_prompts as director_prompts_mod, director_prompts_ru as director_prompts_ru_mod
+from prompts import director_prompts as director_prompts_mod
 from tests import _cast_helpers, _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
 
 ContextFormatter = director_context_mod.ContextFormatter
@@ -26,7 +26,7 @@ Scene = scene_mod.Scene
 SceneNPC = scene_mod.SceneNPC
 Setting = setting_mod.Setting
 DIRECTOR_SYSTEM = director_prompts_mod.DIRECTOR_SYSTEM
-DIRECTOR_SYSTEM_RU = director_prompts_ru_mod.DIRECTOR_SYSTEM_RU
+DIRECTOR_SYSTEM_RU = director_prompts_mod.DIRECTOR_SYSTEM_RU
 make_uuid = _uuid_helpers_mod.make_uuid
 make_director = director_helpers_mod.make_director
 make_game_state = director_helpers_mod.make_game_state

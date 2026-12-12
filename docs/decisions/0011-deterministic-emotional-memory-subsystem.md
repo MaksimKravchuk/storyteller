@@ -11,7 +11,8 @@ governs:
   - alembic/versions/d7e8f9a0b1c2_add_emotional_charge_and_values_vector.py
   - knowledge/query.py
   - prompts/actor_prompts.py
-  - prompts/actor_prompts_ru.py
+  - prompts/en/actor.md
+  - prompts/ru/actor.md
   - models
   - knowledge
   - db/converters

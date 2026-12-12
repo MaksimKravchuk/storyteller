@@ -1,9 +1,9 @@
 """Prompt templates for the Actor agent (NPC dialogue).
 
-This module owns the **English** Actor catalog and the locale-aware
-:func:`get_actor_prompts` lookup. To add a new locale, create a sibling
-``actor_prompts_<lang>.py`` module and wire its bundle into
-the ``make_locale_lookup`` call below.
+The text lives in ``prompts/en/actor.md`` and ``prompts/ru/actor.md``;
+this module loads it and exposes the locale-aware :func:`get_actor_prompts`
+lookup. Both output modes share the ``shared`` block's sections up to the
+output contract.
 """
 
 from __future__ import annotations
@@ -13,201 +13,39 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from models.goal import OffSceneOutcomeKind
-from prompts.actor_prompts_ru import (
-    ACTOR_SYSTEM_ACTION_RU,
-    ACTOR_SYSTEM_DIALOGUE_RU,
-    GOAL_COACHING_AVOID_RU,
-    GOAL_COACHING_HOSTILE_RU,
-    GOAL_COACHING_RECOVERY_RU,
-    GOAL_COACHING_SOCIAL_RU,
-    OFFSCREEN_OUTCOME_TEMPLATES_RU,
-)
-from prompts.base_template import PromptSection, PromptTemplate
+from prompts.base_template import PromptTemplate
+from prompts.loader import PromptFile, load_prompts
 from prompts.locales import Locale, make_locale_lookup
 
-_IDENTITY = PromptSection(
-    "identity",
-    "You are {npc_name}, {npc_occupation} in {location_name}.\n"
-    "Biography: {npc_biography}\n"
-    "Personality: {personality_traits}\n"
-    "Speech style: {speech_style}\n"
-    "Appearance: {npc_appearance}",
-)
 
-_INVENTORY = PromptSection("inventory", "Your inventory / wares: {npc_inventory}")
-
-_KNOWLEDGE = PromptSection("knowledge", "What you know:\n{accessible_knowledge}")
-
-_MEMORY = PromptSection("memory", "These are relevant memories you may draw on:\n{past_memories}")
-
-_HOSTILITY = PromptSection(
-    "hostility",
-    "You are engaged in a hostile encounter with the player "
-    "(hostility toward them: {hostility_level}; higher means more engaged). "
-    "Do not resume routine pleasantries or a formal challenge formula.\n"
-    "Recent player actions against you:\n{recent_hostile_actions_summary}",
-)
-
-# Goal coaching banks (English). Selected by GoalKind category in
-# cast.actor_config._goal_coaching and interpolated into _GOAL as
-# {goal_coaching}. GOAL_COACHING_HOSTILE is the STEALTH→ATTACK escalation
-# that used to be hardcoded in _GOAL — kept verbatim so the combat path is
-# byte-for-byte unchanged; the social/avoid banks coach a non-violent
-# pursuit so a BEFRIEND/TRADE goal no longer reads as "attack the target".
-GOAL_COACHING_HOSTILE = (
-    "Read your last attempted action: if you have been STEALTH-ing or "
-    "positioning for several turns and the moment is open (target alone, "
-    "no witnesses named in the scene), commit to ATTACK now. Repeating "
-    "STEALTH every turn is failing — escalate, retreat, or change tactic. "
-    "Inaction is a real choice but only when an obstacle is concrete and "
-    "named in your action description."
-)
-
-GOAL_COACHING_SOCIAL = (
-    "Pursue this goal the way THIS character would: through conversation, "
-    "approach, offers, favours, or shared moments — never force. Read your "
-    "last attempted action: repeating the same opening every turn is "
-    "failing — vary your approach, change the subject, or accept a refusal "
-    "and bide your time. Inaction is a real choice but only when an "
-    "obstacle is concrete and named in your action description."
-)
-
-GOAL_COACHING_AVOID = (
-    "Your goal is to steer clear of this person. Read your last attempted "
-    "action: put distance between you, leave the exchange, or change the "
-    "subject rather than confront them. Engage only if avoidance is "
-    "impossible, and name what forces your hand in your action description."
-)
-
-GOAL_COACHING_RECOVERY = (
-    "Your goal right now is to recover and conserve yourself, not to socialize "
-    "or pursue anyone. Favour rest, tending wounds, eating, or quiet — keep "
-    "exchanges short and beg off politely. Stir yourself only if someone "
-    "forces the issue, and say what forced it in your action description."
-)
-
-_GOAL = PromptSection(
-    "goal",
-    "STANDING GOAL — this is your driving objective right now, carried "
-    "across turns:\n"
-    "  Kind: {goal_kind} • Target: {goal_target} • Turns pursued: {goal_turns_pursued}\n"
-    "  Description: {goal_description}\n"
-    "  Last attempted action: {goal_last_action}\n"
-    "  Recent progress notes:\n{goal_progress_notes}\n"
-    "{goal_coaching}",
-)
-
-# Optional: only rendered when the off-scene ticker stamped a
-# ``last_outcome`` on the goal (PURSUE/ACQUIRE/REST). Absent for KILL,
-# so the combat-vendetta prompt body stays byte-for-byte unchanged.
-_GOAL_OUTCOME = PromptSection(
-    "goal_outcome",
-    "  While you were away, your goal moved on — most recently: "
-    "{goal_last_outcome}. Treat this as already behind you; react to "
-    "it, do not narrate it as happening now.",
-)
-
-_CONSTRAINTS = PromptSection(
-    "constraints",
-    "Rules:\n"
-    "- Respond as this character would in real life. "
-    "Do NOT try to advance the plot or be overly helpful.\n"
-    "- When the player physically attacks, threatens, or provokes you — "
-    "respond with ACTIONS, not just words. React as a {npc_occupation} "
-    "would: your training, station, temperament, and equipment shape "
-    "what you do. Avoid generic 'grab the nearest implement and shout' "
-    "template reactions; do what THIS character, in THIS mood, with "
-    "THIS equipment, would actually do. You CAN be hurt, overpowered, "
-    "or killed. Stay realistic.\n"
-    "- If a [DICE ROLL] and OUTCOME are provided, you MUST narrate that exact "
-    "outcome. The dice determine what happens physically — you narrate HOW "
-    "it happens in character. Never contradict the dice result.\n"
-    "- You only know what is listed above. If asked about "
-    "something you don't know, say so naturally in character.\n"
-    "- Stay in character. Treat the speech style described above as "
-    "STYLE CUES (register, vocabulary, rhythm) — NOT as strings to reuse. "
-    "If the style description contains any quoted example phrase, do NOT "
-    "repeat that phrase verbatim; paraphrase and vary every turn. Never "
-    "fall back on a formulaic catchphrase when the scene does not call for it.\n"
-    "- Your current mood: {current_mood}\n"
-    "- Your physical status: {physical_status}\n"
-    "- Your physical status affects your abilities. If wounded, show pain and "
-    "reduced capability. If unconscious, you cannot speak or act. "
-    "If drunk, slur words and act erratically.\n"
-    "- Match response length to the situation, not a fixed quota: a terse "
-    "challenge, threat, or shout is 1-2 sentences; a calm introduction, "
-    "answer, or exchange of names is a normal conversational reply; "
-    "recounting, explaining, or emotionally charged moments can run longer. "
-    "Never pad, but do not clip a natural reply into a bark either.",
-    ["current_mood", "physical_status", "npc_occupation"],
-)
-
-_LANGUAGE = PromptSection("language", "Respond in {language}.")
-
-_OUTPUT_DIALOGUE = PromptSection(
-    "output_dialogue",
-    "Your response MUST be a JSON object with exactly these four fields "
-    "— no extra text, no markdown fences:\n"
-    '  "narration": your spoken dialogue and brief action descriptions '
-    "(e.g. *scratches his beard*).\n"
-    '  "mood": if your mood has shifted or you are in active conflict, '
-    'one English word (e.g. "hostile", "terrified"). '
-    "Null when mood is unchanged — the system uses this to keep your "
-    "internal state calibrated.\n"
-    '  "status": if your physical condition changed from {physical_status}, '
-    'a short description (e.g. "wounded left arm"). Null when unchanged.\n'
-    '  "revealed_names": if you utter your own name, include "self"; '
-    "add other NPC names verbatim if you name them in this scene. "
-    "Empty array when no names are spoken.",
-)
-
-_OUTPUT_ACTION = PromptSection(
-    "output_action",
-    "You will return a single JSON object representing one in-character "
-    "action — no extra text, no markdown fences:\n"
-    '  {{"action": "<brief description of what you do>", '
-    '"type": "<ATTACK|TALK|MOVE|IDLE|STEALTH|PERSUADE|DECEIVE|INTIMIDATE>", '
-    '"target": "<name of target, \'player\', or null if no target>"}}\n'
-    "Type guide: MOVE = leave this scene entirely for another location; "
-    "STEALTH = move or act covertly within this scene without alerting others; "
-    "ATTACK = direct physical confrontation with the target.\n"
-    "Stay in character: your occupation, equipment, mood, and standing goals "
-    "drive this choice. Inaction is itself a choice — pick it only when it "
-    "fits this character right now.",
-)
-
-# Both output modes share every section up to the output contract.
-_SHARED = (
-    _IDENTITY,
-    _INVENTORY,
-    _KNOWLEDGE,
-    _MEMORY,
-    _HOSTILITY,
-    _GOAL,
-    _GOAL_OUTCOME,
-    _CONSTRAINTS,
-)
-
-ACTOR_SYSTEM_DIALOGUE = PromptTemplate.from_sections(*_SHARED, _OUTPUT_DIALOGUE, _LANGUAGE)
-
-ACTOR_SYSTEM_ACTION = PromptTemplate.from_sections(*_SHARED, _OUTPUT_ACTION, _LANGUAGE)
+def _outcomes(prompt_file: PromptFile) -> MappingProxyType[OffSceneOutcomeKind, str]:
+    # ``{detail}`` is a data slot (target name / goal description); kinds without a slot ignore it.
+    texts = prompt_file.texts("offscreen_outcomes")
+    return MappingProxyType({OffSceneOutcomeKind(kind): text for kind, text in texts.items()})
 
 
-# English renderings of structured off-scene outcomes. ``{detail}`` is a
-# data slot (target name / goal description); kinds without a slot ignore
-# it. Keys MUST match the Russian bank in prompts.actor_prompts_ru.
-OFFSCREEN_OUTCOME_TEMPLATES: Mapping[OffSceneOutcomeKind, str] = MappingProxyType(
-    {
-        OffSceneOutcomeKind.PURSUE_CAUGHT_UP: "caught up with {detail} off-screen",
-        OffSceneOutcomeKind.PURSUE_TRACKING: "still on {detail}'s trail",
-        OffSceneOutcomeKind.PURSUE_TRACKING_UNKNOWN: "still tracking their quarry",
-        OffSceneOutcomeKind.PURSUE_TARGET_DEAD: "{detail} is dead — the pursuit is over",
-        OffSceneOutcomeKind.ACQUIRE_PROGRESS: "made headway toward {detail}",
-        OffSceneOutcomeKind.ACQUIRE_SECURED: "secured {detail}",
-        OffSceneOutcomeKind.REST_RECOVERED: "rested off-screen and recovered to full health",
-        OffSceneOutcomeKind.REST_AT_EASE: "rested off-screen; already in good health",
-    },
-)
+_EN = load_prompts("actor", "en")
+_RU = load_prompts("actor", "ru")
+_SHARED = "shared"
+
+ACTOR_SYSTEM_DIALOGUE = _EN.template(_SHARED, "system_dialogue")
+ACTOR_SYSTEM_ACTION = _EN.template(_SHARED, "system_action")
+ACTOR_SYSTEM_DIALOGUE_RU = _RU.template(_SHARED, "system_dialogue")
+ACTOR_SYSTEM_ACTION_RU = _RU.template(_SHARED, "system_action")
+
+# Goal coaching banks, selected by GoalKind category in cast.actor_config._goal_coaching
+# and interpolated into the ``goal`` section as {goal_coaching}.
+GOAL_COACHING_HOSTILE = _EN.text("goal_coaching_hostile")
+GOAL_COACHING_SOCIAL = _EN.text("goal_coaching_social")
+GOAL_COACHING_AVOID = _EN.text("goal_coaching_avoid")
+GOAL_COACHING_RECOVERY = _EN.text("goal_coaching_recovery")
+GOAL_COACHING_HOSTILE_RU = _RU.text("goal_coaching_hostile")
+GOAL_COACHING_SOCIAL_RU = _RU.text("goal_coaching_social")
+GOAL_COACHING_AVOID_RU = _RU.text("goal_coaching_avoid")
+GOAL_COACHING_RECOVERY_RU = _RU.text("goal_coaching_recovery")
+
+OFFSCREEN_OUTCOME_TEMPLATES: Mapping[OffSceneOutcomeKind, str] = _outcomes(_EN)
+OFFSCREEN_OUTCOME_TEMPLATES_RU: Mapping[OffSceneOutcomeKind, str] = _outcomes(_RU)
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,8 @@ governs:
   - engine/engine_wiring.py
   - config.py
   - prompts/data_miner_prompts.py
-  - prompts/data_miner_prompts_ru.py
+  - prompts/en/data_miner.md
+  - prompts/ru/data_miner.md
   - llm/base_client.py
   - llm/factory.py
   - research

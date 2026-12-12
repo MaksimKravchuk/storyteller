@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import inspect
 import string
 from dataclasses import dataclass
 
@@ -38,11 +37,6 @@ class PromptSection:
         return self.template.format(**kwargs)
 
 
-NamedText = tuple[str, str]
-NamedTextWithVars = tuple[str, str, list[str]]
-SectionSpec = PromptSection | NamedText | NamedTextWithVars
-
-
 class PromptTemplate:
     """Composable prompt built from ordered sections.
 
@@ -58,20 +52,6 @@ class PromptTemplate:
     ):
         self._sections: list[PromptSection] = list(sections or [])
         self._separator = separator
-
-    @classmethod
-    def from_sections(
-        cls,
-        *sections: SectionSpec,
-        separator: str = "\n\n",
-    ) -> PromptTemplate:
-        """Build a template from sections or ``(name, text[, required_vars])`` tuples.
-
-        Tuple texts go through :func:`inspect.cleandoc`, so they may be
-        indented triple-quoted blocks; pass a :class:`PromptSection` for text
-        that must keep leading indentation or surrounding blank lines.
-        """
-        return cls([_to_section(spec) for spec in sections], separator)
 
     def render(self, **kwargs: str) -> str:
         """Render all sections whose required vars are satisfied."""
@@ -92,10 +72,3 @@ class PromptTemplate:
     def __repr__(self) -> str:
         names = [section.name for section in self._sections]
         return f"PromptTemplate(sections={names})"
-
-
-def _to_section(spec: SectionSpec) -> PromptSection:
-    if isinstance(spec, PromptSection):
-        return spec
-    name, text, *explicit_vars = spec
-    return PromptSection(name, inspect.cleandoc(text), *explicit_vars)

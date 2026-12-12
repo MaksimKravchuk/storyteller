@@ -34,6 +34,8 @@ exclude = ["alembic/", "mutants/", ".venv-mutmut/"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["benchmarks", "cast", "config.py", "db", "defaults", "engine", "interfaces", "knowledge", "llm", "log_scrubbing.py", "models", "prompts", "research", "timeline"]
+# Prompt text is data, not code: the loader reads these at import time.
+artifacts = ["prompts/en/*.md", "prompts/ru/*.md"]
 
 [dependency-groups]
 dev = [

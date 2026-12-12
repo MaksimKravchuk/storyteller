@@ -8,7 +8,8 @@ governs:
   - db/repo_saver.py
   - cast/actor_memory.py
   - prompts/actor_prompts.py
-  - prompts/actor_prompts_ru.py
+  - prompts/en/actor.md
+  - prompts/ru/actor.md
   - tests/test_actor_memory_relevance.py
   - tests/prompts/test_actor_memory_relevance.py
   - tests/prompts/test_consumer_seam_contract.py

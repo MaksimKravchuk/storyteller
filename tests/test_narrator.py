@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from cast.narrator import _build_narrator_context_kwargs, dedup_dialogue, dedup_npc_turns
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from models import game_state as gs_mod, scene as scene_mod, world_state
-from prompts import narrator_prompts, narrator_prompts_ru
+from prompts import narrator_prompts
 from tests import _cast_helpers, _factories
 from tests._uuid_helpers import make_uuid
 
@@ -719,7 +719,7 @@ class TestDedupHelpers:
         """Guard against EN/RU drift: the Russian role section must carry the
         same faithful-compression constraints as the English one.
         """
-        rendered = narrator_prompts_ru.NARRATOR_SYSTEM_RU.render(
+        rendered = narrator_prompts.NARRATOR_SYSTEM_RU.render(
             setting_name="Тест",
             time_period="сейчас",
             time_of_day="утро",

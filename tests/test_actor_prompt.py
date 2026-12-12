@@ -16,13 +16,13 @@ from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, 
 from models.npc_card import NPCCard
 from prompts.actor_prompts import (
     ACTOR_SYSTEM_DIALOGUE,
+    ACTOR_SYSTEM_DIALOGUE_RU,
     GOAL_COACHING_AVOID,
     GOAL_COACHING_HOSTILE,
     GOAL_COACHING_RECOVERY,
     GOAL_COACHING_SOCIAL,
     get_actor_prompts,
 )
-from prompts.actor_prompts_ru import ACTOR_SYSTEM_DIALOGUE_RU
 from tests._cast_helpers import assert_markers
 from tests._uuid_helpers import make_uuid
 from tests.actor_helpers import BASE_ACTOR_PROMPT_VARS, render_actor_system

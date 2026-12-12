@@ -22,7 +22,8 @@ governs:
   - cast/npc_generator.py
   - knowledge/memory.py
   - prompts/scene_builder_prompts.py
-  - prompts/scene_builder_prompts_ru.py
+  - prompts/en/scene_builder.md
+  - prompts/ru/scene_builder.md
 ---
 # ADR-0023: Pin scenes to persistent places and anchor NPCs to them
 
