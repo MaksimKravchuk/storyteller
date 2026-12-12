@@ -56,14 +56,14 @@ def _local_character(name: str, npc_id: UUID, location_id: UUID) -> Character:
 @allure.feature("Knowledge graph")
 class TestKnowledgeScopeOrdering:
     @allure.story("Scope ordering")
-    @allure.title("KnowledgeScope.LOCAL is ordered strictly below KnowledgeScope.CITY")
-    def test_local_lt_city(self):
-        assert KnowledgeScope.LOCAL < KnowledgeScope.CITY
-
-    @allure.story("Scope ordering")
-    @allure.title("KnowledgeScope.WORLD is ordered strictly above KnowledgeScope.REGION")
-    def test_world_gt_region(self):
-        assert KnowledgeScope.WORLD > KnowledgeScope.REGION
+    @allure.title("KnowledgeScope.{lesser.name} is ordered strictly below KnowledgeScope.{greater.name}")
+    @pytest.mark.parametrize(
+        ("lesser", "greater"),
+        [(KnowledgeScope.LOCAL, KnowledgeScope.CITY), (KnowledgeScope.REGION, KnowledgeScope.WORLD)],
+    )
+    def test_strict_ordering(self, lesser, greater):
+        assert lesser < greater
+        assert greater > lesser
 
     @allure.story("Scope ordering")
     @allure.title("KnowledgeScope comparison operators treat identical scopes as both <= and >=")
@@ -124,42 +124,34 @@ class TestKnowledgeNode:
         assert node.tags == [_POLITICS]
 
     @allure.story("Canon source")
-    @allure.title("A KnowledgeNode defaults its canon to HISTORICAL")
-    def test_default_canon_is_historical(self):
-        node = KnowledgeNode(text="Caesar crossed the Rubicon")
-        assert node.canon == CanonSource.HISTORICAL
-
-    @allure.story("Canon source")
-    @allure.title("A KnowledgeNode accepts an explicit SESSION canon on init")
-    def test_custom_canon_session(self):
-        node = KnowledgeNode(text="Player slew the duke", canon=CanonSource.SESSION)
-        assert node.canon == CanonSource.SESSION
+    @allure.title("A KnowledgeNode canon is {expected.name} for init kwargs {kwargs}")
+    @pytest.mark.parametrize(
+        ("kwargs", "expected"),
+        [({}, CanonSource.HISTORICAL), ({"canon": CanonSource.SESSION}, CanonSource.SESSION)],
+    )
+    def test_canon(self, kwargs, expected):
+        node = KnowledgeNode(text="Caesar crossed the Rubicon", **kwargs)
+        assert node.canon == expected
 
     @allure.story("Salience")
-    @allure.title("A KnowledgeNode defaults its salience to the neutral midpoint 0.5")
-    def test_default_salience(self):
-        node = KnowledgeNode(text="Generic fact")
-        assert node.salience == pytest.approx(0.5)
+    @allure.title("A KnowledgeNode salience is {expected} for init kwargs {kwargs}")
+    @pytest.mark.parametrize(("kwargs", "expected"), [({}, 0.5), ({"salience": 0.85}, 0.85)])
+    def test_salience(self, kwargs, expected):
+        node = KnowledgeNode(text="Witnessed a clash", **kwargs)
+        assert node.salience == pytest.approx(expected)
 
     @allure.story("Salience")
-    @allure.title("A KnowledgeNode accepts an explicit salience score in the [0, 1] range")
-    def test_custom_salience(self):
-        node = KnowledgeNode(text="Witnessed a clash", salience=0.85)
-        assert node.salience == pytest.approx(0.85)
-
-    @allure.story("Salience")
-    @allure.title("A KnowledgeNode rejects salience outside the [0, 1] range")
-    def test_salience_out_of_range_rejected(self):
+    @allure.title("A KnowledgeNode rejects salience {salience} outside the [0, 1] range")
+    @pytest.mark.parametrize("salience", [1.5, -0.1])
+    def test_salience_out_of_range_rejected(self, salience):
         with pytest.raises(ValidationError):
-            KnowledgeNode(text="too hot", salience=1.5)
-        with pytest.raises(ValidationError):
-            KnowledgeNode(text="too cold", salience=-0.1)
+            KnowledgeNode(text="out of range", salience=salience)
 
     @allure.story("Salience")
-    @allure.title("A KnowledgeNode accepts salience at the inclusive bounds 0.0 and 1.0")
-    def test_salience_accepts_inclusive_bounds(self):
-        assert KnowledgeNode(text="zero", salience=float(0)).salience == pytest.approx(0)
-        assert KnowledgeNode(text="one", salience=float(1)).salience == pytest.approx(1)
+    @allure.title("A KnowledgeNode accepts salience {salience} at the inclusive bounds")
+    @pytest.mark.parametrize("salience", [float(0), float(1)])
+    def test_salience_accepts_inclusive_bounds(self, salience):
+        assert KnowledgeNode(text="bound", salience=salience).salience == pytest.approx(salience)
 
 
 # ---------------------------------------------------------------------------

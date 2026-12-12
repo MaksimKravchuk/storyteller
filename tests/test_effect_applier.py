@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 import allure
+import pytest
 
-from knowledge.graph import KnowledgeGraph
-from knowledge.node import CanonSource, KnowledgeScope, KnowledgeSource
-from models.game_state import GameState
-from models.location import Location
-from models.npc_card import NPCCard
-from models.scene import Scene, SceneNPC
-from tests._factories import make_game_state
-from tests._uuid_helpers import make_uuid
-from timeline.effect_applier import EffectApplier
-from timeline.event import EventEffect
+from knowledge import graph as graph_mod, node as node_mod
+from models import game_state as game_state_mod, location as location_mod, npc_card as npc_card_mod, scene as scene_mod
+from tests import _factories as _factories_mod, _uuid_helpers as _uuid_helpers_mod
+from timeline import effect_applier as effect_applier_mod, event as event_mod
+
+KnowledgeGraph = graph_mod.KnowledgeGraph
+CanonSource = node_mod.CanonSource
+KnowledgeScope = node_mod.KnowledgeScope
+KnowledgeSource = node_mod.KnowledgeSource
+GameState = game_state_mod.GameState
+Location = location_mod.Location
+NPCCard = npc_card_mod.NPCCard
+Scene = scene_mod.Scene
+SceneNPC = scene_mod.SceneNPC
+make_game_state = _factories_mod.make_game_state
+make_uuid = _uuid_helpers_mod.make_uuid
+EffectApplier = effect_applier_mod.EffectApplier
+EventEffect = event_mod.EventEffect
 
 pytestmark = [allure.epic("Game Timeline"), allure.feature("Effect application")]
 
@@ -357,6 +366,23 @@ class TestUnknownEffect:
 _OTHER_ID = make_uuid("some-other-id")
 
 
+_NPC_ID_CASES = (
+    pytest.param("ADD_ITEM", {}, {"item": "sword"}, "inventory", ["sword"], id="ADD_ITEM"),
+    pytest.param("REMOVE_ITEM", {"inventory": ["sword"]}, {"item": "sword"}, "inventory", [], id="REMOVE_ITEM"),
+    pytest.param(
+        "CHANGE_STATUS",
+        {"physical_status": "healthy"},
+        {"status": "wounded"},
+        "physical_status",
+        "wounded",
+        id="CHANGE_STATUS",
+    ),
+    pytest.param(
+        "MOVE_NPC", {"location_id": _LOC_1}, {"to_location_id": str(_LOC_2)}, "location_id", _LOC_2, id="MOVE_NPC"
+    ),
+)
+
+
 class TestNpcIdResolution:
     """The npc_id effect_data key takes priority; target_id is only the fallback.
 
@@ -365,151 +391,57 @@ class TestNpcIdResolution:
     """
 
     @allure.story("npc_id resolution")
-    @allure.title("ADD_ITEM applies to the npc_id NPC even when target_id points elsewhere")
-    def test_add_item_prefers_npc_id_over_target_id(self):
-        npc = NPCCard(name="Marcus", occupation="guard")
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="ADD_ITEM",
-                target_id=str(_OTHER_ID),
-                effect_data={"npc_id": str(npc.uuid), "item": "sword"},
-            )
-        )
-        assert npc.inventory == ["sword"]
-
-    @allure.story("npc_id resolution")
-    @allure.title("ADD_ITEM falls back to target_id when no npc_id key is present")
-    def test_add_item_falls_back_to_target_id(self):
-        npc = NPCCard(name="Marcus", occupation="guard")
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="ADD_ITEM", target_id=str(npc.uuid), effect_data={"item": "sword"})
-        )
-        assert npc.inventory == ["sword"]
-
-    @allure.story("npc_id resolution")
-    @allure.title("ADD_ITEM with no item key is a no-op (the absent-item default is falsy)")
-    def test_add_item_missing_item_key_is_noop(self):
-        npc = NPCCard(name="Marcus", occupation="guard")
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="ADD_ITEM", target_id=str(npc.uuid), effect_data={"npc_id": str(npc.uuid)})
-        )
-        assert npc.inventory == []
-
-    @allure.story("npc_id resolution")
-    @allure.title("REMOVE_ITEM applies to the npc_id NPC even when target_id points elsewhere")
-    def test_remove_item_prefers_npc_id_over_target_id(self):
-        npc = NPCCard(name="Marcus", occupation="guard", inventory=["sword"])
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="REMOVE_ITEM",
-                target_id=str(_OTHER_ID),
-                effect_data={"npc_id": str(npc.uuid), "item": "sword"},
-            )
-        )
-        assert npc.inventory == []
-
-    @allure.story("npc_id resolution")
-    @allure.title("REMOVE_ITEM falls back to target_id when no npc_id key is present")
-    def test_remove_item_falls_back_to_target_id(self):
-        npc = NPCCard(name="Marcus", occupation="guard", inventory=["sword"])
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="REMOVE_ITEM", target_id=str(npc.uuid), effect_data={"item": "sword"})
-        )
-        assert npc.inventory == []
-
-    @allure.story("npc_id resolution")
-    @allure.title("REMOVE_ITEM with no item key uses an empty (falsy) default and removes nothing")
-    def test_remove_item_missing_item_key_removes_nothing(self):
-        # Pins the empty-string default: a non-empty default would be matched against
-        # inventory and could drop an item when the effect carries no "item" key at all.
-        npc = NPCCard(name="Marcus", occupation="guard", inventory=["XXXX"])
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="REMOVE_ITEM", target_id=str(npc.uuid), effect_data={"npc_id": str(npc.uuid)})
-        )
-        assert npc.inventory == ["XXXX"]
-
-    @allure.story("npc_id resolution")
-    @allure.title("CHANGE_STATUS applies to the npc_id NPC even when target_id points elsewhere")
-    def test_change_status_prefers_npc_id_over_target_id(self):
-        npc = NPCCard(name="Guard", occupation="guard", physical_status="healthy")
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="CHANGE_STATUS",
-                target_id=str(_OTHER_ID),
-                effect_data={"npc_id": str(npc.uuid), "status": "wounded"},
-            )
-        )
-        assert npc.physical_status == "wounded"
-
-    @allure.story("npc_id resolution")
-    @allure.title("CHANGE_STATUS falls back to target_id when no npc_id key is present")
-    def test_change_status_falls_back_to_target_id(self):
-        npc = NPCCard(name="Guard", occupation="guard", physical_status="healthy")
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="CHANGE_STATUS", target_id=str(npc.uuid), effect_data={"status": "wounded"})
-        )
-        assert npc.physical_status == "wounded"
-
-    @allure.story("npc_id resolution")
-    @allure.title("CHANGE_STATUS with no status key leaves the NPC's status untouched")
-    def test_change_status_missing_status_key_is_noop(self):
-        npc = NPCCard(name="Guard", occupation="guard", physical_status="healthy")
-        gs = _make_game_state_with_npc(npc)
-
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="CHANGE_STATUS", target_id=str(npc.uuid), effect_data={"npc_id": str(npc.uuid)})
-        )
-        assert npc.physical_status == "healthy"
-
-    @allure.story("npc_id resolution")
-    @allure.title("MOVE_NPC moves the npc_id NPC even when target_id points elsewhere")
-    def test_move_npc_prefers_npc_id_over_target_id(self):
-        npc = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
+    @allure.title("{effect_type} applies to the npc_id NPC even when target_id points elsewhere")
+    @pytest.mark.parametrize(("effect_type", "npc_fields", "data", "attr", "expected"), _NPC_ID_CASES)
+    def test_prefers_npc_id_over_target_id(self, effect_type, npc_fields, data, attr, expected):
+        npc = NPCCard(name="Marcus", occupation="guard", **npc_fields)
         gs = _make_game_state_with_npc(npc)
         gs.locations[_LOC_1] = Location(name="Gate")
         gs.locations[_LOC_2] = Location(name="Forum")
 
         EffectApplier(gs, KnowledgeGraph()).apply(
             EventEffect(
-                effect_type="MOVE_NPC",
+                effect_type=effect_type,
                 target_id=str(_OTHER_ID),
-                effect_data={"npc_id": str(npc.uuid), "to_location_id": str(_LOC_2)},
+                effect_data={"npc_id": str(npc.uuid), **data},
             )
         )
-        assert npc.location_id == _LOC_2
+        assert getattr(npc, attr) == expected
 
     @allure.story("npc_id resolution")
-    @allure.title("MOVE_NPC falls back to target_id when no npc_id key is present")
-    def test_move_npc_falls_back_to_target_id(self):
-        npc = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
+    @allure.title("{effect_type} falls back to target_id when no npc_id key is present")
+    @pytest.mark.parametrize(("effect_type", "npc_fields", "data", "attr", "expected"), _NPC_ID_CASES)
+    def test_falls_back_to_target_id(self, effect_type, npc_fields, data, attr, expected):
+        npc = NPCCard(name="Marcus", occupation="guard", **npc_fields)
         gs = _make_game_state_with_npc(npc)
         gs.locations[_LOC_1] = Location(name="Gate")
         gs.locations[_LOC_2] = Location(name="Forum")
 
         EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="MOVE_NPC",
-                target_id=str(npc.uuid),
-                effect_data={"to_location_id": str(_LOC_2)},
-            )
+            EventEffect(effect_type=effect_type, target_id=str(npc.uuid), effect_data=data)
         )
-        assert npc.location_id == _LOC_2
+        assert getattr(npc, attr) == expected
+
+    @allure.story("npc_id resolution")
+    @allure.title("{effect_type} with no payload key leaves the NPC's {attr} untouched")
+    @pytest.mark.parametrize(
+        ("effect_type", "npc_fields", "attr", "expected"),
+        [
+            pytest.param("ADD_ITEM", {}, "inventory", [], id="ADD_ITEM"),
+            # Pins the empty-string default: a non-empty default would be matched against
+            # inventory and could drop an item when the effect carries no "item" key at all.
+            pytest.param("REMOVE_ITEM", {"inventory": ["XXXX"]}, "inventory", ["XXXX"], id="REMOVE_ITEM"),
+            pytest.param("CHANGE_STATUS", {"physical_status": "healthy"}, "physical_status", "healthy", id="STATUS"),
+        ],
+    )
+    def test_missing_payload_key_is_noop(self, effect_type, npc_fields, attr, expected):
+        npc = NPCCard(name="Marcus", occupation="guard", **npc_fields)
+        gs = _make_game_state_with_npc(npc)
+
+        EffectApplier(gs, KnowledgeGraph()).apply(
+            EventEffect(effect_type=effect_type, target_id=str(npc.uuid), effect_data={"npc_id": str(npc.uuid)})
+        )
+        assert getattr(npc, attr) == expected
 
 
 class TestChangeAttributeDefaults:

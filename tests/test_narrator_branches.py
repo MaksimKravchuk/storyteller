@@ -51,29 +51,17 @@ class TestNarratorInputBranches:
         assert "Item examined: A bronze amulet engraved with runes." in body
 
     @allure.story("Wait action")
-    @allure.title("Narrator describes a voluntary wait as the player observing the surroundings")
+    @allure.title(
+        "Narrator describes a voluntary wait (outputs {wait_fields}) as the player observing the surroundings"
+    )
     @pytest.mark.asyncio
-    async def test_wait_voluntary_default(self):
+    @pytest.mark.parametrize("wait_fields", [{"wait": True}, {"wait": True, "wait_reason": "voluntary"}])
+    async def test_wait_voluntary(self, wait_fields):
         narrator = _make_narrator()
         gs = make_game_state()
 
         await narrator.act(
-            input_data=TurnOutputs(wait=True),
-            context={"player_action": "wait", "game_state": gs},
-        )
-
-        body = _last_user_body(narrator)
-        assert "waits and observes" in body
-
-    @allure.story("Wait action")
-    @allure.title("Narrator describes a voluntary-labelled wait the same way as a bare wait flag")
-    @pytest.mark.asyncio
-    async def test_wait_voluntary_explicit(self):
-        narrator = _make_narrator()
-        gs = make_game_state()
-
-        await narrator.act(
-            input_data=TurnOutputs(wait=True, wait_reason="voluntary"),
+            input_data=TurnOutputs(**wait_fields),
             context={"player_action": "wait", "game_state": gs},
         )
 
@@ -219,12 +207,15 @@ class TestNarratorNpcDepartures:
 @allure.feature("Narrator")
 class TestNarratorWorldMood:
     @allure.story("World mood")
-    @allure.title("Narrator system prompt omits the world_mood section when world_state.world_mood is None")
+    @allure.title("Narrator system prompt omits world_mood on non-scene turns when it is {mood!r}")
     @pytest.mark.asyncio
-    async def test_world_mood_unset_skips_section(self):
+    @pytest.mark.parametrize("mood", [None, "tense and restless"])
+    async def test_world_mood_omitted_without_new_scene(self, mood):
+        """Weaving mood into every small action produces cliché padding."""
         narrator = _make_narrator()
         gs = make_game_state()
-        assert gs.world_state.world_mood is None
+        gs.world_state = world_state.WorldState(world_mood=mood)
+        assert gs.world_state.world_mood == mood
 
         await narrator.act(
             input_data=TurnOutputs(),
@@ -252,24 +243,6 @@ class TestNarratorWorldMood:
         call_args = narrator.llm_client.send_message.call_args
         system_prompt = call_args.kwargs["system_prompt"]
         assert "Current world mood: tense and restless" in system_prompt
-
-    @allure.story("World mood")
-    @allure.title("Narrator system prompt omits world_mood on CONTINUATION turns to avoid per-action embroidery")
-    @pytest.mark.asyncio
-    async def test_world_mood_omitted_on_continuation(self):
-        """Weaving mood into every small action produces cliché padding."""
-        narrator = _make_narrator()
-        gs = make_game_state()
-        gs.world_state = world_state.WorldState(world_mood="tense and restless")
-
-        await narrator.act(
-            input_data=TurnOutputs(),
-            context={"player_action": "look", "game_state": gs},
-        )
-
-        call_args = narrator.llm_client.send_message.call_args
-        system_prompt = call_args.kwargs["system_prompt"]
-        assert "Current world mood" not in system_prompt
 
 
 @allure.epic("Narrative Delivery")

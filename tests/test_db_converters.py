@@ -423,24 +423,18 @@ class TestKnowledgeConverter:
         assert restored.salience == pytest.approx(0.85)
 
     @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults canon to HISTORICAL on legacy rows missing the column")
-    def test_canon_defaults_on_legacy_row(self):
+    @allure.title("row_to_knowledge_node defaults {column} on legacy rows missing the column")
+    @pytest.mark.parametrize(
+        ("column", "expected"),
+        [("canon", CanonSource.HISTORICAL), ("salience", pytest.approx(0.5))],
+    )
+    def test_canon_and_salience_default_on_legacy_row(self, column, expected):
         node = KnowledgeNode(text="Legacy fact")
         row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop("canon")
+        row.pop(column)
 
         restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.canon == CanonSource.HISTORICAL
-
-    @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults salience to 0.5 on legacy rows missing the column")
-    def test_salience_defaults_on_legacy_row(self):
-        node = KnowledgeNode(text="Legacy fact")
-        row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop("salience")
-
-        restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.salience == pytest.approx(0.5)
+        assert getattr(restored, column) == expected
 
     @allure.story("Round-trip")
     @allure.title("KnowledgeNode emotional charge round-trips preserving valence, intensity, and category")

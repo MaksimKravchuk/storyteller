@@ -848,20 +848,17 @@ def test_get_character_template(client: TestClient) -> None:
 
 
 @allure.story("Start game")
-@allure.title("POST /api/games rejects an inventory item longer than the per-item cap")
-def test_start_game_rejects_oversize_inventory_item(client: TestClient) -> None:
-    payload = {
-        "setting": "Rome",
-        "character": {"inventory": ["x" * 65]},
-    }
+@allure.title("POST /api/games rejects {reason} with HTTP 422")
+@pytest.mark.parametrize(
+    ("reason", "payload"),
+    [
+        ("an inventory item longer than the per-item cap", {"setting": "Rome", "character": {"inventory": ["x" * 65]}}),
+        ("an empty setting", {"setting": ""}),
+        ("a setting longer than 500 characters", {"setting": "x" * 501}),
+    ],
+)
+def test_start_game_rejects_invalid_payload(client: TestClient, reason: str, payload: dict[str, Any]) -> None:
     response = client.post("/api/games", json=payload)
-    assert response.status_code == _HTTP_UNPROCESSABLE
-
-
-@allure.story("Start game")
-@allure.title("POST /api/games rejects an empty setting with HTTP 422")
-def test_start_game_rejects_empty_setting(client: TestClient) -> None:
-    response = client.post("/api/games", json={"setting": ""})
     assert response.status_code == _HTTP_UNPROCESSABLE
 
 
@@ -877,46 +874,33 @@ def test_start_game_hides_provider_exception_detail(non_raising_client: TestClie
 
 
 @allure.story("Start game")
-@allure.title("POST /api/games returns a player-safe 503 when the LLM provider rejects credentials")
-def test_start_game_returns_503_for_provider_auth_failure(client: TestClient) -> None:
-    secret = "provider traceback: OPENAI_API_KEY=sk-secret"
-    with patch.object(
-        service,
-        "start_game_for_player",
-        new=AsyncMock(side_effect=service.GameStartUnavailableError(secret)),
-    ):
+@allure.title("POST /api/games returns a player-safe 503 when {reason}")
+@pytest.mark.parametrize(
+    ("reason", "error_type", "secret", "detail"),
+    [
+        (
+            "the LLM provider rejects credentials",
+            service.GameStartUnavailableError,
+            "provider traceback: OPENAI_API_KEY=sk-secret",
+            "Storyteller is temporarily unable to start games. Please try again later.",
+        ),
+        (
+            "game start fails at runtime",
+            service.GameStartFailedError,
+            "runtime traceback: password=super-secret",
+            "Storyteller could not start this game. Please try another premise or try again.",
+        ),
+    ],
+)
+def test_start_game_returns_503_for_start_failure(
+    client: TestClient, reason: str, error_type: type[Exception], secret: str, detail: str
+) -> None:
+    with patch.object(service, "start_game_for_player", new=AsyncMock(side_effect=error_type(secret))):
         response = client.post("/api/games", json={"setting": "Rome"})
 
     assert response.status_code == _HTTP_SERVICE_UNAVAILABLE
-    assert response.json() == {
-        "detail": "Storyteller is temporarily unable to start games. Please try again later.",
-    }
+    assert response.json() == {"detail": detail}
     assert secret not in response.text
-
-
-@allure.story("Start game")
-@allure.title("POST /api/games returns a player-safe 503 when game start fails at runtime")
-def test_start_game_returns_503_for_runtime_start_failure(client: TestClient) -> None:
-    secret = "runtime traceback: password=super-secret"
-    with patch.object(
-        service,
-        "start_game_for_player",
-        new=AsyncMock(side_effect=service.GameStartFailedError(secret)),
-    ):
-        response = client.post("/api/games", json={"setting": "Rome"})
-
-    assert response.status_code == _HTTP_SERVICE_UNAVAILABLE
-    assert response.json() == {
-        "detail": "Storyteller could not start this game. Please try another premise or try again.",
-    }
-    assert secret not in response.text
-
-
-@allure.story("Start game")
-@allure.title("POST /api/games rejects a setting longer than 500 characters")
-def test_start_game_rejects_oversize_setting(client: TestClient) -> None:
-    response = client.post("/api/games", json={"setting": "x" * 501})
-    assert response.status_code == _HTTP_UNPROCESSABLE
 
 
 # ---------------------------------------------------------------------------

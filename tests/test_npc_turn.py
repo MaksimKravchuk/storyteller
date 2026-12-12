@@ -491,6 +491,74 @@ def _plot_knowledge(gs: GameState, npc_uuid: UUID, text: str) -> None:
     gs.knowledge_graph.add_edge(npc_uuid, plot_node.uuid, EdgeType.WITNESSED)
 
 
+_OPPORTUNITY = "OPPORTUNITY:"
+_TACTICAL = "TACTICAL CHOICE:"
+_ROUTINE = "Most turns are routine"
+_OPPORTUNITY_CASES = (
+    pytest.param(
+        "co-located hostile relationship fires the clause and drops the routine nudge",
+        ("Brutus", "Marcus", (_RK.ENEMY, -3), ()),
+        (_OPPORTUNITY,),
+        (_ROUTINE,),
+        id="hostile-relationship",
+    ),
+    pytest.param(
+        "clause names the specific hostile co-located target",
+        ("Brutus", "Marcus", (_RK.ENEMY, -3), ()),
+        ("Marcus",),
+        (),
+        id="names-target",
+    ),
+    pytest.param(
+        "peaceful peer with no hostile signals sees the baseline routine nudge",
+        ("Cook", "Carpenter", (_RK.NEUTRAL, 0), ()),
+        (_ROUTINE,),
+        (_OPPORTUNITY,),
+        id="peaceful-peer",
+    ),
+    pytest.param(
+        "violent knowledge fact naming a co-located NPC fires the clause without any relationship",
+        ("Brutus", "Marcus", None, ("Brutus intends to kill Marcus today.",)),
+        (_OPPORTUNITY, _TACTICAL, "Marcus"),
+        (_ROUTINE,),
+        id="knowledge-only",
+    ),
+    pytest.param(
+        "knowledge keyword and co-located NPC name must share a fact",
+        (
+            "Brutus",
+            "Marcus",
+            None,
+            ("Brutus intends to kill an unnamed rival today.", "Marcus is carrying bread near the well."),
+        ),
+        (_ROUTINE,),
+        (_OPPORTUNITY,),
+        id="split-facts",
+    ),
+    pytest.param(
+        "Russian violent knowledge naming a co-located NPC fires the hostile clause",
+        ("Brutus", "Marcus", None, ("Брут хочет убить Marcus сегодня.",)),
+        (_OPPORTUNITY, _TACTICAL, "Marcus"),
+        (),
+        id="russian-keyword",
+    ),
+    pytest.param(
+        "label containing 'kill' as a substring of 'skillful' does not fire on its own",
+        ("Apprentice", "Apothecary", (_RK.NEUTRAL, 0), ("The pharmacist Apothecary mixes salves all day.",)),
+        (_ROUTINE,),
+        (_OPPORTUNITY,),
+        id="skillful-substring",
+    ),
+    pytest.param(
+        "ENEMY relationship with intensity -2 fires the clause",
+        ("Apprentice", "Apothecary", (_RK.ENEMY, -2), ()),
+        (_OPPORTUNITY,),
+        (),
+        id="enemy-minus-two",
+    ),
+)
+
+
 @allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous turn — opportunity window")
 class TestBuildTurnPromptOpportunityWindow:
@@ -501,48 +569,26 @@ class TestBuildTurnPromptOpportunityWindow:
     """
 
     @allure.story("Opportunity window")
-    @allure.title("Co-located hostile relationship fires the opportunity clause and drops the routine nudge")
-    def test_hostile_relationship_fires_clause(self):
+    @allure.title("Opportunity clause: {scenario}")
+    @pytest.mark.parametrize(("scenario", "setup", "present", "absent"), _OPPORTUNITY_CASES)
+    def test_opportunity_clause(self, scenario, setup, present, absent):
+        actor_name, peer_name, relationship, facts = setup
         gs = make_game_state()
-        brutus = _make_npc(_NPC_UUID_A, "Brutus")
-        marcus = _make_npc(_NPC_UUID_B, "Marcus")
-        brutus.relationships = [_Rel(target_uuid=str(_NPC_UUID_B), kind=_RK.ENEMY, intensity=-3)]
-        _place_both(gs, brutus, marcus)
+        actor = _make_npc(_NPC_UUID_A, actor_name)
+        peer = _make_npc(_NPC_UUID_B, peer_name)
+        if relationship is not None:
+            kind, intensity = relationship
+            actor.relationships = [_Rel(target_uuid=str(_NPC_UUID_B), kind=kind, intensity=intensity)]
+        _place_both(gs, actor, peer)
+        for fact in facts:
+            _plot_knowledge(gs, actor.uuid, fact)
 
-        prompt = npc_turn_mod._build_turn_prompt(brutus, "Player waits.", gs)
+        prompt = npc_turn_mod._build_turn_prompt(actor, "Player waits.", gs)
 
-        assert "OPPORTUNITY:" in prompt
-        assert "Most turns are routine" not in prompt
-
-    @allure.story("Opportunity window")
-    @allure.title("Peaceful peer with no hostile signals sees the baseline routine nudge")
-    def test_peaceful_peer_keeps_routine_nudge(self):
-        gs = make_game_state()
-        cook = _make_npc(_NPC_UUID_A, "Cook")
-        carpenter = _make_npc(_NPC_UUID_B, "Carpenter")
-        cook.relationships = [_Rel(target_uuid=str(_NPC_UUID_B), kind=_RK.NEUTRAL, intensity=0)]
-        _place_both(gs, cook, carpenter)
-
-        prompt = npc_turn_mod._build_turn_prompt(cook, "Player waits.", gs)
-
-        assert "OPPORTUNITY:" not in prompt
-        assert "Most turns are routine" in prompt
-
-    @allure.story("Opportunity window")
-    @allure.title("Violent knowledge fact naming a co-located NPC fires the clause without any relationship")
-    def test_knowledge_only_gate_fires_clause(self):
-        gs = make_game_state()
-        brutus = _make_npc(_NPC_UUID_A, "Brutus")
-        marcus = _make_npc(_NPC_UUID_B, "Marcus")
-        _place_both(gs, brutus, marcus)
-        _plot_knowledge(gs, brutus.uuid, "Brutus intends to kill Marcus today.")
-
-        prompt = npc_turn_mod._build_turn_prompt(brutus, "Player waits.", gs)
-
-        assert "OPPORTUNITY:" in prompt
-        assert "TACTICAL CHOICE:" in prompt
-        assert "Most turns are routine" not in prompt
-        assert "Marcus" in prompt
+        for marker in present:
+            assert marker in prompt
+        for marker in absent:
+            assert marker not in prompt
 
     @allure.story("Opportunity window")
     @allure.title("Violent knowledge naming an absent NPC does not fire the clause")
@@ -559,79 +605,6 @@ class TestBuildTurnPromptOpportunityWindow:
 
         assert "OPPORTUNITY:" not in prompt
         assert "Most turns are routine" in prompt
-
-    @allure.story("Opportunity window")
-    @allure.title("Knowledge keyword and co-located NPC name must share a fact")
-    def test_knowledge_keyword_and_name_must_share_fact(self):
-        gs = make_game_state()
-        brutus = _make_npc(_NPC_UUID_A, "Brutus")
-        marcus = _make_npc(_NPC_UUID_B, "Marcus")
-        _place_both(gs, brutus, marcus)
-        _plot_knowledge(gs, brutus.uuid, "Brutus intends to kill an unnamed rival today.")
-        _plot_knowledge(gs, brutus.uuid, "Marcus is carrying bread near the well.")
-
-        prompt = npc_turn_mod._build_turn_prompt(brutus, "Player waits.", gs)
-
-        assert "OPPORTUNITY:" not in prompt
-        assert "Most turns are routine" in prompt
-
-    @allure.story("Opportunity window")
-    @allure.title("Russian violent knowledge naming a co-located NPC fires the hostile clause")
-    def test_russian_violent_knowledge_keyword_fires_hostile_clause(self):
-        gs = make_game_state()
-        brutus = _make_npc(_NPC_UUID_A, "Brutus")
-        marcus = _make_npc(_NPC_UUID_B, "Marcus")
-        _place_both(gs, brutus, marcus)
-        _plot_knowledge(gs, brutus.uuid, "Брут хочет убить Marcus сегодня.")
-
-        prompt = npc_turn_mod._build_turn_prompt(brutus, "Player waits.", gs)
-
-        assert "OPPORTUNITY:" in prompt
-        assert "TACTICAL CHOICE:" in prompt
-        assert "Marcus" in prompt
-
-    @allure.story("Opportunity window")
-    @allure.title("Label containing 'kill' as a substring of 'skillful' does not fire on its own")
-    def test_neutral_relationship_does_not_fire(self):
-        gs = make_game_state()
-        apprentice = _make_npc(_NPC_UUID_A, "Apprentice")
-        apothecary = _make_npc(_NPC_UUID_B, "Apothecary")
-        apprentice.relationships = [_Rel(target_uuid=str(_NPC_UUID_B), kind=_RK.NEUTRAL, intensity=0)]
-        _place_both(gs, apprentice, apothecary)
-        _plot_knowledge(gs, apprentice.uuid, "The pharmacist Apothecary mixes salves all day.")
-
-        prompt = npc_turn_mod._build_turn_prompt(apprentice, "Player waits.", gs)
-
-        assert "OPPORTUNITY:" not in prompt
-        assert "Most turns are routine" in prompt
-
-    @allure.story("Opportunity window")
-    @allure.title("Opportunity clause names the specific hostile co-located target")
-    def test_opportunity_clause_names_target(self):
-        gs = make_game_state()
-        brutus = _make_npc(_NPC_UUID_A, "Brutus")
-        marcus = _make_npc(_NPC_UUID_B, "Marcus")
-        brutus.relationships = [_Rel(target_uuid=str(_NPC_UUID_B), kind=_RK.ENEMY, intensity=-3)]
-        _place_both(gs, brutus, marcus)
-
-        prompt = npc_turn_mod._build_turn_prompt(brutus, "Player waits.", gs)
-
-        assert "Marcus" in prompt
-
-    @allure.story("Opportunity window")
-    @allure.title("ENEMY relationship with intensity -2 fires the opportunity clause")
-    def test_enemy_relationship_fires_clause(self):
-        gs = make_game_state()
-        apprentice = _make_npc(_NPC_UUID_A, "Apprentice")
-        apothecary = _make_npc(_NPC_UUID_B, "Apothecary")
-        apprentice.relationships = [
-            _Rel(target_uuid=str(_NPC_UUID_B), kind=_RK.ENEMY, intensity=-2),
-        ]
-        _place_both(gs, apprentice, apothecary)
-
-        prompt = npc_turn_mod._build_turn_prompt(apprentice, "Player waits.", gs)
-
-        assert "OPPORTUNITY:" in prompt
 
 
 _NPC_UUID_C = make_uuid("npc-c")
