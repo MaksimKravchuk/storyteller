@@ -1,9 +1,6 @@
-"""Seed-state builders shared by every benchmark scenario.
+"""Seed-state builders shared by every benchmark scenario (setting, locations, scene, pinned NPCs, state).
 
-Each scenario used to hand-assemble the same pieces — an Ancient-Rome ``Setting``, a ``Location``, a
-``Scene`` whose points of interest mirror it, pinned-UUID ``NPCCard`` objects and a ``GameState`` with
-the player standing in the first location. They live here once so a scenario module only states what
-is *different* about its stage: the prose, the cast and the clock.
+A scenario module states only what is *different* about its stage: the prose, the cast and the clock.
 """
 
 from __future__ import annotations
@@ -58,10 +55,7 @@ def make_location(
     pois: Iterable[str] = (),
     **fields: Any,
 ) -> location_mod.Location:
-    """Build a ``Location`` with one single-name POI per entry of ``pois`` (extra ``fields`` pass through).
-
-    The UUID is pinned when ``location_uuid`` is given.
-    """
+    """Build a ``Location`` with one single-name POI per ``pois`` entry; UUID pinned when given."""
     if pois:
         fields["points_of_interest"] = [PointOfInterest(names=[poi]) for poi in pois]
     location = location_mod.Location(name=name, description=description, **fields)

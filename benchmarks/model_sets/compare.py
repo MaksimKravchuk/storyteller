@@ -1,9 +1,7 @@
 """Cross-set comparison report — entry point.
 
-Walks ``benchmarks/results/`` and renders one markdown table per scenario
-that puts baseline / max / optimal / economy side-by-side. Reads aggregate
-JSON files where they exist and falls back to per-iteration JSONs (so
-partial-success scenarios still appear, with the iteration count visible).
+Renders one markdown table per scenario putting baseline / max / optimal / economy side by side, from
+aggregate JSONs or (for partial-success scenarios) per-iteration JSONs.
 """
 
 from __future__ import annotations

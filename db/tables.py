@@ -54,7 +54,7 @@ _LEN_SHORT = 32
 _LEN_MEDIUM = 64
 _LEN_LONG = 128
 
-# Reusable type instances — avoid WPS204 "overused expression"
+# Reusable type instances
 _TINY_STR = String(_LEN_TINY)
 _SHORT_STR = String(_LEN_SHORT)
 _TZ_TS = TIMESTAMP(timezone=True)

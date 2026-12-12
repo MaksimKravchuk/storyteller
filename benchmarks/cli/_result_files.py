@@ -24,12 +24,7 @@ def write_line(line: str) -> None:
 
 
 def iter_iteration_files(root: Path) -> Iterable[Path]:
-    """Yield every per-iteration JSON archive under ``root``.
-
-    Accepts either a single JSON file or a directory; in the directory case,
-    ``*_aggregate.json`` siblings are excluded so the aggregate's different
-    shape never reaches the per-iteration parser.
-    """
+    """Yield every per-iteration JSON archive under ``root`` (a file or a directory; aggregates excluded)."""
     if root.is_file():
         yield root
         return
@@ -39,11 +34,7 @@ def iter_iteration_files(root: Path) -> Iterable[Path]:
 
 
 def load_per_iteration_payload(path: Path) -> dict[str, Any] | None:
-    """Return the JSON payload if it looks like a per-iteration archive.
-
-    Aggregate archives carry ``element_pass_rates`` at top level — we skip
-    those defensively so a mixed directory still parses correctly.
-    """
+    """Return the JSON payload if it is a per-iteration archive (aggregates carry ``element_pass_rates``)."""
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or _AGGREGATE_KEY in raw:
         return None
@@ -51,12 +42,7 @@ def load_per_iteration_payload(path: Path) -> dict[str, Any] | None:
 
 
 def latest_aggregates(results_dir: Path) -> list[dict]:
-    """One aggregate dict per scenario_id — the last in sorted order wins.
-
-    An archive directory can hold several aggregate files for the same scenario
-    (multiple runs); deduplicating here keeps a portfolio posterior from
-    double-counting history.
-    """
+    """One aggregate dict per scenario_id (last in sorted order wins), so history is never double-counted."""
     by_scenario: OrderedDict[str, dict] = OrderedDict()
     for path in sorted(results_dir.glob("*{0}".format(_AGGREGATE_SUFFIX))):
         payload = json.loads(path.read_text(encoding="utf-8"))

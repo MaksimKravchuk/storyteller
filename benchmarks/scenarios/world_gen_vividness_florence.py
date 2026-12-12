@@ -1,19 +1,8 @@
 """World-generation vividness on a richly-seeded Renaissance Florence setting.
 
-The seed ships a vivid, era-grounded ``Setting`` — multi-sentence traditions and a textured social
-structure — of the kind the enriched Data Miner prompts now produce, and (via the raised setting-summary
-/ social-structure caps) the kind the Scene Builder and NPC Generator now actually receive. The summary
-and social_structure are deliberately long enough to exercise the raised downstream caps (1500 / 800
-chars) — if those caps clipped the text, the era detail would never reach the Scene Builder or NPC
-Generator and the rubric would catch the regression.
-
-Two turns: the player enters a wool-merchants' street off the Mercato Vecchio and takes it in
-(Scene-Builder + Narrator render the locale from the seeded setting), then greets a wool merchant
-(Director → NPCGenerator produces a character who should belong to the seeded social structure).
-
-Vividness is not deterministically assertable, so every element routes through the witness panel
-against the captured narration/dialogue turn text (the ``Setting`` fields themselves are not in
-judge-visible text, but they are echoed there when the wiring works).
+The seeded ``Setting`` summary and social_structure are long enough to exercise the downstream caps
+(1500 / 800 chars): if they clipped, the era detail would never reach the Scene Builder or NPC Generator.
+Two turns (enter a wool-merchants' street, greet a wool merchant); every element is witness-panel judged.
 """
 
 from __future__ import annotations

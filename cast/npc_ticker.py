@@ -1,27 +1,7 @@
 """Deterministic schedule-driven NPC movement between turns.
 
-The :class:`NPCTicker` is the non-LLM counterpart to
-:class:`cast.npc_turn.NPCTurnResolver`. It runs once per turn after
-the LLM-driven NPC turns have been resolved and before the World
-Chronicler is consulted. Its only job is to walk the NPCs currently
-in the player's scene, match each against a default daily schedule
-keyed off their ``occupation``, and evict any NPC whose schedule
-says they are *not* present at the current ``game_state.game_time``.
-
-Evicted NPCs show up in :attr:`TurnOutputs.npc_departures`, which the
-:class:`cast.narrator.Narrator` renders as ``Someone departs: ...``
-lines in the final prose.
-
-Callers can pass ``skip_uuids`` to :meth:`NPCTicker.tick` to shield a
-set of NPCs from eviction for a single turn. :class:`PlanExecutor`
-uses this to exclude NPCs that were *generated* this very turn —
-without it, a bartender placed in a morning tavern by the Scene
-Builder would be evicted before the Narrator ever describes them as
-present, producing ``Someone departs: Marco is still asleep...`` for
-a character the player has never met.
-
-No LLM calls, no schema, no persistence: every decision is a pure
-function of ``game_state.game_time`` + each NPC's ``occupation``.
+Evicts scene NPCs whose occupation schedule marks them absent at the current
+``game_time``; departures land in :attr:`TurnOutputs.npc_departures`.
 """
 
 from __future__ import annotations
@@ -46,21 +26,13 @@ _NIGHT = "night"
 
 @dataclass(frozen=True)
 class NPCScheduleSlot:
-    """One time-of-day slot in an NPC's daily schedule.
-
-    When ``present`` is True the NPC stays in whichever scene they are
-    already in and ``activity`` is ignored. When ``present`` is False
-    the ticker evicts them and uses ``activity`` as the human-readable
-    departure line for the Narrator (e.g. ``"heads off to the
-    barracks for the night watch"``).
-    """
+    """One time-of-day slot; when absent, ``activity`` is the Narrator's departure line."""
 
     present: bool
     activity: str = ""
 
 
-# A full daily schedule: one slot per time-of-day label used by
-# :meth:`GameState.advance_clock`. Keys match ``game_state.game_time``.
+# Keys match ``game_state.game_time``.
 DailySchedule = Mapping[str, NPCScheduleSlot]
 
 _PRESENT = NPCScheduleSlot(present=True)
@@ -110,12 +82,7 @@ _DEFAULT_SCHEDULES: types.MappingProxyType[str, DailySchedule] = types.MappingPr
 
 
 def get_schedule_for(occupation: str | None) -> DailySchedule:
-    """Return the default daily schedule for an NPC ``occupation``.
-
-    Unknown or empty occupations fall back to the always-present
-    schedule, which means the ticker becomes a no-op for that NPC.
-    Matching is case-insensitive on a stripped occupation string.
-    """
+    """Return the default daily schedule for ``occupation`` (case-insensitive; unknown = always present)."""
     key = (occupation or "").strip().lower()
     return _DEFAULT_SCHEDULES.get(key, _ALWAYS_PRESENT)
 
@@ -127,27 +94,14 @@ def is_on_shift(occupation: str | None, time_of_day: str) -> bool:
 
 
 def _departure_line(npc: Any, slot: NPCScheduleSlot, game_state: GameState) -> str:
-    """Render a departure line that reads naturally under ``Someone departs:``.
-
-    The label is gated on ``player.known_npcs`` via
-    :meth:`NPCCard.label_for_player` — the same gate the on-shift and
-    scene ``people visible`` producers already use — so an NPC the
-    player has not met departs as their ``short_descriptor`` (or
-    ``occupation`` fallback), never their proper name. An introduced
-    NPC keeps the ``"Name (Occupation)"`` shape.
-    """
+    """Render a departure line; unmet NPCs are labelled by descriptor, never their proper name."""
     label = npc.label_for_player(game_state, npc.occupation or "resident")
     activity = slot.activity or "steps away"
     return "{0} {1}".format(label, activity)
 
 
 class NPCTicker:
-    """Deterministic NPC departure resolver.
-
-    Holds a reference to the live :class:`GameState`; callers invoke
-    :meth:`tick` once per turn from
-    :class:`cast.director_execution.PlanExecutor`.
-    """
+    """Deterministic NPC departure resolver, ticked once per turn."""
 
     def __init__(self, game_state: GameState) -> None:
         self._gs = game_state
@@ -157,30 +111,10 @@ class NPCTicker:
         raw_outputs: turn_outputs.TurnOutputs,
         skip_uuids: set[UUID] | None = None,
     ) -> None:
-        """Evict schedule-absent NPCs from the current scene.
+        """Evict schedule-absent NPCs from the scene and append their departure lines.
 
-        ``skip_uuids`` is an optional set of NPC UUIDs to shield from
-        eviction for this tick only. :class:`PlanExecutor` populates
-        it with NPCs that were *generated this very turn* so that a
-        freshly-placed bartender in a morning tavern is not evicted
-        before the Narrator ever describes them as present.
-
-        Mutations (all in place):
-
-        * ``game_state.current_scene.npcs_present`` — filtered down
-          to the NPCs that remain present at the current time of day.
-        * ``raw_outputs.npc_departures`` — extended with one
-          human-readable line per evicted NPC. The list is *appended*
-          to rather than replaced, so the ticker composes with any
-          other future producer of departure lines without stomping
-          on its output.
-
-        This method is a no-op when there is no current scene, when
-        the scene has no NPCs, or when every NPC's schedule says
-        "present" for the current ``game_time``. It never calls the
-        LLM and never raises on missing NPC records — unknown UUIDs
-        are silently kept in place so a stale ``SceneNPC`` cannot
-        wedge the turn.
+        ``skip_uuids`` shields NPCs generated this turn, so a freshly placed
+        bartender isn't evicted before the Narrator ever describes them.
         """
         scene = self._gs.current_scene
         if scene is None or not scene.npcs_present:
@@ -194,10 +128,8 @@ class NPCTicker:
         if not departures:
             return
 
-        # Preserve each departing NPC's session memories as hearsay for
-        # the rest of the city BEFORE mutating the scene. Skipping this
-        # would silently garbage-collect player-caused events (KER-9)
-        # every time an NPC's schedule swings out of the tavern.
+        # Preserve departing NPCs' memories as hearsay BEFORE mutating the scene,
+        # or player-caused events are lost whenever a schedule swings out.
         for uuid in departing_uuids:
             preserve_departing_npc_memories(
                 self._gs.knowledge_graph,
@@ -215,12 +147,7 @@ class NPCTicker:
         time_of_day: str,
         skip_uuids: AbstractSet[UUID],
     ) -> tuple[list[Any], list[str], list[UUID]]:
-        """Split scene NPCs into (kept, departure_lines, departing_uuids).
-
-        Uninitialised shells (``uuid=None``) and ``skip_uuids`` (same-turn
-        generated NPCs) are always kept. ``departing_uuids`` lets
-        :meth:`tick` preserve memories before the scene mutation.
-        """
+        """Split scene NPCs into (kept, departure_lines, departing_uuids)."""
         remaining: list[Any] = []
         departures: list[str] = []
         departing_uuids: list[UUID] = []
@@ -236,10 +163,7 @@ class NPCTicker:
     def _departure(self, npc_uuid: UUID | None, time_of_day: str, skip_uuids: AbstractSet[UUID]) -> str | None:
         """Return a departure line if this NPC should leave, else None.
 
-        Shells, shielded and unknown UUIDs stay put. Active tactical goals override the schedule:
-        a guard who just took a swing at the player isn't going to wander off
-        to the barracks because the clock rolled past sundown; the
-        :func:`tick_tactical_ttl` sweep later in the turn retires the override.
+        Shells, shielded and unknown UUIDs stay put; an active tactical goal overrides the schedule.
         """
         if npc_uuid is None or npc_uuid in skip_uuids:
             return None

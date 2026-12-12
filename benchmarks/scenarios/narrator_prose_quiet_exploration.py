@@ -90,14 +90,7 @@ def _no_npc_hallucinated(
     captured: list[CapturedTurn],
     _snapshots: list[GameState],
 ) -> DeterministicResult:
-    """No dialogue lines or NPC turns appear across the captured turns.
-
-    The seed ships zero NPCs and the script never invokes one. Any
-    dialogue or npc_turn entry across the run is a hallucination —
-    the Narrator or upstream agent invented a character to fill the
-    silence, which corrupts the Chronicler's worldview and the
-    player's expectations.
-    """
+    """No dialogue lines or NPC turns appear: the seed has zero NPCs, so any would be a hallucination."""
     hallucinated: list[str] = []
     for turn in captured:
         for entry in turn.turn_outputs.dialogue:

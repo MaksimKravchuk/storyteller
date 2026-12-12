@@ -3,7 +3,7 @@
 Baselines are git-tracked so the canonical "current main" reference travels with
 the repo. Each scenario has at most one baseline file at
 ``benchmarks/baselines/<scenario_id>.json``. Also holds the dict->dataclass loader for
-:class:`ScenarioAggregate` loader, shared with the CLI readers of ``*_aggregate.json`` archives.
+:class:`ScenarioAggregate`, shared with the CLI readers of ``*_aggregate.json`` archives.
 """
 
 from __future__ import annotations

@@ -284,11 +284,7 @@ async def run_judge(
     cfg: Config,
     temperature: float = _JUDGE_TEMPERATURE,
 ) -> JudgeVote:
-    """Dispatch one judge call and return its vote.
-
-    On a JSON-parse failure the prompt is retried once with a reminder
-    appended. ERROR is returned only when both attempts fail.
-    """
+    """Dispatch one judge call, retrying once with a JSON reminder; ERROR only when both attempts fail."""
     start = time.monotonic()
     try:
         body = await _send_judge_prompt(member, call, cfg, temperature)

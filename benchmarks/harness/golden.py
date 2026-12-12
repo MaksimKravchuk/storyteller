@@ -1,9 +1,7 @@
 """Read / write / compare golden narration snapshots under ``benchmarks/golden/``.
 
-Golden narration snapshots are git-tracked byte-exact references for benchmark
-scenario narration. They intentionally exclude volatile run metadata such as
-wall-clock timestamps, durations, judge panel output, and scores. The no-LLM read /
-compare helpers check narration drift without replacing witness-panel evaluation.
+Snapshots are git-tracked byte-exact narration references without volatile run metadata (timestamps, durations,
+judge output, scores). They check narration drift; they do not replace witness-panel evaluation.
 """
 
 from __future__ import annotations
@@ -109,13 +107,7 @@ def serialise_snapshot(payload: Mapping[str, object]) -> str:
 
 
 def load_narration_index(root: Path) -> ScenarioIndex:
-    """Load ``scenario_id -> turn text`` from golden snapshot JSON files.
-
-    Only per-turn player actions and narration are retained. Witness-panel
-    scoring, reliability counters, durations, model metadata, and full
-    ``turn_outputs`` payloads are intentionally ignored so this helper checks
-    narration drift without replacing semantic/witness-panel evaluation.
-    """
+    """Load ``scenario_id -> turn text`` (player actions and narration only) from golden snapshot files."""
     index: ScenarioIndex = {}
     if not root.exists():
         return index

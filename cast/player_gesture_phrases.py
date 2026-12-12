@@ -1,22 +1,8 @@
 """Locale-aware action phrases for structured player gestures.
 
-When a player taps an in-prose entity or a map place instead of typing,
-the web client sends a language-neutral gesture ``{intent, entity_kind,
-entity_id}`` rather than a phrase. The server resolves the target's
-player-visible name and composes the action *in the session language*
-here, so non-English play is never broken by a hardcoded English verb
-(the hard constraint from ADR-0006 / ADR-0010).
-
-:class:`GesturePhrases` bundles one format string per intent for a
-single locale; ``{0}`` is the target-name slot. :func:`get_gesture_phrases`
-returns the bundle for the player's chosen language, falling back to
-English for unsupported locales — mirroring :mod:`cast.narrator_labels`.
-
-v1 limitation: the Russian phrases inject the target name in its
-nominative form without pymorphy3 declension (e.g. "поговорить с
-стражник" rather than the declined "со стражником"). This still
-satisfies the hard constraint — Russian output, no English verb — and
-matches the same imperfection the ``narrator_labels`` precedent accepts.
+Tapped entities arrive as language-neutral gestures; the action is composed in the
+session language so no English verb leaks into non-English play (ADR-0006 / ADR-0010).
+Russian names are not declined (nominative only), as in :mod:`cast.narrator_labels`.
 """
 
 from __future__ import annotations
@@ -28,11 +14,7 @@ from prompts.locales import Locale, make_locale_lookup
 
 @dataclass(frozen=True)
 class GesturePhrases:
-    """Action phrases for one locale, keyed by gesture intent.
-
-    Every field is a *format string* embedding a single ``{0}``
-    placeholder for the resolved, player-visible target name.
-    """
+    """Action phrases for one locale; each field is a format string with a ``{0}`` target-name slot."""
 
     examine: str  # "examine {0}"
     talk: str  # "talk to {0}"

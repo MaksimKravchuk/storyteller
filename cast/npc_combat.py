@@ -1,12 +1,6 @@
-"""Contest outcomes for autonomous NPC actions: prediction, memory, commit.
+"""Contest outcomes for autonomous NPC actions: dice, not the LLM, decide hurt/killed/unmoved.
 
-When an NPC's autonomous action lands a contest, dice — not the LLM —
-decide whether the target is hurt, killed, or unmoved.
-:func:`predict_contest_outcome` is pure; :func:`commit_outcome` mutates the
-target (and seeds a grudge if it survives); :func:`persist_combat_memory`
-writes a LOCAL knowledge-graph node — both combatants' names, the attack
-verb and the resolution clause — with co-located NPCs as witnesses.
-:func:`apply_contest_aftermath` runs the three in the only safe order.
+:func:`apply_contest_aftermath` predicts, persists the witness memory, then commits — the only safe order.
 """
 
 from __future__ import annotations
@@ -41,12 +35,7 @@ class OutcomeKind(str, Enum):
 
 @dataclass(frozen=True)
 class PredictedOutcome:
-    """Pure-function prediction of how a contest changes its target.
-
-    ``kind`` distinguishes a physical_status change from a current_mood
-    change — used by the memory writer to pick the right verb
-    ("attacked" vs "intimidated") so persisted events read truthfully.
-    """
+    """Pure-function prediction of how a contest changes its target."""
 
     new_value: str
     kind: OutcomeKind
@@ -68,11 +57,7 @@ _PREDICTED_OUTCOMES: MappingProxyType[tuple[ContestType, ContestOutcome], Predic
 
 
 def predict_contest_outcome(contest_roll: ContestRoll | None) -> PredictedOutcome | None:
-    """Pure prediction: what new state would the dice produce, if any?
-
-    Returns ``None`` when the dice don't dictate a state change (target
-    resisted, no roll, contest type that doesn't mutate state).
-    """
+    """Return the state change the dice dictate, or ``None`` when there is none."""
     if contest_roll is None:
         return None
     return _PREDICTED_OUTCOMES.get((contest_roll.contest_type, contest_roll.outcome))
@@ -100,15 +85,7 @@ _RESOLUTION: MappingProxyType[tuple[OutcomeKind, str], tuple[str, str]] = Mappin
 
 @dataclass(frozen=True)
 class CombatEvent:
-    """Inputs for :func:`persist_combat_memory`.
-
-    ``location_id=None`` falls back to the current scene's
-    location; off-scene callers (the background ticker) pass the
-    actor's own location id. ``kind`` and ``new_value`` together pick
-    the resolution clause in the persisted event text — physical+dead
-    reads as a lethal kill, physical+wounded as a non-lethal hit, and
-    mood+frightened as a successful intimidation.
-    """
+    """Inputs for :func:`persist_combat_memory`; ``location_id=None`` means the current scene's location."""
 
     actor: NPCCard
     target: NPCCard
@@ -118,14 +95,7 @@ class CombatEvent:
 
 
 def _format_combat_event(event: CombatEvent) -> str:
-    """Render the LOCAL memory text describing the clash *and its resolution*.
-
-    The clause carries who won, the severity (lethal vs non-lethal for
-    physical, intimidation submission for mood), and the new state — so
-    co-located witnesses can later recall how the fight ended, not just
-    that one started. The trailing ``; X is now Y.`` keeps the new
-    state explicit alongside the narrative phrasing.
-    """
+    """Render the LOCAL memory text describing the clash *and its resolution*."""
     clause_template, _verb = _RESOLUTION[(event.kind, event.new_value)]
     clause = clause_template.format(target=event.target.name)
     return "{0} {1}; {2} is now {3}.".format(event.actor.name, clause, event.target.name, event.new_value)
@@ -185,12 +155,7 @@ async def apply_contest_aftermath(
 ) -> None:
     """Predict the dice outcome, persist the combat memory, then commit it.
 
-    Shared by the on-scene aftermath (:mod:`cast.npc_goal_resolution`) and
-    the off-scene KILL resolver (:mod:`cast.npc_background_tick`). Order is
-    atomic: the memory record is persisted *before* the target's state
-    mutates, so a memory-write failure leaves the target untouched (no dead
-    body without a memory of the kill). ``location_id=None`` falls back to
-    the current scene's location (see :class:`CombatEvent`).
+    Memory is written *before* the target mutates, so a write failure leaves no body without a memory.
     """
     predicted = predict_contest_outcome(contest_roll)
     if predicted is None:

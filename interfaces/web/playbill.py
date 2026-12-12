@@ -1,8 +1,6 @@
 """Build and store the library playbill for a freshly started story, and the library cards that show it.
 
-The playbill is a deterministic projection of the post-prologue
-``GameState`` (like :func:`interfaces.web.views.build_world_view`): no LLM call, so every
-story gets a poster for free. Cast names route through
+The playbill is a deterministic (no-LLM) projection of the post-prologue ``GameState``; cast names route through
 ``build_world_view`` and therefore ``NPCCard.label_for_player``.
 """
 

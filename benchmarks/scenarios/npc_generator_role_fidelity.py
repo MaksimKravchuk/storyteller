@@ -1,15 +1,8 @@
 """NPCGenerator role fidelity for two distinctive personas.
 
-The seed puts the player in a small market plaza adjacent to the Temple of Vesta, with one open world
-thread that gates the Director toward materialising a blind beggar (who haunts the temple steps) and a
-Roman senator (who visits weekly to give alms). The scene ships no NPCs — the first scripted turn
-triggers Director→NPCGenerator for the beggar, the third for the senator. The script avoids any line
-that would let the Director skip NPCGenerator by re-using an existing scene NPC.
-
-Two deterministic checks confirm the engine actually materialised a beggar-typed and a senator-typed NPC
-card by the end of the run, with the requested role surfacing in the card text. Two evidence-LLM checks
-then ask the witness panel whether the prose / dialogue surrounding each NPC reads as coherent with the
-requested role.
+The NPC-free plaza by the Temple of Vesta forces Director→NPCGenerator to materialise a blind beggar (turn 1)
+and a Roman senator (turn 3). Deterministic checks confirm both cards exist with the requested role; evidence-LLM
+checks ask whether the surrounding prose / dialogue fits each role.
 """
 
 from __future__ import annotations

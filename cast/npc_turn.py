@@ -1,9 +1,4 @@
-"""NPC autonomous turn resolution.
-
-After the player's turn, each active NPC in the scene gets a chance
-to act.  Actions are LLM-driven via the NPC's Actor agent and returned
-as structured ``NPCAction`` results.
-"""
+"""NPC autonomous turn resolution: each active scene NPC's Actor picks an ``NPCAction``."""
 
 import asyncio
 import json as _json
@@ -49,9 +44,7 @@ _ACTION_TO_CONTEST: MappingProxyType[str, ContestType] = MappingProxyType(
 
 _MAX_RAW_PREVIEW = 200
 
-# Tail of the scene action log shown to NPCs each turn. Bounded so a
-# long scene does not blow up the prompt; full log stays in GameState
-# for scene-end consolidation.
+# Tail of the scene action log shown to NPCs; the full log stays in GameState.
 _MAX_SCENE_LOG_ENTRIES = 25
 _MAX_SCENE_LOG_DESC_CHARS = 200
 
@@ -131,10 +124,7 @@ def _apply_scene_mutation(
 ) -> None:
     """Take an NPC who walks away out of the current scene.
 
-    Their home place (``Location.npcs_present``) is kept: they stepped out,
-    they did not move house, so they are back the next time the place is
-    rebuilt and their schedule has them there (ADR-0023). Moving house is
-    the ``MOVE_NPC`` effect's job.
+    Their home place is kept: they stepped out, not moved house (ADR-0023).
     """
     if action_type != "MOVE":
         return
@@ -166,12 +156,7 @@ def _filter_successful(
     gathered: list[NPCAction | BaseException],
     eligible: list[tuple[str, Any, Any]],
 ) -> list[NPCAction]:
-    """Keep successful NPC actions and log failures.
-
-    ``CancelledError`` is re-raised rather than logged: it inherits from
-    ``BaseException``, and swallowing it would turn cooperative
-    cancellation of the gathered NPC turns into a routine error line.
-    """
+    """Keep successful NPC actions and log failures; ``CancelledError`` is re-raised."""
     actions: list[NPCAction] = []
     for idx, outcome in enumerate(gathered):
         if isinstance(outcome, asyncio.CancelledError):
@@ -202,17 +187,10 @@ class NPCTurnResolver:
         is_aggressive: bool = False,
         player_action_type: str = "",
     ) -> list[NPCAction]:
-        """Resolve all NPC turns after the player's action.
+        """Resolve all NPC turns concurrently after the player's action.
 
-        ``witnessed_events`` threads the KER-18 proximity-witness
-        broadcast from ``TurnOutputs`` into every per-NPC turn prompt.
-        Guards in the same location as the vandalism receive an
-        INCIDENT clause and react on the same turn the player smashes
-        the shutter; other occupations get the vanilla prompt.
-
-        Every eligible NPC resolves concurrently. ``is_aggressive`` only
-        decides whether routine NPCs may sit the turn out: visible
-        violence wakes everyone.
+        ``witnessed_events`` gives co-located guards an INCIDENT clause. ``is_aggressive``
+        only decides whether routine NPCs may sit the turn out.
         """
         eligible = self._eligible_npcs()
         if not is_aggressive and scene_action_log_mod.this_turn_npc_replies(self._gs.scene_action_log):
@@ -273,11 +251,7 @@ class NPCTurnResolver:
         witnessed_events: list[WitnessedAggression],
     ) -> NPCAction:
         """Ask one NPC's Actor what they do, parse response, roll if needed."""
-        # Refresh the NPC's deterministic mood + relationship drift from its
-        # charged memories before the autonomous-turn prompt reads
-        # ``current_mood`` — mirrors the dialogue path so an NPC the player
-        # never addresses still acts on a fresh grudge instead of a stale
-        # mood. Derivation is pure and idempotent within a turn.
+        # Refresh mood from charged memories before the prompt reads ``current_mood`` (idempotent per turn).
         _em.apply_emotional_state(
             npc,
             self._gs.knowledge_graph,
@@ -306,15 +280,7 @@ def _pick_incident_for_npc(
     game_state: GameState,
     witnessed_events: list[WitnessedAggression] | None,
 ) -> WitnessedAggression | None:
-    """Return the first witnessed event that applies to this NPC.
-
-    Only NPCs whose occupation passes :func:`is_guard_occupation` see
-    an incident — this matches the Linear issue scope of "guards and
-    watchmen" and keeps tailors and beggars from parroting alarm
-    responses. The event must also pin to the NPC's current scene
-    location so a shutter smash in the Forum does not surface in a
-    tavern prompt.
-    """
+    """Return the first witnessed event in this scene's location, for guard-occupation NPCs only."""
     if not witnessed_events or not is_guard_occupation(npc.occupation):
         return None
     scene = game_state.current_scene
@@ -347,12 +313,7 @@ def _drop_routine_npcs(
 
 
 def _coerce_player_utterance(player_input: PlayerUtterance | str) -> PlayerUtterance:
-    """Wrap a bare string in a placeholder :class:`PlayerUtterance`.
-
-    Lets tests that only exercise the INCIDENT / OPPORTUNITY / peer
-    clauses pass the raw player text without constructing the full
-    schema. Production callers always pass a real PlayerUtterance.
-    """
+    """Wrap a bare string (test convenience) in a placeholder :class:`PlayerUtterance`."""
     if isinstance(player_input, PlayerUtterance):
         return player_input
     return PlayerUtterance(appearance="", action_type="", text=player_input)
@@ -364,18 +325,7 @@ def _build_turn_prompt(
     game_state: GameState,
     witnessed_events: list[WitnessedAggression] | None = None,
 ) -> str:
-    """Build the prompt for an NPC's autonomous turn.
-
-    ``player_utterance`` carries the per-turn ``Recent events:`` cue
-    (literary phrasing built from the player's appearance + action
-    type + raw input). A bare string is accepted for tests that only
-    exercise the OPPORTUNITY / INCIDENT paths and do
-    not care about the player utterance's verb mapping; it is wrapped
-    in a placeholder :class:`PlayerUtterance` with no appearance.
-
-    Other clauses (KER-18 INCIDENT for guard-occupation NPCs,
-    opportunity gate) layer in on top.
-    """
+    """Build the prompt for an NPC's autonomous turn: base cue plus scene-log/INCIDENT/OPPORTUNITY clauses."""
     utterance = _coerce_player_utterance(player_utterance)
     opportunity = _npo.get_opportunity_clause(npc, game_state)
     base_prompt = _format_base_turn_prompt(
@@ -435,13 +385,7 @@ def _format_base_turn_prompt(
 
 
 def _format_scene_log_clause(scene_action_log: list[Any], player: Any) -> str | None:
-    """Render the per-scene chronological log as a prompt clause.
-
-    Returns ``None`` when the log is empty so the caller can omit the
-    section. Caps the rendered tail at :data:`_MAX_SCENE_LOG_ENTRIES`
-    so a long scene cannot inflate the prompt; the full log stays in
-    :class:`GameState` for scene-end consolidation regardless.
-    """
+    """Render the tail of the scene action log as a prompt clause, or ``None`` when empty."""
     if not scene_action_log:
         return None
     appearance = player_context.format_player_appearance(player)
@@ -456,7 +400,7 @@ def _format_scene_log_clause(scene_action_log: list[Any], player: Any) -> str | 
 
 
 def _format_incident_clause(npc: Any, incident: WitnessedAggression) -> str:
-    """Render the KER-18 guard-witness incident clause for a prompt."""
+    """Render the guard-witness incident clause for a prompt."""
     return (
         "INCIDENT: You have just witnessed: {description}\n"
         "You are a {occupation} standing in this location. Decide in "

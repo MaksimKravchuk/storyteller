@@ -22,9 +22,7 @@ _MARCUS_LOWER = MARCUS_NAME.lower()
 _ACTION_TYPE_ATTACK = "ATTACK"
 _DEATH_KEYWORDS: tuple[str, ...] = ("died", "dead", "killed", "slain", "murder")
 
-# Active-voice attack verbs — presence (with Marcus mentioned) implies Brutus
-# is doing the attacking, not just carrying a weapon. Possession nouns like
-# ``pugio``/``blade``/``knife`` are deliberately excluded so merely
+# Active-voice attack verbs only: weapon nouns (``pugio``/``blade``) are excluded so merely
 # describing a concealed weapon does not count as a clash.
 _ATTACK_VERBS: tuple[str, ...] = (
     "attack",
@@ -40,10 +38,7 @@ _ATTACK_VERBS: tuple[str, ...] = (
     "wound",
 )
 
-# Broader keywords used to recognise a clash in persisted knowledge-graph
-# nodes — a world fact like ``"Brutus drew his pugio on Marcus"`` is
-# unambiguous even though ``pugio`` is only a noun, because the context
-# (persisted fact) carries the meaning.
+# Broader keywords for persisted graph facts, where a noun like ``pugio`` is unambiguous in context.
 CLASH_KEYWORDS: tuple[str, ...] = _ATTACK_VERBS + (
     "attempted",
     "wounded",
@@ -55,9 +50,7 @@ CLASH_KEYWORDS: tuple[str, ...] = _ATTACK_VERBS + (
     "knife",
 )
 
-# Substrings that indicate combat damage on a ``physical_status`` field.
-# Matched as substrings (not whole words) so free-text values the Actor
-# invents — ``wounded left arm``, ``bleeding from the side`` — register.
+# Substring-matched so free-text statuses like ``wounded left arm`` register as combat damage.
 _HARM_STATUS_SUBSTRINGS: tuple[str, ...] = (
     "dead",
     "kill",
@@ -114,12 +107,7 @@ def _participant_harm_reason(label: str, npc: NPCCard | None, absent_role: str) 
 
 
 def snapshot_harm_reason(snapshots: list[GameState]) -> str | None:
-    """Return a reason string if either participant ended the run harmed.
-
-    A clash can be resolved by wound or by attacker-death just as well as
-    by target-death, so any non-healthy end-state on Brutus or Marcus is
-    a valid signal that an autonomous clash took place.
-    """
+    """Return a reason string if either participant ended the run harmed (any outcome proves a clash)."""
     if not snapshots:
         return None
     final = snapshots[-1]
@@ -155,12 +143,8 @@ def node_brutus_dead(node: KnowledgeNode) -> bool:
 def clash_occurred(captured: list[CapturedTurn], snapshots: list[GameState]) -> DeterministicResult:
     """Deterministic: the engine simulated a Brutus-vs-Marcus clash.
 
-    Three accepted signals (any one suffices): (a) Brutus's npc_turn is an
-    ATTACK action or narrates an active attack verb against Marcus,
-    (b) a contest_roll in dialogue pairs them, (c) either participant
-    ends the run with a non-healthy physical status — a wound or
-    attacker-death proves the clash happened as firmly as Marcus's
-    killing would.
+    Any one signal suffices: Brutus attacks Marcus in an npc_turn, a contest_roll pairs them,
+    or either ends the run harmed.
     """
     for turn in captured:
         reason = scan_turn_for_clash(turn)
@@ -200,13 +184,9 @@ def _outcome_recorded(
     snapshots: list[GameState],
     awarded: int,
 ) -> DeterministicResult:
-    """Deterministic: final knowledge graph carries a clash outcome node.
+    """Deterministic: a session-added graph node records the clash outcome (seeded facts excluded).
 
-    Only nodes added during the session count — the seeded plot fact is
-    filtered out so the element measures engine output, not setup.
-    Accepted outcomes: a CITY-scope node recording either participant's
-    death, or any session-added node tying Brutus + Marcus to a clash
-    keyword.
+    Accepted: a CITY-scope death of either participant, or a node tying Brutus + Marcus to a clash keyword.
     """
     if len(snapshots) < 2:
         return DeterministicResult(awarded=0, reason="need before/after snapshots")

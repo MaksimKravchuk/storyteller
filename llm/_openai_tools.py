@@ -8,14 +8,10 @@ from typing import Any
 
 from llm.message import Tool, ToolCall
 
-# Centralised OpenAI payload keys so the string doesn't repeat through the
-# translation helpers (flake8 WPS226 caps literal re-use at 3).
 _KEY_TYPE = "type"
 _TYPE_JSON_SCHEMA = "json_schema"
 _TYPE_FUNCTION = "function"
 
-# Type alias for the OpenAI ``tools`` wire payload kept to one name so
-# signatures stay within the WPS221 Jones-complexity limit.
 _WireToolsList = list[dict[str, Any]]
 
 
@@ -33,16 +29,8 @@ class _StrictSchemaNormalizer:
     def wrap(cls, schema: dict[str, Any], name: str) -> dict[str, Any]:
         """Return the full ``{"type": "json_schema", ...}`` payload.
 
-        The input ``schema`` is never mutated — a deep copy is normalized
-        in place before being returned inside the envelope.
-
-        Note: Pydantic fields with defaults (e.g. ``scope: Literal["local",
-        "remote"] = "remote"``) emit a ``default`` key that OpenAI's strict
-        validator forbids. We strip it, so the LLM is now *required* to
-        produce the field explicitly — the Pydantic default no longer fills
-        in on LLM omission because strict mode does not allow omissions.
-        Behavior-compatible for enum/literal fields (the LLM just picks a
-        valid value), but worth knowing when adding new optional fields.
+        Strict mode strips ``default`` keys, so the LLM must emit every field; Pydantic defaults
+        never fill in. Keep that in mind when adding optional fields.
         """
         return {
             _KEY_TYPE: _TYPE_JSON_SCHEMA,
@@ -66,9 +54,7 @@ class _StrictSchemaNormalizer:
         if not isinstance(node, dict):
             return
         node.pop("default", None)
-        # Pydantic emits the non-standard ``format: "uuid4"`` for ``UUID4``
-        # fields; OpenAI's strict validator only accepts the standard
-        # ``"uuid"`` and rejects the request outright otherwise.
+        # OpenAI strict mode rejects Pydantic's non-standard ``format: "uuid4"``.
         if node.get("format") == "uuid4":
             node["format"] = "uuid"
         properties = node.get("properties")
@@ -93,23 +79,14 @@ class _StrictSchemaNormalizer:
 
 
 def _build_wire_tools(tools: tuple[Tool, ...] | None) -> _WireToolsList | None:
-    """Translate tool definitions into the OpenAI ``tools`` payload.
-
-    Returns ``None`` when no tools are exposed this call, so the key
-    is omitted from the request entirely.
-    """
+    """Translate tool definitions into the OpenAI ``tools`` payload (``None`` omits the key)."""
     if not tools:
         return None
     return [_wire_tool_entry(tool) for tool in tools]
 
 
 def _build_wire_tool_choice(tool_choice: str | None) -> Any:
-    """Translate the portable ``tool_choice`` knob into OpenAI's shape.
-
-    Accepts ``"auto"``, ``"required"``, or a tool name (forces that
-    specific function). Returns ``None`` when the caller did not pin
-    a choice; OpenAI defaults to ``"auto"`` in that case.
-    """
+    """Translate the portable ``tool_choice`` (a mode or a tool name) into OpenAI's shape."""
     if tool_choice is None:
         return None
     if tool_choice in {"auto", "required", "none"}:
@@ -119,12 +96,9 @@ def _build_wire_tool_choice(tool_choice: str | None) -> Any:
 
 
 def _parse_response_tool_calls(choice: Any) -> list[ToolCall]:
-    """Extract ``ToolCall`` objects from an OpenAI ``ChatCompletion`` choice.
+    """Extract ``ToolCall`` objects from an OpenAI choice, decoding JSON ``arguments``.
 
-    OpenAI returns ``arguments`` as a JSON string; we decode it here
-    so callers always see a ``dict``. Malformed JSON is wrapped into
-    ``{"__raw__": <string>}`` rather than crashing, so the raw payload
-    remains available for assertions and log inspection.
+    Malformed JSON becomes ``{"__raw__": <string>}`` instead of crashing.
     """
     raw_calls = getattr(choice.message, "tool_calls", None) or []
     parsed = [_build_tool_call_obj(raw) for raw in raw_calls]

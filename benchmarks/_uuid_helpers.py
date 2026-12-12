@@ -1,10 +1,4 @@
-"""Deterministic UUID helper for benchmark scenarios.
-
-Mirrors ``tests/_uuid_helpers.make_uuid`` so benchmark fixtures can use
-readable labels (``"marcus"``, ``"tavern"``) and still emit valid
-``pydantic.UUID4`` values that compare equal across producer/consumer
-boundaries within the same scenario.
-"""
+"""Deterministic UUID helper for benchmark scenarios (mirrors ``tests/_uuid_helpers.make_uuid``)."""
 
 from __future__ import annotations
 

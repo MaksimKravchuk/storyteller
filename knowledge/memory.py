@@ -32,15 +32,8 @@ _SUMMARISER_USER_PROMPT = (
     "Write in the language of the conversation.\n\n"
 )
 
-# A 2-tuple ``(npc_id, transcript)`` carries no slots; a 3-tuple
-# ``(npc_id, transcript, slots)`` adds explicit subject/object/action
-# values; a 4-tuple ``(npc_id, transcript, slots, charge)`` additionally
-# stamps an emotional :class:`~knowledge.charge.ChargePreset` on the
-# resulting node (e.g. a retaliation memory). All forms feed
-# ``summarize_interactions_batch``; the charge defaults to neutral so a
-# plain dialogue summary stays a scope boundary (felt charge rides combat
-# / retaliation memories, not chit-chat).
-# The normalised 4-tuple every pair is widened to before a node is built.
+# ``(npc_id, transcript[, slots[, charge]])``; omitted slots are empty and charge defaults to neutral
+# (felt charge rides combat / retaliation memories, not chit-chat).
 SplitPair = tuple[UUID, str, MemorySlots, charge_presets.ChargePreset]
 _BarePair = tuple[UUID, str]
 _SlotsPair = tuple[UUID, str, MemorySlots]
@@ -62,15 +55,9 @@ def _merge_into_duplicate(
     summary_text: str,
     charge: charge_presets.ChargePreset,
 ) -> bool:
-    """Fold a near-duplicate summary into the existing node, upgrading its charge.
+    """Fold a near-duplicate summary into the existing node; ``True`` when one exists.
 
-    Returns ``True`` when a near-duplicate personal memory of *npc_id*
-    exists, so the caller skips creating a redundant node. A more strongly
-    charged write (e.g. a retaliation summary that paraphrases the same
-    exchange as an earlier neutral dialogue summary) raises the duplicate's
-    charge **in place** rather than being dropped by dedup, so the
-    emotional-memory subsystem still sees the event. Charge only ever rises,
-    never downgrades.
+    A stronger charge is raised in place (never lowered) so emotional memory still sees the event.
     """
     duplicate = memory_dedup.find_near_duplicate_memory(graph, npc_id, summary_text)
     if duplicate is None:
@@ -83,23 +70,13 @@ def _merge_into_duplicate(
 
 
 def record_player_learned_fact(player: PlayerState, canonical_id: UUID | None) -> None:
-    """Add the canonical memory UUID to ``player.learned_facts``, if any.
-
-    Called by witness-broadcast paths that want the Character sidebar
-    to render a ``RememberedFact`` for events the player witnessed.
-    ``canonical_id=None`` is a no-op so callers can pass
-    ``MemoryEventResult.canonical_id`` unconditionally.
-    """
+    """Add the canonical memory UUID to ``player.learned_facts``; ``None`` is a no-op."""
     if canonical_id is not None:
         player.learned_facts.add(canonical_id)
 
 
 class MemoryManager:
-    """Creates and manages memory nodes from in-game interactions.
-
-    Uses the LLM to summarise conversations and events into compact
-    knowledge nodes that are stored in the graph.
-    """
+    """Creates memory nodes from in-game interactions, LLM-summarising conversations."""
 
     def __init__(
         self,
@@ -117,31 +94,16 @@ class MemoryManager:
         salience: float = salience_presets.ROUTINE_DIALOGUE,
         subject_id: UUID | None = None,
     ) -> None:
-        """Summarise many interactions concurrently into memory nodes.
+        """Summarise many :data:`DialoguePair` interactions concurrently into memory nodes.
 
-        Each ``pair`` is ``(npc_id, interaction_log)``,
-        ``(npc_id, interaction_log, slots)``, or
-        ``(npc_id, interaction_log, slots, charge)``. ``salience`` is the
-        importance score stamped on every produced memory; ``subject_id``
-        is the canonical entity all summaries on this turn are about
-        (typically ``player.uuid``). A plain dialogue summary carries
-        neutral charge (a scope boundary — felt charge rides combat /
-        retaliation memories, not chit-chat); a pair may opt into a
-        :class:`~knowledge.charge.ChargePreset` so the deterministic
-        emotional-memory subsystem (mood derivation, relationship drift)
-        actually sees the event.
+        ``subject_id`` is the entity all summaries this turn are about (typically the player).
         """
         if not pairs:
             return
         splits = [_split_pair(pair) for pair in pairs]
         coros = [self._summarize_one(split, game_time, location_id, salience, subject_id) for split in splits]
-        # Best-effort per NPC: one NPC's summariser failure (LLM timeout
-        # / rate-limit / parse error) must not cancel its siblings. This
-        # batch feeds scene-end consolidation, after which the caller
-        # wipes the action log — an all-or-nothing gather would let one
-        # NPC's failure permanently erase every present NPC's scene
-        # memory. ``CancelledError`` still propagates so cooperative
-        # cancellation is not turned into a log line.
+        # Best-effort per NPC: the caller wipes the action log afterwards, so an all-or-nothing gather
+        # would let one NPC's failure erase every NPC's scene memory. ``CancelledError`` propagates.
         outcomes = await asyncio.gather(*coros, return_exceptions=True)
         for split, outcome in zip(splits, outcomes):
             if isinstance(outcome, asyncio.CancelledError):

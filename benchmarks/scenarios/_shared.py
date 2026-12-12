@@ -1,10 +1,4 @@
-"""Helpers shared across benchmark scenarios.
-
-Pulls structural duplication (per-turn-NPC-spoke predicates, name
-matching, quote-budget constants, ``Element`` construction) out of
-individual scenarios so a new scenario's rubric is a list of inputs to
-existing helpers, not a re-implementation of the same pattern.
-"""
+"""Rubric helpers shared across benchmark scenarios (NPC-spoke predicates, name matching, ``Element`` builders)."""
 
 from __future__ import annotations
 
@@ -35,11 +29,7 @@ def judged(element_id: str, label: str, base_value: int, check: EvidencePromptSp
 
 
 def npc_name_matches(npc_name: str, target: str) -> bool:
-    """Return True when ``npc_name`` matches ``target`` after normalisation.
-
-    Case-insensitive comparison with surrounding whitespace stripped —
-    matches how scenarios test NPC dialogue ownership uniformly.
-    """
+    """Return True when ``npc_name`` matches ``target``, case- and whitespace-insensitively."""
     return npc_name.strip().lower() == target.strip().lower()
 
 
@@ -47,10 +37,7 @@ def npc_name_matches(npc_name: str, target: str) -> bool:
 class NPCSpeaksOn:
     """Deterministic predicate: a named NPC emits a dialogue entry on ``turn_index``.
 
-    Replaces per-scenario ``_FooSpeaksOn`` dataclasses that only
-    differed in the NPC name they matched against. Awards 1 point on
-    success and stamps the reply's prefix as ``evidence_quote`` for
-    the run report.
+    Awards 1 point and stamps the reply's prefix as ``evidence_quote``.
     """
 
     npc_name: str

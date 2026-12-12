@@ -1,25 +1,8 @@
 """Opportunity-window detection for NPC autonomous turns.
 
-When an NPC shares a scene with someone they have a standing intent
-toward, the autonomous-turn prompt lifts the baseline "most turns are
-routine" nudge and appends an OPPORTUNITY clause so the LLM can choose
-in character whether to act on the moment. Two flavours are detected:
-
-* a *hostile* opportunity — a hostile :class:`~models.relationship.Relationship`
-  or a violence-flavoured knowledge fact naming the co-located NPC — which
-  also appends the combat-only :data:`TACTICAL_HOSTILE_CLAUSE`;
-* a *positive* opportunity — a FRIEND/ALLY/KIN relationship or a
-  help/trade/warn-flavoured knowledge fact — which invites a non-violent
-  social action and never carries the combat coaching.
-
-Hostile wins precedence: when both could fire, the hostile clause is
-returned unchanged so the combat path is never softened. Routine NPCs
-(neutral relationships, neutral knowledge) fall through every gate here
-and see the unchanged baseline prompt.
-
-:func:`has_own_reason_to_act` gates who keeps an autonomous turn when the
-player addressed someone on a non-aggressive turn: only NPCs that are
-hostile, mid tactical goal, or facing a target of standing intent.
+When an NPC shares a scene with a target of standing intent (relationship or
+knowledge fact), the turn prompt gets an OPPORTUNITY clause. Hostile targets
+take precedence over positive ones, so the combat path is never softened.
 """
 
 from __future__ import annotations
@@ -53,10 +36,7 @@ KNOWLEDGE_VIOLENCE_KEYWORDS: frozenset[str] = frozenset(
         "убьёт",
     )
 )
-# Positive-intent stems. Cover every social GoalKind the generator and
-# Chronicler can advertise (befriend, court, gossip, trade, help, warn,
-# ask) plus a few neutral helpers (assist, aid, share, support) so a
-# knowledge fact phrased around any of them can surface an opportunity.
+# Positive-intent stems: every social GoalKind plus a few neutral helpers.
 KNOWLEDGE_POSITIVE_KEYWORDS: frozenset[str] = frozenset(
     (
         "help",
@@ -118,9 +98,7 @@ def co_located_npc_uuids(scene: Scene, self_npc: NPCCard) -> list[UUID]:
 def resolve_named_target(rel: Relationship, co_located_set: set[str], game_state: GameState) -> str | None:
     """Resolve a relationship's target NPC display name when co-located, else None.
 
-    Shared tail of the hostile and positive resolvers — the caller applies
-    the kind/intensity gate before this runs. The ``UUID`` parse is guarded
-    so a malformed/legacy ``target_uuid`` cannot crash the sync turn path.
+    The ``UUID`` parse is guarded so a malformed ``target_uuid`` cannot crash the turn.
     """
     if rel.target_uuid not in co_located_set:
         return None
@@ -205,26 +183,14 @@ TACTICAL_HOSTILE_CLAUSE = (
 
 
 class OpportunityClause(NamedTuple):
-    """A resolved opportunity directive plus whether it is hostile.
-
-    ``is_hostile`` gates the combat-only :data:`TACTICAL_HOSTILE_CLAUSE`
-    follow-up in the turn prompt — a positive (ally) opportunity must not
-    inherit the STEALTH/ATTACK coaching.
-    """
+    """A resolved opportunity directive; ``is_hostile`` gates the combat-only tactical clause."""
 
     text: str
     is_hostile: bool
 
 
 def get_opportunity_clause(npc: NPCCard, game_state: GameState) -> OpportunityClause | None:
-    """Return an OPPORTUNITY directive naming a co-located target, or None.
-
-    A hostile co-located target (relationship or violent knowledge fact)
-    yields a hostile clause and takes precedence. Failing that, a positive
-    co-located target (FRIEND/ALLY/KIN relationship or positive-intent
-    knowledge fact) yields a non-violent clause. Returns ``None`` when no
-    gate fires (routine turn).
-    """
+    """Return an OPPORTUNITY directive naming a co-located target (hostile first, then positive), or None."""
     scene = game_state.current_scene
     if scene is None:
         return None

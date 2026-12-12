@@ -103,10 +103,8 @@ def build_contested_action(
 ) -> tuple[str, ContestRoll | None]:
     """Build action text and optional contest roll for an NPC interaction.
 
-    If *is_aggressive* is True, a combat contest is rolled (takes priority).
-    If *contest_info* is provided (``{"type": "...", "target": "..."}``),
-    a contest of the specified type is rolled.
-    Otherwise, plain text is returned with no roll.
+    Aggression rolls COMBAT (takes priority); else ``contest_info``
+    (``{"type": ..., "target": ...}``) picks the type; else no roll.
     """
     if is_aggressive:
         return _roll_and_format(player_action, npc, ContestType.COMBAT, default_skill=3, _rng=_rng)
@@ -171,10 +169,7 @@ def format_dialogue_summary_pairs(
 ) -> list[DialoguePair]:
     """Build ``(npc_id, log, slots)`` :data:`DialoguePair`s for the memory summariser.
 
-    Each pair carries the NPC id, the raw transcript, and structured
-    slots (subject = NPC name, object = player name, action = ``said``).
-    The slots are deterministic from the speaker/listener pair so the
-    memory summariser only needs to generate the free-text summary.
+    Slots are deterministic (NPC said to player), so the summariser only writes free text.
     """
     return [
         (
@@ -201,9 +196,7 @@ def append_conversation_history(
 ) -> None:
     """Append the bare player utterance + NPC reply to each NPC's persisted log.
 
-    Bare ``player_action`` is used (not the contest-wrapped ``action_text``
-    seen by the Actor LLM) so the persisted history matches the
-    role/content shape the benchmark fixture and the JSONB column expect.
+    Uses the bare action, not the contest-wrapped Actor text, to match the stored role/content shape.
     """
     for work_item, entry in zip(work_items, dialogue_entries):
         npc = work_item[0]

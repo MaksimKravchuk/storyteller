@@ -1,14 +1,7 @@
 """Builders for the web API's ``CharacterInfo`` and ``WorldView`` payloads.
 
-Both project player-facing fields of ``GameState`` into the stable DTOs exposed on
-``GameSnapshot`` and ``ActionResponse``, so the service layer stays thin and the shape
-of the dashboard panels lives next to the schemas in ``view_schemas.py``.
-
-``CharacterInfo`` is the player's own state (inventory, known NPCs, learned facts);
-``WorldView`` is the world around the player — current location, connected locations,
-breadcrumb hierarchy, the people in the current scene, and the game clock. Only
-``CharacterInfo`` routes a runtime enum (``KnowledgeSource``) to the wire; ``location_type``
-is already a fixed slug set on the ``Location`` model and ``time_of_day`` is a derived label.
+Both project player-facing ``GameState`` fields into the stable DTOs on ``GameSnapshot`` /
+``ActionResponse``: ``CharacterInfo`` is the player's own state, ``WorldView`` the world around them.
 """
 
 from __future__ import annotations
@@ -24,12 +17,8 @@ from models.scene import SceneNPC
 from interfaces.web.view_schemas import CharacterInfo, FactSource, KnownNPC, RememberedFact
 from interfaces.web.view_schemas import LocationNode, MapView, ScenePerson, WorldClock, WorldView
 
-# Explicit projection of the runtime enum to the wire Literal. Defined
-# as a dict (rather than relying on ``enum.name`` matching the Literal
-# by coincidence) so that adding a new ``KnowledgeSource`` member
-# triggers a ``KeyError`` at build time instead of a pydantic
-# validation error far from the cause. Wrapped in ``MappingProxyType``
-# to keep it genuinely read-only at runtime.
+# Explicit enum -> wire mapping: a new ``KnowledgeSource`` member fails with a ``KeyError`` here
+# instead of a pydantic validation error far from the cause.
 _SOURCE_WIRE: Mapping[KnowledgeSource, FactSource] = MappingProxyType(
     {
         KnowledgeSource.FACT: "FACT",
@@ -41,14 +30,9 @@ _SOURCE_WIRE: Mapping[KnowledgeSource, FactSource] = MappingProxyType(
 
 
 def _known_npcs(game_state: GameState) -> list[KnownNPC]:
-    """Project each introduced NPC (by UUID) into a ``KnownNPC`` row.
+    """Project each introduced NPC into a ``KnownNPC`` row, in sorted UUID order for a stable payload.
 
-    Iterates ``player.known_npcs`` in sorted UUID order so the payload
-    is stable across requests — ``known_npcs`` is a ``set`` and
-    :mod:`db.converters.world` persists it sorted, so readers already
-    expect a deterministic projection. Skips UUIDs that no longer
-    resolve to a card — cards can be evicted by the NPC ticker between
-    turns while still appearing in ``player.known_npcs``.
+    Skips UUIDs whose card the NPC ticker has evicted since they were introduced.
     """
     rows: list[KnownNPC] = []
     for npc_uuid in sorted(game_state.player.known_npcs):
@@ -71,13 +55,9 @@ def _fact_from_node(node: KnowledgeNode) -> RememberedFact:
 
 
 def _learned_facts(game_state: GameState) -> list[RememberedFact]:
-    """Project each remembered fact UUID into a ``RememberedFact`` row.
+    """Project each remembered fact into a ``RememberedFact`` row, in sorted UUID order.
 
-    Iterates ``player.learned_facts`` in sorted UUID order for the same
-    stability reason as ``_known_npcs``. Skips UUIDs that no longer
-    resolve to a graph node — the graph can drop nodes during
-    memory-preservation sweeps while their UUID is still listed in
-    ``player.learned_facts``.
+    Skips UUIDs whose graph node was dropped by a memory-preservation sweep.
     """
     graph = game_state.knowledge_graph
     rows: list[RememberedFact] = []
@@ -120,11 +100,7 @@ def _location_node(location: Location) -> LocationNode:
 
 
 def _connections(game_state: GameState, current: Location) -> list[LocationNode]:
-    """Resolve the current location's neighbours, sorted by name.
-
-    Skips connected UUIDs that no longer resolve to a materialised location
-    (the same defensive discipline ``_known_npcs`` uses for evicted NPCs).
-    """
+    """Resolve the current location's materialised neighbours, sorted by name."""
     nodes: list[LocationNode] = []
     for loc_id in current.connected_locations:
         neighbour = game_state.locations.get(loc_id)
@@ -134,12 +110,7 @@ def _connections(game_state: GameState, current: Location) -> list[LocationNode]
 
 
 def _breadcrumb(game_state: GameState, current: Location) -> list[LocationNode]:
-    """Walk the parent chain from ``current`` outward, outermost first.
-
-    Excludes ``current`` itself. Guards against cycles (a visited set) and
-    pathological depth (``_MAX_BREADCRUMB_DEPTH``) so a malformed
-    ``parent_location_id`` graph can never loop forever.
-    """
+    """Return ``current``'s ancestors, outermost first; cycle- and depth-guarded."""
     ancestors: list[LocationNode] = []
     visited = {current.uuid}
     parent_id = current.parent_location_id

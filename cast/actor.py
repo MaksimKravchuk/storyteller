@@ -34,12 +34,7 @@ _OPTIONAL_CONTEXT_KEYS = (
 
 
 class Actor(BasePerformer):
-    """An NPC actor that responds to player interaction in character.
-
-    Each Actor wraps a single ``NPCCard`` and has access to a filtered
-    view of the knowledge graph through the ``KnowledgeQueryEngine``.
-    Conversation history is maintained for multi-turn dialogue.
-    """
+    """An NPC actor wrapping one ``NPCCard``, with a scope-filtered knowledge view and multi-turn dialogue history."""
 
     def __init__(
         self,
@@ -65,17 +60,9 @@ class Actor(BasePerformer):
     async def act(self, input_data: str, context: dict) -> ActorReply:
         """Respond to a player interaction in character.
 
-        ``input_data``: What the player said or did directed at this NPC.
-        ``context``: Optional; may contain ``location_name`` and
-        ``is_npc_turn`` (set by ``NPCTurnResolver`` when the NPC is acting
-        on its own turn rather than responding to the player).
-
-        Returns an :class:`ActorReply` with the spoken text (or raw action
-        JSON, in NPC-turn mode) and any names the NPC revealed during this
-        turn. NPC-turn mode returns ``revealed_names=()`` — action JSON
-        carries no name-reveal signal.
+        ``context`` may carry ``location_name`` and ``is_npc_turn`` (autonomous
+        turn: raw action JSON, ``revealed_names=()``). Returns an :class:`ActorReply`.
         """
-        # Build knowledge context for this NPC
         accessible_knowledge = format_accessible_knowledge(self.knowledge_query, self.npc)
 
         self.set_context(
@@ -120,12 +107,7 @@ class Actor(BasePerformer):
             self._system_prompt_vars.pop(context_key, None)
 
     def _consume_offscreen_outcome(self) -> None:
-        """Drop the life goal's off-scene outcome once the Actor has reacted to it.
-
-        The ``goal_outcome`` prompt section is a one-shot "while you were
-        away…" hook. Clearing it after the turn that rendered it stops the
-        NPC repeating the same stale reaction on every later turn.
-        """
+        """Clear the one-shot off-scene outcome once rendered, so the NPC does not repeat a stale reaction."""
         goal = self.npc.life_goal
         if goal is not None:
             goal.last_outcome = None
@@ -133,25 +115,14 @@ class Actor(BasePerformer):
     async def _act_npc_turn(self, input_data: str) -> ActorReply:
         """Action-mode dispatch: raw action JSON in, no envelope, no conversation state.
 
-        An autonomous turn is not dialogue — its output schema is
-        ``action/type/target``, not the narration envelope — so we bypass
-        the envelope parse, do not append to ``self._conversation``, and
-        do not mutate ``npc.current_mood`` / ``npc.physical_status``. Those
-        stay calibrated from the next dialogue turn. ``NPCTurnResolver``
-        parses the returned ``ActorReply.text`` as the action JSON.
+        Mood/status are not mutated here; ``NPCTurnResolver`` parses the returned text.
         """
         self.system_prompt_template = self._system_action
         raw = await self._send(input_data, conversation=[])
         return ActorReply(text=raw.strip(), revealed_names=())
 
     async def _produce_envelope(self, input_data: str) -> ActorEnvelope:
-        """Call the LLM envelope path, with a graceful fallback on JSON failure.
-
-        Without this fallback, three consecutive malformed LLM responses
-        bubble an :class:`LLMJSONError` all the way to the web interface
-        and surface as an opaque 500 — killing the scene on one
-        bad batch of tokens.
-        """
+        """Call the LLM envelope path; on JSON failure salvage the raw text instead of surfacing a 500."""
         try:
             return await self._send_json(
                 input_data,
@@ -172,13 +143,7 @@ class Actor(BasePerformer):
 def _apply_optional_sections(actor: Actor, context: dict) -> None:
     """Wire context vars for the optional Actor prompt sections.
 
-    Each section (past memories, hostility banner, standing goal) is
-    gated so peaceful, goal-less NPCs see no spurious banners — the
-    PromptTemplate omits optional sections whose required vars were
-    not set on the context.
-
-    Most optional wiring lives outside the :class:`Actor` class so the
-    prompt-selection logic stays isolated from the performer control flow.
+    Unset vars make PromptTemplate drop the section, so peaceful, goal-less NPCs see no spurious banners.
     """
     actor.clear_optional_context()
     past_memories = select_actor_memories(actor.npc, actor.knowledge_query, context, limit=_MEMORY_LIMIT)

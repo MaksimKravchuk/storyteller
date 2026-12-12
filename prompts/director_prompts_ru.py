@@ -1,7 +1,7 @@
 """Russian-locale prompt templates for the Director agent.
 
 Mirrors :mod:`prompts.director_prompts`. Action classification happens
-through provider tool calls (see :mod:`cast.director_tools`), so enum
+through provider tool calls (see :mod:`cast.director_routing`), so enum
 casing / spelling is enforced at the schema level and no longer needs
 to be reminded here.
 """

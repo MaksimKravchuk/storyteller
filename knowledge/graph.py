@@ -15,23 +15,10 @@ GraphEdge = tuple[UUID, UUID, EdgeType, dict[str, Any]]
 
 
 class KnowledgeGraph:
-    """Directed graph storing facts, memories, and their relationships.
+    """Directed graph of ``KnowledgeNode``s with typed, metadata-carrying edges.
 
-    Each node is a ``KnowledgeNode``; edges carry an ``EdgeType`` and
-    optional metadata.  The graph lives in-memory during a session and
-    is persisted node-by-node through :mod:`db.converters`.
-
-    A side-index ``_witness_memory_index`` maps each witness NPC's
-    UUID to the set of ``PERSONAL_EXPERIENCE`` memory node UUIDs they
-    have a ``WITNESSED`` edge to. The index lets
-    :meth:`personal_memories_for` answer per-NPC memory lookups in
-    ``O(memories_for_npc)`` instead of walking every node in the
-    graph on every Actor turn. ``WITNESSED`` is currently the only
-    edge type emitted *from* NPC nodes (memory.py callers) and its
-    target is always a ``PERSONAL_EXPERIENCE`` node — the index
-    re-checks both before adding an entry, so a future caller that
-    breaks this convention silently degrades coverage rather than
-    poisoning the index.
+    ``_witness_memory_index`` maps witness NPC -> ``PERSONAL_EXPERIENCE`` node ids it has a
+    ``WITNESSED`` edge to, so per-NPC memory lookups on every Actor turn avoid a full graph walk.
     """
 
     def __init__(self) -> None:
@@ -48,13 +35,9 @@ class KnowledgeGraph:
         return node.uuid
 
     def register_actor_node(self, actor_id: UUID, label: str = "") -> None:
-        """Register an NPC/actor as a graph node so memory edges can link to it.
+        """Register an NPC/actor as an endpoint for ``WITNESSED`` edges.
 
-        The node is added **without** a ``data`` payload so it stays invisible
-        to ``all_nodes()`` and any ``KnowledgeQueryEngine`` queries — it exists
-        purely as an endpoint for ``WITNESSED`` edges emitted by the memory
-        manager. The ``label`` is stored as a networkx attribute for debugging
-        and is never returned from knowledge queries.
+        The node has no ``data`` payload, so it stays invisible to ``all_nodes()`` and queries.
         """
         self.digraph.add_node(actor_id, label=label)
 
@@ -82,11 +65,7 @@ class KnowledgeGraph:
     ) -> None:
         """Add a directed edge.
 
-        For ``WITNESSED`` edges, callers must ``add_node`` the target
-        ``PERSONAL_EXPERIENCE`` node *before* this call so the
-        witness-memory index can pick it up — the index is consulted
-        on every Actor turn, and a missed entry silently degrades
-        per-NPC memory coverage.
+        For ``WITNESSED`` edges, ``add_node`` the target first or the witness index silently misses it.
         """
         edge_attrs = _edge_metadata(metadata or {})
         edge_attrs[_EDGE_TYPE_KEY] = edge_type
@@ -130,31 +109,19 @@ class KnowledgeGraph:
     def edge_has_flag(self, from_id: UUID, to_id: UUID, flag: str) -> bool:
         """Return whether the ``from_id → to_id`` edge carries a truthy ``flag``.
 
-        Per-edge flags exist so that nodes shared across many sources
-        — e.g. a single ``PERSONAL_EXPERIENCE`` node witnessed by N
-        co-witnesses — can carry source-specific state without
-        mutating the shared node itself. Missing edges and unset
-        flags both read as ``False``.
+        Per-edge flags carry per-witness state on nodes shared by many co-witnesses.
         """
         if from_id not in self.digraph or to_id not in self.digraph[from_id]:
             return False
         return bool(self.digraph[from_id][to_id].get(flag))
 
     def flag_edge(self, from_id: UUID, to_id: UUID, flag: str) -> None:
-        """Mark the ``from_id → to_id`` edge with a boolean ``flag``.
-
-        No-op when the edge does not exist. Pairs with
-        :meth:`edge_has_flag`.
-        """
+        """Mark the ``from_id → to_id`` edge with a boolean ``flag``; no-op when the edge is missing."""
         if from_id in self.digraph and to_id in self.digraph[from_id]:
             self.digraph[from_id][to_id][flag] = True
 
     def personal_memories_for(self, npc_id: UUID) -> list[KnowledgeNode]:
-        """Return every ``PERSONAL_EXPERIENCE`` node witnessed by *npc_id*.
-
-        Backed by the witness-memory index, so this is
-        ``O(memories_for_npc)`` instead of a full graph walk.
-        """
+        """Return every ``PERSONAL_EXPERIENCE`` node witnessed by *npc_id* (index-backed)."""
         memory_ids = self._witness_memory_index.get(npc_id)
         if not memory_ids:
             return []
@@ -173,9 +140,7 @@ class KnowledgeGraph:
     ) -> int:
         """Backfill ``subject_id`` on *holder_id*'s anonymous memories matching *predicate*.
 
-        Already-resolved memories are left untouched so a second
-        resolution can't silently overwrite an earlier one. Returns the
-        number of nodes actually updated.
+        Already-resolved memories are never overwritten. Returns the number of nodes updated.
         """
         updated = 0
         for memory in self.personal_memories_for(holder_id):

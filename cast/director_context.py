@@ -18,10 +18,7 @@ _KEY_ACTION_TYPE = "action_type"
 # Actions that increment the turn counter.
 TURN_COUNTING_ACTIONS: frozenset[str] = frozenset(("EXPLORE", "MOVE", "INTERACT", "TALK", "SLEEP", "WAIT"))
 
-# Actions that trigger a scene rebuild (location change or time-of-day shift).
-# EXPLORE / LOOK does not belong here — the player hasn't moved and time
-# hasn't flipped, so re-running SceneBuilder would orphan any pre-seeded or
-# previously-generated NPCs in the scene (KER-33).
+# Actions that trigger a scene rebuild. Not EXPLORE / LOOK: rebuilding would orphan the scene's NPCs.
 SCENE_CHANGING_ACTIONS: frozenset[str] = frozenset(("MOVE", "SLEEP"))
 
 
@@ -41,9 +38,7 @@ def _format_scene_entry(entry: Any, game_state: GameState | None = None) -> str:
 def _npc_disambiguation_line(npc: Any) -> str:
     """Format an NPC as ``"- name, occupation (status) — appearance"`` for the prompt.
 
-    Including occupation and appearance lets the Director resolve player
-    references like "the forum guard" or "guy in the helmet" instead of
-    clarifying which NPC was meant.
+    Lets the Director resolve "the forum guard" or "guy in the helmet" without clarifying.
     """
     label = npc.name
     if npc.occupation:
@@ -133,9 +128,7 @@ class ContextFormatter:
                 _KEY_PLAYER_ACTION: player_action,
                 "response": narrated_response,
                 "game_clock": self._gs.game_clock,
-                # Per-turn snapshot; transcript rebuild needs it to rewrap
-                # inline spans, and present game_state can't reconstruct
-                # past scenes' entity lists.
+                # Per-turn snapshot: transcript rebuild can't reconstruct past scenes' entities.
                 "visible_entities": [entity.model_dump() for entity in self._gs.last_visible_entities],
             }
         )

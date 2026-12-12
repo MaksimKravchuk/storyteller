@@ -59,13 +59,9 @@ class PlayerFeedbackContext:
 
 
 async def guard_account_query(operation: Any, *args: Any) -> Any:
-    """Await an account-store DB call, mapping DB faults to a retryable 503.
+    """Await an account-store DB call, logging DB faults and mapping them to a retryable 503.
 
-    A transient DB error in the shared auth dependency (a poisoned pooled
-    connection, a brief Postgres blip) would otherwise bubble up as a raw 500
-    with a full diagnostic traceback and block every authenticated request.
-    Surface it as a clean 503 the client can retry — logged first so the
-    failure stays visible to operators rather than vanishing silently.
+    A transient DB blip in this shared dependency would otherwise 500 every authenticated request.
     """
     try:
         return await operation(*args)

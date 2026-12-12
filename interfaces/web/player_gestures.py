@@ -1,18 +1,8 @@
-"""Resolve a structured player gesture into a localized action phrase.
+"""Resolve a language-neutral player gesture into an action phrase in the session language (ADR-0006/0010).
 
-A :class:`~interfaces.web.schemas.PlayerGesture` is a language-neutral tap
-on an in-prose entity or a map place: ``{intent, entity_kind, entity_id}``.
-This module turns it into the natural-language action the existing turn
-pipeline already understands (e.g. ``"talk to Marcus"`` / ``"поговорить с
-Марк"``), composed in the *session language* — never an English verb baked
-into the engine contract (ADR-0006 / ADR-0010).
-
-Targets are resolved against **persisted** current state — the scene's
-``npcs_present`` / ``points_of_interest`` and the location's
-``object_states`` — **not** ``game_state.last_visible_entities``, which is
-not persisted and is empty after ``resume_session``. NPC naming routes
-solely through :meth:`NPCCard.label_for_player` (ADR-0006 §5), so a
-stranger's un-introduced name is never leaked into the composed phrase.
+Targets resolve against **persisted** state (scene NPCs / points of interest, location object states), not
+``last_visible_entities``, which is empty after ``resume_session``. NPC names go only through
+:meth:`NPCCard.label_for_player`, so a stranger's name never leaks.
 """
 
 from __future__ import annotations
@@ -28,22 +18,14 @@ _HTTP_UNPROCESSABLE_ENTITY = 422
 
 
 class GestureResolutionError(PlayerFacingError):
-    """A gesture's target could not be resolved against current game state.
-
-    Raised for an unknown/stale/no-longer-visible ``entity_id`` (or a
-    missing scene). The app-wide handler answers it with HTTP 422.
-    """
+    """A gesture's target could not be resolved against current game state (HTTP 422)."""
 
     status_code = _HTTP_UNPROCESSABLE_ENTITY
     detail = "That is no longer available to interact with."
 
 
 def compose_player_gesture(game_state: GameState, language: str, gesture: PlayerGesture) -> str:
-    """Resolve ``gesture`` to a localized player action phrase.
-
-    Raises :class:`GestureResolutionError` if the target cannot be
-    resolved against the current scene / location / map.
-    """
+    """Resolve ``gesture`` to a localized player action phrase or raise :class:`GestureResolutionError`."""
     resolvers = {
         "npc": _resolve_npc,
         "poi": _resolve_poi,

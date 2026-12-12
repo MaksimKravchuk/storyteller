@@ -116,12 +116,7 @@ class BetaInviteStore:
         return await self._create_invite(normalized, invited_by)
 
     async def list_invites(self) -> list[dict[str, Any]]:
-        """Return beta invites newest first for admin management.
-
-        Each row carries an ``account_id`` resolved via correlated subquery:
-        when multiple accounts share an email (``accounts.email`` is not
-        unique), the most-recently-created account wins deterministically.
-        """
+        """Return beta invites newest first, each with its newest matching ``account_id``."""
         stmt = select(beta_invites, _account_id_subquery()).order_by(*_invite_ordering())
         rows = await self._session.execute(stmt)
         return [dict(row) for row in rows.mappings()]
@@ -220,12 +215,7 @@ class FeedbackStore:
         return str(feedback_result.scalar_one())
 
     async def list_recent(self, limit: int = _FEEDBACK_DEFAULT_LIMIT) -> list[dict[str, Any]]:
-        """Return recent feedback for admin review.
-
-        ``account_email`` is resolved live via LEFT JOIN ``accounts`` on
-        ``user_id`` (D008 prescribes the JOIN-on-demand pattern); the
-        denormalized ``user_email`` is preserved as orphan fallback only.
-        """
+        """Return recent feedback; ``account_email`` is joined live, ``user_email`` is the orphan fallback."""
         bounded_limit = max(1, min(limit, _FEEDBACK_MAX_LIMIT))
         stmt = (
             select(

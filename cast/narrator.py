@@ -29,12 +29,8 @@ _KEY_HOURS_WAITED = "hours_waited"
 _KEY_TURN_INTENT = "turn_intent"
 
 
-# Two Director paths emit a dialogue entry for the same NPC on one turn
-# (primary response + retaliation summary), which serialises into an
-# "and then… and then…" cadence in the prose, so entries are collapsed
-# per NPC before they reach the prompt. ``npc_turns`` gets the same pass
-# as defence in depth. First-appearance order is kept, exact duplicate
-# texts are dropped, distinct texts are joined with " / ".
+# Primary response + retaliation summary can both target one NPC per turn, which reads as
+# "and then… and then…"; entries are collapsed per NPC (order kept, duplicates dropped, rest joined).
 _MULTI_RESPONSE_SEP = " / "
 _EntryT = TypeVar("_EntryT", DialogueEntry, NPCTurnEntry)
 
@@ -79,21 +75,14 @@ def _merged_npc_turn(existing: NPCTurnEntry, incoming: NPCTurnEntry, joined: str
 def dedup_dialogue(entries: list[DialogueEntry]) -> list[DialogueEntry]:
     """Collapse same-NPC dialogue entries into one per UUID.
 
-    Keying on ``npc_uuid`` (not ``npc_name``) is the right invariant —
-    two same-named NPCs in one scene would not collide. ``contest_roll``
-    is preserved first-seen-wins, so when the primary-dialogue path
-    (which carries the roll) runs before the retaliation path (which
-    doesn't), the roll survives the merge.
+    Keyed on ``npc_uuid`` so same-named NPCs never collide; ``contest_roll``
+    is first-seen-wins, so the primary path's roll survives the merge.
     """
     return _dedup_by_npc(entries, lambda entry: entry.response, _merged_dialogue)
 
 
 def dedup_npc_turns(entries: list[NPCTurnEntry]) -> list[NPCTurnEntry]:
-    """Collapse same-NPC ``npc_turns`` entries, mirroring :func:`dedup_dialogue`.
-
-    ``action_type`` is preserved from the first-seen entry — the Narrator
-    does not render it, so the choice is cosmetic today.
-    """
+    """Collapse same-NPC ``npc_turns`` entries, mirroring :func:`dedup_dialogue`."""
     return _dedup_by_npc(entries, lambda entry: entry.action, _merged_npc_turn)
 
 
@@ -109,10 +98,7 @@ def _resolve_current_location_id(game_state: Any) -> str | None:
 def _resolve_current_location(game_state: Any) -> Any:
     """Return the player's current ``Location`` or ``None``.
 
-    Logs a warning when the resolved ``location_id`` is not registered
-    in ``game_state.locations`` — that state shouldn't happen in
-    production and silently deactivates the Narrator's prior-damage
-    surfacing when it does.
+    An unregistered ``location_id`` is logged: it silently disables prior-damage surfacing.
     """
     location_id = _resolve_current_location_id(game_state)
     if not location_id:
@@ -131,11 +117,7 @@ def _append_prior_damage_parts(
     game_state: Any,
     labels: narrator_labels.NarratorLabels,
 ) -> None:
-    """Append a localised ``Prior damage:`` line for every tracked object state.
-
-    No-op when the player's current location is unresolvable or has
-    no tracked object state.
-    """
+    """Append a localised ``Prior damage:`` line for the current location's tracked object states."""
     location = _resolve_current_location(game_state)
     if location is None or not location.object_states:
         return
@@ -148,11 +130,8 @@ def _append_prior_damage_parts(
 def _build_narrator_context_kwargs(game_state: Any, language: str, is_new_scene: bool) -> dict[str, str]:
     """Build kwargs for ``Narrator.set_context``.
 
-    ``world_mood`` renders only when both conditions hold: the
-    World Chronicler has set a non-empty mood AND this turn is a
-    scene entry. On CONTINUATION turns a standing order to weave
-    mood into every response turns small actions into atmospheric
-    embroidery, so we omit it there.
+    ``world_mood`` is set on scene entries only: on continuation turns a
+    standing mood order turns small actions into atmospheric embroidery.
     """
     player = game_state.player
     ctx_kwargs: dict[str, str] = {
@@ -170,13 +149,7 @@ def _build_narrator_context_kwargs(game_state: Any, language: str, is_new_scene:
 
 
 class Narrator(BasePerformer):
-    """Transforms raw agent outputs into vivid, literary narration.
-
-    Resolves the per-locale system prompt, task prompt, and connector
-    labels at construction time based on *language*. Unsupported
-    languages transparently fall back to the English catalogs — see
-    :func:`prompts.locales.resolve_locale`.
-    """
+    """Transforms raw agent outputs into vivid, literary narration (per-locale prompts and labels)."""
 
     streams_text = True
 
@@ -191,14 +164,9 @@ class Narrator(BasePerformer):
         self._labels = narrator_labels.get_narrator_labels(language)
 
     async def act(self, input_data: TurnOutputs, context: dict) -> str:
-        """Transform raw turn outputs into literary narration.
+        """Transform :class:`TurnOutputs` into a single narrated text string.
 
-        ``input_data``: A :class:`TurnOutputs` instance produced by
-        :class:`cast.director_execution.PlanExecutor`.
-
-        ``context``: Must contain ``player_action`` and ``game_state``.
-
-        Returns a single narrated text string.
+        ``context`` must contain ``player_action`` and ``game_state``.
         """
         game_state = context["game_state"]
         is_new_scene = input_data.scene is not None
@@ -259,15 +227,7 @@ class Narrator(BasePerformer):
     def _append_turn_lines(self, raw_parts: list[str], input_data: TurnOutputs, game_state: Any) -> None:
         """Append dialogue, new NPCs, items, wait, NPC turns and departures.
 
-        Dialogue and ``npc_turns`` are deduplicated per-NPC before
-        rendering so the Narrator does not serialise two entries for
-        the same character into an ``and then… and then…`` cadence.
-
-        Speaker labels are resolved via
-        :func:`narrator_labels.resolve_dialogue_npc_label` so an
-        unintroduced NPC's proper name never reaches the Narrator
-        prompt — the gate the scene-side ``people visible`` line
-        already enforces.
+        Entries are deduped per NPC and speaker labels go through the ``known_npcs`` name gate.
         """
         labels = self._labels
         for entry in dedup_dialogue(input_data.dialogue):

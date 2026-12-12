@@ -20,12 +20,7 @@ from timeline import event_manager as event_manager_mod
 
 
 class LLMClients(typing.NamedTuple):
-    """LLM clients for the engine roles.
-
-    ``dramaturge`` is optional — callers pass ``None`` when the
-    consistency-oracle feature flag is off so we never pay to build a
-    client we will not use.
-    """
+    """LLM clients for the engine roles; ``dramaturge`` is ``None`` when that feature is off."""
 
     director: typing.Any
     agent: typing.Any
@@ -62,13 +57,7 @@ def wire_director(
 ) -> director_mod.Director:
     """Create the Director with all its agent dependencies.
 
-    When ``clients.dramaturge`` is set, a :class:`Dramaturge` consistency
-    oracle is added to the cast; otherwise the dramaturge stays ``None``
-    and the PlanExecutor skips the post-Narrator review pass entirely.
-
-    ``data_miner`` is built by the caller on both the fresh-game and the
-    restore path with the configured search client, so a restored session
-    researches through the same provider a fresh game would (ADR-0007).
+    ``data_miner`` comes from the caller so fresh and restored games share one search provider (ADR-0007).
     """
     dramaturge: typing.Any | None = None
     if clients.dramaturge is not None:
@@ -99,14 +88,9 @@ def restore_actors(
     llm_client: typing.Any,
     language: str,
 ) -> None:
-    """Recreate Actor agents for every NPC already present in game state.
+    """Recreate Actor agents for every NPC in a restored game state.
 
-    Called during ``restore_session`` so that NPCs initialised in prior
-    turns get working Actor agents even though the engine was rebuilt
-    from scratch.  Each NPC is also (re-)registered as a graph node so
-    memory edges created by the MemoryManager have a valid endpoint,
-    even on a freshly rehydrated graph where the NPC node would
-    otherwise be missing.
+    Each NPC is also (re-)registered as a graph node so memory edges have a valid endpoint.
     """
     from cast.actor import Actor
     from knowledge.query import KnowledgeQueryEngine

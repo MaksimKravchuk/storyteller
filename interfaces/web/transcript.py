@@ -1,9 +1,4 @@
-"""Transcript rendering helpers for the web interface.
-
-Splits ``build_transcript`` and the per-role HTML renderers out of
-``schemas.py`` so that module stays a pure model file (and stays under
-wemake's ``WPS202 too many module members`` cap).
-"""
+"""Transcript rendering helpers for the web interface."""
 
 from __future__ import annotations
 
@@ -28,11 +23,7 @@ def render_narrator_html(
     language: str = _DEFAULT_LANGUAGE,
     token_cache: dict[str, str] | None = None,
 ) -> str:
-    """Render narrator markdown into the HTML subset used by the web UI.
-
-    Wrap failures degrade to plain markdown HTML so already-paid-for
-    narration is never dropped.
-    """
+    """Render narrator markdown to web-UI HTML; entity-wrap failures degrade to plain HTML."""
     if not text:
         return ""
     html = markdown_render.to_html(text)
@@ -60,16 +51,12 @@ def player_visible_turn_count(conversation_log: list[dict]) -> int:
 
 
 def build_transcript(conversation_log: list[dict], language: str = _DEFAULT_LANGUAGE) -> list[TurnEntry]:
-    """Convert ``GameState.conversation_log`` entries into flat TurnEntry pairs.
+    """Convert ``GameState.conversation_log`` into player/narrator ``TurnEntry`` pairs.
 
-    Emits a player line followed by a narrator line per log entry.
-    Narrator lines are re-wrapped with the ``visible_entities`` snapshot
-    captured on the turn they were produced; legacy entries without that
-    key fall back to plain markdown HTML.
+    Narrator lines are re-wrapped with the ``visible_entities`` snapshot captured on their turn.
     """
     transcript: list[TurnEntry] = []
-    # Share one pymorphy3 cache across every narrator line so common
-    # tokens ("дверь", "the") aren't re-lemmatised per-turn.
+    # One pymorphy3 cache across all lines so common tokens aren't re-lemmatised per turn.
     token_cache: dict[str, str] = {}
     for entry in conversation_log:
         player_text = entry.get("player_action")
@@ -99,11 +86,7 @@ def build_transcript(conversation_log: list[dict], language: str = _DEFAULT_LANG
 
 
 def _rehydrate_entities(raw: object) -> list[VisibleEntity]:
-    """Rebuild ``VisibleEntity`` instances from a persisted log entry.
-
-    Tolerates missing, ``None``, or malformed payloads by skipping them
-    — inline highlight for history is best-effort.
-    """
+    """Rebuild ``VisibleEntity`` instances from a persisted log entry, skipping malformed payloads."""
     if not isinstance(raw, list):
         return []
     rehydrated: list[VisibleEntity] = []
@@ -120,8 +103,7 @@ def _rehydrate_entities(raw: object) -> list[VisibleEntity]:
             if first_error is None:
                 first_error = exc
     if malformed:
-        # Log one representative traceback per batch so schema drift is
-        # still investigable, without flooding Sentry per bad item.
+        # One representative traceback per batch: schema drift stays visible without flooding Sentry.
         logger.opt(exception=first_error).warning(
             "build_transcript: skipped {0} malformed visible_entity payload(s)",
             malformed,

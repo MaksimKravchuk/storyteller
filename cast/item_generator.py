@@ -31,20 +31,12 @@ class ItemGenerator(BasePerformer):
         self.set_context(language=language)
 
     async def act(self, input_data: Any, context: dict) -> Any:
-        """Dispatch based on context mode.
+        """Dispatch on ``context["mode"]``; ``context`` always needs ``game_state``.
 
-        ``context["mode"]``:
-            - ``"batch"``: expand a list of bare item names.
-              ``input_data``: list of item name strings.
-              ``context``: must contain ``game_state`` and ``owner_context``.
-            - ``"examine"``: detailed single-item examination.
-              ``input_data``: item name string.
-              ``context``: must contain ``game_state`` and ``context_hint``.
-            - ``"interact"``: resolve a physical INTERACT action on an object.
-              ``input_data``: object name string.
-              ``context``: must contain ``game_state``, ``player_action`` and
-              ``context_hint``. Returns an :class:`ObjectInteractionResponse`
-              carrying both narration and the persistent delta.
+        - ``"batch"``: expand a list of bare item names (uses ``owner_context``).
+        - ``"examine"``: describe one item (uses ``context_hint``).
+        - ``"interact"``: resolve an INTERACT on an object (uses ``player_action``,
+          ``context_hint``); returns an :class:`ObjectInteractionResponse`.
         """
         mode = context.get("mode", "batch")
         self.set_context(setting_summary=context["game_state"].setting.summary[:_SETTING_SUMMARY_MAX])
@@ -107,14 +99,7 @@ class ItemGenerator(BasePerformer):
         player_action: str,
         context_hint: str,
     ) -> ObjectInteractionResponse:
-        """Resolve a physical INTERACT action against a scene object.
-
-        Produces both the short narration the Narrator will inline and
-        the persistent ``delta`` string that the caller writes to the
-        knowledge graph as a ``scene_state`` node. An empty ``delta``
-        means "no lasting change" and signals the caller to skip the
-        graph write.
-        """
+        """Resolve an INTERACT against a scene object: narration plus a persistent ``delta`` (empty = no change)."""
         prompt = self._interact_template.format(
             player_action=player_action,
             object_name=object_name,

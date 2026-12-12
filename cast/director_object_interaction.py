@@ -1,29 +1,10 @@
-"""Object-interaction routing for INTERACT-with-object turns (KER-13).
+"""Object-interaction routing for INTERACT turns whose targets are pure objects.
 
-Before this module existed, ``INTERACT`` player actions whose targets
-were pure objects (no NPC match) fell through every dispatch branch
-in :class:`cast.director_execution.PlanExecutor` — the turn advanced
-the clock but left no narration, no persistent state, and no witness
-memories. This meant "break the window" silently evaporated and the
-next visit to the same scene regenerated a pristine description.
-
-``apply_object_interactions`` now gives those turns a real handler:
-
-1. Dispatches each object target to the :class:`ItemGenerator` in
-   ``"interact"`` mode. The LLM returns a short physical narration
-   plus a persistent ``delta`` string.
-2. Persists each non-empty delta as a ``scene_state``-tagged node in
-   the knowledge graph via :func:`knowledge.scene_state.record_scene_delta`,
-   so the Scene Builder can re-read it on any future rebuild of the
-   same ``location_id``.
-3. Emits a ``PERSONAL_EXPERIENCE`` witness memory for every
-   initialised scene NPC via
-   :meth:`MemoryManager.create_memory_from_event` so NPCs who were
-   standing there can recall the event on subsequent turns.
-
-The witness-set rule mirrors KER-11 (scene co-witnesses for dialogue):
-"all initialised NPCs in the current scene". Unlike the KER-11 helper
-there is no excluded-targets set — an object has no ``NPCCard``.
+Without it "break the window" left no narration, no persistent state and no
+witnesses, and the next visit regenerated a pristine scene. Each target goes
+to the ItemGenerator in ``"interact"`` mode; non-empty deltas persist for
+future Scene Builder rebuilds, and every initialised scene NPC gets a
+witness memory.
 """
 
 from __future__ import annotations
@@ -79,12 +60,8 @@ def _persist_delta(
 ) -> None:
     """Persist a non-empty delta for ``object_key`` at the current location.
 
-    Writes both sinks (``scene_state`` knowledge node and the typed
-    ``Location.object_states`` channel) or neither — the shared
-    early-return guard on ``delta_text``, ``scene``, and ``object_key``
-    keeps the two sources of truth aligned so a bystander reading
-    persistent world changes never sees a delta the Narrator's
-    ``Prior damage:`` line omits.
+    Writes the ``scene_state`` node and ``Location.object_states`` under one
+    guard so the Narrator's ``Prior damage:`` line matches persisted changes.
     """
     scene = game_state.current_scene
     if not delta_text or not object_key or scene is None:
@@ -132,18 +109,10 @@ async def apply_object_interactions(
     game_state: GameState,
     memory_manager: MemoryManager,
 ) -> ObjectInteractionResult:
-    """Resolve every object target in the INTERACT plan.
+    """Resolve every object target in the INTERACT plan concurrently.
 
-    Runs the ``ItemGenerator`` interact mode concurrently for each
-    target, writes every non-empty delta to the knowledge graph, and
-    broadcasts a witness memory to all initialised scene NPCs. Returns
-    a :class:`ObjectInteractionResult` bundling the narration strings
-    (for ``TurnOutputs.object_interactions``) and the parallel delta
-    list (for the KER-18 witness-broadcast path in
-    :class:`cast.director_execution.PlanExecutor`).
-
-    Silently skips when there is no ``ItemGenerator`` wired or when
-    the target list is empty.
+    Returns narrations (for ``TurnOutputs.object_interactions``) and the parallel
+    delta list (for the witness broadcast). No-op without targets or an ItemGenerator.
     """
     if not object_targets or item_generator is None:
         return ObjectInteractionResult(narrations=[], deltas=[])

@@ -68,11 +68,8 @@ class SetScore:
 def from_aggregate(payload: dict, engine_models: dict[str, str]) -> SetScore:
     """Build a :class:`SetScore` from an aggregate JSON payload.
 
-    ``engine_models`` is passed in because aggregate files do not carry it
-    today (only per-iteration JSONs do); callers source it from a sibling
-    iter file when available. Required payload keys (``iteration_totals``,
-    ``total_base``) raise :class:`KeyError` if missing — silently
-    substituting zero would mask a malformed archive as a bad score.
+    ``engine_models`` comes from a sibling iter file (aggregates lack it). Missing required keys raise
+    :class:`KeyError` rather than masking a malformed archive as a bad score.
     """
     totals = tuple(payload["iteration_totals"])
     return SetScore(
@@ -84,11 +81,7 @@ def from_aggregate(payload: dict, engine_models: dict[str, str]) -> SetScore:
 
 
 def from_iters(iter_payloads: list[dict]) -> SetScore:
-    """Build a :class:`SetScore` from one or more per-iteration JSON payloads.
-
-    Required keys (``total_awarded`` per iter, ``total_base`` on the head)
-    raise :class:`KeyError` rather than silently scoring 0.
-    """
+    """Build a :class:`SetScore` from per-iteration payloads; missing keys raise rather than scoring 0."""
     totals = tuple(payload["total_awarded"] for payload in iter_payloads)
     head = iter_payloads[0]
     return SetScore(

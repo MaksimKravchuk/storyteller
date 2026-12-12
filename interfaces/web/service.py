@@ -1,9 +1,4 @@
-"""Business logic for the web interface: game lifecycle, turns, and beta feedback.
-
-Thin layer between FastAPI routes and the underlying engine/repository.
-Keeps route handlers free of engine wiring so they can be trivially tested
-via ``app.dependency_overrides``.
-"""
+"""Business logic for the web interface: game lifecycle, turns, and beta feedback."""
 
 from __future__ import annotations
 
@@ -59,11 +54,7 @@ def player_cfg(cfg: Config, mature_content: bool) -> Config:
 
 
 def snapshot_from_engine(engine: GameEngine, language: str = _DEFAULT_LANGUAGE) -> schemas.GameSnapshot:
-    """Build a ``schemas.GameSnapshot`` view from a fully-initialised engine.
-
-    ``language`` is forwarded to ``build_transcript`` so history lines can
-    be re-wrapped with language-appropriate entity lemmatisation.
-    """
+    """Build a ``schemas.GameSnapshot`` view from a fully-initialised engine."""
     game_state, _, _ = engine.assert_running()
     return schemas.GameSnapshot(
         game_id=str(game_state.uuid),
@@ -196,15 +187,9 @@ async def process_turn_for_player(
     game_id: str,
     request: schemas.ActionRequest,
 ) -> schemas.ActionResponse:
-    """Process a player turn on an existing game.
+    """Process a free-text action or a structured gesture on an existing game.
 
-    ``request`` carries exactly one of a free-text ``action`` or a
-    structured ``gesture`` (enforced by :class:`schemas.ActionRequest`); a gesture
-    is resolved against current state and composed into the session-language
-    phrase before running the unchanged turn pipeline.
-
-    Raises ``GameNotFoundError`` if the player has no game or the supplied
-    ``game_id`` doesn't match — both yield 404 to avoid leaking existence.
+    Raises ``GameNotFoundError`` (404, never leaking existence) when the player does not own ``game_id``.
     """
     player_identifier = player_id if isinstance(player_id, str) else str(player_id.player_id)
     async with beta_policy.player_lock(player_identifier):

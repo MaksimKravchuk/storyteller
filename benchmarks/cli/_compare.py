@@ -58,13 +58,9 @@ def classify_stdev_overlap(
     *,
     sigma_multiplier: float = 1.0,
 ) -> Classification:
-    """Classify by whether the k-sigma bands around the means overlap.
+    """Classify by whether the k-sigma bands around the means overlap (overlap → noise).
 
-    Regression: current's upper band sits below baseline's lower band.
-    Improvement: current's lower band sits above baseline's upper band.
-    Otherwise: bands overlap → noise. This is the primary verdict for
-    ``iterations >= 3`` (where stdev is meaningful); ``classify_range`` remains
-    the fallback for smaller samples.
+    Primary verdict for ``iterations >= 3``; ``classify_range`` is the fallback for smaller samples.
     """
     current_upper = current_mean + sigma_multiplier * current_stdev
     current_lower = current_mean - sigma_multiplier * current_stdev

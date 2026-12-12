@@ -1,11 +1,6 @@
-"""Per-NPC personal-memory dedup helper for the dialogue summariser.
+"""Per-NPC personal-memory dedup for the dialogue summariser's near-paraphrases.
 
-Long sessions repeatedly call the LLM summariser on the same NPC, often
-producing near-paraphrases of an earlier memory. Without dedup the
-graph balloons with redundant nodes and downstream prompts re-feed the
-same fact under slightly different wording. The Jaccard threshold here
-is empirically tuned — see ``test_memory_manager.py`` for the boundary
-cases that pin it.
+The Jaccard threshold is empirically tuned; ``test_memory_manager.py`` pins its boundary cases.
 """
 
 from __future__ import annotations
@@ -34,11 +29,7 @@ def _jaccard(left: frozenset[str], right: frozenset[str]) -> float:
 def find_near_duplicate_memory(graph: KnowledgeGraph, npc_id: UUID, new_text: str) -> KnowledgeNode | None:
     """Return the first personal memory of *npc_id* near-identical to *new_text*, else ``None``.
 
-    Uses Jaccard similarity over alphanumeric word tokens. Returning the
-    matching node (rather than a bool) lets the summariser upgrade an
-    existing duplicate in place — e.g. stamp a retaliation charge onto a
-    neutral dialogue summary that paraphrases the same exchange — instead
-    of silently dropping the new, more strongly charged write.
+    Returns the node (not a bool) so the caller can upgrade its charge in place.
     """
     new_tokens = _tokenize(new_text)
     if not new_tokens:

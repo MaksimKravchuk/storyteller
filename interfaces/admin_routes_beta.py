@@ -129,11 +129,7 @@ async def beta_cost_summary(request: Request) -> Any:
 
 
 async def reliability_summary(request: Request) -> Any:
-    """Return aggregated reliability counters grouped by (agent, event_type).
-
-    Query param ``window``: one of ``24h``, ``7d``, ``30d`` (default ``24h``).
-    Returns ``{window, rows: [{agent, event_type, total}]}``.
-    """
+    """Return reliability counters grouped by (agent, event_type) over ``window`` (24h / 7d / 30d)."""
     window = request.query_params.get("window", _DEFAULT_WINDOW)
     if window not in VALID_WINDOWS:
         return helpers.error_response(

@@ -33,13 +33,9 @@ def get_cfg() -> Config:
 
 @lru_cache(maxsize=1)
 def get_session_factory() -> typing.Any:
-    """Return the process-wide async session factory, creating it on first use.
+    """Return the process-wide async session factory for ``DATABASE_URL``, creating it on first use.
 
-    Reads ``DATABASE_URL`` from the environment (same contract as
-    ``run_server.py``). The ``db.engine`` module is imported lazily via
-    ``importlib`` so this module can be imported under
-    ``tests/_db_stubs.py``, which replaces ``db.engine`` with a MagicMock
-    shim that lacks ``create_async_engine`` etc.
+    ``db.engine`` is imported lazily so ``tests/_db_stubs.py`` can swap it for a MagicMock shim.
     """
     db_engine = importlib.import_module("db.engine")
     database_url = os.environ["DATABASE_URL"]
@@ -48,12 +44,7 @@ def get_session_factory() -> typing.Any:
 
 
 async def get_repo() -> typing.AsyncIterator[typing.Any]:
-    """Yield a ``GameRepository`` bound to a per-request async session.
-
-    The session commits on success and rolls back on exception via
-    ``db.engine.get_db``. Imports from ``db.*`` are deferred to runtime for
-    the same reason as ``get_session_factory``.
-    """
+    """Yield a ``GameRepository`` on a per-request session (commit on success, rollback on error)."""
     db_engine = importlib.import_module("db.engine")
     db_repo = importlib.import_module("db.repository")
     factory = get_session_factory()
@@ -62,12 +53,7 @@ async def get_repo() -> typing.AsyncIterator[typing.Any]:
 
 
 def get_player_id(request: Request) -> str:
-    """Return the ``web_player_id`` stashed on ``request.state`` by the middleware.
-
-    The middleware — not this dep — owns cookie minting and the Set-Cookie
-    header, so the cookie is attached to every response (including 404s).
-    Tests that bypass the middleware override this dep directly.
-    """
+    """Return the ``web_player_id`` stashed on ``request.state`` by :func:`player_id_middleware`."""
     return request.state.web_player_id
 
 
@@ -75,14 +61,9 @@ async def player_id_middleware(
     request: Request,
     call_next: typing.Callable[[Request], typing.Awaitable[Response]],
 ) -> Response:
-    """Ensure every request carries a ``web_player_id`` cookie.
+    """Ensure every request carries a ``web_player_id`` cookie, minting one if absent.
 
-    On entry: read the cookie from the request, or mint a fresh UUID if none
-    is present, and stash the id on ``request.state``. On exit: if we minted a
-    new id, set the Set-Cookie header on the outgoing response. This runs for
-    every response — including the JSONResponse produced by FastAPI for
-    ``HTTPException`` — so browsers persist the id even when the first request
-    returns 404.
+    Runs as middleware so the Set-Cookie header also lands on error responses (e.g. a first-request 404).
     """
     existing = request.cookies.get(COOKIE_NAME)
     request.state.web_player_id = existing or str(_uuid.uuid4())

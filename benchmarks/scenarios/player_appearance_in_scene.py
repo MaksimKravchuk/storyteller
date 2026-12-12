@@ -131,14 +131,7 @@ def _scene_action_log_accumulated(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
 ) -> DeterministicResult:
-    """Deterministic check: at least one player entry per scripted turn lands on the log.
-
-    The scene-log infrastructure that the literary phrasing renders from
-    is supplier-side here — without entries on the log there is nothing
-    for the NPC's prompt to read. The check verifies that the per-turn
-    append hook in :mod:`cast.director_context` actually fired for each
-    player action.
-    """
+    """Deterministic check: the :mod:`cast.director_context` append hook logged every scripted player action."""
     if not snapshots:
         return DeterministicResult(awarded=0, reason="no snapshots captured")
     final_log = snapshots[-1].scene_action_log

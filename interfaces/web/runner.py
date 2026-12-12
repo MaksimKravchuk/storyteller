@@ -1,8 +1,4 @@
-"""Build a uvicorn ``Server`` for the player web UI.
-
-Extracted so ``run_server.py`` can embed the web UI alongside the admin
-dashboard without pulling ``uvicorn`` into its own import graph.
-"""
+"""Build a uvicorn ``Server`` for the player web UI."""
 
 from __future__ import annotations
 
@@ -13,12 +9,7 @@ _WEB_APP_TARGET = "interfaces.web.app:app"
 
 
 def build_web_server(port: int) -> uvicorn.Server:
-    """Return a configured ``uvicorn.Server`` ready to ``await server.serve()``.
-
-    Logging is intentionally left to the caller's loguru intercept handler
-    (``log_config=None``) so the web UI's request lines flow through the
-    same sink as the admin dashboard.
-    """
+    """Return a configured ``uvicorn.Server``; ``log_config=None`` leaves logging to the caller's loguru sink."""
     config = uvicorn.Config(
         _WEB_APP_TARGET,
         host=_WEB_HOST,

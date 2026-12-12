@@ -1,10 +1,7 @@
 """Implementation of the ``benchmarks golden-update`` subcommand.
 
-``benchmarks golden-update <scenario>`` runs the benchmark scenario script just
-far enough to capture narrator output, then writes the canonical golden
-narration snapshot under ``benchmarks/golden/<scenario>.json``. The workflow can
-hit paid provider APIs via the engine, so automated tests mock the runner rather
-than executing live captures.
+Runs the scenario script to capture narration and writes ``benchmarks/golden/<scenario>.json``.
+Hits paid provider APIs, so tests mock the runner.
 """
 
 from __future__ import annotations

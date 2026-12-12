@@ -135,9 +135,7 @@ def _apply_remove_npc(game_state: GameState, graph: KnowledgeGraph, effect: Even
     npc = game_state.npcs.get(npc_id)
     if not npc:
         return
-    # Run preservation BEFORE mutation: once the NPC is popped and
-    # their location cleared, the rumor-scope walker has no anchor
-    # to resolve same-city listeners and the memories silently rot.
+    # Preserve BEFORE mutation: afterwards there is no location anchor to find same-city listeners.
     if npc.location_id is not None:
         preserve_departing_npc_memories(graph, game_state, npc_id, npc.location_id)
     locations = game_state.locations
@@ -167,23 +165,14 @@ _HANDLERS: MappingProxyType[str, _EffectHandler] = MappingProxyType(
 
 
 class EffectApplier:
-    """Applies event effects to the game world.
-
-    Each supported effect type has a handler in :data:`_HANDLERS`.  Unknown
-    types are silently skipped (e.g. ``SPAWN_NPC`` is handled by the Director).
-    """
+    """Applies event effects via :data:`_HANDLERS`; unknown types (e.g. Director-owned ``SPAWN_NPC``) are skipped."""
 
     def __init__(self, game_state: GameState, graph: KnowledgeGraph):
         self._game_state = game_state
         self._graph = graph
 
     def apply(self, effect: EventEffect) -> None:
-        """Apply a single EventEffect to the game state.
-
-        Pre-state is captured before the handler runs so MOVE_NPC and
-        REMOVE_NPC can still reference the original location and name
-        when emitting witness memories afterwards.
-        """
+        """Apply a single EventEffect, capturing pre-state first for its witness memory."""
         apply_fn = _HANDLERS.get(effect.effect_type.upper())
         if not apply_fn:
             return

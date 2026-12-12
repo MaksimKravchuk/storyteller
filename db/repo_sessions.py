@@ -30,13 +30,8 @@ async def _fetch_latest(db_session: AsyncSession, where_clause: Any) -> dict | N
 
 
 async def _insert_row(db_session: AsyncSession, **player_identity: Any) -> dict:
-    # Override ``server_default=func.now()`` with ``func.clock_timestamp()``:
-    # ``now()`` returns the transaction start time, so two rows inserted in
-    # the same unit of work (test fixtures most notably, which run each case
-    # in one savepointed transaction) share a ``created_at`` and break the
-    # ``ORDER BY created_at DESC`` tiebreak. ``clock_timestamp()`` is the
-    # real wall clock inside a transaction. The secondary ``id DESC`` in
-    # ``_fetch_latest`` catches any residual ties at microsecond resolution.
+    # ``now()`` is the transaction start, so rows inserted in one transaction would tie on
+    # ``created_at`` and break the ``ORDER BY created_at DESC`` tiebreak; use the wall clock.
     new_row_values = {
         "id": str(_uuid.uuid4()),
         "created_at": func.clock_timestamp(),

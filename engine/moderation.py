@@ -1,9 +1,6 @@
 """Engine-side glue for the content-safety pipeline.
 
-Wraps the moderator's inbound/outbound checks so :class:`GameEngine`
-stays focused on game flow. Both helpers tolerate a ``None`` moderator
-(safety disabled by config) and raise :class:`SafetyRejectedError`
-on inbound rejection so HTTP and chat surfaces can translate it.
+Every helper tolerates a ``None`` moderator (safety disabled by config).
 """
 
 from __future__ import annotations
@@ -42,12 +39,8 @@ async def moderate_output(moderator: Moderator | None, narration: str) -> str:
 class SentenceGate:
     """Stream sink that releases Narrator prose only after outbound moderation passes.
 
-    Text is buffered to sentence boundaries and each completed chunk is
-    checked before it reaches the player. Checks run concurrently with the
-    Narrator stream and each other; release keeps sentence order. After the first hit nothing more
-    is released and :attr:`blocked` holds the result, so the engine can
-    replace the whole passage. With safety disabled, deltas pass straight
-    through.
+    Each completed sentence is checked concurrently but released in order. After the first hit
+    nothing more is released and :attr:`blocked` holds the result, so the engine can replace the passage.
     """
 
     def __init__(self, moderator: Moderator | None, sink: turn_stream.TurnStreamSink) -> None:
@@ -110,12 +103,9 @@ class SentenceGate:
 
 
 async def moderate_narration(moderator: Moderator | None, narrate: Callable[[], Awaitable[str]]) -> str:
-    """Run ``narrate`` and return its moderated prose.
+    """Run ``narrate`` and return its moderated prose, streaming it through a :class:`SentenceGate` if bound.
 
-    When a turn stream is bound, prose reaches it sentence-by-sentence
-    through a :class:`SentenceGate`; a hit there replaces the whole passage.
-    The full text still gets the regular outbound check, since a passage can
-    read worse than any single sentence of it.
+    The full text still gets the outbound check: a passage can read worse than any single sentence of it.
     """
     sink = turn_stream.current_sink()
     if sink is None:

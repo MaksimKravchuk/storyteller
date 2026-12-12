@@ -1,23 +1,7 @@
-"""Scene-state persistence helpers (KER-13).
+"""Scene-state persistence helpers.
 
-Persistent deltas produced by ``INTERACT``-with-object turns (broken
-windows, toppled statues, lit torches) live in the knowledge graph as
-``KnowledgeNode``s tagged ``scene_state``. Storing them in the graph
-rather than on a scene-specific side table keeps world state in one
-place — the same place the Dramaturge already consults when checking
-for contradictions — and lets the Scene Builder re-query them when
-rebuilding a location the player left and later returned to.
-
-The nodes are:
-
-* ``scope=LOCAL`` — only visible at the originating location.
-* ``source=FACT`` — this is objectively what the world looks like now.
-* ``canon=SESSION`` — player-caused, never overridden by historical
-  Wikipedia facts.
-* ``location_id`` — the scene where the delta was emitted, used as the
-  query key.
-* ``tags`` — always include ``"scene_state"`` plus the ``location_id``
-  for fast tag-based filtering.
+Persistent object deltas (broken windows, lit torches) are LOCAL / FACT / SESSION ``KnowledgeNode``s
+tagged ``scene_state``, so the Dramaturge and Scene Builder read world state from one place.
 """
 
 from __future__ import annotations
@@ -46,12 +30,7 @@ def record_scene_delta(
     delta_text: str,
     game_time: float = INITIAL_GAME_CLOCK,
 ) -> UUID:
-    """Write a persistent scene-state delta for ``location_id``.
-
-    Returns the UUID of the created node so callers (primarily the
-    object-interaction handler) can thread it into witness memory
-    edges or downstream logging.
-    """
+    """Write a persistent scene-state delta for ``location_id``; return the new node's UUID."""
     node = KnowledgeNode(
         text=delta_text,
         scope=KnowledgeScope.LOCAL,
@@ -67,11 +46,7 @@ def record_scene_delta(
 def all_scene_deltas(graph: KnowledgeGraph) -> dict[UUID, list[str]]:
     """Return every ``scene_state`` delta grouped by ``location_id``.
 
-    Used by :class:`cast.scene_builder.SceneBuilder` when building the
-    ``persistent_world_changes`` section of its prompt — the Scene
-    Builder does not know the target location deterministically before
-    the LLM call, so it injects every known delta and relies on the
-    LLM to apply only those matching the scene it emits.
+    The Scene Builder injects them all because it does not know the target location before the LLM call.
     """
     grouped: dict[UUID, list[str]] = {}
     for node in graph.all_nodes():

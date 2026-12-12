@@ -1,22 +1,9 @@
 """Deterministic emotional-state derivation for NPCs (no LLM).
 
-Reads the *unfiltered* personal-memory set an NPC holds (via
-:meth:`knowledge.graph.KnowledgeGraph.personal_memories_for`, never the
-education/scope-filtered query path, so an NPC's own traces are never
-invisible to its own feelings), applies lazy read-time charge decay and
-the NPC's values vector, and produces a mood label plus relationship
-drift toward every subject it holds charged memories about.
-
-* Mood derivation — :func:`derive_mood`: the aggregate of decayed,
-  per-witness-valenced charges is squashed with ``tanh`` and mapped onto
-  the hostility intensity ladder (:data:`cast.hostility._MOOD_INTENSITY`).
-* Relationship drift — :func:`drift_relationships` nudges each
-  :class:`~models.relationship.Relationship` by accumulated valence; only
-  affective kinds drift, structural kinds (KIN/SUBORDINATE/SUPERIOR) keep
-  their kind, and a dead-band gives hysteresis. :func:`shift_relationship`
-  is the one-step discrete variant used by social consequences.
-
-See the emotional-memory decision record.
+Reads the NPC's *unfiltered* personal memories (never the scope-filtered query
+path, so its own traces always count), applies charge decay and its values
+vector, and yields a mood label plus relationship drift. Structural kinds
+(KIN/SUBORDINATE/SUPERIOR) never drift. See the emotional-memory decision record.
 """
 
 from __future__ import annotations
@@ -130,11 +117,7 @@ def drift_relationships(
 
 
 def shift_relationship(npc: NPCCard, subject_id: UUID, delta: int, *, turn: int | None = None) -> None:
-    """Step the NPC's relationship toward ``subject_id`` by ``delta`` for one discrete event.
-
-    A witnessed harm or kindness is one whole-step move, clamped and
-    re-banded like drift (structural kinds keep their kind).
-    """
+    """Step the NPC's relationship toward ``subject_id`` by ``delta`` for one discrete event."""
     relationship = _ensure_relationship(npc, subject_id, turn)
     _apply_intensity(relationship, relationship.intensity + delta)
 
@@ -146,13 +129,8 @@ def _net_valence_by_subject(npc: NPCCard, memories: list[KnowledgeNode], now: fl
         if subject_id is None or subject_id == npc.uuid:
             continue
         if memory.charge_intensity == 0:
-            # A neutral dialogue-summary memory carries a subject_id but no
-            # original emotional charge. Folding it in would seed the subject
-            # into ``totals`` with a zero contribution, materializing a
-            # spurious NEUTRAL relationship — or relaxing a real RIVAL/ENEMY
-            # back to neutral — with no charged evidence behind it. Genuinely
-            # charged memories (intensity > 0) still pass even once decayed to
-            # zero, so a faded grudge can legitimately relax.
+            # Never-charged memories would seed a spurious NEUTRAL relationship (or relax
+            # a real grudge); charged ones still pass once decayed, so grudges can fade.
             continue
         totals[subject_id] += memory_contribution(npc.values_vector, memory, now)
     return totals
@@ -208,22 +186,16 @@ def apply_emotional_state(
 ) -> str:
     """Derive and apply this NPC's mood + relationship drift, returning the mood.
 
-    Mood is only written when the NPC has live (non-decayed) emotional
-    signal, so a memory-less or fully-decayed NPC keeps the mood the
-    scene/LLM assigned rather than being flattened to neutral.
+    Mood is only written with live emotional signal, so memory-less NPCs keep their assigned mood.
     """
     memories = graph.personal_memories_for(npc.uuid)
     mood = derive_mood(npc, memories, now)
     if has_emotional_signal(memories, now):
         apply_derived_mood(npc, mood)
-        # Carry the derived mood as a lower bound through the same-turn LLM
-        # ``[MOOD:]`` update so an inattentive Actor cannot de-escalate the
-        # deterministic mood before retaliation reads it — even when the
-        # mechanical hostility floor is 0 (memory-only grudge).
+        # Floor the same-turn LLM ``[MOOD:]`` update so it can't de-escalate a memory-only grudge.
         npc.emotional_mood_floor = mood
     else:
-        # No live signal this turn: clear any stale floor so the LLM regains
-        # free rein once a grudge has fully decayed.
+        # Grudge fully decayed: clear the stale floor.
         npc.emotional_mood_floor = None
     drift_relationships(npc, memories, now, turn=turn)
     return mood

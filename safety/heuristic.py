@@ -1,11 +1,4 @@
-"""Heuristic moderation provider for prompt-injection detection.
-
-Always wired into the :class:`safety.moderator.Moderator` so the
-pipeline catches obvious prompt-injection attempts even when no
-LLM-side moderation API is configured. The OpenAI moderation endpoint
-does not surface prompt-injection signals, so this provider carries
-that load alone.
-"""
+"""Heuristic moderation provider: the only source of prompt-injection signals."""
 
 from __future__ import annotations
 
@@ -88,8 +81,6 @@ class HeuristicProvider:
     name: str = "heuristic"
 
     async def score(self, text: str) -> Mapping[ModerationCategory, ModerationSeverity]:
-        # Worst matching pattern wins; an empty map on a miss keeps the
-        # moderator's aggregation step from having to special-case ``NONE``.
         return max_severities(
             (ModerationCategory.PROMPT_INJECTION, severity)
             for pattern, severity in _INJECTION_RULES

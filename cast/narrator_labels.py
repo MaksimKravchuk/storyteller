@@ -1,27 +1,11 @@
-"""Locale-aware connector strings used by the Narrator agent.
+"""Locale-aware connector strings used by the Narrator agent, plus label-driven line renderers.
 
-The Narrator assembles a list of "raw material" bullets (``Scene:``,
-``Atmosphere:``, ``People visible:``, ``Meanwhile, <name>:`` and so
-on) that are fed as the user message to the LLM. Historically these
-labels were English-only, so even when the Narrator system prompt
-instructed the model to "write all your output in Russian" the raw
-material itself was still English — which degrades the quality of the
-generated narration.
+English-only labels in the raw material degraded non-English narration, so
+:func:`get_narrator_labels` returns a per-locale :class:`NarratorLabels`
+bundle (English fallback).
 
-:class:`NarratorLabels` bundles every such connector string for one
-locale. :func:`get_narrator_labels` returns the bundle for the
-player's chosen language, with a graceful fallback to English for
-unsupported locales.
-
-The module also renders the label-driven raw-material lines:
-
-* WAIT turns (KER-20) — :func:`format_wait_context_bullets` and
-  :func:`append_wait_parts` (stub line when no :class:`WaitContext`).
-* Alias lists — POIs and scene NPCs expose multiple acceptable surface
-  forms (``"primary (aka: alt1, alt2)"``) so the Narrator can alternate
-  synonyms. For NPCs the alias list is also a *gate*: an unintroduced
-  NPC collapses to the short descriptor, so a proper name never reaches
-  the prompt before the player learns it.
+NPC alias lists double as a name gate: an unintroduced NPC collapses to its
+short descriptor, so a proper name never reaches the prompt early.
 """
 
 from __future__ import annotations
@@ -38,12 +22,7 @@ from prompts.locales import Locale, make_locale_lookup
 
 @dataclass(frozen=True)
 class NarratorLabels:
-    """Connector words rendered into the Narrator's raw-material block.
-
-    Every field is a *format string* — some embed a single ``{0}``
-    placeholder so the call site can inject dynamic content (NPC name,
-    object description, etc.) while keeping the label itself localised.
-    """
+    """Connector format strings (some with ``{0}`` placeholders) for the Narrator's raw-material block."""
 
     # Scene block
     scene: str
@@ -74,11 +53,7 @@ class NarratorLabels:
     wait_bullet_stirring: str  # "- stirring: {line}"
     # No-material placeholder
     no_scene_data: str
-    # Gate-safe descriptor used when an NPC referenced by a turn entry
-    # cannot be resolved against ``game_state.npcs`` — the resolver
-    # falls back to this neutral label instead of the canonical
-    # ``npc.name`` so a stale/orphaned uuid never leaks the proper
-    # name into the Narrator prompt.
+    # Gate-safe label for an unresolvable NPC uuid, so a stale uuid never leaks a proper name.
     unknown_someone: str
 
 
@@ -147,10 +122,7 @@ get_narrator_labels = make_locale_lookup(
 
 
 def format_wait_line(wait_reason: str | None, labels: NarratorLabels) -> str:
-    """Render a single raw-parts line describing the player's wait state.
-
-    The *labels* parameter carries the locale-appropriate phrasings.
-    """
+    """Render a single raw-parts line describing the player's wait state."""
     if (wait_reason or "") in ("", "voluntary"):
         return labels.waits_and_observes
     return labels.cannot_act.format(wait_reason)
@@ -176,15 +148,7 @@ def format_wait_context_bullets(ctx: WaitContext, labels: NarratorLabels) -> lis
 
 
 def append_wait_parts(raw_parts: list[str], input_data: TurnOutputs, labels: NarratorLabels) -> None:
-    """Render the rich wait-context material when present, else the stub line.
-
-    When :class:`cast.director_execution.PlanExecutor` attaches a
-    :class:`WaitContext` (KER-20) the Narrator surfaces active
-    threads, on-shift NPCs and imminent events so the raw material
-    never bottoms out at the "no data" placeholder. When the field is
-    ``None`` (forced-wait fallback, pre-chronicler turns) we keep the
-    stub-line shape so existing tests still pass.
-    """
+    """Render the rich wait-context material when present, else the stub wait line."""
     ctx = input_data.wait_context
     if ctx is None:
         raw_parts.append(format_wait_line(input_data.wait_reason, labels))
@@ -204,12 +168,7 @@ def _join_extras(extras: list[str]) -> str:
 
 
 def format_aka_label(aliases: list[str]) -> str:
-    """Render a non-empty alias list as ``primary (aka: alt1, alt2)``.
-
-    A single-alias list collapses to the bare primary so the Narrator
-    sees no spurious ``(aka: …)`` suffix when there is nothing to
-    alternate with.
-    """
+    """Render a non-empty alias list as ``primary (aka: alt1, alt2)``; a single alias renders bare."""
     primary = aliases[0]
     extras = aliases[1:]
     if not extras:
@@ -218,24 +177,15 @@ def format_aka_label(aliases: list[str]) -> str:
 
 
 def format_poi_aliases(poi: Any) -> str:
-    """Render a POI as ``primary (aka: alias1, alias2)``.
-
-    POIs with a single name render just that name.
-    """
+    """Render a POI as ``primary (aka: alias1, alias2)``."""
     return format_aka_label(list(poi.names))
 
 
 def format_scene_npc_label(snpc: Any, game_state: Any) -> str:
     """Render a ``SceneNPC`` label, gating proper names on ``known_npcs``.
 
-    Introduced NPCs render as ``Name (Occupation) (aka: Name, the <occupation>)``
-    so the Narrator can alternate between synonyms. NPCs the player
-    has not been introduced to render as their ``short_descriptor`` if
-    the card carries one, else the scene-side ``role`` tag. A ``uuid``
-    set on the ``SceneNPC`` that is missing from ``game_state.npcs``
-    is a broken invariant the NPC Ticker is supposed to prevent —
-    surfaced as a warning so operators can trace the divergence while
-    the player-facing fallback keeps rendering.
+    Unintroduced NPCs render their descriptor/role. A uuid missing from
+    ``game_state.npcs`` is a broken ticker invariant: warn, fall back to ``role``.
     """
     if snpc.uuid is not None:
         npc = game_state.npcs.get(snpc.uuid)
@@ -258,24 +208,9 @@ def resolve_dialogue_npc_label(
 ) -> str:
     """Render a dialogue/npc-turn speaker label, gated on ``known_npcs``.
 
-    Mirrors :func:`format_poi_aliases` for NPCs. The full alias list
-    from :meth:`NPCCard.known_names_for_player` is exposed so the
-    Narrator can alternate between synonyms — and, for unintroduced
-    NPCs, the list collapses to the short descriptor so a proper name
-    never reaches the prompt.
-
-    Two failure modes are deliberately distinct:
-
-    * ``npc_uuid is None`` — the entry has no GameState backing
-      (deterministic benchmark/unit fixture). Falls back to
-      ``fallback_name`` because the canonical name *is* the only name
-      a fixture has, and there is no ``known_npcs`` set to gate against.
-    * ``npc_uuid`` set but missing from ``game_state.npcs`` — a
-      production producer bug (stale uuid from an in-flight scene
-      rebuild). Returns the gate-safe ``unknown_descriptor`` rather
-      than ``fallback_name`` so the resolver itself never leaks the
-      canonical proper name that the gate exists to suppress. A
-      warning surfaces the invariant break for operators.
+    ``npc_uuid is None`` (fixture with no GameState backing) returns
+    ``fallback_name``. A uuid missing from ``game_state.npcs`` is a producer
+    bug: warn and return ``unknown_descriptor`` so the canonical name never leaks.
     """
     if npc_uuid is None:
         return fallback_name

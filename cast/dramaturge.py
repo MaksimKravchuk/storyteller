@@ -1,16 +1,9 @@
 """Dramaturge — consistency oracle for Narrator output.
 
-The Dramaturge is a read-only performer that reviews freshly-narrated
-text for factual contradictions against the knowledge graph and the
-current scene's conversation log. It rewrites sentences that disagree
-with historical canon or prior NPC statements and passes everything
-else through untouched.
-
-It is **not** a story editor. It has no opinion on tone, pacing,
-genre, or dramatic shape — that would nudge the sandbox toward a
-story, which this engine explicitly avoids. Its only axis of judgment
-is factual consistency, and session canon (anything the player caused
-to be true this session) always wins over historical canon.
+Rewrites sentences that contradict the knowledge graph or the scene's
+conversation log and passes everything else through. It is **not** a story
+editor: no opinion on tone or pacing, and session canon always wins over
+historical canon.
 """
 
 from __future__ import annotations
@@ -41,13 +34,9 @@ def _format_fact_bullet(node: KnowledgeNode) -> str:
 
 
 def _format_historical_facts(graph: KnowledgeGraph) -> str:
-    """Render up to ``_MAX_HISTORICAL_FACTS`` historical-canon nodes.
+    """Render up to ``_MAX_HISTORICAL_FACTS`` historical-canon nodes, or a placeholder.
 
-    Session-canon nodes are deliberately excluded so the Dramaturge
-    never "rewrites" the player's own accomplishments back out of the
-    narration. If the graph has no historical facts we return a short
-    placeholder instead of an empty string so the prompt section still
-    renders (and the LLM does not wonder where the canon went).
+    Session canon is excluded so the player's own accomplishments are never rewritten away.
     """
     historical = [node for node in graph.all_nodes() if node.canon == CanonSource.HISTORICAL]
     if not historical:
@@ -62,13 +51,7 @@ def _clean_entity_hints(hints: list[str]) -> list[str]:
 
 
 def _format_scene_history(scene_log: list[dict]) -> str:
-    """Render the tail of ``scene_conversation_log`` as compact bullets.
-
-    We pull at most ``_MAX_SCENE_HISTORY`` entries and truncate each
-    response summary so the prompt stays lean. Empty logs return the
-    placeholder rather than an empty string so the prompt section
-    renders consistently on new scenes.
-    """
+    """Render the tail of ``scene_conversation_log`` as compact bullets, or a placeholder."""
     if not scene_log:
         return _EMPTY_HISTORY_PLACEHOLDER
     tail = scene_log[-_MAX_SCENE_HISTORY:]
@@ -95,20 +78,9 @@ class Dramaturge(BasePerformer):
     async def act(self, input_data: str, context: dict) -> str:
         """Review ``input_data`` and return a consistency-checked narration.
 
-        ``input_data``: The raw narration string produced by the Narrator.
-
-        ``context``: Must contain ``game_state``. Optionally accepts
-        ``data_miner`` — when provided, the Dramaturge asks it to
-        ``ensure_fact`` any entities the LLM flagged as unknown so
-        future turns have them on hand.
-
-        Returns the corrected narration string. The "player must never
-        see a half-rewritten passage" invariant is enforced by a single
-        broad catch around the entire review path: any exception (LLM
-        error, network failure, missing context key, bad game state)
-        is logged with its traceback and the original narration is
-        returned unchanged. ``asyncio.CancelledError`` is re-raised so
-        task cancellation still propagates.
+        ``context`` needs ``game_state``; an optional ``data_miner`` gets unknown
+        entities escalated. Any review failure returns the original narration —
+        the player must never see a half-rewritten passage.
         """
         narration = (input_data or "").strip()
         if not narration:
@@ -122,14 +94,7 @@ class Dramaturge(BasePerformer):
         return await self._resolve_verdict(verdict, narration, context)
 
     async def _review_narration(self, narration: str, context: dict) -> DramaturgeResponse:
-        """Assemble context and ask the LLM for a consistency verdict.
-
-        Extracted so ``act()`` can wrap the whole path in a single
-        broad catch. Context assembly (``game_state`` lookup, prompt
-        formatters, template rendering) and the LLM call itself all
-        live here, so a ``KeyError`` / ``AttributeError`` /
-        ``APIStatusError`` all land in the same fallback branch.
-        """
+        """Assemble context and ask the LLM for a consistency verdict (all failures land in ``act``'s fallback)."""
         game_state: GameState = context["game_state"]
         self.set_context(
             setting_name=game_state.setting.name,
@@ -150,12 +115,7 @@ class Dramaturge(BasePerformer):
     ) -> str:
         """Decide what to return based on the LLM verdict.
 
-        Empty ``corrected_narration`` is treated as a bug signal rather
-        than a silent passthrough — we log a warning and fall back so
-        that prompt regressions or model misbehavior are debuggable
-        after the fact. On a real correction we fan out entity
-        escalation and log the contradiction descriptions for the
-        admin dashboard.
+        An empty ``corrected_narration`` is logged as a bug signal and falls back.
         """
         corrected = (verdict.corrected_narration or "").strip()
         if not corrected:
@@ -180,20 +140,9 @@ class Dramaturge(BasePerformer):
         verdict: DramaturgeResponse,
         context: dict,
     ) -> None:
-        """Ask DataMiner to fill in any entities the verdict names.
+        """Ask DataMiner to fill in the entities in ``verdict.unknown_entities``.
 
-        Reads ``verdict.unknown_entities`` (bare Wikipedia titles), not
-        ``verdict.contradictions`` (which carries sentence-shaped fix
-        descriptions and would never resolve as a lookup key).
-
-        Preconditions (data_miner wired, non-empty cleaned entity
-        list) are checked up-front so the defensive try-block around
-        the actual escalation stays short and focused. The narration
-        has already been corrected by the time we get here, so any
-        exception inside escalation is strictly bookkeeping-for-next-
-        turn and must never fail the current turn.
-        ``CancelledError`` is re-raised so cooperative cancellation
-        still works.
+        The narration is already corrected, so escalation failures are logged and never fail the turn.
         """
         data_miner = context.get("data_miner")
         entities = _clean_entity_hints(verdict.unknown_entities)
@@ -213,13 +162,8 @@ class Dramaturge(BasePerformer):
     ) -> None:
         """Fan out ``ensure_fact`` lookups concurrently.
 
-        Each coroutine is wrapped in :meth:`_safe_ensure_fact` so a
-        failure on one entity neither suppresses the others nor
-        escapes to the caller. Per-coroutine try/except (rather than
-        ``gather(return_exceptions=True)`` plus an isinstance walk)
-        means ``logger.exception`` runs inside a real except block
-        and preserves the traceback, and ``asyncio.CancelledError``
-        propagates normally instead of being silently swallowed.
+        Per-coroutine try/except (not ``return_exceptions=True``) keeps tracebacks
+        and lets ``CancelledError`` propagate.
         """
         await asyncio.gather(
             *(self._safe_ensure_fact(data_miner, entity, graph) for entity in entities),

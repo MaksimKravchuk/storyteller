@@ -1,8 +1,4 @@
-"""Shared session-lifecycle helpers used by web-facing game flows.
-
-These helpers keep the recipe for starting / resuming an engine and
-persisting state at the end of a turn in one place.
-"""
+"""Shared session-lifecycle helpers (start / resume an engine, persist a turn) for web-facing flows."""
 
 from __future__ import annotations
 
@@ -50,14 +46,9 @@ async def persist_engine_state(
 
 
 def _flush_reliability_snapshot() -> None:
-    """Append the turn's reliability counters to the turn-event buffer.
+    """Append the turn's reliability counters (if any) to the turn-event buffer.
 
-    Counters are persisted via the existing ``turn_events`` channel
-    (no DB migration) — the ``ai_call_logs`` table has only typed
-    columns, so the ``turn_events.payload`` JSONB column is the
-    natural piggyback target for arbitrary per-turn metering blobs.
-    No-op when no counters were recorded this turn so we don't pollute
-    the event stream on quiet turns.
+    They piggyback on the ``turn_events.payload`` JSONB column; ``ai_call_logs`` has only typed columns.
     """
     counters = reliability_metrics.snapshot_counters()
     if not counters:

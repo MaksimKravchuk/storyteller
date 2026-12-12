@@ -1,9 +1,6 @@
 """Connectivity smoke test for the non-baseline model sets.
 
-Hits each OpenRouter model in the three alternate sets with a tiny
-ping so that we fail fast if the key is missing, a model id has been
-deprecated, or a route is unavailable — before committing to the full
-benchmark suite.
+Pings each OpenRouter model in the alternate sets to fail fast on a missing key or dead model id / route.
 """
 
 from __future__ import annotations

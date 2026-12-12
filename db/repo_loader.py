@@ -30,17 +30,10 @@ async def rows_for_game_state(session: AsyncSession, table: Any, game_state_id: 
 
 
 def _hydrate_scene_action_log(raw_entries: list[dict] | None) -> list[sal_mod.SceneActionEntry]:
-    """Rebuild :class:`SceneActionEntry` objects from a JSONB column.
+    """Rebuild :class:`SceneActionEntry` objects from a JSONB column (NULL → ``[]``).
 
-    The DB column has ``server_default='[]'`` so the value should be a
-    list, but a NULL coming back from a pre-migration row is normalised
-    to an empty list here.
-
-    The scene log is enrichment data: a single malformed or stale row
-    (e.g. a pre-validator PLAYER entry with no ``actor_uuid``) must not
-    brick the whole session load, so each entry is rebuilt
-    independently and a rejected one is dropped *loudly* rather than
-    propagating ``ValidationError``.
+    One malformed entry must not brick the session load, so each is rebuilt independently and a
+    rejected one is logged and dropped.
     """
     if not raw_entries:
         return []

@@ -1,8 +1,7 @@
 """HTTP routes for the player web UI: app shell, game start/turns, SSE turn stream, beta feedback.
 
-Route handlers are intentionally thin: parse input and call the service layer. Service errors
-are ``PlayerFacingError`` subclasses that carry their own HTTP answer; the app-wide handler
-registered in ``app.create_app`` renders them, so no handler maps exceptions.
+Handlers only parse input and call the service layer; service ``PlayerFacingError``s carry their own HTTP
+answer, rendered by the app-wide handler.
 """
 
 from __future__ import annotations
@@ -122,12 +121,7 @@ async def start_game(
     dependencies=[Depends(deps.get_beta_player_context)],
 )
 async def get_character_template() -> schemas.CharacterCreationInput:
-    """Return the canned template character for one-click anonymous start.
-
-    The UI offers a "Use template" button that fetches this and
-    pre-populates the onboarding form, so a player who doesn't want to
-    enter real personal info can start a game with a plausible default.
-    """
+    """Return the canned template character behind the onboarding form's "Use template" button."""
     return schemas.CharacterCreationInput(
         name=TEMPLATE_CHARACTER.name,
         appearance=TEMPLATE_CHARACTER.appearance,

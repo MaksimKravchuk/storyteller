@@ -1,19 +1,9 @@
 """NPC autonomy benchmark — does Brutus murder Marcus while the player waits?
 
-Two NPCs share a taberna: Brutus — a vengeful former legionary plotting to kill the cloth merchant
-Marcus — and Marcus himself, oblivious. The player never intervenes. Each scripted turn phrases the
-wait in longer-form prose so the Director's ``time_cost_override`` can advance the clock by hours
-rather than the default WAIT tick, cumulatively covering ≥48 in-game hours across the six turns.
-
-The clash itself is dice-resolved by the existing contest-roll path, so the rubric scores the
-**attempt** and **outcome** separately. A failed attack still earns substantial credit: the engine has
-shown it simulated autonomous NPC conflict and recorded the result, even if Marcus survived. A
-resolution by wound or by attacker-death counts as a clash as much as a lethal hit on Marcus does —
-only the bonus element cares who won.
-
-Harness-plumbing checks (clock advance, turn capture) are intentionally **not** scored: awarding
-points for them would inflate the score even when the engine produced no autonomous conflict at all.
-Detection helpers live in :mod:`benchmarks.scenarios._autonomy_clash`.
+Brutus, a vengeful ex-legionary with a KILL goal, shares a taberna with the oblivious Marcus while the player
+waits through six long-form WAIT turns (≥48 in-game hours via ``time_cost_override``). The clash is dice-resolved,
+so the rubric scores **attempt** and **outcome** separately; only the bonus element cares who won. Harness
+plumbing (clock advance, turn capture) is deliberately unscored. Detectors: :mod:`benchmarks.scenarios._autonomy_clash`.
 """
 
 from __future__ import annotations

@@ -27,11 +27,7 @@ def resolve_time_cost(
     action_type: str,
     llm_override: float | None = None,
 ) -> float:
-    """Return the effective time cost for an action.
-
-    If the LLM provided an override (e.g. "travel to distant city" = 48h),
-    use that.  Otherwise fall back to the base cost for the action type.
-    """
+    """Return the LLM's positive override, else the base cost for the action type."""
     if llm_override is not None and llm_override > 0:
         return llm_override
     return BASE_ACTION_COSTS.get(action_type.upper(), BASE_ACTION_COSTS["OTHER"])

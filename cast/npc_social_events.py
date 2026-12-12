@@ -1,14 +1,7 @@
 """Social consequences between NPCs: relationship write-back, memory, and scheduled effects.
 
-* :func:`apply_social_consequence` shifts the wronged (or helped) NPC's
-  relationship and may seed a follow-on grudge/debt goal. Shared by the
-  scheduled ``SOCIAL_MEMORY`` effect path and by autonomous contest
-  outcomes (:mod:`cast.npc_combat`), so an NPC wronged away from the player
-  forms the same grudge either way.
-* :func:`persist_social_memory_and_goal` writes the social memory node
-  for co-located witnesses, then applies the consequence.
-* :func:`process_social_effects` / :func:`process_remote_event_memories`
-  adapt completed scheduled events onto that path.
+Scheduled ``SOCIAL_MEMORY`` effects and autonomous contests share one path, so an
+NPC wronged away from the player forms the same grudge either way.
 """
 
 from __future__ import annotations
@@ -96,12 +89,7 @@ def _spawn_follow_on_goal(actor: NPCCard, target: NPCCard, spec: _KindSpec) -> N
 
 
 def apply_social_consequence(actor: NPCCard, target: NPCCard, kind: str, turn: int | None = None) -> None:
-    """Shift ``target``'s relationship toward ``actor`` and seed a follow-on goal.
-
-    Unknown kinds are ignored. A ``harm`` turns the target hostile and may
-    seed a KILL grudge; a ``kindness`` warms it and may seed a HELP debt.
-    An already-active life goal is never overwritten.
-    """
+    """Shift ``target``'s relationship toward ``actor`` and seed a follow-on goal (never overwriting an active one)."""
     spec = _KIND_SPECS.get(kind)
     if spec is None:
         return
@@ -148,13 +136,7 @@ async def persist_social_memory_and_goal(
     event: SocialMemoryEvent,
     game_state: GameState,
 ) -> None:
-    """Write a social memory node and seed a deterministic follow-on goal.
-
-    Unknown social event kinds and missing goal kinds are skipped rather
-    than raising: scheduled-event payloads are LLM-produced, while the
-    follow-on goal enum is code-owned and may not support every desired
-    social stance in older saves.
-    """
+    """Write a social memory node and seed a follow-on goal; unknown (LLM-produced) kinds are skipped."""
     spec = _KIND_SPECS.get(event.kind)
     if spec is None:
         return

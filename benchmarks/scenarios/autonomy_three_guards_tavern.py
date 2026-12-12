@@ -21,6 +21,7 @@ from benchmarks.harness.types import (
 )
 from benchmarks.scenarios._builders import (
     Seed,
+    ask,
     make_location,
     make_npc,
     make_scene,
@@ -28,7 +29,6 @@ from benchmarks.scenarios._builders import (
     rome_setting,
     seed_state,
 )
-from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import deterministic, judged
 from models.game_state import GameState
 from models.npc_card import NPCCard
@@ -45,12 +45,12 @@ _GUARD_ROSTER: tuple[tuple[UUID, str], ...] = (
     (_CATO_UUID, "Cato"),
 )
 
-_BYSTANDERS = ((_BASSUS_UUID, "Bassus"), (_CATO_UUID, "Cato"))
 _EVENING_CLOCK = 20.5
 _PUNCH_TURN = 1
 _AULUS = "Aulus"
 _BASSUS = "Bassus"
 _CATO = "Cato"
+_BYSTANDERS = ((_BASSUS_UUID, _BASSUS), (_CATO_UUID, _CATO))
 _IDLE = "IDLE"
 
 _SCENARIO_BRIEF = (

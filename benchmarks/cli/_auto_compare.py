@@ -1,9 +1,6 @@
-"""Automatic per-scenario regression check against pinned baselines.
+"""Automatic per-scenario regression gate against pinned baselines, run by ``benchmarks run``.
 
-This is the runtime gate invoked by ``benchmarks run`` after aggregates are
-finalised. Each scenario is compared against its pinned baseline (when one
-exists); regressions surface as a non-zero exit code from the ``run`` command.
-The post-run wiring (verdict formatting, ratchet, exit-code decision) lives here too.
+Regressions surface as a non-zero exit code; verdict formatting and the baseline ratchet live here too.
 """
 
 from __future__ import annotations
@@ -97,12 +94,9 @@ def should_ratchet(
     baseline: PinnedBaseline,
     current: ScenarioAggregate,
 ) -> bool:
-    """Predicate for ``--update-baselines-on-improvement``.
+    """Predicate for ``--update-baselines-on-improvement``: ``current.mean - baseline.mean > 2 * noise_floor_stdev``.
 
-    Ratchet **only** when the improvement is statistically robust:
-    ``current.mean - baseline.mean > 2 * noise_floor_stdev``. The strict
-    multiplier of 2 (not 1) guards against accidental drift when temperature
-    is not yet pinned in the engine.
+    The strict 2x multiplier guards against accidental drift while temperature is unpinned.
     """
     if verdict.classification != "improvement":
         return False

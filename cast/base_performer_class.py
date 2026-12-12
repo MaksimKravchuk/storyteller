@@ -61,13 +61,7 @@ def _parent_agent(stack: list[str]) -> str | None:
 
 
 def _render_response_content(response: LLMResponse) -> str:
-    """Render the dashboard's ``response_content`` string from a response.
-
-    Pure prose responses return their body unchanged. Tool calls are
-    rendered as ``[tool:<name>] {<json-args>}`` lines, newline-joined,
-    and prepended to any body prose so the admin log stays useful
-    without a new column.
-    """
+    """Render the admin log's ``response_content``: ``[tool:<name>] {args}`` lines, then any body prose."""
     if not response.tool_calls:
         return response.body
     tool_lines = [
@@ -133,9 +127,8 @@ async def _retry_after_validation_failure(
 ) -> Any:
     """Retry with validation feedback or raise after exhausting attempts.
 
-    Used only by the prompt-based fallback path. The strict path raises
-    immediately on validation failure because the provider guaranteed the
-    shape — a failure there indicates a deeper bug, not a recoverable miss.
+    Prompt-fallback path only: the strict path's shape is provider-guaranteed,
+    so a failure there is a bug, not a recoverable miss.
     """
     errors_preview = str(exc.errors())[:_VALIDATION_ERROR_PREVIEW_CHARS]
     logger.warning(
@@ -168,12 +161,7 @@ async def _retry_after_validation_failure(
 
 
 async def _send_json_prompt_fallback(performer: "BasePerformer", ctx: _RetryContext) -> Any:
-    """Prompt-based JSON path with validation-only retries (no decode retry).
-
-    Module-level helper to keep ``BasePerformer`` from accumulating too many
-    methods. Decode failures hard-raise ``LLMJSONError`` immediately — the
-    bracket-extraction recovery has been removed.
-    """
+    """Prompt-based JSON path: decode failures raise ``LLMJSONError``; validation failures retry with feedback."""
     raw = await performer._send(
         ctx.user_message,
         conversation=ctx.conversation,
@@ -238,15 +226,8 @@ async def _call_llm(
 ) -> LLMResponse:
     """Single LLM-call site shared by ``_send``, ``_send_json``, and ``_send_tool``.
 
-    Centralizing the call here keeps timing, output-format selection, and
-    ``_record_llm_call`` bookkeeping consistent regardless of which public
-    helper invoked the LLM.
-
-    Returns the full :class:`LLMResponse` so callers can read either
-    ``response.body`` (text path) or ``response.tool_calls`` (tool path).
-    ``overrides`` may contain ``temperature`` and/or ``max_tokens`` keys;
-    they are forwarded to ``llm_client.send_message`` verbatim. Tool-use
-    controls travel on ``output_format.tools`` / ``output_format.tool_choice``.
+    Keeps timing and ``_record_llm_call`` bookkeeping consistent. ``overrides``
+    (``temperature``/``max_tokens``/``on_delta``) are forwarded to the client verbatim.
     """
     messages = list(conversation or [])
     messages.append(Message(role=Role.USER, body=user_message))
@@ -280,12 +261,7 @@ async def _call_llm(
 
 
 class BasePerformer(ABC):
-    """Abstract base for every agent in the theater.
-
-    Subclasses implement ``act()`` which is the agent's primary action.
-    The base class provides helpers for building system prompts and
-    sending messages through the LLM.
-    """
+    """Abstract base for every agent in the theater; subclasses implement ``act()``."""
 
     # Plain-text ``_send`` calls feed the live turn stream (only the Narrator's prose is player-facing).
     streams_text = False
@@ -302,25 +278,14 @@ class BasePerformer(ABC):
         self.tags: list[str] = tags or []
         self._system_prompt_vars: dict[str, str] = {}
 
-    # ------------------------------------------------------------------
-    # Context management
-    # ------------------------------------------------------------------
-
     def set_context(self, **kwargs: str) -> None:
         """Set / update variables used to render the system prompt template."""
         self._system_prompt_vars.update(kwargs)
 
-    # ------------------------------------------------------------------
-    # Public entry-point (wraps act with call-chain tracking)
-    # ------------------------------------------------------------------
-
     async def execute(self, input_data: Any, context: dict | None = None) -> Any:
         """Run this agent's ``act()`` while tracking the call chain.
 
-        Pushes the agent name onto the shared stack so that any LLM call
-        made inside ``act()`` records the correct ``parent_agent``.
-        Uses a ContextVar token so the previous stack is restored exactly,
-        even if ``act()`` raises.
+        The ContextVar token restores the previous agent stack exactly, even if ``act()`` raises.
         """
         new_stack = list(call_logger.agent_stack.get(None) or [])
         new_stack.append(type(self).__name__)
@@ -350,18 +315,10 @@ class BasePerformer(ABC):
         finally:
             call_logger.agent_stack.reset(token)
 
-    # ------------------------------------------------------------------
-    # Abstract interface
-    # ------------------------------------------------------------------
-
     @abstractmethod
     async def act(self, input_data: Any, context: dict) -> Any:
         """Perform this agent's primary action."""
         ...
-
-    # ------------------------------------------------------------------
-    # LLM helpers
-    # ------------------------------------------------------------------
 
     async def _send(
         self,
@@ -371,11 +328,7 @@ class BasePerformer(ABC):
         temperature: float | None = None,
         max_tokens: int | None = None,
     ) -> str:
-        """Send a message through the LLM with this agent's system prompt.
-
-        Returns the content string of the response. A performer with
-        :attr:`streams_text` streams the call into the bound turn stream.
-        """
+        """Send a message with this agent's system prompt; streams when :attr:`streams_text` is set."""
         output_format = OutputFormat(response_format=response_format) if response_format else None
         overrides: dict[str, Any] = {}
         if temperature is not None:
@@ -400,13 +353,9 @@ class BasePerformer(ABC):
         tools: list[Tool],
         conversation: list[Message] | None = None,
     ) -> ToolCall:
-        """Send a message and expect the LLM to invoke one of the provided tools.
+        """Send a message and return the first tool call the LLM made.
 
-        Returns the first tool call on the response. Raises
-        :class:`LLMJSONError` (with the prose body as ``raw_response``)
-        when the model returned prose instead of a tool call, so the
-        caller can surface the failure the same way other routing
-        miscommunications are handled.
+        Raises :class:`LLMJSONError` (prose body as ``raw_response``) when the model answered in prose.
         """
         output_format = OutputFormat(tools=tuple(tools), tool_choice="required")
         response = await _call_llm(
@@ -433,15 +382,9 @@ class BasePerformer(ABC):
     ) -> BaseModelT:
         """Send a message expecting JSON back, preferring strict structured outputs.
 
-        The strict path runs first: the Pydantic schema is sent to the
-        provider and the response is guaranteed to match the shape (any
-        deviation raises ``LLMJSONError`` with no retry). If the provider
-        raises ``NotImplementedError``, the call degrades to the prompt-based
-        fallback path: ``response_format`` ``{"type": "json_object"}`` is
-        requested, the response is parsed with ``json.loads`` (decode
-        failures raise ``LLMJSONError`` immediately), and on
-        ``ValidationError`` the conversation is appended with the assistant's
-        bad response and a user feedback message before retrying.
+        Strict path first (schema sent to the provider). On ``NotImplementedError``
+        degrade to ``json_object`` prompting, where validation errors retry with
+        the bad response plus feedback appended to the conversation.
         """
         ctx = _RetryContext(
             user_message=user_message,

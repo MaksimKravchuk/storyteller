@@ -1,11 +1,6 @@
-"""Collect the list of player-visible entities for a turn.
+"""Collect the player-visible entities (NPCs, POIs, tracked items) for a turn.
 
-The collector is the single source of truth for "what can the player see
-and interact with this turn?" — NPCs, points of interest, and tracked
-items. It stitches together :meth:`NPCCard.known_names_for_player`
-(knowledge gating) and the typed :class:`PointOfInterest` aliases into
-the shared vocabulary that :func:`formatting.entity_markup.wrap_entities`
-uses to wrap inline spans in narrator prose.
+Single source of truth for the vocabulary :func:`formatting.entity_markup.wrap_entities` links in prose.
 """
 
 from __future__ import annotations
@@ -19,13 +14,7 @@ from models.visible_entity import VisibleEntity
 
 
 def collect_visible_entities(scene: Any, game_state: Any, location: Any) -> list[VisibleEntity]:
-    """Return every entity addressable by the player for the given scene.
-
-    ``scene`` may be ``None`` on continuation turns with no rebuild.
-    ``location`` is optional; when present its ``object_states`` keys
-    surface as ``kind="item"`` entities for tracked objects not already
-    represented by a POI alias.
-    """
+    """Return every entity addressable by the player; ``scene`` and ``location`` may be ``None``."""
     entities: list[VisibleEntity] = []
     if scene is not None:
         entities.extend(_npc_entities(scene, game_state))
@@ -36,13 +25,7 @@ def collect_visible_entities(scene: Any, game_state: Any, location: Any) -> list
 
 
 def collect_for_turn(raw_outputs: Any, game_state: Any) -> list[VisibleEntity]:
-    """Resolve the active scene + location and delegate to the collector.
-
-    Uses ``raw_outputs.scene`` when present (new-scene turns) and falls
-    back to ``game_state.current_scene`` so continuation turns still
-    carry entity highlights. The location is looked up by the scene's
-    ``location_id`` from ``game_state.locations``.
-    """
+    """Collect for this turn's scene (new or current, so continuation turns keep highlights)."""
     active_scene = raw_outputs.scene or getattr(game_state, "current_scene", None)
     location = None
     if active_scene is not None:
@@ -51,13 +34,7 @@ def collect_for_turn(raw_outputs: Any, game_state: Any) -> list[VisibleEntity]:
 
 
 def _make_npc_entity(snpc: Any, game_state: Any, all_npcs: dict, shared_roles: set[str]) -> VisibleEntity | None:
-    """Return a ``VisibleEntity`` for ``snpc``, or ``None`` to skip it.
-
-    Uninitialised stubs (no uuid) and stale uuids that no longer match a
-    registered ``NPCCard`` both yield ``None``; the latter logs a warning
-    that mirrors :func:`cast.narrator_labels.format_scene_npc_label` so
-    operators see the divergence from both render paths.
-    """
+    """Return a ``VisibleEntity`` for ``snpc``, or ``None`` for stubs and (logged) stale uuids."""
     if snpc.uuid is None:
         return None
     card = all_npcs.get(snpc.uuid)
@@ -98,11 +75,7 @@ def _poi_entities(scene: Any) -> list[VisibleEntity]:
 def _item_entities(location: Any, already_collected: list[VisibleEntity]) -> list[VisibleEntity]:
     """Surface ``location.object_states`` keys not already covered by a POI alias.
 
-    Suppression is token-boundary, not substring — a short key like
-    ``"ar"`` must still surface even when a longer POI alias like
-    ``"bar"`` happens to contain those characters. The object-state key
-    doubles as the entity id so the same tracked object stays stable
-    across turns.
+    Coverage is token-based, not substring: key ``"ar"`` still surfaces beside alias ``"bar"``.
     """
     object_states = getattr(location, "object_states", None) or {}
     if not object_states:

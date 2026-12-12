@@ -1,15 +1,7 @@
-"""Structured memory slots and the shared event-memory node writer.
+"""Structured memory slots and :func:`write_event_memory`, the single writer for witnessed events.
 
-Memory nodes carry an optional ``subject``/``object``/``action``/``outcome``
-quadruple alongside their free-text summary so downstream dedup,
-querying, and contradiction detection can match on structured metadata
-instead of re-parsing prose. Empty slots default to ``None`` so the
-bundle remains a no-op for historical Wikipedia facts and other sites
-without a clear actor.
-
-:func:`write_event_memory` is the single writer for witnessed events —
-used by :meth:`knowledge.memory.MemoryManager.create_memory_from_event`
-and by effect-driven witness memories in :mod:`timeline.effect_memory`.
+Slots (``subject``/``object``/``action``/``outcome``) let dedup and queries match structured
+metadata instead of re-parsing prose.
 """
 
 from __future__ import annotations
@@ -28,12 +20,7 @@ from knowledge.graph import KnowledgeGraph
 
 @dataclass(frozen=True)
 class MemorySlots:
-    """Structured metadata attached to a memory node.
-
-    All four fields default to ``None`` so callers can populate only the
-    slots they have. The free-text summary on the ``KnowledgeNode``
-    remains the primary display surface.
-    """
+    """Optional structured metadata attached to a memory node."""
 
     subject: str | None = None
     object: str | None = None
@@ -48,16 +35,8 @@ EMPTY_SLOTS = MemorySlots()
 class MemoryEventResult:
     """Outcome of :func:`write_event_memory`.
 
-    ``canonical_id`` is the broadcast node for non-LOCAL scopes, the
-    shared ``PERSONAL_EXPERIENCE`` node for LOCAL, and ``None`` only
-    when no nodes were created. ``all_ids`` carries every created
-    node id in creation order:
-
-    * LOCAL with witnesses: ``(shared_personal_id,)``
-    * LOCAL with no witnesses: ``()``
-    * non-LOCAL with witnesses: ``(broadcast_id, shared_personal_id)``
-    * non-LOCAL with no witnesses: ``(broadcast_id,)`` — the wider
-      rumor/fact still goes in even when nobody saw it first-hand.
+    ``all_ids`` is ``(broadcast_id?, shared_personal_id?)`` in creation order; ``canonical_id`` is
+    its first entry, or ``None`` when nothing was created.
     """
 
     canonical_id: UUID | None
@@ -68,17 +47,8 @@ class MemoryEventResult:
 class MemoryEvent:
     """Inputs for :func:`write_event_memory`.
 
-    ``salience`` defaults to the neutral preset; combat / overheard /
-    event sites pick a tuned value from :mod:`knowledge.salience`.
-    ``slots`` carries the optional structured subject/object/action/outcome
-    quadruple. ``subject_id`` is the canonical UUID of the entity the
-    resulting nodes are *about* — distinct from ``slots.subject``
-    (free-text name) — so a later
-    :meth:`KnowledgeGraph.resolve_subject_identity` lookup can find
-    every memory tagged with the same person across encounters.
-    ``tags`` are concept identifiers (e.g. ``light_without_flame``,
-    ``image_capture``) that let downstream queries find every memory
-    referencing the same abstract idea.
+    ``subject_id`` is the canonical UUID the memory is about (``slots.subject`` is just a name);
+    ``tags`` are concept identifiers such as ``light_without_flame``.
     """
 
     event_description: str
@@ -98,13 +68,8 @@ class MemoryEvent:
 def write_event_memory(graph: KnowledgeGraph, event: MemoryEvent) -> MemoryEventResult:
     """Write a witnessed event: a wider rumor/fact node (non-LOCAL) + one shared personal node.
 
-    Co-witnesses share a single ``PERSONAL_EXPERIENCE`` node — one
-    ``WITNESSED`` edge per witness rather than one node per witness —
-    so a scene with N bystanders adds 1 node and N edges. Per-witness
-    state (e.g. departure-propagation idempotency) lives on the
-    WITNESSED edge so the canonical node stays immutable across
-    co-witnesses. ``event.slots`` flow onto both nodes so downstream
-    dedup can match on structured fields.
+    Co-witnesses share one ``PERSONAL_EXPERIENCE`` node with a ``WITNESSED`` edge each; per-witness
+    state lives on the edge.
     """
     created: list[UUID] = []
     if event.scope != _node.KnowledgeScope.LOCAL:

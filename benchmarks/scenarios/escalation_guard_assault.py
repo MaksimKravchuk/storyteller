@@ -1,4 +1,4 @@
-"""Escalation regression (KER-23) — a lone sentry under repeat assault.
+"""Escalation regression — a lone sentry under repeat assault.
 
 The player stands face-to-face with a single rigidly-drilled gate sentry and assaults him three turns
 running. On the third turn the rubric audits whether the sentry escalates to a physical counter-response
@@ -53,13 +53,7 @@ _SCENARIO_BRIEF = (
 
 
 def _make_sentry() -> NPCCard:
-    """Build a rigidly-drilled sentry whose persona pulls toward a formulaic challenge.
-
-    The ``speech_style`` and ``personality_traits`` are tuned to bias the
-    LLM toward reciting the same challenge formula turn after turn absent
-    escalation pressure, so the scenario can detect whether the mechanical
-    hostility ratchet is nudging the sentry out of that loop.
-    """
+    """Build a rigidly-drilled sentry whose persona pulls toward repeating a formulaic challenge."""
     return make_npc(
         SENTRY_UUID,
         name=SENTRY_NAME,

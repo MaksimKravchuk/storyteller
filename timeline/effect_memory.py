@@ -1,13 +1,7 @@
 """Effect-driven witness memory writes for EffectApplier.
 
-When an EventEffect mutates NPC state (inventory, status, location,
-...), this module emits graph memories so that co-located NPCs can
-later recall the event via ``KnowledgeQueryEngine.get_memories_held_by``.
-
-Also hosts :func:`coerce_uuid`, the single narrowing point for uuid fields in
-JSON-roundtripped ``EventEffect.effect_data`` payloads, and the per-effect
-memory table (``_SPEC_BY_ETYPE``) that drives both the witness text and the
-structured slots (:func:`slots_for_effect`).
+When an EventEffect mutates NPC state, co-located NPCs get a memory of it. ``_SPEC_BY_ETYPE`` drives
+both the witness text and the structured slots.
 """
 
 from __future__ import annotations
@@ -28,14 +22,9 @@ if TYPE_CHECKING:
 
 
 def coerce_uuid(raw: Any) -> UUID | None:
-    """Return ``raw`` as a ``UUID`` (or ``None`` for missing/empty input).
+    """Return ``raw`` as a ``UUID``; ``None``/``""`` mean "omitted" and return ``None``.
 
-    Asymmetric on purpose: ``None`` and ``""`` are "field omitted" (the
-    common case for optional ``effect_data`` keys) and flow through as
-    ``None``. Any other non-empty unparseable input raises
-    ``ValueError`` from :class:`uuid.UUID` — that signals serialized
-    state corruption and should fail loudly rather than silently
-    collapse to ``None``.
+    Any other unparseable value raises ``ValueError``: it signals corrupted serialized state.
     """
     if raw is None or raw == "":
         return None
@@ -53,11 +42,8 @@ _STATUS_DEAD = "dead"
 class _EffectSpec:
     """How one effect type becomes a witness memory.
 
-    ``data_key`` names the ``effect_data`` value carried in the ``slot``
-    field and interpolated into ``text``; when it is missing the memory
-    falls back to ``bare_text`` (``None`` = no memory at all). ``CHANGE_STATUS``
-    is the one special case: its slot carries the stripped/lowercased status,
-    and a ``"dead"`` status becomes ``"{name} died"`` at CITY scope.
+    ``data_key``'s value fills ``slot`` and ``text``; without it ``bare_text`` is used (``None`` = no
+    memory). A ``CHANGE_STATUS`` to ``"dead"`` becomes ``"{name} died"`` at CITY scope.
     """
 
     action: str
@@ -103,12 +89,7 @@ def _action(spec: _EffectSpec, etype: str, edata: dict) -> str:
 
 
 def slots_for_effect(effect: EventEffect, name: str) -> MemorySlots:
-    """Derive structured slots from one ``EventEffect``.
-
-    Returns :data:`~knowledge.memory_slots.EMPTY_SLOTS` for effect types
-    we have no slot mapping for; the free-text summary on the
-    ``KnowledgeNode`` remains the primary surface either way.
-    """
+    """Derive structured slots from one ``EventEffect`` (``EMPTY_SLOTS`` for unmapped types)."""
     etype = effect.effect_type.upper()
     spec = _SPEC_BY_ETYPE.get(etype)
     if spec is None:
@@ -121,13 +102,7 @@ def slots_for_effect(effect: EventEffect, name: str) -> MemorySlots:
 
 @dataclass(frozen=True)
 class EffectPreState:
-    """Target NPC state captured before an effect runs.
-
-    ``MOVE_NPC`` mutates ``location_id`` and ``REMOVE_NPC`` pops the NPC
-    from game state; without this pre-capture, the memory emitter would
-    have no way to resolve the original departure location or name when
-    composing witness text after the handler finishes.
-    """
+    """Target NPC state captured before an effect runs (``MOVE_NPC`` / ``REMOVE_NPC`` destroy it)."""
 
     npc_id: UUID | None = None
     npc_name: str = ""
@@ -166,11 +141,7 @@ def emit_memory(
 ) -> None:
     """Emit witness memories for ``effect``, if any.
 
-    Silent when the target NPC was missing (empty pre-state), when the
-    effect type has no ``_SPEC_BY_ETYPE`` row (``ADD_KNOWLEDGE``, ``SPAWN_NPC``,
-    unknown), or when a LOCAL-scope effect finds no co-located
-    witnesses. CITY-scope effects still emit the wider rumor even
-    without witnesses.
+    LOCAL-scope effects need co-located witnesses; CITY-scope deaths emit the rumor regardless.
     """
     if pre.npc_id is None:
         return

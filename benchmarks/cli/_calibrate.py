@@ -1,12 +1,7 @@
-"""Implementation of the ``benchmarks calibrate`` subcommand.
+"""Implementation of the ``benchmarks calibrate`` subcommand (opt-in, hits paid LLMs, never on CI).
 
-Calibrate runs N iterations per scenario, computes the per-scenario stdev, and
-writes ``benchmarks/baselines/.calibration.json`` so the operator can pin
-baselines with a noise floor that reflects real engine variance. Drift detection for
-``--compare-to-baselines`` compares fresh stdev values against the previous file; an alert fires when any
-scenario's stdev changes by >= 50% (pure Python — no LLM calls, no filesystem I/O).
-
-Calibrate is intentionally opt-in (CLI-only, never on CI) — it hits paid LLMs.
+Runs N iterations per scenario and writes per-scenario stdev to ``benchmarks/baselines/.calibration.json``
+as the noise floor for pinned baselines; ``--compare-to-baselines`` alerts on any >= 50% stdev drift.
 """
 
 from __future__ import annotations
@@ -44,10 +39,7 @@ class DriftRow:
 
 
 def _pct_change(old: float, new: float) -> float:
-    """Compute signed fractional change ((new - old) / old).
-
-    Returns ``old`` (i.e. ``0.0``) when ``old`` is zero to avoid division-by-zero.
-    """
+    """Compute signed fractional change ((new - old) / old); ``0.0`` when ``old`` is zero."""
     if not old:
         return old
     return (new - old) / old
@@ -57,11 +49,7 @@ def compute_drift_table(
     old_entries: dict[str, CalibrationEntry],
     new_results: list[CalibrationResult],
 ) -> list[DriftRow]:
-    """Return a drift row for every scenario present in *both* old and new data.
-
-    Scenarios that exist only in the new calibration (no prior baseline) are
-    skipped — there is nothing to compare against.
-    """
+    """Return a drift row for every scenario present in *both* old and new data."""
     rows: list[DriftRow] = []
     for new_result in new_results:
         old = old_entries.get(new_result.scenario_id)

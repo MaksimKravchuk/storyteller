@@ -189,11 +189,8 @@ class ScenarioReport:
 class ElementPassRate:
     """Per-element pass rate across N iterations of one scenario.
 
-    ``k_yes`` / ``n_votes`` carry the summed judge tally for evidence-LLM
-    elements (0 for deterministic ones). They give the Bayesian layer
-    judge-level resolution — a wider panel tightens the per-element posterior
-    without another engine iteration — while ``passes`` / ``iterations`` remain
-    the coarse fallback for baselines pinned before tallies were retained.
+    ``k_yes`` / ``n_votes`` are the summed judge tally (0 for deterministic elements), giving the Bayesian
+    layer judge-level resolution; ``passes`` / ``iterations`` are the fallback for older baselines.
     """
 
     element_id: str
@@ -225,10 +222,8 @@ class ScenarioAggregate:
 class PinnedBaseline:
     """Pinned per-scenario baseline plus reproducibility metadata.
 
-    ``aggregate`` is the canonical aggregate the new run is compared against.
-    ``noise_floor_stdev`` is the calibrated stdev used by the ratchet predicate;
-    it is intentionally separate from ``aggregate.stdev_awarded`` (which is the
-    current run's descriptive stdev) — see ADR-0002.
+    ``noise_floor_stdev`` is the calibrated stdev for the ratchet, deliberately separate from the
+    descriptive ``aggregate.stdev_awarded`` (ADR-0002).
     """
 
     aggregate: ScenarioAggregate

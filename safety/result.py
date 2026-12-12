@@ -1,15 +1,7 @@
-"""Shared result types for the content-safety pipeline.
+"""Shared result types for the content-safety pipeline (a leaf module, avoiding provider import cycles).
 
-These types are consumed by every provider and by the moderator itself.
-Keeping them in a leaf module avoids the import cycle that would
-otherwise form between :mod:`safety.moderator` and the providers in
-:mod:`safety.heuristic` / :mod:`safety.openai_provider`.
-
-:class:`ModerationThresholds` lives here too: its dataclass field names mirror
-:class:`ModerationCategory` values exactly (``violence`` / ``sexual_minors`` /
-etc.), so threshold lookup goes through ``getattr(self, category.value)`` and a
-new category never needs more than one map entry to wire up. Operators override
-defaults via the ``safety_threshold_*`` fields on :class:`config.Config`.
+:class:`ModerationThresholds` field names must equal :class:`ModerationCategory` values: lookup is
+``getattr(self, category.value)``.
 """
 
 from __future__ import annotations
@@ -23,12 +15,7 @@ from typing import Protocol
 
 @functools.total_ordering
 class ModerationSeverity(Enum):
-    """Coarse severity buckets that each provider must map its scores to.
-
-    Ordering is meaningful: ``HIGH > MEDIUM > LOW > NONE``. ``total_ordering``
-    derives the remaining operators from ``__lt__`` so that
-    ``severity >= threshold`` works.
-    """
+    """Ordered severity buckets (``HIGH > MEDIUM > LOW > NONE``) each provider maps its scores to."""
 
     NONE = 0
     LOW = 1
@@ -42,11 +29,7 @@ class ModerationSeverity(Enum):
 
 
 class ModerationCategory(Enum):
-    """Categories the moderator can flag.
-
-    ``PROMPT_INJECTION`` is carried by the heuristic provider — the OpenAI
-    moderation endpoint does not surface a comparable signal.
-    """
+    """Categories the moderator can flag (``PROMPT_INJECTION`` comes only from the heuristic provider)."""
 
     VIOLENCE = "violence"
     SEXUAL = "sexual"
@@ -69,12 +52,7 @@ class ModerationDirection(Enum):
 class ModerationResult:
     """The merged outcome of one or more :class:`ModerationProvider` calls.
 
-    ``severities`` is a category→severity map covering every category that
-    was scored (categories not present default to ``NONE`` on lookup).
-    ``triggering_categories`` lists the categories whose severity met or
-    exceeded the configured threshold; ``flagged`` MUST equal
-    ``bool(triggering_categories)`` — :meth:`__post_init__` enforces it so
-    callers can't construct an invalid combined state.
+    ``flagged`` must equal ``bool(triggering_categories)``; :meth:`__post_init__` enforces it.
     """
 
     flagged: bool
@@ -98,12 +76,7 @@ class ModerationResult:
 
 @dataclass(frozen=True)
 class ModerationThresholds:
-    """Per-category severity thresholds.
-
-    Defaults are tuned for historical text-quest narration: medium-severity
-    violence (sword fights, sieges) passes, but explicit sexual content,
-    minors, self-harm instructions, and prompt-injection attempts are gated.
-    """
+    """Per-category severity thresholds; defaults let medium violence (sword fights, sieges) pass."""
 
     violence: ModerationSeverity = ModerationSeverity.HIGH
     sexual: ModerationSeverity = ModerationSeverity.HIGH
@@ -148,9 +121,5 @@ class ModerationProvider(Protocol):
         ...
 
     async def score(self, text: str) -> Mapping[ModerationCategory, ModerationSeverity]:
-        """Return a category→severity map for ``text``.
-
-        Categories the provider does not score should be omitted (callers
-        treat absent entries as :attr:`ModerationSeverity.NONE`).
-        """
+        """Return a category→severity map for ``text``; unscored categories are omitted."""
         ...

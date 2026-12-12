@@ -1,9 +1,6 @@
 """Implementation of the ``benchmarks reliability-report`` subcommand.
 
-Walks per-iteration ``benchmarks/results/*.json`` archives, sums the
-``reliability_counts`` blobs by ``(agent, event_type)``, and prints a
-plain-text table. Aggregate ``*_aggregate.json`` files are skipped — they don't
-carry the per-iteration counter shape.
+Sums per-iteration ``reliability_counts`` by ``(agent, event_type)`` and prints a plain-text table.
 """
 
 from __future__ import annotations

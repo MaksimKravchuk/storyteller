@@ -1,9 +1,4 @@
-"""Dice-based contest resolution for player and NPC interactions.
-
-Provides a generic contest system (d20 + bonus vs d20 + bonus) for combat,
-persuasion, deception, intimidation, and stealth.  Also provides an
-aggression-check mechanic for NPC mood-based retaliation.
-"""
+"""Dice contests (d20 + bonus vs d20 + bonus) and the mood-based NPC aggression check."""
 
 from __future__ import annotations
 
@@ -21,19 +16,9 @@ from llm.turn_event_logger import record_turn_event
 
 _D20 = 20
 
-# Deterministic-dice seam for the benchmark harness. Production never installs a
-# seed base, so dice fall back to a fresh ``random.Random()`` per roll —
-# identical to the original behaviour. The harness installs an int base (per
-# scenario + iteration); rolls then draw from a base-seeded RNG so contest
-# outcomes reproduce run-to-run, keeping dice luck out of the previous-vs-current
-# comparison. ``ContextVar`` matches the codebase's swappable-state precedent
-# (see ``llm/turn_event_logger.py``).
-#
-# Concurrency: NPC turns roll inside ``asyncio.gather`` (``cast.npc_turn``). Each
-# gathered task copies the context, so a single shared RNG would let whichever
-# LLM call finishes first consume the next d20 — non-deterministic by completion
-# order. ``seed_task_dice`` gives each task its own RNG keyed on a stable
-# discriminator (the NPC uuid), so rolls are order-independent.
+# Benchmark-only deterministic-dice seam: production never sets a base, so each roll uses a fresh RNG.
+# NPC turns roll inside ``asyncio.gather``; a shared RNG would make rolls depend on completion order,
+# so ``seed_task_dice`` gives each task its own stream keyed on the NPC uuid.
 _dice_seed_base: contextvars.ContextVar[int | None] = contextvars.ContextVar(
     "dice_seed_base",
     default=None,
@@ -45,23 +30,13 @@ _task_rng: contextvars.ContextVar[random.Random | None] = contextvars.ContextVar
 
 
 def set_dice_seed_base(base: int | None) -> None:
-    """Install (or clear, with ``None``) the deterministic dice seed base.
-
-    Harness-only seam: the benchmark runner sets this once per scenario
-    iteration. Production code never calls it, so dice stay unseeded. Resets any
-    inherited per-task RNG so a fresh base starts a clean stream.
-    """
+    """Install (or clear, with ``None``) the benchmark-only dice seed base; resets any per-task RNG."""
     _dice_seed_base.set(base)
     _task_rng.set(None)
 
 
 def seed_task_dice(key: str) -> None:
-    """Give the current task its own base-derived RNG (no-op when unseeded).
-
-    Called at each concurrent dice site (``cast.npc_turn``) with a stable
-    per-actor ``key`` so that gathered NPC contests are reproducible regardless
-    of async completion order. A no-op in production (no seed base installed).
-    """
+    """Give the current task its own base-derived RNG keyed on ``key`` (no-op when unseeded)."""
     base = _dice_seed_base.get()
     if base is None:
         return
@@ -76,19 +51,13 @@ def _active_rng() -> random.Random:
     base = _dice_seed_base.get()
     if base is None:
         return random.Random()
-    # Fallback for seeded rolls that never called seed_task_dice (non-gathered
-    # paths, e.g. the off-scene ticker): a base-only stream, cached per context.
-    # Concurrent NPC turns never reach here — they seed a uuid-keyed stream first.
+    # Seeded but non-gathered paths (e.g. the off-scene ticker): one base-only stream per context.
     seeded = random.Random(base)
     _task_rng.set(seeded)
     return seeded
 
 
-# ---------------------------------------------------------------------------
-# Aggression thresholds — minimum d20 roll for an NPC to retaliate.
-# Lower = more likely to attack.  Mood not listed here → no retaliation.
-# ---------------------------------------------------------------------------
-
+# Minimum d20 roll for an NPC in this mood to retaliate; unlisted moods never retaliate.
 AGGRESSION_THRESHOLDS: types.MappingProxyType[str, int] = types.MappingProxyType(
     {
         "hostile": 5,
@@ -100,10 +69,6 @@ AGGRESSION_THRESHOLDS: types.MappingProxyType[str, int] = types.MappingProxyType
         "suspicious": 15,
     }
 )
-
-# ---------------------------------------------------------------------------
-# Contest system — replaces the old combat-only dice
-# ---------------------------------------------------------------------------
 
 
 class ContestType(Enum):
@@ -117,14 +82,7 @@ class ContestType(Enum):
 
 
 class ContestOutcome(Enum):
-    """Possible outcomes of a contested roll.
-
-    Determined by ``diff = target_total - actor_total``:
-    - diff >= 5   → TARGET_DOMINATES
-    - 0 <= diff < 5   → TARGET_RESISTS
-    - -5 <= diff < 0  → ACTOR_SUCCEEDS
-    - diff < -5   → ACTOR_DOMINATES
-    """
+    """Possible outcomes of a contested roll (see :func:`_determine_contest_outcome`)."""
 
     ACTOR_DOMINATES = "actor_dominates"
     ACTOR_SUCCEEDS = "actor_succeeds"
@@ -132,9 +90,7 @@ class ContestOutcome(Enum):
     TARGET_DOMINATES = "target_dominates"
 
 
-# Maps ContestType → (actor_skill_attr, target_skill_attr).
-# For most types both sides use the same skill; for STEALTH the actor
-# uses stealth_skill while the target defends with perception_skill.
+# ContestType → (actor_skill_attr, target_skill_attr); STEALTH is opposed by perception.
 CONTEST_SKILL_MAP: types.MappingProxyType[ContestType, tuple[str, str]] = types.MappingProxyType(
     {
         ContestType.COMBAT: ("combat_skill", "combat_skill"),
@@ -217,11 +173,7 @@ class ContestRoll:
 class NPCAction:
     """Result of an NPC's autonomous turn — wraps an optional :class:`ContestRoll`.
 
-    ``action_type`` stays a plain ``str`` (not a ``Literal``) because the
-    upstream value comes from LLM JSON: the Actor schema declares the
-    canonical vocabulary (ATTACK / TALK / MOVE / IDLE / STEALTH /
-    PERSUADE / DECEIVE / INTIMIDATE) but a malformed response can yield
-    anything. Validation happens at the ``cast.npc_turn`` boundary.
+    ``action_type`` is a plain ``str``: it comes from LLM JSON and is validated at the ``cast.npc_turn`` boundary.
     """
 
     npc_uuid: UUID
@@ -230,11 +182,6 @@ class NPCAction:
     action_type: str
     target: str | None
     contest_roll: ContestRoll | None
-
-
-# ---------------------------------------------------------------------------
-# Aggression
-# ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -248,11 +195,7 @@ class AggressionRoll:
 
 
 def roll_aggression(mood: str, _rng: random.Random | None = None) -> AggressionRoll | None:
-    """Roll 1d20 to decide whether an NPC with *mood* retaliates.
-
-    Returns ``None`` when the mood has no aggression threshold (peaceful moods).
-    Otherwise returns an ``AggressionRoll`` with the decision.
-    """
+    """Roll 1d20 to decide whether an NPC with *mood* retaliates; ``None`` for moods without a threshold."""
     threshold = AGGRESSION_THRESHOLDS.get(mood.lower())
     if threshold is None:
         return None
@@ -266,16 +209,8 @@ def roll_aggression(mood: str, _rng: random.Random | None = None) -> AggressionR
     )
 
 
-# ---------------------------------------------------------------------------
-# Contest roll
-# ---------------------------------------------------------------------------
-
-
 def _determine_contest_outcome(diff: int) -> ContestOutcome:
-    """Map the target-vs-actor roll difference to a contest outcome.
-
-    ``diff`` = target_total - actor_total.
-    """
+    """Map ``diff = target_total - actor_total`` to an outcome (±5 bands)."""
     if diff >= 5:
         return ContestOutcome.TARGET_DOMINATES
     if diff >= 0:
@@ -291,17 +226,7 @@ def roll_contest(
     target_skill: int,
     _rng: random.Random | None = None,
 ) -> ContestRoll:
-    """Roll 1d20 for each side, add skill bonuses, determine outcome.
-
-    ``actor_skill`` and ``target_skill`` should be 0-10.
-    For player-vs-NPC combat the player is the actor with skill 0.
-
-    Outcome thresholds (target total vs actor total):
-    - target total >= actor total + 5  → TARGET_DOMINATES
-    - target total >= actor total      → TARGET_RESISTS
-    - target total >= actor total - 5  → ACTOR_SUCCEEDS
-    - target total <  actor total - 5  → ACTOR_DOMINATES
-    """
+    """Roll 1d20 per side plus skill bonuses (0-10; the player is the actor with skill 0) and resolve the outcome."""
     rng = _rng or _active_rng()
     actor_roll = rng.randint(1, _D20)
     target_roll = rng.randint(1, _D20)
@@ -315,12 +240,6 @@ def roll_contest(
         actor_bonus=actor_skill,
         target_bonus=target_skill,
     )
-
-
-# ---------------------------------------------------------------------------
-# Serialization helpers — produce JSON-safe dicts for the turn_events log.
-# Kept alongside the dataclasses so producers don't re-implement the mapping.
-# ---------------------------------------------------------------------------
 
 
 def contest_roll_to_dict(roll: ContestRoll) -> dict[str, Any]:

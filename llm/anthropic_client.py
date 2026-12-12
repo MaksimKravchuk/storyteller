@@ -16,19 +16,14 @@ from llm.retry import call_with_retry
 # calls performers and judges were written for (ADR-0019).
 _ALWAYS_THINKING_MODEL_PREFIXES = ("claude-opus-5-5", "claude-sonnet-5-5")
 
-# Centralised Anthropic payload keys so string literals don't repeat
-# through the translation helpers (flake8 WPS226 caps re-use at 3).
 _KEY_TYPE = "type"
 _TYPE_TOOL = "tool"
 _TYPE_AUTO = "auto"
 _TYPE_ANY = "any"
 _TYPE_NONE = "none"
 
-# Substring marker in Anthropic's 400-response body that means "schema
-# exceeds the structured-output beta's grammar-complexity budget". The
-# strict path is unrecoverable for this schema, so the client translates
-# to ``NotImplementedError`` and ``_send_json`` falls back to the
-# prompt-based JSON path.
+# 400-body marker for a schema over the strict beta's grammar budget; mapped to ``NotImplementedError``
+# so ``_send_json`` falls back to prompt-based JSON.
 _SCHEMA_TOO_COMPLEX_MARKER = "Schema is too complex"
 
 
@@ -40,18 +35,11 @@ _NAMED_CHOICE_MAP: types.MappingProxyType[str, dict[str, Any]] = types.MappingPr
     }
 )
 
-# Short aliases so tool-translation signatures stay within the
-# line-complexity budget.
 _WireTools = list[dict[str, Any]]
 
 
 def _build_tools(tools: tuple[Tool, ...] | None) -> _WireTools | None:
-    """Translate tool definitions into Anthropic's ``tools`` payload.
-
-    Anthropic uses ``input_schema`` where OpenAI uses ``parameters``. The
-    raw Pydantic schema is passed through verbatim; Anthropic does not
-    require the OpenAI-style strict normalization for tool inputs.
-    """
+    """Translate tool definitions into Anthropic's ``tools`` payload (raw schema as ``input_schema``)."""
     if not tools:
         return None
     return [
@@ -65,11 +53,7 @@ def _build_tools(tools: tuple[Tool, ...] | None) -> _WireTools | None:
 
 
 def _build_tool_choice(tool_choice: str | None) -> dict[str, Any] | None:
-    """Translate the portable ``tool_choice`` knob into Anthropic's shape.
-
-    Mapping: ``"auto"`` → ``{"type": "auto"}``, ``"required"`` →
-    ``{"type": "any"}``, tool name → ``{"type": "tool", "name": ...}``.
-    """
+    """Translate the portable ``tool_choice`` knob into Anthropic's shape (``"required"`` → ``any``)."""
     if tool_choice is None:
         return None
     mapped = _NAMED_CHOICE_MAP.get(tool_choice)
@@ -86,12 +70,7 @@ async def _call_with_retry(create: Callable[[], Awaitable[Any]]) -> Any:
 
 
 def _parse_tool_calls(response: Any) -> list[ToolCall]:
-    """Extract ``ToolCall`` objects from an Anthropic ``Message`` response.
-
-    Anthropic returns tool invocations as ``tool_use`` blocks inside
-    ``response.content``; the ``input`` field is already a dict, so no
-    JSON decoding is needed.
-    """
+    """Extract ``ToolCall`` objects from the ``tool_use`` blocks of an Anthropic response."""
     parsed: list[ToolCall] = []
     for block in response.content:
         if getattr(block, _KEY_TYPE, None) != "tool_use":
@@ -138,14 +117,11 @@ class AnthropicClient(BaseLLMClient):
         **kwargs: Any,
     ):
         super().__init__(model=model, api_key=api_key, **kwargs)
-        # Lazy import so anthropic is not required when using another provider
         from anthropic import AsyncAnthropic
 
         # SDK default is 600 s; retries live only in ``llm.retry.call_with_retry`` so they don't multiply.
         self._client = AsyncAnthropic(api_key=self.api_key, timeout=_REQUEST_TIMEOUT_S, max_retries=0)
-        # Schemas the beta endpoint already rejected as "too complex".
-        # Subsequent calls with the same ``schema_name`` skip the strict
-        # path entirely so we don't pay the 400-roundtrip every turn.
+        # Schemas already rejected as "too complex"; skip the strict path for them.
         self._schemas_skip_strict: set[str] = set()
 
     async def send_message(
@@ -157,10 +133,6 @@ class AnthropicClient(BaseLLMClient):
         output_format: OutputFormat | None = None,
     ) -> LLMResponse:
         if output_format is not None and output_format.schema is not None:
-            # Raises NotImplementedError before any wire-payload work when the
-            # schema has been quarantined (or the model never supported strict
-            # outputs), so the prompt-fallback path doesn't pay for kwargs +
-            # schema hardening on every turn after the first 400.
             self._guard_strict_supported(output_format.schema_name)
         kwargs = self._build_request_kwargs(
             messages,
@@ -196,13 +168,7 @@ class AnthropicClient(BaseLLMClient):
         return _to_llm_response(response)
 
     def _guard_strict_supported(self, schema_name: str | None) -> None:
-        """Raise ``NotImplementedError`` if strict outputs are off for this schema.
-
-        Two cases: the model never supports structured outputs, or this
-        specific schema_name has already been quarantined after a prior
-        ``"Schema is too complex."`` 400. Either way the strict path is
-        unrecoverable and ``_send_json`` should fall back to the prompt path.
-        """
+        """Raise ``NotImplementedError`` if the model lacks strict outputs or the schema is quarantined."""
         if not self.supports_structured_output:
             raise NotImplementedError(
                 "structured outputs not supported for model={0}".format(self.model),
@@ -213,12 +179,9 @@ class AnthropicClient(BaseLLMClient):
             )
 
     async def _send_strict(self, kwargs: dict[str, Any], schema_name: str | None) -> Any:
-        """Call the beta endpoint, translating schema-complexity 400s to ``NotImplementedError``.
+        """Call the beta endpoint, quarantining and translating schema-complexity 400s.
 
-        Quarantines the offending ``schema_name`` so subsequent calls skip
-        the strict path without paying for another rejected roundtrip.
-        Other 400s (and all other errors) propagate unchanged so the caller
-        sees genuine API failures.
+        Other errors propagate unchanged.
         """
         from anthropic import BadRequestError
 
@@ -245,12 +208,7 @@ class AnthropicClient(BaseLLMClient):
         max_tokens: int | None,
         output_format: OutputFormat | None,
     ) -> dict[str, Any]:
-        """Build the kwargs dict handed to ``messages.create``.
-
-        Kept separate so :meth:`send_message` stays inside the
-        local-variable / argument budget; tool/system translation lives
-        here.
-        """
+        """Build the kwargs dict handed to ``messages.create``."""
         kwargs: dict[str, Any] = {
             "model": self.model,
             "messages": self._format_messages(messages),
@@ -270,14 +228,9 @@ class AnthropicClient(BaseLLMClient):
         return kwargs
 
     def _format_messages(self, messages: list[Message]) -> list[dict[str, str]]:
-        """Format messages for the Anthropic API.
-
-        Note: Anthropic uses a separate ``system`` parameter rather than a
-        system message inside the messages list.
-        """
+        """Format messages for the Anthropic API (system prompt travels separately)."""
         formatted: list[dict[str, str]] = []
         for msg in messages:
-            # Map our Role enum to Anthropic role strings
             role = "user" if msg.role == Role.USER else "assistant"
             formatted.append({"role": role, "content": msg.body})
         return formatted

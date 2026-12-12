@@ -7,11 +7,7 @@ from llm.message import LLMResponse, Message, OutputFormat
 
 
 class LLMJSONError(ValueError):
-    """Raised when an LLM fails to produce valid JSON / schema after retries.
-
-    Carries the last raw response so callers can log it or use it as a
-    salvage narration (see cast.actor.Actor.act's envelope-failure fallback).
-    """
+    """Raised when an LLM fails to produce valid JSON / schema after retries; carries the last raw response."""
 
     def __init__(self, message: str, raw_response: str):
         super().__init__(message)
@@ -19,11 +15,7 @@ class LLMJSONError(ValueError):
 
 
 class BaseLLMClient(ABC):
-    """Provider-agnostic LLM interface.
-
-    All agents talk to LLMs through this abstraction.
-    Concrete implementations live in openai_client.py, anthropic_client.py, etc.
-    """
+    """Provider-agnostic LLM interface all agents talk through."""
 
     def __init__(
         self,
@@ -50,16 +42,8 @@ class BaseLLMClient(ABC):
     ) -> LLMResponse:
         """Send messages and return the model response.
 
-        ``output_format`` bundles three orthogonal concerns:
-
-        - Legacy JSON mode (``response_format``) and strict structured
-          outputs (``schema`` / ``schema_name``): when ``output_format.schema``
-          is not None the provider MUST honor the schema or raise
-          ``NotImplementedError`` so callers can fall back.
-        - Tool calls (``tools`` / ``tool_choice``): when present, the
-          provider exposes the tools and translates ``tool_choice`` to its
-          native shape. Results arrive on :attr:`LLMResponse.tool_calls`
-          with already-decoded argument dicts.
+        A set ``output_format.schema`` must be honored or raise ``NotImplementedError`` so callers can
+        fall back; tool results arrive decoded on :attr:`LLMResponse.tool_calls`.
         """
         ...
 
@@ -72,9 +56,7 @@ class BaseLLMClient(ABC):
     ) -> LLMResponse:
         """Send a plain-text request, feeding body chunks to ``on_delta`` as they arrive.
 
-        Returns the same assembled :class:`LLMResponse` as :meth:`send_message`.
-        This default delivers the whole body as one chunk, so providers without
-        native streaming (and test fakes) still satisfy the contract.
+        This default delivers the whole body as one chunk for providers without native streaming.
         """
         response = await self.send_message(messages, system_prompt=system_prompt, max_tokens=max_tokens)
         await on_delta(response.body)

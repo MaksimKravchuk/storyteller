@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from benchmarks.harness.report import render_markdown
-from config import Config
 from benchmarks.harness.types import CapturedTurn, ScenarioAggregate, ScenarioReport
+from config import Config
 
 _TIMESTAMP_FORMAT = "%Y-%m-%dT%H-%M-%S"
 _SAFE_FILENAME_CHARS = frozenset("-.")

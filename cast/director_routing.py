@@ -1,16 +1,9 @@
 """Action routing for Director: tool definitions, the routing call, and clarification state.
 
-Builds one :class:`llm.tools.Tool` per action verb (plus a ``clarify``
-tool) from the Pydantic models in :mod:`cast.schemas.action_plan`. The
-LLM picks exactly one; :func:`parse_tool_call` dispatches the returned
-:class:`llm.tools.ToolCall` back into the typed :data:`RouteResult`.
-Keeping tool schemas single-source with their Pydantic models means an
-argument rename on a verb reaches the tool schema and the runtime
-consumer at the same time.
-
-:class:`ActionRouter` wraps the invocation, persists the
-pending-clarification exchange across turns, and exposes the scene
-history so the model has context on previous plans.
+One :class:`llm.tools.Tool` per action verb (plus ``clarify``) is built from
+the Pydantic models in :mod:`cast.schemas.action_plan`, so a verb's tool
+schema and its runtime consumer cannot drift. :class:`ActionRouter` runs the
+call and persists pending clarifications across turns.
 """
 
 from __future__ import annotations
@@ -81,11 +74,8 @@ class UnknownToolError(ValueError):
 def parse_tool_call(call: ToolCall) -> RouteResult:
     """Validate and build the typed plan for a tool call returned by the LLM.
 
-    Raises :class:`UnknownToolError` if the name is outside the registered
-    set and :class:`pydantic.ValidationError` if the arguments do not
-    match the verb schema. Provider-level strict tool schemas make
-    validation errors rare in production; re-validating here guards
-    hand-built ``ToolCall`` instances (e.g. in tests).
+    Raises :class:`UnknownToolError` for unknown names and
+    :class:`pydantic.ValidationError` for bad arguments (guards hand-built ``ToolCall``s).
     """
     if call.name == CLARIFY_TOOL_NAME:
         return plan_schemas.ClarificationRequest.model_validate(call.arguments)
@@ -124,16 +114,7 @@ class ActionRouter:
         self._action_routing_template = action_routing_template
 
     async def route_action(self, player_action: str) -> RouteResult:
-        """Use the LLM to classify the action and return a typed plan.
-
-        Invokes the provider's tool-call surface via ``_send_tool`` with
-        the eight verb tools plus the clarify tool registered in
-        :data:`ACTION_TOOLS`. The provider enforces
-        the enum at the schema level, so misspellings and off-spec
-        values can no longer leak through. Returns one of the eight
-        verb plan classes on a routing call, or
-        :class:`ClarificationRequest` when the model needs more info.
-        """
+        """Classify the action via provider tool calls; return a verb plan or :class:`ClarificationRequest`."""
         history = self.load_pending_clarification()
         conversation: list[Message] | None = self.build_scene_history()
         if history:
@@ -149,11 +130,7 @@ class ActionRouter:
         player_action: str,
         request: plan_schemas.ClarificationRequest,
     ) -> None:
-        """Persist a clarification exchange in game state.
-
-        The persisted shape is a JSON-encoded dict so existing saved
-        sessions keep deserialising cleanly.
-        """
+        """Persist a clarification exchange in game state (JSON-encoded, so saved sessions keep loading)."""
         prompt = self._action_routing_template.format(player_action=player_action)
         self._gs.pending_clarification = [
             {"role": "user", "content": prompt},
@@ -171,13 +148,9 @@ class ActionRouter:
         return [_msg_from_dict(msg) for msg in raw]
 
     def build_scene_history(self) -> list[Message] | None:
-        """Build a conversation history from the current scene's log.
+        """Build user/assistant ``Message`` pairs for the last 10 scene exchanges.
 
-        Returns ``Message`` pairs (user action + assistant routing response)
-        for the last 10 exchanges. The assistant messages are rendered
-        in the legacy ``{"action_type", "result_summary"}`` JSON shape
-        so the model sees the same conversational context the pre-tools
-        pipeline produced.
+        Assistant turns keep the legacy ``{"action_type", "result_summary"}`` JSON shape.
         """
         log = self._gs.scene_conversation_log
         if not log:

@@ -1,12 +1,4 @@
-"""Who lives or works at a place, and who is there right now.
-
-Residency is ``Location.npcs_present`` — NPCs are added on registration
-and removed when they die or leave — and presence right now is the
-occupation schedule from :mod:`cast.npc_ticker`.
-
-:func:`seat_residents` puts the residents who are there now at the head of a
-freshly built scene, dropping Scene Builder roles that re-describe them.
-"""
+"""Who lives or works at a place (``Location.npcs_present``) and who is there now (occupation schedule)."""
 
 from __future__ import annotations
 

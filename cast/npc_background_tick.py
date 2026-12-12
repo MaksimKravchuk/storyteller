@@ -1,37 +1,10 @@
 """Off-scene life-goal progression — the world breathes when the player isn't watching.
 
-When the game clock advances by a meaningful amount (>= ``_MIN_HOURS``),
-:class:`NPCBackgroundTicker` walks every NPC with an active
-:class:`~models.goal.Goal` of scope ``LIFE`` who is **not** present in
-the current scene and whose goal kind has a registered off-scene
-resolver. Tactical goals are intentionally skipped — they live only a
-handful of turns and exist to drive in-scene reactions, so ticking them
-between scenes would be both noisy and out of character (a "DEFEND" goal
-makes no sense across an off-scene hour).
-
-Goal kinds are routed through ``_RESOLVERS``, a ``GoalKind → resolver``
-dispatch table:
-
-- ``KILL``: if the target is co-located, one combat contest is rolled and
-  the outcome is applied via the same pipeline on-scene NPC turns use
-  (:func:`cast.npc_combat.apply_contest_aftermath`), so a Brutus left alone
-  with Marcus can finish what he started; otherwise the goal accrues a
-  progress note. It never sets ``last_outcome``.
-- ``PURSUE`` — caught up with the quarry, still tracking, or (when the
-  quarry was killed by someone else) abandon the now-pointless chase.
-- ``ACQUIRE`` — accrue progress and, after ``_ACQUIRE_TICKS_TO_SECURE``
-  off-scene steps, secure the objective and complete the goal.
-- ``REST`` — a recoverable physical status heals to ``healthy`` and the
-  goal completes; an already-healthy rester just logs the lull.
-
-Non-KILL resolvers never roll dice or touch the knowledge graph: each is a
-pure-Python state step plus a structured :class:`~models.goal.OffSceneOutcome`
-the Actor prompt renders (localized) when the NPC next shares a scene with
-the player. Unmapped kinds, including social goals, are intentionally inert
-off-scene. No resolver calls an LLM, so making more NPCs eligible adds
-pure-Python work, not tokens.
-
-Bounded: at most one resolver step per goal-holder per advance.
+When the clock advances by >= ``_MIN_HOURS``, every off-scene NPC with an
+active LIFE goal whose kind is in ``_RESOLVERS`` takes one deterministic,
+LLM-free step. Tactical goals are skipped: they only drive in-scene
+reactions. KILL reuses the on-scene combat aftermath; the other resolvers
+record an :class:`~models.goal.OffSceneOutcome` the Actor prompt renders later.
 """
 
 from __future__ import annotations
@@ -63,12 +36,7 @@ _STATUS_HEALTHY = "healthy"
 
 @dataclass(frozen=True)
 class TickContext:
-    """Read-only handle to the live state + memory a resolver needs.
-
-    Passed to every resolver so the dispatch table can hold plain
-    module-level functions (no bound methods, no protected-attribute
-    reach-back into the ticker).
-    """
+    """Read-only handle to the live state + memory a resolver needs."""
 
     game_state: GameState
     memory: Any
@@ -103,13 +71,7 @@ def record_offscreen_progress(
     *,
     outcome: OffSceneOutcome | None = None,
 ) -> None:
-    """Bump the goal's turn counter and append a bounded progress note.
-
-    ``note_suffix`` is the English audit line for ``progress_notes``
-    (matching the existing note convention). ``outcome`` is the
-    locale-agnostic structure the Actor prompt later renders; the KILL
-    path passes ``None`` so its prompt body stays unchanged.
-    """
+    """Bump the goal's turn counter, append a progress note, and store ``outcome`` if given."""
     goal = actor.life_goal
     if goal is None:
         return
@@ -120,12 +82,7 @@ def record_offscreen_progress(
 
 
 async def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
-    """Advance a PURSUE goal: caught up, still tracking, or quarry dead.
-
-    The quarry is resolved once and reused for every branch — the
-    co-location test compares its ``location_id`` directly rather than
-    re-fetching it.
-    """
+    """Advance a PURSUE goal: caught up, still tracking, or quarry dead."""
     quarry = _goal_target_npc(actor, ctx.game_state)
     if quarry is None:
         outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TRACKING_UNKNOWN)
@@ -200,10 +157,9 @@ def _roll_offscreen_contest(actor: NPCCard, target: NPCCard, contest_type: Conte
 
 
 async def resolve_kill(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
-    """Original KILL path: contest a co-located target, else record a wait.
+    """Contest a co-located target, else record a wait.
 
-    Preserved byte-for-byte (no ``last_outcome`` write) so the combat
-    vendetta benchmarks stay identical.
+    Never writes ``last_outcome`` so the combat vendetta benchmarks stay identical.
     """
     target = co_located_target(actor, ctx.game_state)
     if target is None:
@@ -251,11 +207,7 @@ class NPCBackgroundTicker:
     async def tick(self, hours_advanced: float) -> None:
         """Run one off-scene tick across every eligible NPC.
 
-        Fast-path: scenarios without any goal-bearing NPC (the common
-        case) skip the eligibility walk entirely. Sequential await via
-        :func:`cast.npc_common.run_sequential` prevents two off-scene actors targeting the
-        same victim from racing on ``physical_status`` mutation across
-        the await point.
+        Sequential so two actors targeting the same victim can't race on ``physical_status``.
         """
         if hours_advanced < _MIN_HOURS:
             return
@@ -267,9 +219,7 @@ class NPCBackgroundTicker:
         await npc_common.run_sequential(eligible, lambda actor: self._tick_one(actor, hours_advanced))
 
     async def _tick_one(self, actor: NPCCard, hours_advanced: float) -> None:
-        # Re-check liveness: ``eligible`` is snapshotted before the loop, so
-        # an earlier KILL resolver may have killed this actor mid-tick. A
-        # corpse must not run its resolver (e.g. complete an ACQUIRE goal).
+        # ``eligible`` is a snapshot: an earlier KILL resolver may have killed this actor mid-tick.
         if not npc_common.can_act(actor):
             return
         goal = actor.life_goal

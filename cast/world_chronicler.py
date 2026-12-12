@@ -90,17 +90,9 @@ class WorldChronicler(BasePerformer):
         self.set_context(language=language)
 
     async def act(self, input_data: TurnOutputs, context: dict) -> ChroniclerResponse:
-        """Produce a conservative set of world updates for the current scene.
+        """Produce a conservative set of world updates from this turn's outputs.
 
-        ``input_data``: The :class:`TurnOutputs` assembled by the
-        :class:`cast.director_execution.PlanExecutor` earlier this turn.
-
-        ``context``: Must contain ``game_state``. ``player_action`` is
-        optional and used only for logging.
-
-        Returns a :class:`ChroniclerResponse`. Schema-validation or
-        decode failures bubble up to the caller, which treats any
-        exception as "chronicler stayed silent this turn".
+        ``context`` must contain ``game_state``. Failures propagate; the caller treats them as silence.
         """
         game_state: GameState = context["game_state"]
         current_location = _describe_current_location(game_state)

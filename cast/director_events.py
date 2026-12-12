@@ -35,14 +35,9 @@ class EventProcessor:
         return self._event_mgr.advance_time(hours), hours
 
     def schedule_drafts(self, drafts: list[ScheduledEventDraft], now: float) -> list[UUID]:
-        """Turn Chronicler-produced drafts into real :class:`GameEvent`s.
+        """Turn Chronicler-produced drafts into scheduled :class:`GameEvent`s; return their UUIDs.
 
-        Each draft becomes a :class:`GameEvent` scheduled ``draft.hours_from_now``
-        hours after ``now`` (taken from the caller's current game clock).
-        ``GameEvent`` derives its ``completes_at`` from ``scheduled_at +
-        duration`` via a pydantic model validator, so we only set
-        ``scheduled_at`` and ``duration`` explicitly. Returns the list
-        of newly scheduled event UUIDs for logging.
+        Each fires ``draft.hours_from_now`` after ``now`` (``completes_at`` is derived by the model).
         """
         scheduled_uuids: list[UUID] = []
         for draft in drafts:
@@ -81,11 +76,7 @@ class EventProcessor:
     def build_memory_event(self, ev: GameEvent) -> memory_mod.MemoryEvent:
         """Wrap a completed :class:`GameEvent` as a :class:`MemoryEvent`.
 
-        Slots carry the event ``name`` as ``action`` and the
-        ``on_complete_description`` (when distinct from ``name``) as
-        ``outcome``. Scheduled events do not track a single ``subject``
-        — they fire on a clock, not on an actor — so the subject slot
-        is left ``None``.
+        Slots: ``action`` = name, ``outcome`` = distinct description; no subject (clock-fired, not actor-driven).
         """
         scope = _scope_from_string(ev.scope)
         witnesses: list[UUID] = []

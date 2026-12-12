@@ -1,25 +1,8 @@
-"""Rumour propagation — transmits CITY+ events to non-witness NPCs.
+"""Rumour propagation — transmits CITY+ events to same-city non-witness NPCs at scene change.
 
-Runs at scene-change boundaries (called from
-``cast.director_execution.PlanExecutor`` after events are processed).
-For each completed event with ``scope >= CITY`` that has at least one
-witness, every non-witness NPC sharing the event's city receives a
-private HEARSAY ``KnowledgeNode``; the node carries a ``TOLD_BY`` edge
-back to the originating witness so the chain of transmission is
-preserved in the graph.
-
-The hearsay node is LOCAL-scoped at the recipient NPC's current
-location, which lets the existing
-``KnowledgeQueryEngine.passes_location`` filter gate it to that NPC
-without any query-engine changes.
-
-This module also owns the two primitives shared with departure-memory
-preservation (:mod:`knowledge.memory_preservation`): the LOCAL
-``HEARSAY`` node write (:func:`fan_out_hearsay` — one audit point for the node shape and
-``TOLD_BY`` metadata, since the query engine's ``[Heard from someone] ``
-prefix keys off ``source == HEARSAY``) and the city-scope walk
-(:func:`non_witness_city_npcs`) that restricts listeners to the event's
-city without leaking a rumour into other cities.
+Each listener gets a LOCAL ``HEARSAY`` node at its own location (so the existing location filter
+gates it) with a ``TOLD_BY`` edge back to the witness. :func:`fan_out_hearsay` and
+:func:`non_witness_city_npcs` are shared with :mod:`knowledge.memory_preservation`.
 """
 
 from __future__ import annotations
@@ -52,17 +35,7 @@ def propagate_rumors(
     game_state: GameState,
     events: list[GameEvent],
 ) -> list[UUID]:
-    """Transmit CITY+ events to non-witness NPCs in the same city.
-
-    For each eligible event, a HEARSAY ``KnowledgeNode`` is added for
-    every non-witness NPC that shares the event's city, together with
-    a ``TOLD_BY`` edge from the new node back to the originating
-    witness. LOCAL-scope events and events without witnesses are
-    skipped.
-
-    Returns the list of created HEARSAY node UUIDs so the caller can
-    log or assert over them.
-    """
+    """Transmit CITY+ events with witnesses to same-city non-witnesses; return new HEARSAY node ids."""
     created_ids: list[UUID] = []
     for event in events:
         created_ids.extend(_spread_event(graph, game_state, event))
@@ -97,13 +70,8 @@ def fan_out_hearsay(
 ) -> list[UUID]:
     """Write one ``LOCAL`` ``HEARSAY`` node of *text* per ``(recipient_id, recipient_location)`` pair.
 
-    The recipient NPC does not get a direct edge to the node — the
-    ``LOCAL`` scope + recipient location is enough for
-    :class:`knowledge.query.KnowledgeQueryEngine` to surface it in that
-    NPC's context. The only edge written is a ``TOLD_BY`` provenance link
-    from the new node back to ``told_by`` (the original witness/source),
-    carrying ``recipient_id`` in its metadata so tests and callers can
-    trace "who heard this" without overloading the ``WITNESSED`` edge type.
+    Scope + location surface it to the recipient; the only edge is ``TOLD_BY`` -> *told_by*,
+    carrying ``recipient_id`` in its metadata.
     """
     created_ids: list[UUID] = []
     for recipient_id, recipient_location in recipients:
@@ -137,9 +105,7 @@ def non_witness_city_npcs(
 ) -> list[tuple[UUID, UUID]]:
     """Return ``(npc_id, location_id)`` pairs for same-city non-witnesses.
 
-    NPCs at the event's own location are treated as witnesses (whether
-    or not they are listed in ``witness_ids``) and always excluded —
-    they see the event first-hand in the scene.
+    NPCs at the event's own location count as witnesses even when absent from ``witness_ids``.
     """
     ctx = _ListenerContext(
         city_ids=_same_city_locations(game_state.locations, event_location_id),

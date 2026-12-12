@@ -1,10 +1,4 @@
-"""NPC Generator — creates detailed NPC cards.
-
-Also owns the generator's goal emission: candidate-target listing,
-target-name resolution, and draft → :class:`~models.goal.Goal` conversion
-against a closed life-tier kind allow-list, applied per batch to freshly
-built ``NPCCard`` instances.
-"""
+"""NPC Generator — creates detailed NPC cards, optionally with one life goal per batch."""
 
 from __future__ import annotations
 
@@ -21,18 +15,8 @@ from models.goal import Goal, GoalKind, GoalScope
 from models.npc_card import NPCCard
 from prompts.npc_generator_prompts import get_npc_generator_prompts
 
-# Life-tier kinds the LLM is allowed to assign at NPC creation: the
-# combat/protective standing kinds plus the social/economic standing
-# kinds (befriend, court, gossip, trade, help, warn, ask). Tactical
-# kinds (DEFEND, EAT, ERRAND, REST, FLEE_SCENE) and ACQUIRE / FLEE are
-# intentionally excluded — the prompt restraint clause asks for
-# biography-driven standing intent only, and a fresh card carrying
-# "FLEE" or "EAT" makes no narrative sense. AVOID is likewise excluded:
-# it is a reactive stance the Chronicler assigns at runtime, never a
-# motivation an NPC is born carrying. This frozenset must list exactly
-# the kinds the generator prompt literal advertises (prompts/
-# npc_generator_prompts.py) — a wider prompt silently drops drafts here,
-# a wider frozenset is never produced by the LLM.
+# Standing-intent kinds allowed at NPC creation (tactical kinds and the reactive AVOID are not).
+# Must match exactly the kinds prompts/npc_generator_prompts.py advertises, or drafts are silently dropped.
 _GENERATOR_LIFE_GOAL_KINDS: frozenset[GoalKind] = frozenset(
     (
         GoalKind.KILL,
@@ -51,13 +35,7 @@ _GENERATOR_LIFE_GOAL_KINDS: frozenset[GoalKind] = frozenset(
 
 
 def candidate_goal_targets(game_state: Any) -> list[str]:
-    """Return registered NPC names — the universe of valid ``goal.target_name`` values.
-
-    Scene-only filtering would be too narrow: a vengeful NPC's antagonist
-    may be elsewhere in the city today and still be a legitimate target.
-    Capping the list here keeps the prompt budget bounded; the applier
-    re-checks the resolved name against ``game_state.npcs``.
-    """
+    """Return every registered NPC name; a goal target need not be in the current scene."""
     return [npc.name for npc in game_state.npcs.values() if npc.name]
 
 
@@ -68,13 +46,7 @@ def _resolve_target_uuid(target_name: str | None, game_state: Any) -> UUID | Non
 
 
 def build_life_goal(draft: NPCGoalDraft, game_state: Any, npc_request: str) -> Goal | None:
-    """Convert a validated ``NPCGoalDraft`` into a :class:`Goal`, or ``None`` to skip.
-
-    Drops the goal when the kind is not in :data:`_GENERATOR_LIFE_GOAL_KINDS`
-    or the target name does not resolve to a registered NPC. Both failure
-    modes log at ``warning`` because a sustained miss-rate signals a
-    prompt regression worth investigating.
-    """
+    """Convert an ``NPCGoalDraft`` into a :class:`Goal`; ``None`` (logged) for a bad kind or unknown target."""
     if draft.kind not in _GENERATOR_LIFE_GOAL_KINDS:
         logger.warning(
             "NPCGenerator: dropping goal of kind '{0}' for role '{1}' (not allowed at creation)",
@@ -105,14 +77,7 @@ _SHORT_DESCRIPTOR_MAX = 80
 
 
 def _sanitize_short_descriptor(raw: str, npc_request: str) -> str:
-    """Normalise the LLM-supplied ``short_descriptor`` for the NPC card.
-
-    Strips whitespace and truncates to :data:`_SHORT_DESCRIPTOR_MAX`.
-    An oversize raw value is logged at ``warning`` — the prompt already
-    advertises the ≤80-char cap, so a sustained rate of truncations
-    signals a prompt regression worth investigating, mirroring the
-    ``_disambiguate_name`` escalation pattern below.
-    """
+    """Strip and truncate the LLM-supplied ``short_descriptor``, warning on oversize values."""
     trimmed = raw.strip()
     if len(trimmed) > _SHORT_DESCRIPTOR_MAX:
         logger.warning(
@@ -125,22 +90,13 @@ def _sanitize_short_descriptor(raw: str, npc_request: str) -> str:
 
 
 def _taken_names(game_state: Any) -> set[str]:
-    """Collect the names of every NPC in the story, not just this scene.
-
-    A newcomer sharing a name with someone the player met elsewhere makes
-    name-based dialogue targeting pick either of them — the player then
-    talks to a stranger who has none of the other NPC's memories.
-    """
+    """Collect the names of every NPC in the story, not just this scene (name-based targeting needs uniqueness)."""
     # shortcut: grows with the cast (one name per NPC in the prompt); cap or rank if long games bloat it.
     return {card.name for card in game_state.npcs.values() if card.name}
 
 
 def _render_vars_for(npc_request: str, game_state: Any, taken_names: set[str]) -> dict[str, str]:
-    """Build the dict the create-template's render expects, dropping empty optionals.
-
-    Pulled out of :meth:`NPCGenerator._generate_npc` to keep that method
-    inside its WPS210 local-variable budget.
-    """
+    """Build the create-template render vars, dropping empty optionals."""
     render_vars: dict[str, str] = {"npc_request": npc_request}
     if taken_names:
         render_vars["forbidden_names"] = ", ".join(sorted(taken_names))
@@ -170,11 +126,7 @@ def _resolve_npc_location_id(game_state: Any) -> UUID | None:
 
 
 def _card_from_response(npc_data: NPCResponse, npc_request: str, game_state: Any) -> NPCCard:
-    """Project an :class:`NPCResponse` into a fresh :class:`NPCCard`.
-
-    Stamps ``location_id`` from the current scene (the LLM never produces
-    one). Same fallback semantics as the original inline construction.
-    """
+    """Project an :class:`NPCResponse` into a fresh :class:`NPCCard` located in the current scene."""
     return NPCCard(
         name=npc_data.name or "Unknown",
         biography=npc_data.biography,
@@ -191,12 +143,7 @@ def _card_from_response(npc_data: NPCResponse, npc_request: str, game_state: Any
 
 
 def _disambiguate_name(name: str, occupation: str, taken: set[str]) -> str:
-    """Return a name that does not collide with any name in ``taken``.
-
-    Applied as a last-resort safety net when the LLM ignores the
-    ``forbidden_names`` prompt section and returns a duplicate anyway.
-    Deterministic so collisions in tests are reproducible.
-    """
+    """Return a deterministic name that does not collide with ``taken`` (LLM ignored ``forbidden_names``)."""
     base = "{0} ({1})".format(name, occupation) if occupation else name
     candidate = base
     suffix = 2
@@ -219,17 +166,10 @@ class NPCGenerator(BasePerformer):
         self.set_context(language=language)
 
     async def act(self, input_data: list[str], context: dict) -> list[NPCCard]:
-        """Generate NPC cards.
+        """Generate one NPC card per role description in ``input_data``.
 
-        ``input_data``: List of NPC role descriptions (e.g. ["tavern merchant", "city guard"]).
-        ``context``: Must contain ``game_state``.
-
-        Returns a list of ``NPCCard`` objects. Generation is serial so each
-        call can tell the LLM which names have already been handed out in
-        this batch — otherwise two parallel roles with identical context
-        routinely mode-collapse onto the same name. At most one NPC per
-        batch is allowed to carry a life-tier goal so a single generation
-        pass cannot flood the world with vengeance arcs.
+        Serial, so each call knows the names already taken (parallel calls mode-collapse
+        onto one name). At most one NPC per batch gets a life goal.
         """
         from models.game_state import GameState
 
@@ -293,16 +233,9 @@ class NPCGenerator(BasePerformer):
         game_state: Any,
         taken_names: set[str],
     ) -> tuple[NPCCard, NPCGoalDraft | None]:
-        """Generate one card and rename it if the LLM ignored ``forbidden_names``.
+        """Generate one card (plus its raw goal draft), renaming it if the LLM ignored ``forbidden_names``.
 
-        The rename is logged at ``error`` because downstream name-matchers
-        (dialogue targeting, interaction filters) compare ``npc.name.lower()``
-        and will silently miss the suffixed form — a sustained rate of renames
-        signals a prompt regression worth investigating.
-
-        Returns the card alongside the raw goal draft (if any) so the
-        caller can apply per-batch rate-limiting before turning the draft
-        into a :class:`Goal`.
+        Renames log at ``error``: name-matchers silently miss the suffixed form.
         """
         card, goal_draft = await self._generate_npc(npc_request, game_state, taken_names)
         if card.name in taken_names:

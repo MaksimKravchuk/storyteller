@@ -7,8 +7,8 @@ whole-model dump: transient fields must never reach a row.
 UUID text coercion: several FK-like columns (``location_id``,
 ``parent_location_id``, ``owner_id``, ``subject_id``) remain ``Text``
 rather than native UUID, while the domain models hold real ``uuid.UUID``
-values after the KER-44 migration. asyncpg rejects raw UUID instances bound
-to text columns, so they go out through :func:`uuid_to_text`.
+values. asyncpg rejects raw UUID instances bound to text columns, so they go
+out through :func:`uuid_to_text`.
 
 Nested Pydantic values go out through :func:`model_to_row` /
 :func:`models_to_rows` (``model_dump(mode="json")``) and come back through

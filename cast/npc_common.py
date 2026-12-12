@@ -1,12 +1,4 @@
-"""Small NPC helpers shared across the autonomy, memory, and generator paths.
-
-* :func:`find_npc_by_name` — the single case-insensitive display-name lookup.
-* :func:`co_located_witness_ids` — both parties plus everyone at the location.
-* :func:`run_sequential` — await one step per item, strictly in order, so two
-  NPCs touching the same victim cannot race across an ``await`` point.
-* :func:`is_dead` / :func:`can_act` — the one liveness reading of ``physical_status``.
-* :func:`initialised_scene_witnesses` — registered NPCs in the current scene.
-"""
+"""Small NPC helpers shared across the autonomy, memory, and generator paths."""
 
 from __future__ import annotations
 
@@ -37,13 +29,7 @@ def can_act(npc: NPCCard) -> bool:
 
 
 def initialised_scene_witnesses(game_state: GameState) -> list[UUID]:
-    """Return UUIDs of every initialised NPC in the current scene.
-
-    A scene NPC counts as initialised when its ``uuid`` is set *and* the
-    matching ``NPCCard`` is registered. Uninitialised ``SceneNPC`` stubs
-    are skipped: they have no graph node yet, so a ``WITNESSED`` edge
-    would dangle.
-    """
+    """Return UUIDs of scene NPCs with a registered ``NPCCard`` (stubs would leave dangling edges)."""
     scene = game_state.current_scene
     if scene is None:
         return []
@@ -69,11 +55,7 @@ def co_located_witness_ids(
     game_state: GameState,
     location_id: UUID | None,
 ) -> list[UUID]:
-    """Return both parties' UUIDs plus every NPC registered at ``location_id``.
-
-    With ``location_id=None`` only the two parties are returned — callers
-    resolve their own scene/target fallback before calling.
-    """
+    """Return both parties' UUIDs plus every NPC registered at ``location_id`` (if given)."""
     witnesses = {actor.uuid, target.uuid}
     if location_id is None:
         return list(witnesses)
@@ -84,7 +66,7 @@ def co_located_witness_ids(
 
 
 async def run_sequential(pending: Sequence[_ItemT], step: Callable[[_ItemT], Awaitable[None]]) -> None:
-    """Await ``step(entry)`` for each entry of ``pending`` in order, never concurrently."""
+    """Await ``step(entry)`` for each entry in order, never concurrently (avoids races on shared victims)."""
     if not pending:
         return
     await step(pending[0])

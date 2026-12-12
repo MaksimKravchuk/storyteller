@@ -22,7 +22,6 @@ from models.game_state import GameState
 
 _KEY_GAME_STATE = "game_state"
 
-# Convenience alias for dialogue result entries to keep annotations shallow.
 DialogueEntry = dict[str, str]
 DialogueResult = tuple[list[DialogueEntry], set[UUID]]
 
@@ -53,10 +52,7 @@ async def _execute_npc_dialogue(
     game_state: GameState,
 ) -> dict[str, str]:
     """Execute a single NPC dialogue and return the result entry."""
-    # Derive deterministic mood + relationship drift from this NPC's emotional
-    # memory before the Actor renders, so ``npc.current_mood`` carries the
-    # derived value into the prompt (Option A) and feeds the retaliation
-    # mechanic — mirroring how the Director bumps hostility before dialogue.
+    # Derive mood from emotional memory before the Actor renders, so the prompt and retaliation see it.
     emotional_memory.apply_emotional_state(
         npc,
         game_state.knowledge_graph,
@@ -137,28 +133,13 @@ class DialogueHandler:
         is_aggressive: bool = False,
         contest_info: dict | None = None,
     ) -> DialogueResult:
-        """Route dialogue to the correct Actor agents.
+        """Route dialogue to the targeted Actors and persist the resulting memories.
 
-        After the dialogue turn resolves, each *targeted* NPC gets a
-        long-term memory node summarising the exchange, produced via the
-        LLM summariser. Every other initialised NPC in the current scene
-        (the co-witnesses — NPCs who were standing right there and
-        would logically overhear the conversation) is then given a
-        zero-LLM-cost ``PERSONAL_EXPERIENCE`` memory containing the raw
-        overheard transcript (KER-11). Summarisation is awaited before
-        returning so every memory is in the graph before the next
-        Actor call reads them back via ``get_memories_held_by``.
-
-        LLM call budget per TALK turn: ``N_targeted`` summariser calls
-        (unchanged from before KER-11) — co-witness broadcast is
-        deterministic and does not touch the LLM.
-
-        Returns a tuple ``(entries, combat_engaged_uuids)`` where
-        ``combat_engaged_uuids`` is the set of NPC UUIDs whose dialogue call
-        carried a *combat* contest roll this turn. Callers pass this set to
-        :meth:`RetaliationHandler.check_retaliation` so the same NPC is not
-        sent a redundant retaliation prompt — the combat dice in the
-        dialogue call already resolved the aggression.
+        Targeted NPCs get an LLM-summarised memory; co-witnesses get a verbatim
+        overheard transcript at no LLM cost. All writes finish before returning so
+        the next Actor call can read them. Returns ``(entries, combat_engaged_uuids)``;
+        the latter skip a redundant retaliation prompt because their combat dice
+        already resolved the aggression.
         """
         assessment = await anachronism.assess(self._anachronism_classifier, self._gs, player_action)
         player_action = anachronism.perceived_action(assessment, player_action)
@@ -260,17 +241,8 @@ class DialogueHandler:
     ) -> None:
         """Persist a WITNESSED memory node for each retaliating NPC.
 
-        ``RetaliationHandler`` produces one entry per NPC whose mood
-        flipped into an attack this turn. Each entry carries an
-        ``npc_uuid`` key — also surfaced on :class:`DialogueEntry` for
-        the Narrator's known-name gating — that pins the resulting
-        memory to the retaliator. Without this, a subsequent
-        ``get_memories_held_by(retaliator)`` would return nothing about
-        the fight.
-
-        The interaction log is prefixed with ``[retaliation]`` so the
-        summariser — and any downstream prompt that inspects the raw
-        log — can distinguish provoked combat from targeted combat.
+        Keyed on ``npc_uuid`` so ``get_memories_held_by(retaliator)`` finds the
+        fight; the ``[retaliation]`` prefix separates provoked from targeted combat.
         """
         from knowledge.memory import DialoguePair
 
@@ -288,9 +260,7 @@ class DialogueHandler:
                     object=player_name,
                     action="retaliated_against",
                 ),
-                # Stamp the felt RETALIATION charge so the retaliator builds a
-                # grudge toward the player through mood derivation / relationship
-                # drift — without this the salient memory stays emotionally inert.
+                # Felt charge so the retaliator builds a grudge; otherwise the memory is emotionally inert.
                 charge_presets.RETALIATION,
             )
             for entry in retaliation_entries

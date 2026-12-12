@@ -19,12 +19,8 @@ _SSL_ENABLED_MODES = frozenset(
 
 _SSL_DISABLED_MODES = frozenset(("disable", "allow"))
 
-# Managed Postgres (Fly) and its proxy silently drop idle TCP connections, and a
-# request cancelled mid-query (client disconnect) can hand a broken asyncpg
-# connection back to the pool. Without a liveness check the next request to draw
-# that connection 500s inside ``session.execute`` — the beta-auth incident.
-# ``pool_pre_ping`` validates a connection before use; ``pool_recycle`` retires
-# old ones proactively so they never go stale in the first place.
+# Fly's Postgres proxy drops idle connections and cancelled requests can return broken ones to the pool;
+# ``pool_pre_ping`` + ``pool_recycle`` keep the next request from 500ing on a dead connection.
 _POOL_RECYCLE_SECONDS = 1800
 
 

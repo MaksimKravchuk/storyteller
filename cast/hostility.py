@@ -1,21 +1,9 @@
 """Mechanical hostility tracking for NPCs under player aggression.
 
-When the Director sees an aggressive player action, it calls
-:func:`bump_hostility` on each targeted NPC *before* dialogue runs.
-This bumps the NPC's ``hostility_level`` counter, appends an entry to
-the ``recent_hostile_actions`` FIFO (capped at 3), and raises
-``current_mood`` to the computed floor.
-
-Together these remove the Actor prompt's reliance on the LLM remembering
-to emit ``[MOOD: hostile]`` — the mood ratchet becomes deterministic.
-The floor mapping is calibrated against
-:data:`cast.dice.AGGRESSION_THRESHOLDS`: every non-zero hostility level
-lands on a mood with an aggression threshold, so
-:class:`cast.director_retaliation.RetaliationHandler` can fire.
-
-:func:`apply_aggressive_turn` is the Director-side bridge: one pass over
-the targeted NPCs that bumps hostility and collects the UUIDs now past
-the retaliation threshold.
+Aggressive player actions bump each target's ``hostility_level`` before dialogue
+runs and ratchet ``current_mood`` up to a deterministic floor. The floor ladder is
+calibrated against :data:`cast.dice.AGGRESSION_THRESHOLDS` so every non-zero
+level lands on a mood that can trigger retaliation.
 """
 
 from __future__ import annotations
@@ -35,9 +23,7 @@ _LEVEL_CAP = 10
 SEVERITY_LOW = "low"
 SEVERITY_HIGH = "high"
 
-# Retaliation kicks in at this level — same threshold the Director uses
-# to decide whether to un-skip a combat-engaged NPC from the retaliation
-# phase. Keeping the constant here makes the calibration explicit.
+# Hostility level at which a forced retaliation roll kicks in.
 RETALIATION_THRESHOLD = 3
 
 _SEVERITY_BUMPS: types.MappingProxyType[str, int] = types.MappingProxyType(
@@ -73,12 +59,7 @@ _MOOD_INTENSITY: types.MappingProxyType[str, int] = types.MappingProxyType(
 
 
 def mood_floor(hostility_level: int) -> str | None:
-    """Return the minimum mood for a given hostility level.
-
-    Returns ``None`` for level 0 — no floor is imposed on peaceful NPCs,
-    so a guard who has not yet been provoked keeps whatever mood the
-    LLM or scene generator assigned.
-    """
+    """Return the minimum mood for a hostility level, or ``None`` at level 0."""
     for threshold, mood in _MOOD_FLOOR_LADDER:
         if hostility_level >= threshold:
             return mood
@@ -86,13 +67,7 @@ def mood_floor(hostility_level: int) -> str | None:
 
 
 def _effective_mood_floor(npc: NPCCard) -> str | None:
-    """Return the strongest mood floor in force for the LLM ``[MOOD:]`` guard.
-
-    Combines the mechanical hostility floor (:func:`mood_floor`) with the
-    transient emotional floor (``npc.emotional_mood_floor``). Either may be
-    ``None``; the result is the higher of whatever is present on the
-    :data:`_MOOD_INTENSITY` ladder, or ``None`` when neither applies.
-    """
+    """Return the stronger of the hostility floor and the emotional floor, or ``None``."""
     candidates = [
         candidate for candidate in (mood_floor(npc.hostility_level), npc.emotional_mood_floor) if candidate is not None
     ]
@@ -108,15 +83,9 @@ def bump_hostility(
     player_action: str,
     severity: str = SEVERITY_LOW,
 ) -> None:
-    """Bump ``npc.hostility_level``, append to the FIFO history, raise mood.
+    """Bump ``npc.hostility_level``, append to the FIFO history, and raise mood to the floor.
 
-    ``severity`` accepts :data:`SEVERITY_LOW` (+1) or :data:`SEVERITY_HIGH`
-    (+2). Unknown values fall back to the low-severity bump so the
-    counter still moves.
-
-    Mutates the NPCCard in place. ``current_mood`` is only overwritten
-    *upward* along the intensity ladder — if the LLM already pushed the
-    mood past the computed floor, we leave it alone.
+    Unknown ``severity`` falls back to the low bump; mood is only ever raised, never lowered.
     """
     bump = _SEVERITY_BUMPS.get(severity)
     if bump is None:
@@ -146,11 +115,7 @@ def bump_hostility(
 
 
 def format_hostile_actions_summary(actions: list[dict[str, str]]) -> str:
-    """Render recent hostile actions as a short bullet list for prompts.
-
-    Empty input yields an empty string so callers can decide whether to
-    inject the section at all.
-    """
+    """Render recent hostile actions as a bullet list for prompts ("" when empty)."""
     return "\n".join(
         "- Turn {0} ({1}): {2}".format(
             entry.get("turn", "?"),
@@ -162,19 +127,9 @@ def format_hostile_actions_summary(actions: list[dict[str, str]]) -> str:
 
 
 def apply_llm_mood_update(npc: NPCCard, new_mood: str) -> None:
-    """Apply an LLM-emitted ``[MOOD:]`` tag with a mood-floor guard.
+    """Apply an LLM-emitted ``[MOOD:]`` tag, rejecting labels below the effective mood floor.
 
-    The floor is the stronger of two lower bounds: the *mechanical*
-    floor from :func:`mood_floor` (player aggression this turn) and the
-    *emotional* floor carried on ``npc.emotional_mood_floor`` (the
-    deterministic mood derived from charged memory, see
-    :func:`cast.emotional_memory.apply_emotional_state`). When both are
-    absent the LLM has free rein — it may freely de-escalate, shift
-    sideways, or pick any label that fits the scene. Otherwise we reject
-    any label that would slide below the floor; without this guard an
-    inattentive LLM emitting ``[MOOD: calm]`` right after the NPC was
-    ratcheted to ``threatened`` — mechanically *or* by a fresh grudge at
-    hostility 0 — would defeat the retaliation path entirely.
+    Without the guard an LLM emitting ``[MOOD: calm]`` right after a ratchet would defeat retaliation.
     """
     floor = _effective_mood_floor(npc)
     if floor is not None and _is_stronger_mood(floor, new_mood):
@@ -190,13 +145,8 @@ def apply_llm_mood_update(npc: NPCCard, new_mood: str) -> None:
         )
         return
     if new_mood.lower() not in _MOOD_INTENSITY:
-        # LLM-invented moods (e.g. "stoic") score 0 in ``_MOOD_INTENSITY``
-        # and so have no ``AGGRESSION_THRESHOLDS`` entry — if the NPC were
-        # ever rolled-for-retaliation with this label, the roll would be
-        # silently skipped. That's defended against by the
-        # ``bump_hostility`` pre-pass: on the next aggressive turn it
-        # resets the mood to a floor label before retaliation runs. We
-        # still warn here so operators can see the LLM drift.
+        # Invented moods have no aggression threshold; the next ``bump_hostility``
+        # resets them to a floor label before retaliation runs. Warn to surface drift.
         logger.warning(
             "Actor {} ({}) emitted unknown mood {!r}; will be overridden on next hostility bump.",
             npc.name,
@@ -212,16 +162,7 @@ def apply_llm_mood_update(npc: NPCCard, new_mood: str) -> None:
 
 
 def apply_derived_mood(npc: NPCCard, derived_mood: str) -> None:
-    """Set ``current_mood`` from the deterministic emotional deriver, floored.
-
-    The emotional derivation (see :func:`cast.emotional_memory.derive_mood`)
-    is authoritative for mood at the start of a turn: it overwrites the
-    prior label — which may have decayed since last turn — with the freshly
-    derived one, then raises it to the mechanical hostility floor so emotion
-    can lift mood *above* the floor but the floor set by
-    :func:`bump_hostility` is never undercut. The later LLM ``[MOOD:]`` path
-    (:func:`apply_llm_mood_update`) stays floor-guarded on top of this.
-    """
+    """Overwrite ``current_mood`` with the emotionally derived mood, never below the hostility floor."""
     npc.current_mood = derived_mood
     floor = mood_floor(npc.hostility_level)
     if floor is not None and _is_stronger_mood(floor, npc.current_mood):
@@ -229,11 +170,7 @@ def apply_derived_mood(npc: NPCCard, derived_mood: str) -> None:
 
 
 def _is_stronger_mood(candidate: str, current: str) -> bool:
-    """Report whether ``candidate`` outranks ``current`` on the hostility ladder.
-
-    Unknown moods score as 0 (peaceful), so any hostile floor overrides
-    an LLM-invented label like ``stoic`` or ``confused``.
-    """
+    """Report whether ``candidate`` outranks ``current`` on the hostility ladder (unknown moods score 0)."""
     candidate_score = _MOOD_INTENSITY.get(candidate.lower(), 0)
     current_score = _MOOD_INTENSITY.get(current.lower(), 0)
     return candidate_score > current_score
@@ -244,25 +181,14 @@ def apply_aggressive_turn(
     target_names: list[str],
     player_action: str,
 ) -> set[UUID]:
-    """Bump hostility on each targeted NPC and return the UUIDs now past the retaliation threshold.
-
-    Single pass: resolves target names through :func:`resolve_target_uuids`
-    (which handles both NPC names and scene-NPC roles), mutates
-    ``hostility_level`` + ``recent_hostile_actions`` + ``current_mood``
-    via :func:`bump_hostility`, and collects the UUIDs whose post-bump
-    hostility qualifies them for a forced retaliation roll. Returns an
-    empty set when no targets were supplied.
-    """
+    """Bump hostility on each targeted NPC and return the UUIDs now past the retaliation threshold."""
     if not target_names:
         return set()
     force_uuids: set[UUID] = set()
     for uuid in resolve_target_uuids(target_names, game_state):
         npc = game_state.npcs.get(uuid)
         if npc is None:
-            # A resolved UUID that no longer lives in game_state.npcs means
-            # scene data and the registered NPC map have drifted. Skipping
-            # silently would reintroduce the KER-23 failure mode on a
-            # different vector (no bump → no retaliation).
+            # Scene data and the NPC map drifted; record it, since no bump means no retaliation.
             record_turn_event(
                 "hostility_resolve_miss",
                 {"targets": list(target_names), "turn": game_state.turn_count},
