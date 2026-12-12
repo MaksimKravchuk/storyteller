@@ -29,7 +29,7 @@ import allure
 import pytest
 from pydantic import BaseModel
 
-from cast.base_performer_class import _VALIDATION_ERROR_PREVIEW_CHARS, BasePerformer
+from cast.performers.base import _VALIDATION_ERROR_PREVIEW_CHARS, BasePerformer
 from llm.message import LLMResponse, Role
 from prompts.base_template import PromptTemplate
 
@@ -37,7 +37,7 @@ from prompts.base_template import PromptTemplate
 pytestmark = [pytest.mark.asyncio, allure.epic("Engine & LLM Infrastructure")]
 
 _SEND_METHOD = "_send"
-_STRICT_HELPER = "cast.base_performer_class._send_json_strict"
+_STRICT_HELPER = "cast.performers.base._send_json_strict"
 _PROMPT = "prompt"
 _EMPTY_PROMPT = PromptTemplate([])
 _VALIDATION_ERRORS_MARKER = "failed schema validation"

@@ -389,8 +389,6 @@ def _cfg() -> SimpleNamespace:
         director_model="gpt-5.4-mini-2026-04-01",
         agent_model="gpt-5.4-mini-2026-04-01",
         narrator_model="gpt-5.4-mini-2026-04-01",
-        dramaturge_model="gpt-5.4-mini-2026-04-01",
-        dramaturge_enabled=False,
     )
 
 
@@ -433,8 +431,6 @@ class TestGoldenUpdateCommand:
         assert payload["engine_models"] == {
             "agent_model": "gpt-5.4-mini-2026-04-01",
             "director_model": "gpt-5.4-mini-2026-04-01",
-            "dramaturge_enabled": "false",
-            "dramaturge_model": "gpt-5.4-mini-2026-04-01",
             "narrator_model": "gpt-5.4-mini-2026-04-01",
         }
         assert payload["turns"] == [

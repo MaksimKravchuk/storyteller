@@ -1,4 +1,4 @@
-"""Shared builders for ``cast/`` agent tests: narrator, plan executor, routes, item generator, rolls."""
+"""Shared builders for ``cast/`` agent tests: narrator, turn stage, routes, item generator, rolls."""
 
 from __future__ import annotations
 
@@ -6,21 +6,21 @@ from collections.abc import Iterable
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from cast import (
-    director_dialogue,
-    director_events,
-    director_execution,
-    director_retaliation,
-    item_generator as ig_mod,
-    narrator as narrator_mod,
-    npc_ticker,
-    npc_turn,
+from cast.director import (
+    decide as director_decide,
+    dialogue as director_dialogue,
+    director as director_mod,
+    events as director_events,
+    retaliation as director_retaliation,
+    routing as director_routing,
+    stage as stage_mod,
 )
-from cast.dice import ContestOutcome, ContestRoll, ContestType
+from cast.npc import background_tick, dice as npc_dice, ticker as npc_ticker, turn as npc_turn
+from cast.performers import narrator as narrator_mod, world_reactor as wr_mod
+from cast.schemas import turn_outputs
 from knowledge import memory as memory_mod
 from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scene_mod
-from tests import director_helpers
-from tests._factories import make_game_state, make_mock_llm_client
+from tests import _factories, director_helpers
 from timeline.event_manager import EventManager
 
 MemoryManager = memory_mod.MemoryManager
@@ -41,7 +41,7 @@ class CapturingPerformer:
 
 def make_narrator(body: str = "Narrated text.") -> Narrator:
     """Build a real English ``Narrator`` over a mock LLM that answers ``body``."""
-    return Narrator(llm_client=make_mock_llm_client(body), language="English")
+    return Narrator(llm_client=_factories.make_mock_llm_client(body), language="English")
 
 
 def last_user_message(narrator: Narrator) -> str:
@@ -60,7 +60,7 @@ def make_forum_state() -> gs_mod.GameState:
         points_of_interest=[scene_mod.PointOfInterest(names=["fountain"])],
         ambient_description="The air smells of roasted nuts.",
     )
-    return make_game_state(current_scene=scene)
+    return _factories.make_game_state(current_scene=scene)
 
 
 def _register_actor(gs: gs_mod.GameState, npc_uuid: Any, name: str, occupation: str) -> npc_card_mod.NPCCard:
@@ -99,26 +99,29 @@ def aggressive_route(target: str) -> Any:
     )
 
 
-def stub_item_generator(response: Any) -> ig_mod.ItemGenerator:
-    """Build a real ``ItemGenerator`` whose LLM JSON call returns ``response``."""
-    gen: Any = ig_mod.ItemGenerator(llm_client=MagicMock())
-    gen._send_json = AsyncMock(return_value=response)
-    return gen
+def stub_world_reactor(*effects: Any) -> wr_mod.WorldReactor:
+    """Build a real ``WorldReactor`` whose LLM JSON call answers ``effects`` in order (a single one: every call)."""
+    reactor: Any = wr_mod.WorldReactor(llm_client=MagicMock())
+    if len(effects) == 1:
+        reactor._send_json = AsyncMock(return_value=effects[0])
+    else:
+        reactor._send_json = AsyncMock(side_effect=list(effects))
+    return reactor
 
 
 def memory_manager_with_stub_llm(graph: Any, summary: str = "unused summary") -> MemoryManager:
     """Build a real ``MemoryManager`` over ``graph`` whose summariser LLM answers ``summary``."""
-    return MemoryManager(graph=graph, llm_client=make_mock_llm_client(summary))
+    return MemoryManager(graph=graph, llm_client=_factories.make_mock_llm_client(summary))
 
 
 def contest_roll(
-    outcome: ContestOutcome,
-    contest_type: ContestType = ContestType.COMBAT,
+    outcome: npc_dice.ContestOutcome,
+    contest_type: npc_dice.ContestType = npc_dice.ContestType.COMBAT,
     rolls: tuple[int, int] = (10, 5),
-) -> ContestRoll:
+) -> npc_dice.ContestRoll:
     """Build a ``ContestRoll`` with zero bonuses and the given ``(actor, target)`` rolls."""
     actor_roll, target_roll = rolls
-    return ContestRoll(
+    return npc_dice.ContestRoll(
         contest_type=contest_type,
         outcome=outcome,
         actor_roll=actor_roll,
@@ -128,22 +131,38 @@ def contest_roll(
     )
 
 
-def build_plan_executor(
+_PERFORMER_FIELDS = frozenset(
+    (
+        "scene_builder",
+        "narrator",
+        "npc_generator",
+        "item_generator",
+        "data_miner",
+        "world_reactor",
+        "world_chronicler",
+        "anachronism_classifier",
+    ),
+)
+
+
+def build_stage(
     gs: gs_mod.GameState,
     *,
     actors: dict[Any, Any] | None = None,
     memory_manager: Any = None,
     **agents: Any,
-) -> director_execution.PlanExecutor:
-    """Wire a real ``PlanExecutor`` over ``gs`` with mock agents; ``agents`` override the defaults.
+) -> stage_mod.Stage:
+    """Wire a real turn ``Stage`` over ``gs`` with mock performers; ``agents`` override the defaults.
 
     Defaults: narrator answers ``"Narrated."``, scene builder returns an empty Forum scene, the NPC
     generator returns no cards, and the memory manager is an uninitialised stand-in.
+    ``register_npc_fn`` overrides the NPC registrar (a ``MagicMock`` by default).
     """
     mem_mgr = memory_manager or MemoryManager.__new__(MemoryManager)
     event_mgr = EventManager(game_state=gs, knowledge_graph=gs.knowledge_graph)
     actors_by_uuid = {} if actors is None else actors
-    cast_kwargs: dict[str, Any] = {
+    register_npc = agents.pop("register_npc_fn", MagicMock())
+    performers: dict[str, Any] = {
         "narrator": director_helpers.make_mock_agent("Narrated."),
         "scene_builder": director_helpers.make_mock_agent(
             Scene(location_id=make_uuid("forum"), description="The bustling Forum."),
@@ -151,17 +170,40 @@ def build_plan_executor(
         "npc_generator": director_helpers.make_mock_agent([]),
         "data_miner": AsyncMock(),
         "item_generator": None,
-        "register_npc_fn": MagicMock(),
         **agents,
     }
-    return director_execution.PlanExecutor(
+    assert set(performers) <= _PERFORMER_FIELDS, set(performers) - _PERFORMER_FIELDS
+    return stage_mod.Stage(
         game_state=gs,
+        cast=stage_mod.Performers(**performers),
         events=director_events.EventProcessor(gs, event_mgr, mem_mgr),
         event_manager=event_mgr,
+        memory_manager=mem_mgr,
+        router=director_routing.ActionRouter(gs, AsyncMock(), "{player_action}"),
         dialogue=director_dialogue.DialogueHandler(gs, actors_by_uuid, mem_mgr),
         retaliation=director_retaliation.RetaliationHandler(gs, actors_by_uuid),
         npc_turns=npc_turn.NPCTurnResolver(gs, actors_by_uuid),
         npc_ticker=npc_ticker.NPCTicker(gs),
-        memory_manager=mem_mgr,
-        **cast_kwargs,
+        background_ticker=background_tick.NPCBackgroundTicker(gs, mem_mgr),
+        register_npc=register_npc,
     )
+
+
+def make_turn(stage: stage_mod.Stage, plan: Any, player_action: str, **fields: Any) -> stage_mod.Turn:
+    """Build the post-Decide ``Turn`` for ``plan`` (scene-entry mode computed as Decide does)."""
+    gs = stage.game_state
+    is_opening = bool(fields.pop("is_opening", False))
+    return stage_mod.Turn(
+        plan=plan,
+        player_action=player_action,
+        is_scene_entry=director_decide.is_scene_entry_turn(plan, gs, is_opening=is_opening),
+        raw_outputs=turn_outputs.TurnOutputs(intent=getattr(plan, "intent", None)),
+        is_opening=is_opening,
+        time_of_day_before=fields.pop("time_of_day_before", gs.game_time),
+        **fields,
+    )
+
+
+async def run_turn(stage: stage_mod.Stage, plan: Any, player_action: str, **fields: Any) -> str:
+    """Play ``plan`` through SceneEntry/InSceneTurn → Narrator → Reflect (Decide's clock tick skipped)."""
+    return await director_mod.perform_turn(stage, make_turn(stage, plan, player_action, **fields))

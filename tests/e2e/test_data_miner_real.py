@@ -16,7 +16,7 @@ from unittest import mock
 import allure
 import pytest
 
-from cast.data_miner import DataMiner
+from cast.performers.data_miner import DataMiner
 from models.setting import Setting
 from research.search import WikipediaClient, WikipediaSearchClient
 from tests.e2e._real_llm import real_llm_for

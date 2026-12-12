@@ -76,13 +76,6 @@ class Config(BaseSettings):
     director_model: str = _DEFAULT_ROLE_MODEL
     agent_model: str = _DEFAULT_ROLE_MODEL
     narrator_model: str = _DEFAULT_ROLE_MODEL
-    dramaturge_model: str = _DEFAULT_ROLE_MODEL
-
-    # Dramaturge (consistency oracle) is off by default — enable via env
-    # var ``DRAMATURGE_ENABLED=true``. When enabled, a validation pass runs
-    # after the Narrator on new-scene turns and rewrites sentences that
-    # contradict historical canon or prior in-scene dialogue.
-    dramaturge_enabled: bool = False
 
     # Web UI server
     web_port: int = Field(default=_DEFAULT_WEB_PORT, ge=_WEB_PORT_MIN, le=_WEB_PORT_MAX)

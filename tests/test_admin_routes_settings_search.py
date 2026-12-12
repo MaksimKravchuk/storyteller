@@ -1,4 +1,4 @@
-"""Coverage for the search-provider endpoints in interfaces.admin_routes_settings."""
+"""Coverage for the search-provider endpoints in interfaces.admin.routes_settings."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from config import Config
 from tests.admin_app import admin_request
-from interfaces.admin_routes_settings import (
+from interfaces.admin.routes_settings import (
     SetSearchRequest,
     missing_search_credential,
 )

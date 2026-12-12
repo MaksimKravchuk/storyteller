@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
-
 import allure
 import pytest
 
-from cast import director_context as director_context_mod, director_execution, player_context as player_context_mod
+from cast.director import context as director_context_mod, decide as decide_mod
 from cast.schemas import turn_outputs
+from cast.scene import player_context as player_context_mod
 from knowledge.graph import KnowledgeGraph
 from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
 from models import game_state as game_state_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
-from prompts import director_prompts as director_prompts_mod, director_prompts_ru as director_prompts_ru_mod
+from prompts import director_prompts as director_prompts_mod
 from tests import _cast_helpers, _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
 
 ContextFormatter = director_context_mod.ContextFormatter
@@ -26,25 +25,29 @@ Scene = scene_mod.Scene
 SceneNPC = scene_mod.SceneNPC
 Setting = setting_mod.Setting
 DIRECTOR_SYSTEM = director_prompts_mod.DIRECTOR_SYSTEM
-DIRECTOR_SYSTEM_RU = director_prompts_ru_mod.DIRECTOR_SYSTEM_RU
+DIRECTOR_SYSTEM_RU = director_prompts_mod.DIRECTOR_SYSTEM_RU
 make_uuid = _uuid_helpers_mod.make_uuid
 make_director = director_helpers_mod.make_director
 make_game_state = director_helpers_mod.make_game_state
 make_mock_actor = director_helpers_mod.make_mock_actor
 
 
+def _tick(director, action_type: str, time_cost_override: float | None) -> None:
+    plan = director_helpers_mod.route_plan(action_type).model_copy(update={"time_cost_override": time_cost_override})
+    decide_mod.tick_time(director._stage, _cast_helpers.make_turn(director._stage, plan, "tick"))
+
+
 @allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Director orchestration")
 @allure.story("Clock-advance telemetry")
-@allure.title("_advance_clock_and_tick_background records exactly one clock_advance turn event")
-@pytest.mark.asyncio
-async def test_clock_advance_emits_turn_event():
+@allure.title("Decide's time tick records exactly one clock_advance turn event")
+def test_clock_advance_emits_turn_event():
     director = make_director()
     current_session_id.set("sess-clock")
     reset_events()
     clock_before = director._game_state.game_clock
 
-    await director._advance_clock_and_tick_background("EXPLORE", None)
+    _tick(director, "EXPLORE", None)
 
     clock_events = [e for e in get_and_clear_events() if e["event_type"] == "clock_advance"]
     assert len(clock_events) == 1
@@ -62,20 +65,19 @@ async def test_clock_advance_emits_turn_event():
 @allure.feature("Director orchestration")
 @allure.story("Clock-advance telemetry")
 @allure.title("clock_advance payload lists the names of events completed by the advance")
-@pytest.mark.asyncio
-async def test_clock_advance_lists_completed_events():
+def test_clock_advance_lists_completed_events():
     director = make_director()
     from timeline.event import GameEvent
 
     gs = director._game_state
-    director._event_manager.schedule(
+    director._stage.event_manager.schedule(
         GameEvent(name="Guard patrol concludes", scheduled_at=gs.game_clock, duration=0.5),
     )
     current_session_id.set("sess-clock-completed")
     reset_events()
 
     # WAIT advances the clock far enough to complete the 0.5h event.
-    await director._advance_clock_and_tick_background("WAIT", 1.0)
+    _tick(director, "WAIT", 1.0)
 
     clock_events = [e for e in get_and_clear_events() if e["event_type"] == "clock_advance"]
     assert len(clock_events) == 1
@@ -118,7 +120,8 @@ class TestCombatDiceIntegration:
     async def test_combat_roll_included_in_dialogue_result(self):
         director, _ = self._build(is_aggressive=True)
         await director.act("attack guard")
-        narrator_call = director._executor._narrator.execute.call_args
+        performers = director._stage.cast
+        narrator_call = performers.narrator.execute.call_args
         raw_input = narrator_call.kwargs.get(_INPUT_DATA) or narrator_call.args[0]
         dialogue = raw_input.dialogue
         assert len(dialogue) == 1
@@ -335,27 +338,8 @@ def test_director_system_prompt_carries_npc_occupation() -> None:
     assert "NPCs present:\n- Marcus, forum guard" in rendered
 
 
-def _build_plan_executor() -> tuple[director_execution.PlanExecutor, GameState]:
-    setting = Setting(name="Rome", time_period="1 AD", region="Italy", summary="")
-    gs = GameState(setting=setting, knowledge_graph=KnowledgeGraph())
-    mock = MagicMock()
-    executor = director_execution.PlanExecutor(
-        game_state=gs,
-        events=mock,
-        event_manager=mock,
-        dialogue=mock,
-        retaliation=mock,
-        npc_turns=mock,
-        npc_ticker=mock,
-        memory_manager=mock,
-        scene_builder=mock,
-        narrator=mock,
-        npc_generator=mock,
-        data_miner=mock,
-        item_generator=mock,
-        register_npc_fn=lambda _card: None,
-    )
-    return executor, gs
+def _player_state() -> game_state_mod.PlayerState:
+    return game_state_mod.PlayerState()
 
 
 @allure.epic("Memory & Persistence")
@@ -363,16 +347,16 @@ def _build_plan_executor() -> tuple[director_execution.PlanExecutor, GameState]:
 @allure.story("Player event log")
 @allure.title("Appends new_npcs, completed_events, and object_interactions lines verbatim")
 def test_event_log_collects_narrator_strings() -> None:
-    executor, gs = _build_plan_executor()
+    player = _player_state()
     raw = turn_outputs.TurnOutputs(
         new_npcs=["Marcus (legionary)"],
         completed_events=["The temple bell tolls noon."],
         object_interactions=["The clay amphora shatters."],
     )
 
-    executor._append_player_event_log(raw)
+    director_context_mod.append_player_event_log(player, raw)
 
-    assert gs.player.player_event_log == [
+    assert player.player_event_log == [
         "Marcus (legionary)",
         "The temple bell tolls noon.",
         "The clay amphora shatters.",
@@ -384,12 +368,12 @@ def test_event_log_collects_narrator_strings() -> None:
 @allure.story("Player event log")
 @allure.title("Leaves the log untouched on a turn that produced none of the tracked outputs")
 def test_event_log_noop_when_nothing_to_log() -> None:
-    executor, gs = _build_plan_executor()
-    gs.player.player_event_log = ["earlier entry"]
+    player = _player_state()
+    player.player_event_log = ["earlier entry"]
 
-    executor._append_player_event_log(turn_outputs.TurnOutputs())
+    director_context_mod.append_player_event_log(player, turn_outputs.TurnOutputs())
 
-    assert gs.player.player_event_log == ["earlier entry"]
+    assert player.player_event_log == ["earlier entry"]
 
 
 @allure.epic("Memory & Persistence")
@@ -397,14 +381,14 @@ def test_event_log_noop_when_nothing_to_log() -> None:
 @allure.story("Player event log")
 @allure.title("Caps the log at 30 entries, trimming the oldest off the front")
 def test_event_log_trims_to_cap() -> None:
-    executor, gs = _build_plan_executor()
-    gs.player.player_event_log = [f"old-{idx}" for idx in range(28)]
+    player = _player_state()
+    player.player_event_log = [f"old-{idx}" for idx in range(28)]
     raw = turn_outputs.TurnOutputs(
         new_npcs=["new-a", "new-b", "new-c", "new-d"],
     )
 
-    executor._append_player_event_log(raw)
+    director_context_mod.append_player_event_log(player, raw)
 
-    assert len(gs.player.player_event_log) == 30
-    assert gs.player.player_event_log[0] == "old-2"
-    assert gs.player.player_event_log[-1] == "new-d"
+    assert len(player.player_event_log) == 30
+    assert player.player_event_log[0] == "old-2"
+    assert player.player_event_log[-1] == "new-d"

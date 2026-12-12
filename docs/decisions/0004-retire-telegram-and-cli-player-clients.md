@@ -10,7 +10,7 @@ governs:
   - config.py
   - db/repo_sessions.py
   - interfaces/web
-  - interfaces/admin_dashboard.html
+  - interfaces/admin/dashboard.html
   - docs/studio/09-founder-decision-register.md
 ---
 # ADR-0004: Retire Telegram and CLI player clients
@@ -82,6 +82,6 @@ Implementation is preserved by:
 - `db/tables.py`
 - `db/repo_sessions.py`
 - `interfaces/web/`
-- `interfaces/admin_dashboard.html`
+- `interfaces/admin/dashboard.html`
 - `alembic/versions/a1b2c3d4e5f7_drop_telegram_session_identity.py`
 - `docs/studio/09-founder-decision-register.md`

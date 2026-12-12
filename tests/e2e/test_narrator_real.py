@@ -13,7 +13,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast.narrator import Narrator
+from cast.performers.narrator import Narrator
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from models import npc_card as npc_mod, scene as scene_mod
 from tests import director_helpers
@@ -56,7 +56,7 @@ class TestNarratorRealModel:
         # alias resolver can look him up) and on the player's known list
         # (so the gate emits his proper name rather than a "the steward"
         # placeholder). Production wires both up through
-        # ``cast.director_execution.PlanExecutor`` during the turn flow.
+        # the Director turn cycle (``cast.director.director.perform_turn``).
         quintus = npc_mod.NPCCard(name=_NPC_NAME, occupation="steward")
         quintus.uuid = _QUINTUS_ID
         game_state.npcs[_QUINTUS_ID] = quintus

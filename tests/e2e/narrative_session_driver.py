@@ -86,8 +86,6 @@ async def _play_one_turn(engine: GameEngine, index: int, goal: str, action: str)
 
 def _skip_without_required_keys(cfg: Config) -> None:
     model_ids = [cfg.director_model, cfg.agent_model, cfg.narrator_model]
-    if cfg.dramaturge_enabled:
-        model_ids.append(cfg.dramaturge_model)
     missing = []
     for model_id in model_ids:
         model_config = resolve_model_config(model_id)

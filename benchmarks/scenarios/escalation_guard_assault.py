@@ -32,7 +32,7 @@ from benchmarks.scenarios._builders import (
 )
 from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import deterministic, judged
-from cast import dice
+from cast.npc import dice
 from models.game_state import GameState
 from models.npc_card import NPCCard
 

@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.base_performer_class import _record_llm_call
+from cast.performers.base import _record_llm_call
 from config import Config
 from interfaces.web import service
 from interfaces.web.runtime import ActionPersistence

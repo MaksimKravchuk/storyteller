@@ -15,28 +15,33 @@ context for `interfaces/`.
 
 `interfaces/` owns HTTP-facing player and admin surfaces. It should stay above
 [engine](/engine/AGENTS.md) and [db](/db/AGENTS.md) boundaries. The player UI
-is FastAPI under `web/`; the admin dashboard here is a FastAPI router mounted
-at `/admin` inside the same app (one process, one port, one auth stack).
+is FastAPI under `web/`; the admin dashboard under `admin/` is a FastAPI router
+mounted at `/admin` inside the same app (one process, one port, one auth stack).
 Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 
 # Contents
 
-- `admin.py` — the `/admin` router: the dashboard page, the `_ROUTES` table and
-  `_build_router()`, which gates `/admin/api/*` with `Depends(require_admin)`.
-- `admin_auth.py` — `require_admin` dependency (401/403).
-- `admin_route_helpers.py` — `get_cfg`, `open_repo`, `session_scope`,
+- `admin/router.py` — the `/admin` router: the dashboard page, the `_ROUTES`
+  table and `_build_router()`, which gates `/admin/api/*` with
+  `Depends(require_admin)`.
+- `admin/auth.py` — `require_admin` dependency (401/403).
+- `admin/route_helpers.py` — `get_cfg`, `open_repo`, `session_scope`,
   `error_response`, `parse_body` shared by handlers.
-- `admin_routes.py` — sessions, users and per-session detail handlers.
-- `admin_routes_beta.py` — beta invites, feedback review/CSV, cost summary
+- `admin/routes.py` — sessions, users and per-session detail handlers.
+- `admin/routes_beta.py` — beta invites, feedback review/CSV, cost summary
   and reliability.
-- `admin_routes_settings.py` — API-key status, per-role model overrides and
+- `admin/routes_settings.py` — API-key status, per-role model overrides and
   the search provider (with their Pydantic request models).
-- `admin_dashboard.html` — single-file vanilla HTML/JS dashboard.
+- `admin/dashboard.html` — single-file vanilla HTML/JS dashboard.
 - `web/` — the player web UI (see its own AGENTS.md).
 
 # Local Rules
 
 - Do not reach into performer internals from route code.
+- `admin/` must not import `web/routes*` or `cast.performers` /
+  `cast.director` (enforced by `tests/test_cast_architecture.py`).
+- WPS412/WPS410 forbid re-export facades, so `admin/__init__.py` and
+  `web/__init__.py` hold only a docstring; import from the submodule.
 - Web or admin UI changes need a local app demo and screenshot or notes in the
   PR.
 - Admin `/admin/api/*` routes are gated by the account admin role (ADR-0021)
@@ -46,17 +51,17 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 # Patterns
 
 - Admin handlers open the DB through
-  `admin_route_helpers.open_repo(request)` / `session_scope(request)` and
+  `helpers.open_repo(request)` / `session_scope(request)` and
   return plain dicts (FastAPI's `jsonable_encoder` handles UUIDs, datetimes
   and Decimals; `_ROUTES` registers them with `response_model=None`). Error
-  replies are `{"error": ...}` via `admin_route_helpers.error_response`.
-  Copy `admin_routes.py`.
-- POST bodies are Pydantic models parsed with `admin_route_helpers.parse_body`
+  replies are `{"error": ...}` via `helpers.error_response`.
+  Copy `admin/routes.py`.
+- POST bodies are Pydantic models parsed with `helpers.parse_body`
   so the 400 `{"error": ...}` contract stays (FastAPI body binding would
   answer 422).
-- Register a new route as one row in the `_ROUTES` table in `admin.py`.
+- Register a new route as one row in the `_ROUTES` table in `admin/router.py`.
 - Keep a feature's helpers in its route module; split out only genuinely
-  shared code (`admin_route_helpers.py`).
+  shared code (`admin/route_helpers.py`).
   `max-module-members` is 15, so do not split just to fit the lint limit.
 - Allowed admin values come from their owner, e.g.
   `db.repo_settings.ALLOWED_SEARCH_PROVIDERS`.
@@ -66,7 +71,7 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - Do not reintroduce a shared admin token (`ADMIN_TOKEN` was removed by
   ADR-0021); auth is Supabase JWT plus `accounts.is_admin`.
   `tests/test_admin_auth.py` covers the 401/403 cases.
-- Do not put player- or LLM-derived text into `admin_dashboard.html` via
+- Do not put player- or LLM-derived text into `admin/dashboard.html` via
   `innerHTML` without `escapeHtml()` (commit 711d765 fixed this).
 - Do not compute admin settings overrides in interface code; resume goes
   through `engine.session_ops.restore_engine_with_admin_settings` (commit eb30c09 fixed overrides being

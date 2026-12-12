@@ -1,4 +1,4 @@
-"""Tests for :func:`cast.visible_entities.collect_visible_entities`."""
+"""Tests for :func:`cast.scene.visible_entities.collect_visible_entities`."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from uuid import UUID
 import allure
 
 from cast.schemas.turn_outputs import TurnOutputs
-from cast.visible_entities import collect_for_turn, collect_visible_entities
+from cast.scene.visible_entities import collect_for_turn, collect_visible_entities
 from formatting import markdown_render
 from formatting.entity_markup import wrap_entities
 from knowledge.graph import KnowledgeGraph

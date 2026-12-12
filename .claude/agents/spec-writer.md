@@ -15,11 +15,11 @@ The brief is the **second of four human approval gates** (story → brief → QA
 The repo has documented failure classes; the brief must address each one by name when it applies:
 
 - **Prompt-variable silent drops.** `PromptTemplate.render()` skips sections whose `required_vars` are missing. The brief must enumerate every new `required_vars` entry **and** the matching kwarg key on the producing performer's `.render()` call — for both EN and RU locales.
-- **Domain↔ORM mismatch.** Any new field on a model in `models/` must round-trip through `db/converters.py`. The brief must name the converter functions touched.
+- **Domain↔ORM mismatch.** Any new field on a model in `models/` must round-trip through `db/converters/`. The brief must name the converter functions touched.
 - **Scope-filtered knowledge graph.** New nodes/edges in `knowledge/` must declare their scope level explicitly.
 - **EventManager interaction.** State changes must say where they hook into the turn loop.
 - **Async correctness.** New I/O must be async; the brief flags any sync helper that needs to become async.
-- **Locale parity.** Every changed `prompts/*.py` has a `prompts/*_ru.py` sibling.
+- **Locale parity.** Every changed `prompts/en/*.md` has a matching `prompts/ru/*.md` edit.
 
 ## Input
 
@@ -38,7 +38,7 @@ A flat list of `path` entries the implementation will touch. Group by subsystem.
 For each new or changed field in `models/`:
 - Field name, type, default, nullability.
 - The corresponding ORM column in `db/` and the migration.
-- The converter functions in `db/converters.py` that must round-trip it (name them; do not just say "the converter").
+- The converter functions in `db/converters/` that must round-trip it (name them; do not just say "the converter").
 
 If none: `N/A — feature doesn't touch domain models.`
 

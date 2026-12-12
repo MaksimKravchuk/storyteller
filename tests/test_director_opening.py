@@ -29,7 +29,7 @@ import pytest
 from cast.schemas.action_plan import ExplorePlan
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
-from tests.director_helpers import make_director, make_setting
+from tests.director_helpers import make_director, make_game_state, make_setting
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -56,13 +56,13 @@ def _spy_actor_paths(director, *, route_plan: ExplorePlan) -> tuple[AsyncMock, A
     path, and ``ActionRouter.route_action`` is the LLM classifier the
     opening turn must skip. ``director`` is intentionally untyped so the
     method reassignments stay local to the seam; the returned mocks carry
-    the assertion surface. The rest of the real ``execute_plan`` still runs.
+    the assertion surface. The rest of the real turn cycle still runs.
     """
     dialogue_spy = AsyncMock(return_value=([], set()))
     npc_turn_spy = AsyncMock(return_value=[])
     route_spy = AsyncMock(return_value=route_plan)
     director._dialogue.handle_dialogue = dialogue_spy
-    director._npc_turns.resolve_npc_turns = npc_turn_spy
+    director._stage.npc_turns.resolve_npc_turns = npc_turn_spy
     director._router.route_action = route_spy
     return dialogue_spy, npc_turn_spy, route_spy
 
@@ -90,8 +90,8 @@ async def test_opening_turn_does_not_invoke_npc_actors() -> None:
 @allure.title("A normal (non-opening) turn still runs NPC autonomous turns")
 @pytest.mark.asyncio
 async def test_normal_turn_still_runs_npc_turns() -> None:
-    """The opening suppression must be scoped to turn zero, not global."""
-    director = make_director(game_state=_fresh_game_state(), narrator_response="A normal narration.")
+    """The opening suppression must be scoped to turn zero, not global (an in-scene turn runs NPC turns)."""
+    director = make_director(game_state=make_game_state(), narrator_response="A normal narration.")
     _dialogue_spy, npc_turn_spy, route_spy = _spy_actor_paths(
         director,
         route_plan=ExplorePlan(intent="player looks around"),

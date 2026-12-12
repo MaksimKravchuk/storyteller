@@ -50,7 +50,10 @@ own agent behavior ([cast](/cast/AGENTS.md)), moderation policy
   follow the current admin model and search choice (#385).
 - Per-turn telemetry rides ContextVar buffers reset in `_bind_session_buffers`
   and flushed in `persist_engine_state`.
-- Moderation stays at the engine seam: `process_action` wraps
+- Moderation stays at the engine seam: `process_action` passes inbound
+  `moderate_input` into `Director` (where Phase 1 `Decide` runs it
+  concurrently with routing/anachronism and discards router output on rejection
+  before any state mutation or performer/Narrator call, ADR-0026) and wraps
   `director.execute` in `moderate_narration`; the web layer only maps
   `SafetyRejectedError` to HTTP.
 

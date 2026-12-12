@@ -41,6 +41,9 @@ class _QueueSink:
     async def delta(self, text: str) -> None:
         await self._queue.put(("delta", {"text": text}))
 
+    async def flush(self) -> None:
+        """No-op: queued events are delivered immediately."""
+
 
 def _sse_frame(event: _Event) -> str:
     """Encode one event as an SSE frame."""

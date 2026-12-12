@@ -1,4 +1,4 @@
-"""Extra coverage for interfaces.admin_routes — dashboard 404, session detail, conversation."""
+"""Extra coverage for interfaces.admin.routes — dashboard 404, session detail, conversation."""
 
 from __future__ import annotations
 
@@ -84,10 +84,10 @@ _REPO_ROUTES = (
 
 
 @allure.story("Dashboard HTML")
-@allure.title("dashboard route returns 404 when the admin_dashboard.html asset is missing from disk")
+@allure.title("dashboard route returns 404 when the dashboard.html asset is missing from disk")
 async def test_dashboard_returns_404_when_html_missing() -> None:
     """If _DASHBOARD_HTML.exists() is False, dashboard responds with 404."""
-    with patch("interfaces.admin._DASHBOARD_HTML") as dash_html:
+    with patch("interfaces.admin.router._DASHBOARD_HTML") as dash_html:
         dash_html.exists.return_value = False
         async with admin_client(_make_app()) as client:
             resp = await client.get("/")

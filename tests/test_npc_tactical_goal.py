@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import allure
 
-from cast.npc_goals import (
+from cast.npc.goals import (
     TACTICAL_TTL,
     assign_defend_goals_from_aggression,
     has_active_tactical_goal,

@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import allure
 
-from cast.anachronism import AnachronismClassifier
-from cast.director import Director
+from cast.performers.anachronism import AnachronismClassifier
+from cast.director.director import Director
 from defaults.models import ModelConfig
 from engine.engine_wiring import (
     LLMClients,
@@ -88,19 +88,37 @@ def test_wire_director_builds_director_with_deps(game_state, populated_graph) ->
 
     assert isinstance(director, Director)
     assert director._game_state is game_state
-    assert director._event_manager is event_manager
-    assert director._executor._memory_manager._graph is populated_graph
+    assert director._stage.event_manager is event_manager
+    assert director._stage.memory_manager._graph is populated_graph
 
 
 @allure.story("wire_director")
-@allure.title("wire_director gives the dialogue handler a real AnachronismClassifier")
+@allure.title("wire_director gives Decide a real AnachronismClassifier on the decision (director) model")
 def test_wire_director_wires_anachronism_classifier(game_state, populated_graph) -> None:
-    """The classifier must reach the DialogueHandler, not just be constructed."""
+    """The classifier must reach the Decide phase's cast, bound to the director LLM client."""
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
+    clients = _fake_llm_clients()
 
-    director = wire_director(_fake_llm_clients(), game_state, event_manager, "English", MagicMock())
+    director = wire_director(clients, game_state, event_manager, "English", MagicMock())
 
-    assert isinstance(director._dialogue._anachronism_classifier, AnachronismClassifier)
+    classifier = director._stage.cast.anachronism_classifier
+    assert isinstance(classifier, AnachronismClassifier)
+    assert classifier.llm_client is clients.director
+
+
+@allure.story("wire_director")
+@allure.title("wire_director gives the stage a real WorldReactor on the agent model")
+def test_wire_director_wires_world_reactor(game_state, populated_graph) -> None:
+    from cast.performers.world_reactor import WorldReactor
+
+    event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
+    clients = _fake_llm_clients()
+
+    director = wire_director(clients, game_state, event_manager, "Russian", MagicMock())
+
+    reactor = director._stage.cast.world_reactor
+    assert isinstance(reactor, WorldReactor)
+    assert reactor.llm_client is clients.agent
 
 
 @allure.story("wire_director")
@@ -113,7 +131,7 @@ def test_wire_director_uses_injected_data_miner(game_state, populated_graph) -> 
 
     director = wire_director(clients, game_state, event_manager, "English", data_miner=injected_miner)
 
-    assert director._executor._data_miner is injected_miner
+    assert director._stage.cast.data_miner is injected_miner
 
 
 class _ActorRecorder:
@@ -155,7 +173,7 @@ def test_restore_actors_creates_and_registers_actor_per_npc(
     director = MagicMock()
     recorder = _ActorRecorder()
 
-    with patch("cast.actor.Actor", side_effect=recorder):
+    with patch("cast.performers.actor.Actor", side_effect=recorder):
         restore_actors(director, game_state, MagicMock(), "English")
         assert len(recorder.created) == 2
         register_calls = director.register_actor.call_args_list
@@ -170,7 +188,7 @@ def test_restore_actors_creates_and_registers_actor_per_npc(
 def test_restore_actors_noop_on_empty_npcs(populated_graph, game_state) -> None:
     """With no NPCs in state, restore_actors must not create or register anything."""
     director = MagicMock()
-    with patch("cast.actor.Actor") as actor_cls:
+    with patch("cast.performers.actor.Actor") as actor_cls:
         restore_actors(director, game_state, MagicMock(), "English")
         actor_cls.assert_not_called()
         director.register_actor.assert_not_called()
@@ -183,6 +201,6 @@ def test_restore_actors_threads_russian_language(sample_npc, populated_graph, ga
     game_state.npcs[sample_npc.uuid] = sample_npc
     director = MagicMock()
     recorder = _ActorRecorder()
-    with patch("cast.actor.Actor", side_effect=recorder):
+    with patch("cast.performers.actor.Actor", side_effect=recorder):
         restore_actors(director, game_state, MagicMock(), "Russian")
         assert recorder.call_kwargs == [{**recorder.call_kwargs[0], "language": "Russian"}]

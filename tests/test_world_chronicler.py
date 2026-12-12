@@ -15,7 +15,7 @@ from cast.schemas.chronicler_response import (
     WorldThreadUpdate,
 )
 from cast.schemas.turn_outputs import TurnOutputs
-from cast.world_chronicler import WorldChronicler, _format_threads, _summarize_turn
+from cast.performers.world_chronicler import WorldChronicler, _format_threads, _summarize_turn
 from knowledge.graph import KnowledgeGraph
 from models import game_state as _gs, scene as _scene, setting as _setting, world_state as _ws
 from tests._uuid_helpers import make_uuid

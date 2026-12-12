@@ -8,15 +8,15 @@ governs:
   - run_server.py
   - interfaces/web/auth.py
   - db/tables.py
-  - interfaces/admin.py
+  - interfaces/admin/router.py
   - interfaces/web/static/app.js
   - tests/test_admin_auth.py
   - tests/test_admin.py
   - tests/test_admin_routes_settings*.py
   - tests/test_web_auth.py
-  - interfaces/admin_auth.py
-  - interfaces/admin_dashboard.html
-  - interfaces/admin_route_helpers.py
+  - interfaces/admin/auth.py
+  - interfaces/admin/dashboard.html
+  - interfaces/admin/route_helpers.py
   - interfaces/web/static/index.html
 ---
 # ADR-0021: Gate the admin dashboard on the account admin role; switch player login to email + password
@@ -36,7 +36,7 @@ The player login used Supabase magic links (`signInWithOtp`). Every login meant 
 
 ## Decision
 
-1. **The admin API is gated by the account admin role, not a shared token.** `interfaces/admin.py`'s `_auth_middleware` calls `interfaces/admin_auth.admin_denial()` for every `/api/*` route when beta auth is on. It verifies the bearer token as a Supabase JWT (`verify_supabase_token`) and looks up the account by `supabase_user_id`. It returns **401** for a missing or invalid token and **403** when the account is missing or has `is_admin = false`. `ADMIN_TOKEN` and `AUTH_TOKEN_KEY` are removed.
+1. **The admin API is gated by the account admin role, not a shared token.** Every `/api/*` route under `/admin` depends on `interfaces/admin/auth.py` `require_admin()` (wired in `interfaces/admin/router.py`; originally the `_auth_middleware` in `interfaces/admin.py` calling `interfaces/admin_auth.admin_denial()`) when beta auth is on. It verifies the bearer token as a Supabase JWT (`verify_supabase_token`) and looks up the account by `supabase_user_id`. It returns **401** for a missing or invalid token and **403** when the account is missing or has `is_admin = false`. `ADMIN_TOKEN` and `AUTH_TOKEN_KEY` are removed.
 2. **The dashboard signs the admin in with Supabase email + password.** It gets the browser-safe Supabase URL and publishable key from the unauthenticated `GET /config/public` route on the admin server. It sends the session's access token as the bearer.
 3. **The boot guard changes from "token set" to "auth on".** `run_server.require_admin_auth_on_fly()` exits on Fly unless `BETA_AUTH_REQUIRED=true`. When auth is off (local dev), the admin API is open, the same as the old unset-token behaviour off Fly.
 4. **Admins are granted by hand in SQL.** The account must have logged in to the player UI once so that its `accounts` row exists. Then run `UPDATE accounts SET is_admin = true WHERE email = ...` (documented in `docs/studio/08-fly-release-rollback.md`). There is no self-service admin grant and no grant UI.
@@ -105,10 +105,10 @@ What future agents must preserve:
 
 ## Related files
 
-- `interfaces/admin_auth.py`
-- `interfaces/admin.py`
-- `interfaces/admin_dashboard.html`
-- `interfaces/admin_route_helpers.py`
+- `interfaces/admin/auth.py`
+- `interfaces/admin/router.py`
+- `interfaces/admin/dashboard.html`
+- `interfaces/admin/route_helpers.py`
 - `interfaces/web/auth.py`
 - `interfaces/web/static/app.js`, `interfaces/web/static/index.html`
 - `run_server.py`

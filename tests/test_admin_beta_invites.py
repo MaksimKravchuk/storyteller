@@ -26,7 +26,7 @@ async def _invites_request(mock_store: AsyncMock, method: str, **kwargs: Any) ->
     """Send one invites request with ``BetaInviteStore`` patched; return the response, ``get_db`` and its session."""
     async with admin_client(make_admin_app()) as client:
         with (
-            patch("interfaces.admin_routes_beta.BetaInviteStore", return_value=mock_store),
+            patch("interfaces.admin.routes_beta.BetaInviteStore", return_value=mock_store),
             patched_admin_db(AsyncMock()) as mock_get_db,
         ):
             resp = await client.request(method, _INVITES_URL, **kwargs)

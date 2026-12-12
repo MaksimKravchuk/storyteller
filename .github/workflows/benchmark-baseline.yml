@@ -60,7 +60,6 @@ jobs:
           DIRECTOR_MODEL: gpt-5.4-mini
           AGENT_MODEL: gpt-5.4-nano
           NARRATOR_MODEL: gpt-5.4-mini
-          DRAMATURGE_MODEL: gpt-5.4-nano
         run: |
           set -euo pipefail
           # Odd cap of 5, matching benchmark-on-pr.yml and noise-floor-recalibration.yml

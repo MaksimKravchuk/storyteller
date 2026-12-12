@@ -11,7 +11,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast.npc_generator import NPCGenerator
+from cast.performers.npc_generator import NPCGenerator
 from models.npc_card import NPCCard
 from tests import director_helpers
 from tests.e2e._real_llm import real_llm_for

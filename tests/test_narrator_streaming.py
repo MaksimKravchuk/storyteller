@@ -8,7 +8,7 @@ from typing import Any, Awaitable, Callable
 import allure
 import pytest
 
-from cast.narrator import Narrator
+from cast.performers.narrator import Narrator
 from cast.schemas.turn_outputs import TurnOutputs
 from llm import turn_stream
 from llm.base_client import BaseLLMClient, OutputFormat
@@ -85,7 +85,7 @@ async def test_narrator_streams_into_sink(game_state: GameState) -> None:
 
 
 @allure.story("Narrator seam")
-@allure.title("Narrator does not stream a passage marked stream_live=False (Dramaturge will review it)")
+@allure.title("Narrator does not stream a passage marked stream_live=False")
 async def test_narrator_respects_stream_live_false(game_state: GameState) -> None:
     client = _ChunkedClient(["Mist."])
     sink = RecordingSink()

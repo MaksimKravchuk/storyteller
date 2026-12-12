@@ -5,7 +5,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast.actor_config import (
+from cast.performers.actor_config import (
     _HOSTILE_GOAL_KINDS,
     _RECOVERY_GOAL_KINDS,
     _goal_coaching,
@@ -16,13 +16,13 @@ from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, 
 from models.npc_card import NPCCard
 from prompts.actor_prompts import (
     ACTOR_SYSTEM_DIALOGUE,
+    ACTOR_SYSTEM_DIALOGUE_RU,
     GOAL_COACHING_AVOID,
     GOAL_COACHING_HOSTILE,
     GOAL_COACHING_RECOVERY,
     GOAL_COACHING_SOCIAL,
     get_actor_prompts,
 )
-from prompts.actor_prompts_ru import ACTOR_SYSTEM_DIALOGUE_RU
 from tests._cast_helpers import assert_markers
 from tests._uuid_helpers import make_uuid
 from tests.actor_helpers import BASE_ACTOR_PROMPT_VARS, render_actor_system
@@ -224,7 +224,7 @@ def _cassia(description: str, *, completed: bool = False) -> NPCCard:
 class TestActorPromptOffSceneOutcome:
     """Consumer seam: an off-scene ``last_outcome`` must reach the Actor prompt body.
 
-    The producer is the background ticker (``cast.npc_background_tick``)
+    The producer is the background ticker (``cast.npc.background_tick``)
     which stamps ``Goal.last_outcome``; the consumer is the rendered Actor
     system prompt. These tests assert the var actually lands in the prompt
     text for non-KILL goals, and is *absent* for KILL so the combat prompt

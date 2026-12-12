@@ -3,11 +3,11 @@ type: Decision
 title: "Emotional memory on autonomous NPC turns + LLM-proof mood floor"
 status: stable
 governs:
-  - cast/npc_turn.py
-  - cast/emotional_memory.py
-  - cast/hostility.py
+  - cast/npc/turn.py
+  - cast/npc/emotional_memory.py
+  - cast/npc/hostility.py
   - knowledge/memory.py
-  - cast/director_dialogue.py
+  - cast/director/dialogue.py
   - models/npc_card.py
   - db/converters/npc.py
 ---
@@ -19,7 +19,7 @@ Decision owner: Max
 Related:
 - ADR-0011 (`docs/decisions/0011-deterministic-emotional-memory-subsystem.md`) — the subsystem this extends; this record resolves its documented "Known limitation / follow-up" and tightens its mood-precedence rule. ADR-0011 remains accepted; nothing here reverses it.
 - ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`) — benchmark re-baseline / ratchet policy invoked by the consequences below.
-- `cast/npc_turn.py`, `cast/emotional_memory.py`, `cast/hostility.py`, `knowledge/memory.py`, `cast/director_dialogue.py`, `models/npc_card.py`
+- `cast/npc/turn.py`, `cast/npc/emotional_memory.py`, `cast/npc/hostility.py`, `knowledge/memory.py`, `cast/director/dialogue.py`, `models/npc_card.py`
 
 ## Context
 
@@ -100,10 +100,10 @@ What future agents must preserve:
 
 ## Related files
 
-- `cast/npc_turn.py` (`NPCTurnResolver._resolve_single_npc`)
-- `cast/emotional_memory.py` (`apply_emotional_state` sets/clears the floor)
-- `cast/hostility.py` (`apply_llm_mood_update`, `_effective_mood_floor`)
-- `cast/emotional_memory.py` (`_net_valence_by_subject`)
+- `cast/npc/turn.py` (`NPCTurnResolver._resolve_single_npc`)
+- `cast/npc/emotional_memory.py` (`apply_emotional_state` sets/clears the floor)
+- `cast/npc/hostility.py` (`apply_llm_mood_update`, `_effective_mood_floor`)
+- `cast/npc/emotional_memory.py` (`_net_valence_by_subject`)
 - `knowledge/memory.py` (`DialoguePair`, `_split_pair`, `_summarize_one`)
-- `cast/director_dialogue.py` (`DialogueHandler.summarize_retaliations`)
+- `cast/director/dialogue.py` (`DialogueHandler.summarize_retaliations`)
 - `models/npc_card.py` (`emotional_mood_floor`)

@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from typing import Awaitable, Callable
 from unittest.mock import AsyncMock
 
-from cast import actor as actor_mod, director, narrator as narrator_mod, npc_generator, scene_builder
+from cast.director import director
+from cast.performers import actor as actor_mod, narrator as narrator_mod, npc_generator, scene_builder, world_reactor
 from cast.schemas import turn_outputs as turn_outputs_mod
 from knowledge.memory import MemoryManager
 from knowledge.query import KnowledgeQueryEngine
@@ -22,6 +23,7 @@ from prompts import (
     narrator_prompts,
     npc_generator_prompts,
     scene_builder_prompts,
+    world_reactor_prompts,
 )
 from prompts.base_template import PromptTemplate
 from tests.prompts import _consumer_seam_kwargs as kwargs_mod, _consumer_seam_state as state_mod
@@ -55,6 +57,10 @@ def _npc_generator_create_template(language: str) -> PromptTemplate:
 
 def _scene_builder_system_template(language: str) -> PromptTemplate:
     return scene_builder_prompts.get_scene_builder_prompts(language).system
+
+
+def _world_reactor_system_template(language: str) -> PromptTemplate:
+    return world_reactor_prompts.get_world_reactor_prompts(language).system
 
 
 def _director_system_template(language: str) -> PromptTemplate:
@@ -106,6 +112,12 @@ async def _drive_scene_builder(game_state: GameState, client: AsyncMock, languag
     builder = scene_builder.SceneBuilder(llm_client=client, language=language)
     client.send_message.return_value.body = kwargs_mod.SCENE_RESPONSE_JSON
     await builder.act(input_data="look around", context={"game_state": game_state})
+
+
+async def _drive_world_reactor(game_state: GameState, client: AsyncMock, language: str) -> None:
+    reactor = world_reactor.WorldReactor(llm_client=client, language=language)
+    client.send_message.return_value.body = kwargs_mod.WORLD_EFFECT_JSON
+    await reactor.act(input_data="window", context={"game_state": game_state, "player_action": "break the window"})
 
 
 def _build_director_for_seam(
@@ -240,6 +252,22 @@ CASES: tuple[PerformerCase, ...] = (
         drive=_drive_scene_builder,
         template_for=_scene_builder_system_template,
         section_kwargs_for=kwargs_mod.scene_builder_system_kwargs,
+        capture=kwargs_mod.capture_system_prompt,
+    ),
+    PerformerCase(
+        label="WorldReactor.system",
+        locale=LOCALE_EN,
+        drive=_drive_world_reactor,
+        template_for=_world_reactor_system_template,
+        section_kwargs_for=kwargs_mod.world_reactor_system_kwargs,
+        capture=kwargs_mod.capture_system_prompt,
+    ),
+    PerformerCase(
+        label="WorldReactor.system",
+        locale=LOCALE_RU,
+        drive=_drive_world_reactor,
+        template_for=_world_reactor_system_template,
+        section_kwargs_for=kwargs_mod.world_reactor_system_kwargs,
         capture=kwargs_mod.capture_system_prompt,
     ),
     PerformerCase(

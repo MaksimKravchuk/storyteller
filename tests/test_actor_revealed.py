@@ -21,7 +21,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.actor import Actor, _SALVAGE_NARRATION_MAX
+from cast.performers.actor import Actor, _SALVAGE_NARRATION_MAX
 from cast.schemas.actor_reply import ActorEnvelope, ActorReply
 from llm.base_client import LLMJSONError
 from knowledge.graph import KnowledgeGraph
@@ -171,7 +171,7 @@ class TestActorEnvelopeIntegrationWithLLMClient:
     json-decode + pydantic-validate chain in ``base_performer_class`` is
     never exercised. These tests mock one layer lower —
     ``llm_client.send_message`` — so the integration is real and the
-    fallback safety net at ``cast.actor._produce_envelope`` is actually
+    fallback safety net at ``cast.performers.actor._produce_envelope`` is actually
     covered.
     """
 

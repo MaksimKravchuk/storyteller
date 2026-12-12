@@ -23,8 +23,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.narrator import Narrator
-from cast.scene_builder import SceneBuilder
+from cast.performers.narrator import Narrator
+from cast.performers.scene_builder import SceneBuilder
 from cast.schemas.responses import SceneResponse
 from cast.schemas.turn_outputs import TurnOutputs
 from models.location import Location

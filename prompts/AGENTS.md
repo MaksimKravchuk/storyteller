@@ -22,14 +22,21 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
 - `base_template.py` — `PromptSection` (`name`, `template`, `required_vars`
   inferred from `{placeholders}` unless passed explicitly) and
   `PromptTemplate`, which silently skips sections with missing vars.
-  `PromptTemplate.from_sections` builds one from `PromptSection`s or
-  `(name, text[, required_vars])` tuples, `inspect.cleandoc`-ing tuple text.
 - `locales.py` — `Locale` enum, `resolve_locale` (aliases, English
   fallback) and `make_locale_lookup`.
-- One EN/RU module pair per agent: `actor_prompts`, `anachronism_classifier`,
-  `chronicler_prompts`, `data_miner_prompts`, `director_prompts`,
-  `dramaturge_prompts`, `item_generator_prompts`, `narrator_prompts`,
-  `npc_generator_prompts`, `scene_builder_prompts` (`*.py` + `*_ru.py`).
+- `en/<agent>.md` and `ru/<agent>.md` — all prompt text, one file per agent
+  and locale (`actor`, `anachronism_classifier`, `chronicler`, `data_miner`,
+  `director`, `item_generator`, `narrator`, `npc_generator`,
+  `scene_builder`, `world_reactor`). No prompt prose lives in `.py` files.
+- `loader.py` — `load_prompts(agent, lang)` parses one `.md` file into a
+  `PromptFile` with `template(*blocks)`, `text(block)` and `texts(block)`.
+- One facade module per agent (`actor_prompts.py`, `anachronism_classifier.py`,
+  `chronicler_prompts.py`, `data_miner_prompts.py`, `director_prompts.py`,
+  `item_generator_prompts.py`, `narrator_prompts.py`,
+  `npc_generator_prompts.py`, `scene_builder_prompts.py`,
+  `world_reactor_prompts.py`) that loads both
+  locales and exports the `*` / `*_RU` constants and the `get_*_prompts`
+  bundle lookup.
 
 # Local Rules
 
@@ -45,17 +52,22 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
 
 # Patterns
 
-- Declare templates with `PromptTemplate.from_sections(("name", "text"), ...)`;
-  multi-line text may be an indented `"""` block. Pass explicit
-  `required_vars` only to gate on a var the text does not interpolate or to
-  pin an order (`task`/`wait_context` in `NARRATOR_NARRATE`). Text that must
-  keep leading indentation goes in a `PromptSection` (`_GOAL_OUTCOME` in
-  `actor_prompts.py`).
-- The EN module defines the templates, imports the `_RU` ones, and exposes a
-  frozen bundle dataclass via `make_locale_lookup` (`get_narrator_prompts` in
-  `narrator_prompts.py`). New locales plug in there.
-- The Russian twin keeps identical section names, order and
-  `required_vars`; only the text changes (`narrator_prompts_ru.py`).
+- `.md` format: `# block` names a bundle field (`# system`, `# narrate`); a
+  block's `## section` headings make it a template, a block without them is
+  plain text. A section body runs to the next heading, verbatim apart from
+  the surrounding blank lines, so leading indentation survives
+  (`goal_outcome` in `en/actor.md`). A line starting with `# ` or `## `
+  inside a body would be read as a heading.
+- `required_vars` are inferred from `{placeholders}`; pin them only to gate on
+  a var the text does not interpolate or to fix an order, as
+  `## task [player_action, raw_material, scene_type]` in `en/narrator.md`.
+- Actor templates are composed from blocks: `template("shared",
+  "system_dialogue")` in `actor_prompts.py`.
+- The facade exposes a frozen bundle dataclass via `make_locale_lookup`
+  (`get_narrator_prompts` in `narrator_prompts.py`). New locales add a
+  `<lang>/` directory and plug in there.
+- The Russian file keeps identical block and section names, order and
+  `required_vars`; only the text changes (`ru/narrator.md`).
 - Optional context is its own section whose `required_vars` gate it, e.g.
   `wait_context` and `turn_intent` in `NARRATOR_NARRATE`.
 - JSON examples inside templates escape braces as `{{ }}` because rendering

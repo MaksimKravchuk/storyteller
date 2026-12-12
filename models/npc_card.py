@@ -58,7 +58,7 @@ class NPCCard(Character):
     life_goal: Goal | None = None
     tactical_goal: Goal | None = None
     # Transient per-turn lower bound on ``current_mood`` set by the
-    # deterministic emotional deriver (see ``cast.emotional_memory``). It
+    # deterministic emotional deriver (see ``cast.npc.emotional_memory``). It
     # guards the derived mood through the same-turn LLM ``[MOOD:]`` update so
     # an LLM-emitted calm/neutral cannot erase a deterministically hostile
     # mood before the retaliation mechanic reads it, even at hostility 0.

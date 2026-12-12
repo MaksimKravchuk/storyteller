@@ -8,7 +8,7 @@ from unittest import mock
 import allure
 import pytest
 
-from cast import director as director_mod
+from cast.director import director as director_mod
 from knowledge import memory as memory_mod
 from models import npc_card as npc_mod, scene as scene_mod
 from tests import _uuid_helpers as uuid_helpers, actor_helpers, director_helpers
@@ -136,7 +136,7 @@ class TestDirectorRealModelDelegation:
             "The messenger asks for water before speaking.",
             '{"action":"The messenger clutches his side.","type":"IDLE","target":null}',
         )
-        director._executor._register_npc = functools.partial(_register_mock_actor, director=director, actor=actor)
+        director._stage.register_npc = functools.partial(_register_mock_actor, director=director, actor=actor)
 
         await director.act("Ask the wounded messenger what happened on the road.")
 

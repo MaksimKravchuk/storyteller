@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - '**.md'
+      # Not '**.md': prompt text lives in prompts/**/*.md and must trigger CI.
+      - 'README.md'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
+      - '**/AGENTS.md'
       - 'benchmarks/results/**'
       - 'logs.json'
       - '.github/ISSUE_TEMPLATE/**'
@@ -13,7 +17,11 @@ on:
     branches: [main]
     types: [opened, synchronize, ready_for_review, reopened]
     paths-ignore:
-      - '**.md'
+      # Not '**.md': prompt text lives in prompts/**/*.md and must trigger CI.
+      - 'README.md'
+      - 'CLAUDE.md'
+      - 'AGENTS.md'
+      - '**/AGENTS.md'
       - 'benchmarks/results/**'
       - 'logs.json'
       - '.github/ISSUE_TEMPLATE/**'
@@ -145,7 +153,7 @@ jobs:
           # not pay the mutmut cost. Mutation scope = ADR-0005.
           CHANGED=$(git diff --name-only "$BASE_REF"...HEAD -- \
             'models/*.py' 'timeline/*.py' 'knowledge/*.py' \
-            'db/converters/*.py' 'cast/dice.py' 'config.py' \
+            'db/converters/*.py' 'cast/npc/dice.py' 'config.py' \
             ':(exclude)**/__init__.py' \
             ':(exclude)knowledge/memory.py' \
             ':(exclude)knowledge/scene_consolidation.py')

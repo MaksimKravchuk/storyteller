@@ -4,13 +4,14 @@ title: "Pluggable search-provider abstraction for world research"
 status: stable
 governs:
   - research/search.py
-  - cast/data_miner.py
+  - cast/performers/data_miner.py
   - engine/factory.py
   - engine/game_engine.py
   - engine/engine_wiring.py
   - config.py
   - prompts/data_miner_prompts.py
-  - prompts/data_miner_prompts_ru.py
+  - prompts/en/data_miner.md
+  - prompts/ru/data_miner.md
   - llm/base_client.py
   - llm/factory.py
   - research
@@ -23,16 +24,16 @@ governs:
   - tests/test_item_generator.py
   - benchmarks/scenarios/world_gen_vividness_florence.py
   - .env.example
-  - cast/npc_generator.py
-  - cast/scene_builder.py
-  - cast/item_generator.py
+  - cast/performers/npc_generator.py
+  - cast/performers/scene_builder.py
+  - cast/performers/item_generator.py
 ---
 # ADR-0007: Pluggable search-provider abstraction for world research
 
 Date: 2026-05-30
 Status: Accepted
 Decision owner: Max
-Related: `research/search.py` (including `WikipediaClient`, formerly `research/wikipedia_client.py`), `cast/data_miner.py`, `engine/factory.py`, `config.py`, `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`, [ADR-0006](0006-content-safety-moderation-pipeline.md)
+Related: `research/search.py` (including `WikipediaClient`, formerly `research/wikipedia_client.py`), `cast/performers/data_miner.py`, `engine/factory.py`, `config.py`, `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`, [ADR-0006](0006-content-safety-moderation-pipeline.md)
 
 ## Context
 
@@ -118,10 +119,10 @@ What future agents must preserve:
 ## Related files
 
 - `research/search.py` (`WikipediaClient` was folded in from `research/wikipedia_client.py`)
-- `cast/data_miner.py`
+- `cast/performers/data_miner.py`
 - `engine/factory.py`, `config.py`, `.env.example`
 - `prompts/data_miner_prompts.py`, `prompts/data_miner_prompts_ru.py`
-- `cast/npc_generator.py`, `cast/scene_builder.py`, `cast/item_generator.py`
+- `cast/performers/npc_generator.py`, `cast/performers/scene_builder.py`, `cast/performers/item_generator.py`
 - `tests/test_search_clients.py`, `tests/test_data_miner_search_seam.py`
 
 

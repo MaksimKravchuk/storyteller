@@ -23,7 +23,7 @@ computation: no DB queries (rows come from callers in
   `configured_prices` (`MODEL_PRICING_JSON` overrides), `price_for_model`,
   `calculate_call_cost_usd`.
 - `reports.py` — `build_cost_summary(rows, cfg)` for admin spend reports.
-- Consumers: `interfaces/admin_routes_beta.py`, `interfaces/web/beta_policy.py`.
+- Consumers: `interfaces/admin/routes_beta.py`, `interfaces/web/beta_policy.py`.
 
 # Local Rules
 

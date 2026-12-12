@@ -6,8 +6,8 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
-from cast.director import Director
-from cast.schemas import action_plan as plan_mod
+from cast.director.director import Director
+from cast.schemas import action_plan as plan_mod, world_effect
 from knowledge import graph as _kg, memory as _km
 from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
 from tests import actor_helpers, item_helpers
@@ -75,6 +75,7 @@ def make_cast(narrator_response: str = "Narrated result.") -> dict[str, Any]:
         "npc_generator": make_mock_agent([]),
         "data_miner": AsyncMock(),
         "item_generator": item_gen,
+        "world_reactor": make_mock_agent(world_effect.WorldEffect()),
     }
 
 
@@ -157,6 +158,7 @@ def make_director(
         npc_generator=cast["npc_generator"],
         data_miner=cast["data_miner"],
         item_generator=cast["item_generator"],
+        world_reactor=cast["world_reactor"],
         language="English",
     )
     if route_response is not None:

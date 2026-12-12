@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from cast.base_performer_class import BasePerformer
+from cast.performers.base import BasePerformer
 from tests.base_performer_helpers import EMPTY_PROMPT, StackRecorder, make_mock
 
 

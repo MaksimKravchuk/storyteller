@@ -38,7 +38,7 @@ async def test_reliability_route_returns_rows() -> None:
     mock_repo = AsyncMock()
 
     with patch(
-        "interfaces.admin_routes_beta.reliability_aggregates",
+        "interfaces.admin.routes_beta.reliability_aggregates",
         new=AsyncMock(return_value=seeded_rows),
     ) as agg_mock:
         status, body = await _reliability_request(mock_repo, window="7d")

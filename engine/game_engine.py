@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from cast.data_miner import DataMiner
-from cast.director import Director
+from cast.performers.data_miner import DataMiner
+from cast.director.director import Director
 from defaults.models import AI_MODELS, ModelConfig
 from engine import setting_seed
 from engine.engine_wiring import LLMClients, create_llm_clients, restore_actors, wire_director
@@ -75,7 +75,6 @@ class GameEngine:
         director_model: ModelConfig = AI_MODELS.gpt6_luna,
         agent_model: ModelConfig = AI_MODELS.gpt6_luna,
         narrator_model: ModelConfig = AI_MODELS.gpt6_luna,
-        dramaturge_model: ModelConfig | None = None,
         api_keys: dict[str, str | None] | None = None,
         language: str = "English",
         moderator: Moderator | None = None,
@@ -84,7 +83,6 @@ class GameEngine:
         self._director_model = director_model
         self._agent_model = agent_model
         self._narrator_model = narrator_model
-        self._dramaturge_model = dramaturge_model
         self._api_keys: dict[str, str | None] = api_keys or {}
         self._language = language
         self._moderator = moderator
@@ -134,8 +132,10 @@ class GameEngine:
         director = self._director
         if not director:
             raise RuntimeError("Game not started. Call start_game() first.")
-        await moderate_input(self._moderator, player_action)
-        return await moderate_narration(self._moderator, lambda: director.execute(player_action))
+        # Inbound moderation runs inside the Director's Decide phase, in parallel with routing.
+        moderator = self._moderator
+        context = {"moderate_input": lambda action: moderate_input(moderator, action)}
+        return await moderate_narration(self._moderator, lambda: director.execute(player_action, context=context))
 
     def assert_running(self) -> tuple[GameState, KnowledgeGraph, event_manager_mod.EventManager]:
         """Return (game_state, knowledge_graph, event_manager), raising if not started."""
@@ -175,7 +175,6 @@ class GameEngine:
             self._agent_model,
             self._narrator_model,
             self._api_keys,
-            dramaturge_model=self._dramaturge_model,
         )
 
     def _make_data_miner(self, clients: LLMClients) -> DataMiner:

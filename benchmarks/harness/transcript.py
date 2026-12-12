@@ -20,7 +20,7 @@ class NarratorCapture:
         director = engine._director
         if director is None:
             raise RuntimeError("NarratorCapture.attach requires a running engine")
-        narrator = director._narrator
+        narrator = director._stage.cast.narrator
         narrator.execute = self._wrap(narrator.execute)
 
     def pop_next(self) -> TurnOutputs:
@@ -30,6 +30,16 @@ class NarratorCapture:
         first = self.outputs[0]
         self.outputs = self.outputs[1:]
         return first
+
+    def pop_or_empty(self) -> TurnOutputs:
+        """Return the next buffered payload, or an empty ``TurnOutputs`` on a short-circuit turn.
+
+        Clarification turns return directly from the Director without invoking the Narrator;
+        recording empty outputs lets the benchmark harness score the rest of the scenario.
+        """
+        if not self.outputs:
+            return TurnOutputs()
+        return self.pop_next()
 
     def _wrap(self, original_execute: Callable[..., Any]) -> Callable[..., Any]:
         """Wire ``original_execute`` so future calls flow through :meth:`_run`."""

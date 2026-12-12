@@ -26,7 +26,7 @@ _COL_PROVIDER = "provider"
 _COL_VALUE = "model_id"
 _COL_UPDATED_AT = "updated_at"
 
-ALLOWED_ROLES: frozenset[str] = frozenset(("director", "agent", "narrator", "dramaturge"))
+ALLOWED_ROLES: frozenset[str] = frozenset(("director", "agent", "narrator"))
 ALLOWED_PROVIDERS: frozenset[str] = frozenset(
     (PROVIDER_OPENAI, PROVIDER_ANTHROPIC, PROVIDER_OPENROUTER, PROVIDER_DEEPSEEK),
 )

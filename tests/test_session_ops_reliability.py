@@ -44,7 +44,7 @@ async def test_snapshot_event_lands_in_turn_events() -> None:
     call_logger.current_session_id.set("sess-1")
     turn_event_logger.reset_events()
     reliability_metrics.reset_counters()
-    reliability_metrics.record_fallback("dramaturge", "consistency_pass")
+    reliability_metrics.record_fallback("scene_builder", "consistency_pass")
     reliability_metrics.record_retry("Director", attempt=1)
     repo = _make_repo()
 
@@ -58,7 +58,7 @@ async def test_snapshot_event_lands_in_turn_events() -> None:
     assert len(reliability_events) == 1
     payload = reliability_events[0]["payload"]
     assert {"agent": "Director", "event_type": "validation_retry", "count": 1} in payload["counters"]
-    assert {"agent": "dramaturge", "event_type": "silent_fallback", "count": 1} in payload["counters"]
+    assert {"agent": "scene_builder", "event_type": "silent_fallback", "count": 1} in payload["counters"]
 
 
 @allure.story("Turn boundary snapshot")

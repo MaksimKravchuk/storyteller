@@ -1,4 +1,4 @@
-"""Coverage for interfaces.admin_routes_settings — keys / models / set_model endpoints."""
+"""Coverage for interfaces.admin.routes_settings — keys / models / set_model endpoints."""
 
 from __future__ import annotations
 
@@ -36,7 +36,6 @@ def _make_cfg(
     cfg.director_model = "gpt-5.4-mini"
     cfg.agent_model = "gpt-5.4-nano"
     cfg.narrator_model = "gpt-5.4-mini"
-    cfg.dramaturge_model = "gpt-5.4-nano"
     return cfg
 
 
@@ -66,7 +65,8 @@ async def test_get_models_env_fallback() -> None:
 
     body = (await admin_request(mock_repo, "GET", _API_MODELS, cfg)).json()
 
-    for role in ("director", "agent", "narrator", "dramaturge"):
+    assert set(body["roles"]) == {"director", "agent", "narrator"}
+    for role in ("director", "agent", "narrator"):
         assert body["roles"][role]["source"] == "env"
     assert body["roles"]["director"]["model_id"] == "gpt-5.4-mini"
     assert body["roles"]["director"]["provider"] == "openai"

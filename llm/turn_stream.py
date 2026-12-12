@@ -22,6 +22,9 @@ class TurnStreamSink(Protocol):
     async def delta(self, text: str) -> None:
         """Receive the next chunk of Narrator prose."""
 
+    async def flush(self) -> None:
+        """Release any buffered prose once the Narrator has finished."""
+
 
 _current_sink: contextvars.ContextVar[TurnStreamSink | None] = contextvars.ContextVar(
     "turn_stream_sink",
@@ -62,3 +65,10 @@ def delta_handler() -> Callable[[str], Awaitable[None]] | None:
     """Return the bound sink's delta callback, or ``None`` when not streaming."""
     sink = _current_sink.get()
     return None if sink is None else sink.delta
+
+
+async def flush() -> None:
+    """Flush any buffered prose to the bound sink once the Narrator finishes."""
+    sink = _current_sink.get()
+    if sink is not None:
+        await sink.flush()

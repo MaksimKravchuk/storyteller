@@ -50,29 +50,34 @@ uv run pytest tests/test_web_api.py::test_function_name -v
 
 ### Theater Model
 
-All agents inherit from `BasePerformer` (`cast/base_performer_class.py`) which provides LLM abstraction, call-chain tracking, and `_send()`/`_send_json()` methods. The **Director** (`cast/director.py`) is the central orchestrator — it classifies player actions (EXPLORE, MOVE, TALK, etc.), advances the game clock via EventManager, then delegates to specialized agents.
+All agents inherit from `BasePerformer` (`cast/performers/base.py`) which provides LLM abstraction, call-chain tracking, and `_send()`/`_send_json()` methods. The **Director** (`cast/director/director.py`) is the central orchestrator — it classifies player actions (EXPLORE, MOVE, TALK, etc.), advances the game clock via EventManager, then delegates to specialized agents. `cast/` is a strict five-layer DAG — `schemas → scene → npc → performers → director`, plus the leaf `cast/_reliability_metrics.py` — enforced by `tests/test_cast_architecture.py` (ADR-0026).
 
 ### Turn Flow
 
-Player action → Director routes it → EventManager advances time → SceneBuilder/Actor/NPCGenerator produce content → Narrator converts to prose → GameState updated → response returned.
+Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (`cast/director/director.py` `perform_turn`, ADR-0026):
+
+1. **Decide** (`cast/director/decide.py`) — moderation, `Director.route_action` and the anachronism classifier run in one `asyncio.gather`; then a synchronous, LLM-free time tick (`EventManager.advance_time` via `EventProcessor.advance_and_resolve`, plus `NPCBackgroundTicker`).
+2. **SceneEntry** (`cast/director/scene_entry.py`) for the opening turn, `MOVE` to a new place, `SLEEP` or no scene — SceneBuilder + new NPCs only (on-shift residents are seated by `cast/scene/residents.py`). **InSceneTurn** (`cast/director/in_scene.py`) for everything else — WorldReactor, addressed Actors, on-sight life-goal promotion, bystander NPC turns, and `NPCTicker` shift changes; never SceneBuilder/NPCGenerator.
+3. **Narrator** streams prose live over SSE; `turn_stream.flush()` releases the last sentence.
+4. **Reflect** (`cast/director/reflect.py`) — retired-scene consolidation + `WorldChronicler` (on `SceneEntry` turns; `WAIT` chronicles pre-narration) concurrently, then GameState is persisted and the response returned.
 
 ### Key Modules
 
-- **`cast/`** — All AI agents (director, actor, narrator, scene_builder, npc_generator, data_miner, dramaturge, world_chronicler, dice)
+- **`cast/`** — All AI agents, in five layers: `schemas/` (typed responses), `scene/` (scene log, places, residents), `npc/` (dice, ticker, NPC autonomy), `performers/` (actor, narrator, scene_builder, npc_generator, data_miner, world_chronicler, world_reactor, item_generator, anachronism), `director/` (Director + turn phases)
 - **`engine/`** — Public API (`GameEngine`) and factory; wires agents together
 - **`models/`** — Domain models (GameState, Setting, NPCCard, Scene, Location); all inherit UUID-based `BaseModel`
 - **`knowledge/`** — NetworkX-backed directed graph with scoped nodes (WORLD→COUNTRY→REGION→CITY→LOCAL), edge types (RELATED_TO, CAUSED_BY, etc.), and scope-filtered querying per NPC education level
 - **`timeline/`** — EventManager (game clock, scheduled events with effects) and time cost mapping
 - **`llm/`** — Provider-agnostic LLM layer; OpenAI, Anthropic, OpenRouter, and DeepSeek clients with factory auto-detection from model name (`gpt-*`→OpenAI, `claude-*`→Anthropic)
-- **`prompts/`** — Composable `PromptTemplate` with `PromptSection`s and variable interpolation; sections with missing vars are skipped
+- **`prompts/`** — Prompt text in `prompts/{en,ru}/<agent>.md`, loaded by `prompts/loader.py` into composable `PromptTemplate`s with `PromptSection`s and variable interpolation; sections with missing vars are skipped
 - **`db/`** — Async SQLAlchemy + asyncpg with Alembic migrations; `GameRepository` is the single persistence access point; domain↔ORM conversion in `converters.py`
-- **`interfaces/`** — Admin dashboard and FastAPI web UI (`interfaces/web/`)
+- **`interfaces/`** — Admin dashboard (`interfaces/admin/`) and FastAPI web UI (`interfaces/web/`)
 - **`research/`** — Async Wikipedia client
 - **`benchmarks/`** — Deterministic narration benchmark harness (opt-in, hits paid LLMs). Fixed scenarios drive the engine through `create_engine()` + `GameEngine.restore_session()`; captured `TurnOutputs` + `GameState` snapshots are scored against an ISU-style rubric with a six-model witness panel for evidence-LLM elements. Results archive to `benchmarks/results/` as JSON + markdown for release-over-release comparison. Entry point: `uv run python -m benchmarks run`. Also runs automatically on PRs touching `cast/`, `prompts/`, `engine/`, or `benchmarks/scenarios/` via `.github/workflows/benchmark-on-pr.yml` (1 iteration, 3-judge panel, ~$0.02–$0.10 per push).
 
 ### Configuration
 
-`config.py` loads from env vars / `.env`. Per-agent model vars: `DIRECTOR_MODEL`, `AGENT_MODEL`, `NARRATOR_MODEL`, `DRAMATURGE_MODEL` (all default gpt-6-luna; `OpenAIClient` pins `reasoning_effort=none` for it — see ADR-0018). Provider is auto-detected from each model name (no global provider var). The Dramaturge consistency pass is off by default — enable with `DRAMATURGE_ENABLED=true`.
+`config.py` loads from env vars / `.env`. Per-agent model vars: `DIRECTOR_MODEL`, `AGENT_MODEL`, `NARRATOR_MODEL` (all default gpt-6-luna; `OpenAIClient` pins `reasoning_effort=none` for it — see ADR-0018). Provider is auto-detected from each model name (no global provider var).
 
 ## Code Conventions
 
@@ -188,7 +193,7 @@ Run `/feature-factory <idea>` (Researcher → Story → Spec → parallel QA rev
 
 - Touches any `PromptSection` or `required_vars` — prompt-variable wiring has silently broken before.
 - Adds a model field that a downstream consumer is expected to read in the *same* change (the `NPCCard.known_names_for_player` → Narrator-prompt regression class: supplier-side test passing ≠ consumer-side wiring exists).
-- Edits a prompt in either `prompts/*_en.py` or `prompts/*_ru.py` without an equivalent edit to its locale pair (locale-parity drift).
+- Edits a prompt in either `prompts/en/*.md` or `prompts/ru/*.md` without an equivalent edit to its locale pair (locale-parity drift).
 - Cross-cuts ≥ 3 of `cast/`, `engine/`, `prompts/`, `db/`, `knowledge/`, `timeline/`, `models/`, `interfaces/`, `research/` — *or* touches both `cast/` and `prompts/` in the same change.
 - Introduces a new agent, a schema migration, or a release-affecting change.
 - Touches anything covered by an accepted decision record in `docs/decisions/` or `docs/studio/09-founder-decision-register.md`.
@@ -203,7 +208,7 @@ The `decision-records` skill is still required for the boundary changes listed i
 - Test at the consumer-side integration seam, not just the supplier. A test that asserts a model method returns the right value does not prove the consumer actually uses it. When a contract says "*X receives Y*", add a test that reads X's input boundary and asserts Y appears there. Past regressions in this repo (NPC alias list reaching `NPCCard.known_names_for_player` but never reaching the Narrator's prompt body) all lived in this gap — supplier well-tested, consumer wiring un-tested.
 - Maintain 90%+ unit test coverage. When adding new modules, add tests in the same PR.
 - E2E tests under `tests/e2e/` must carry Allure annotations following the project taxonomy.
-- **Mutation testing:** PRs that touch the mutation scope — `models/`, `timeline/`, `knowledge/` (minus the LLM-driven `memory.py` / `scene_consolidation.py`), `db/converters/`, `cast/dice.py`, or `config.py` (the deterministic core; ADR-0005 expanded this from the original `models/`+`timeline/` pilot of ADR-0004) — run `mutmut` on the full scope and must clear the mutation-score threshold.
+- **Mutation testing:** PRs that touch the mutation scope — `models/`, `timeline/`, `knowledge/` (minus the LLM-driven `memory.py` / `scene_consolidation.py`), `db/converters/`, `cast/npc/dice.py`, or `config.py` (the deterministic core; ADR-0005 expanded this from the original `models/`+`timeline/` pilot of ADR-0004) — run `mutmut` on the full scope and must clear the mutation-score threshold.
   - **Threshold:** 95% (baseline 97.33% = 1789/1838, Linux nightly run 26643646713; threshold = floor(baseline) − 2 for run-to-run noise). Score is `killed / (killed + survived)` from `mutants/mutmut-cicd-stats.json`.
   - **Async tests are deselected** from mutmut's pytest invocations via `-m "not db and not benchmark and not asyncio"` in `[tool.mutmut].pytest_add_cli_args`. mutmut runs pytest in-process, where `pytest_asyncio`'s event-loop-policy teardown raises `TypeError: loop must be an instance of AbstractEventLoop` and aborts the stats phase (`killed=0`). The mutated modules are pure and densely covered by sync tests, so this preserves the kill signal.
   - **Run locally:** `uv run mutmut run --max-children 4 && uv run mutmut export-cicd-stats && cat mutants/mutmut-cicd-stats.json`.

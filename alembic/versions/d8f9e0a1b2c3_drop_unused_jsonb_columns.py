@@ -5,7 +5,7 @@ Revises: a0c1e2f3b4d5
 Create Date: 2026-04-30 00:00:00.000000
 
 Neither column is read in production. ``raw_sources`` is written once in
-``cast/data_miner.py`` but never consumed; ``interaction_history`` has zero
+``cast/performers/data_miner.py`` but never consumed; ``interaction_history`` has zero
 writers in ``cast/`` or ``engine/``. Removing both alongside the model fields.
 """
 

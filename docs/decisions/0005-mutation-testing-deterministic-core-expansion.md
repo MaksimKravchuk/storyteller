@@ -11,7 +11,7 @@ governs:
   - CLAUDE.md
   - knowledge
   - db/converters
-  - cast/dice.py
+  - cast/npc/dice.py
   - config.py
   - tests/prompts/test_consumer_seam_contract.py
   - knowledge/memory.py
@@ -37,7 +37,7 @@ The pilot proved the approach: PR #296 lifted the pilot score to 96.6% purely by
 
 - `knowledge/` — the NetworkX graph: edge/flag/index/label round-trips, scope-filtered NPC queries, salience+recency scoring, hearsay/rumor timestamps and reachability walks, subject-identity resolution.
 - `db/converters/` — the domain↔ORM bridge: UUID serialisation, scope lowercasing, signed relationship intensity, field preservation. A symmetric or silently-dropped field here is precisely the unasserted-value bug class mutation testing exists to catch.
-- `cast/dice.py` — contest/aggression/combat math with an injectable `random.Random` (seedable, so fully deterministic under test).
+- `cast/npc/dice.py` — contest/aggression/combat math with an injectable `random.Random` (seedable, so fully deterministic under test).
 - `config.py` — provider auto-detection from model name and API-key status.
 
 All four are non-LLM and already unit-tested, so a survived mutant maps cleanly to a missing `assert` — the same property that made `models/`+`timeline/` a good pilot.
@@ -52,7 +52,7 @@ Extend ADR-0004's mutation-testing gate to the full deterministic core, recalibr
 
 What this ADR **changes**:
 
-1. **Expanded scope.** `pyproject.toml [tool.mutmut].paths_to_mutate = ["models/", "timeline/", "knowledge/", "db/converters/", "cast/dice.py", "config.py"]`, still with `mutate_only_covered_lines = true`.
+1. **Expanded scope.** `pyproject.toml [tool.mutmut].paths_to_mutate = ["models/", "timeline/", "knowledge/", "db/converters/", "cast/npc/dice.py", "config.py"]`, still with `mutate_only_covered_lines = true`.
 2. **Exclusions via `do_not_mutate`.** The three LLM-driven knowledge modules — `knowledge/memory.py`, `knowledge/scene_consolidation.py`, `knowledge/scene_summary_phase.py` — are added to `do_not_mutate` (alongside `**/__init__.py`). They are still `also_copy`'d so imports resolve; they are simply not mutated.
 3. **Recalibrated threshold = 95**, by ADR-0004's inherited rule `floor(baseline) − 2`. The measured expanded-scope baseline (Linux nightly `26643646713`) is **97.33% = 1789 killed / (1789 killed + 49 survived)**, so `floor(97.33) − 2 = 95`. (5 timeouts are excluded from the denominator, consistent with the unchanged metric.) The `THRESHOLD` env in `ci.yml`'s `mutation` job is updated from `"77"` to `"95"` in the same PR.
 4. **Async-test deselection in the mutmut pytest args.** `pytest_add_cli_args` gains `-m "not db and not benchmark and not asyncio"`. `-m` is last-wins, so it supersedes the `addopts` marker expression rather than conflicting. It replaces the abandoned per-file ignore of the consumer-seam test. The deselection applies to all three mutmut pytest invocations (coverage gather, stats, per-mutant).
@@ -63,7 +63,7 @@ What this ADR **carries forward from ADR-0004, unchanged** (do not re-litigate):
 - The ratchet policy: threshold = `floor(baseline) − 2`, bumped only after **sustained** nightly improvement, never off a single run, never lowered to make a red PR pass.
 - The suppression ban (no `# noqa` / `# pragma: no cover` / `# type: ignore`, no mutmut ignore-list for equivalent mutants): handle survivors by behavior-preserving refactor or accept-and-document.
 - "Prefer kills via stronger assertions on already-covered lines" (because `mutate_only_covered_lines = true`, covering new lines grows the denominator and can lower the score).
-- The PR gate is scoped to mutation-*source* changes; the nightly is report-only. The `ci.yml` diff-scope step now matches `knowledge/*.py`, `db/converters/*.py`, `cast/dice.py`, `config.py` (in addition to `models/*.py`, `timeline/*.py`), excluding `**/__init__.py` and the three LLM-driven knowledge modules.
+- The PR gate is scoped to mutation-*source* changes; the nightly is report-only. The `ci.yml` diff-scope step now matches `knowledge/*.py`, `db/converters/*.py`, `cast/npc/dice.py`, `config.py` (in addition to `models/*.py`, `timeline/*.py`), excluding `**/__init__.py` and the three LLM-driven knowledge modules.
 
 ## Rationale
 
@@ -122,7 +122,7 @@ What future agents must preserve:
 ## Verification / tests
 
 - `pyproject.toml [tool.mutmut]` — `paths_to_mutate` (6 entries), `mutate_only_covered_lines = true`, `do_not_mutate` (the three LLM modules + `**/__init__.py`), and `pytest_add_cli_args` containing `-m "not db and not benchmark and not asyncio"`.
-- `.github/workflows/ci.yml` (`mutation` job) — diff-scope step matches `models/*.py`, `timeline/*.py`, `knowledge/*.py`, `db/converters/*.py`, `cast/dice.py`, `config.py`, excluding `**/__init__.py` and the three LLM modules; `THRESHOLD: "95"` (PR-only gate).
+- `.github/workflows/ci.yml` (`mutation` job) — diff-scope step matches `models/*.py`, `timeline/*.py`, `knowledge/*.py`, `db/converters/*.py`, `cast/npc/dice.py`, `config.py`, excluding `**/__init__.py` and the three LLM modules; `THRESHOLD: "95"` (PR-only gate).
 - `.github/workflows/mutation-nightly.yml` — full expanded scope, report-only, uploads `mutmut-cicd-stats.json` + `survivors.txt`.
 - **Baseline evidence (Linux, authoritative):** nightly `mutation-nightly.yml` run **26643646713** on `feat/mutmut-expand-deterministic-core` — `killed=1789, survived=49, timeout=5, segfault=0` ⇒ 97.33%. Earlier runs `26624204620` / `26626539174` aborted with `killed=0` (the pre-fix teardown crash); run `26640637171` scored 91.62% mid-kill-work — together they evidence both the crash and the deselection fix.
 - Reproduce on demand (flake-free, Linux): `gh workflow run mutation-nightly.yml --ref feat/mutmut-expand-deterministic-core`, then `gh run download --name mutmut-full-report`. macOS local cannot run the stats phase for any scope (ADR-0004 gotcha).
@@ -135,5 +135,5 @@ What future agents must preserve:
 - `.github/workflows/mutation-nightly.yml`
 - `CLAUDE.md`
 - `docs/decisions/0004-mutation-testing-pilot.md`
-- `knowledge/`, `db/converters/`, `cast/dice.py`, `config.py`, `models/`, `timeline/`
+- `knowledge/`, `db/converters/`, `cast/npc/dice.py`, `config.py`, `models/`, `timeline/`
 - `tests/` — sync tests strengthened to kill the expanded-scope survivors (commits `81c3268` knowledge, `da2410f` db/converters, `27d52b6` dice+config, `b289af9` re-kill models/timeline)

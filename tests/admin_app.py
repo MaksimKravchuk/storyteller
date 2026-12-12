@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 from fastapi import FastAPI
 
-from interfaces.admin import router
+from interfaces.admin.router import router
 from interfaces.web import deps
 
 
@@ -41,8 +41,8 @@ def prime_get_db(mock_get_db: MagicMock) -> AsyncMock:
 def patched_admin_db(repo: Any) -> Iterator[MagicMock]:
     """Patch the admin routes' ``get_db`` (primed) and ``GameRepository`` (returns ``repo``); yield ``get_db``."""
     with (
-        patch("interfaces.admin_route_helpers.get_db") as mock_get_db,
-        patch("interfaces.admin_route_helpers.GameRepository", return_value=repo),
+        patch("interfaces.admin.route_helpers.get_db") as mock_get_db,
+        patch("interfaces.admin.route_helpers.GameRepository", return_value=repo),
     ):
         prime_get_db(mock_get_db)
         yield mock_get_db

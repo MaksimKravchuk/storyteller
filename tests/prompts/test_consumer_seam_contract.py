@@ -21,7 +21,7 @@ SceneBuilder), this module:
 2. Drives the performer's ``act()`` through a mocked LLM.
 3. Captures the system prompt actually sent to the LLM via
    ``llm_client.send_message.call_args.kwargs["system_prompt"]`` —
-   the same seam ``cast/base_performer_class.py`` writes to at
+   the same seam ``cast/performers/base.py`` writes to at
    ``_call_llm`` — and the last user message body.
 4. Re-renders each ``PromptSection`` individually against the same
    context and asserts every rendered section appears in the captured
@@ -56,7 +56,7 @@ from typing import Any
 import allure
 import pytest
 
-from cast import actor as actor_mod
+from cast.performers import actor as actor_mod
 from knowledge.query import KnowledgeQueryEngine
 from prompts.actor_prompts import ACTOR_SYSTEM_DIALOGUE
 from prompts.base_template import PromptTemplate

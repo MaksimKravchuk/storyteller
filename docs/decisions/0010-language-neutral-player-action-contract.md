@@ -5,13 +5,13 @@ status: draft
 governs:
   - interfaces/web/schemas.py
   - interfaces/web/player_gestures.py
-  - cast/player_gesture_phrases.py
+  - cast/scene/player_gesture_phrases.py
   - interfaces/web/service.py
   - interfaces/web/static
   - models/npc_card.py
   - prompts/locales.py
   - db
-  - cast/narrator_labels.py
+  - cast/performers/narrator_labels.py
   - tests/test_web_schemas.py
   - tests/test_player_gestures.py
   - tests/test_web_api.py
@@ -26,7 +26,7 @@ Status: Proposed
 Decision owner: Max (release/product direction)
 Amends: `docs/decisions/0006-player-dashboard-gui.md` (§6 informational-only map nodes; Alternative 4 "clickable map nodes that move the player")
 Extended by: `docs/decisions/0019-player-ui-stage-visual-language.md` (entity hues keyed to the gesture `entity_kind`; `action_html` rendered as a stage cue; language-neutral location/daypart icons)
-Related: `interfaces/web/schemas.py`, `interfaces/web/player_gestures.py`, `cast/player_gesture_phrases.py`, `interfaces/web/service.py`, `interfaces/web/static/`, `models/npc_card.py`, `prompts/locales.py`
+Related: `interfaces/web/schemas.py`, `interfaces/web/player_gestures.py`, `cast/scene/player_gesture_phrases.py`, `interfaces/web/service.py`, `interfaces/web/static/`, `models/npc_card.py`, `prompts/locales.py`
 
 ## Context
 
@@ -44,7 +44,7 @@ Two facts about the codebase shaped the contract:
 Add a **language-neutral structured player-action contract** and make in-prose entities and map nodes actionable through it.
 
 1. **The client sends a gesture, never a phrase.** `POST /api/games/{id}/actions` accepts exactly one of free-text `{action}` (unchanged) or `{gesture: {intent, entity_kind, entity_id}}`, where `intent ∈ {examine, talk, move}` and `entity_kind ∈ {npc, poi, item, location}`. Allowed pairs: `talk→npc`, `move→location`, `examine→{npc,poi,item}`. The client transmits *what was tapped* (the server's own id) and *what it means* — no natural language.
-2. **The server composes the action phrase in the session language.** `interfaces/web/player_gestures.compose_player_gesture` resolves the target's player-visible name and formats it with a locale phrase table (`cast/player_gesture_phrases.py`, EN + RU, mirroring `cast/narrator_labels.py`). The composed phrase ("поговорить с …", "пойти к …") then flows through the **existing, unchanged** turn pipeline (the LLM router already classifies EXAMINE/TALK/MOVE) — no new Director path.
+2. **The server composes the action phrase in the session language.** `interfaces/web/player_gestures.compose_player_gesture` resolves the target's player-visible name and formats it with a locale phrase table (`cast/scene/player_gesture_phrases.py`, EN + RU, mirroring `cast/performers/narrator_labels.py`). The composed phrase ("поговорить с …", "пойти к …") then flows through the **existing, unchanged** turn pipeline (the LLM router already classifies EXAMINE/TALK/MOVE) — no new Director path.
 3. **Targets resolve against persisted current state, not `last_visible_entities`.** NPCs via `current_scene.npcs_present`, POIs via `current_scene.points_of_interest`, items via the scene location's `object_states`, locations via the live `build_world_view(...).map` node set (current + connections + breadcrumb). An unknown/stale/no-longer-visible id raises `GestureResolutionError` → HTTP 422.
 4. **NPC name-gating stays single-path.** The composed NPC name comes only from `NPCCard.label_for_player` (ADR-0006 §5), so a stranger's un-introduced name is never leaked into the phrase.
 5. **`ActionResponse.action_html` carries the server-composed, HTML-escaped player line** so the client can render the player turn for a gesture (it never composed the phrase). Free-text turns also populate it; the client ignores it there because it already echoed the input optimistically.
@@ -91,7 +91,7 @@ What future agents must preserve:
 - Never let the client compose or send the action phrase for a gesture. The phrase is composed server-side in the session language; an English verb baked into the client or contract is not acceptable (this is the load-bearing reason the contract exists).
 - Resolve gesture targets from persisted current state (scene/location/map), never from `last_visible_entities`.
 - Keep all NPC naming for gestures routed through `NPCCard.label_for_player`; do not add a second name-resolution path.
-- Keep EN/RU phrase tables paired in `cast/player_gesture_phrases.py`; add a real locale to `prompts/locales.py` before adding its phrases.
+- Keep EN/RU phrase tables paired in `cast/scene/player_gesture_phrases.py`; add a real locale to `prompts/locales.py` before adding its phrases.
 - Keep the play screen inside the existing precached shell files so `PRECACHE_URLS` stays unchanged and D006 installability holds.
 
 ## Verification / tests
@@ -106,7 +106,7 @@ What future agents must preserve:
 
 - `interfaces/web/schemas.py`
 - `interfaces/web/player_gestures.py`
-- `cast/player_gesture_phrases.py`
+- `cast/scene/player_gesture_phrases.py`
 - `interfaces/web/service.py`
 - `interfaces/web/runtime.py`
 - `interfaces/web/errors.py`
@@ -117,4 +117,4 @@ What future agents must preserve:
 
 ## Amendment (2026-10-04): hostile NPC intents
 
-Decision owner: Max. `intent` gains `attack` and `steal`, both valid only for `entity_kind = npc` (pairs `attack→npc`, `steal→npc`). Their EN/RU phrases live in `cast/player_gesture_phrases.py` beside the others ("attack {0}" / "напасть на {0}", "steal from {0}" / "обокрасть {0}") and flow through the unchanged turn pipeline — the Director already classifies combat and theft from free text. All guardrails above still apply; the v1 nominative-case limitation of the Russian phrases applies to these too. Verification: `tests/test_web_schemas.py` (new pairs accepted, `attack/steal→poi|item` rejected), `tests/test_player_gestures.py::test_npc_hostile_intents`.
+Decision owner: Max. `intent` gains `attack` and `steal`, both valid only for `entity_kind = npc` (pairs `attack→npc`, `steal→npc`). Their EN/RU phrases live in `cast/scene/player_gesture_phrases.py` beside the others ("attack {0}" / "напасть на {0}", "steal from {0}" / "обокрасть {0}") and flow through the unchanged turn pipeline — the Director already classifies combat and theft from free text. All guardrails above still apply; the v1 nominative-case limitation of the Russian phrases applies to these too. Verification: `tests/test_web_schemas.py` (new pairs accepted, `attack/steal→poi|item` rejected), `tests/test_player_gestures.py::test_npc_hostile_intents`.

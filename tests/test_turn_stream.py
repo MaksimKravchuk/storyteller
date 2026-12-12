@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from unittest.mock import AsyncMock, MagicMock
@@ -9,12 +10,21 @@ from unittest.mock import AsyncMock, MagicMock
 import allure
 import pytest
 
-from engine.game_engine import GameEngine
-from engine.moderation import SentenceGate, moderate_narration
+from engine import game_engine, moderation
 from llm import turn_stream
-from safety.moderator import Moderator
-from safety.result import ModerationCategory, ModerationSeverity
-from tests._turn_stream_helpers import HeldProvider, RecordingSink, bounded, settle
+from safety import moderator as moderator_mod, result as result_mod
+from tests import _cast_helpers, _factories, _turn_stream_helpers, director_helpers
+
+GameEngine = game_engine.GameEngine
+SentenceGate = moderation.SentenceGate
+moderate_narration = moderation.moderate_narration
+Moderator = moderator_mod.Moderator
+ModerationCategory = result_mod.ModerationCategory
+ModerationSeverity = result_mod.ModerationSeverity
+HeldProvider = _turn_stream_helpers.HeldProvider
+RecordingSink = _turn_stream_helpers.RecordingSink
+bounded = _turn_stream_helpers.bounded
+settle = _turn_stream_helpers.settle
 
 pytestmark = [
     allure.epic("Narrative Delivery"),
@@ -53,7 +63,7 @@ async def _narrate_then_fail() -> str:
     raise RuntimeError("narrator down")
 
 
-async def _director_execute(_: str) -> str:
+async def _director_execute(_: str, context: dict | None = None) -> str:
     await turn_stream.emit_stage("acting")
     await _emit("Rain falls.")
     return "Rain falls."
@@ -171,3 +181,60 @@ async def test_process_action_streams_through_gate() -> None:
     assert narration == "Rain falls."
     assert sink.stages == ["acting"]
     assert sink.deltas == ["Rain falls."]
+
+
+class _HeldReflect:
+    """Async stub for the Chronicler that signals entry and waits until released."""
+
+    def __init__(self) -> None:
+        self.entered = asyncio.Event()
+        self.release = asyncio.Event()
+
+    async def run(self, *args, **kwargs) -> MagicMock:
+        self.entered.set()
+        await self.release.wait()
+        return MagicMock(new_threads=(), updated_threads=(), life_goals=(), world_mood=None, offscreen_events=())
+
+
+async def _stream_two_sentences(*args, **kwargs) -> str:
+    await _emit("First sentence. Final sentence.")
+    return "First sentence. Final sentence."
+
+
+async def _run_moderated_move(sink: RecordingSink, stage) -> str:
+    moderator = Moderator(providers=[_FlagSubstringProvider()])
+    with turn_stream.bound(sink):
+        return await moderate_narration(
+            moderator,
+            lambda: _cast_helpers.run_turn(stage, director_helpers.route_plan("MOVE"), "I walk out."),
+        )
+
+
+def _reflect_flush_stage(held: _HeldReflect):
+    gs = _factories.make_game_state()
+    chronicler = director_helpers.make_mock_agent()
+    chronicler.execute = AsyncMock(side_effect=held.run)
+    stage = _cast_helpers.build_stage(gs, world_chronicler=chronicler)
+    stage.cast.narrator.execute = AsyncMock(side_effect=_stream_two_sentences)
+    return stage
+
+
+async def _wait_and_snapshot(held: _HeldReflect, sink: RecordingSink) -> str:
+    await bounded(held.entered.wait())
+    await settle()
+    return "".join(sink.deltas)
+
+
+@allure.story("Engine wiring")
+@allure.title("With sentence moderation on, the final sentence flushes to SSE before Reflect finishes")
+async def test_final_sentence_flushes_before_reflect_completes() -> None:
+    held = _HeldReflect()
+    stage = _reflect_flush_stage(held)
+    sink = RecordingSink()
+    task = asyncio.create_task(_run_moderated_move(sink, stage))
+    try:
+        delivered = await _wait_and_snapshot(held, sink)
+    finally:
+        held.release.set()
+        await bounded(task)
+    assert delivered == "First sentence. Final sentence."

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import allure
 
-from cast.actor_memory import select_actor_memories
+from cast.performers.actor_memory import select_actor_memories
 from knowledge.graph import KnowledgeGraph
 from knowledge.query import KnowledgeQueryEngine
 from models.game_state import GameState, PlayerState

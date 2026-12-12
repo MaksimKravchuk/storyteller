@@ -37,7 +37,7 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
 - This directory is in the mutation-testing scope.
 - Keep `EffectApplier` silent on unknown effect types
   (`tests/test_effect_applier.py`); `SOCIAL_MEMORY` is applied by
-  `cast/npc_social_events.py`.
+  `cast/npc/social_events.py`.
 
 # Patterns
 

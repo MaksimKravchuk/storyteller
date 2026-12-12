@@ -6,7 +6,8 @@ governs:
   - docs/studio/09-founder-decision-register.md
   - CLAUDE.md
   - prompts/*.py
-  - prompts/*_ru.py
+  - prompts/en/*.md
+  - prompts/ru/*.md
   - knowledge
   - .claude/skills/feature-factory/SKILL.md
   - .claude/hooks/block-secrets.sh

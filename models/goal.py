@@ -4,7 +4,7 @@ NPCs carry up to two goals: a long-lived ``life_goal`` driven by
 biography or world events (vengeance, ambition) and an ephemeral
 ``tactical_goal`` reacting to immediate stimuli (defend, eat, errand).
 Both are :class:`Goal` instances differing only in :class:`GoalScope`.
-The Actor sees the active goal in its prompt; ``cast.npc_turn`` advances
+The Actor sees the active goal in its prompt; ``cast.npc.turn`` advances
 ``turns_pursued`` and ``last_attempted_action`` after each tick; goal
 completion flips both status and any matching ``WorldThread``.
 
@@ -30,7 +30,7 @@ class OffSceneOutcomeKind(str, Enum):
     happened as a structured kind plus a free-text ``detail`` slot (a
     target name or goal description). The Actor prompt layer turns the
     pair into a localized sentence at render time, keeping the prompt
-    body single-language. See ``cast.actor_config.format_offscreen_outcome``.
+    body single-language. See ``cast.performers.actor_config.format_offscreen_outcome``.
     """
 
     PURSUE_CAUGHT_UP = "pursue_caught_up"

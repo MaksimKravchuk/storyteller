@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.actor import Actor
+from cast.performers.actor import Actor
 from cast.schemas.actor_reply import ActorEnvelope
 from knowledge.graph import KnowledgeGraph
 from knowledge.query import KnowledgeQueryEngine

@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import typing
 
-from cast import (
+from cast.director import director as director_mod
+from cast.performers import (
     anachronism as anachronism_mod,
     data_miner as data_miner_mod,
-    director as director_mod,
-    dramaturge as dramaturge_mod,
+    item_generator as item_gen_mod,
+    narrator as narrator_mod,
+    npc_generator as npc_gen_mod,
+    scene_builder as scene_builder_mod,
+    world_chronicler as world_chronicler_mod,
+    world_reactor as world_reactor_mod,
 )
-from cast import item_generator as item_gen_mod, world_chronicler as world_chronicler_mod
-from cast import narrator as narrator_mod, npc_generator as npc_gen_mod, scene_builder as scene_builder_mod
 from defaults.models import ModelConfig
 from knowledge import memory as memory_mod
 from llm.factory import create_llm_client
@@ -20,12 +23,11 @@ from timeline import event_manager as event_manager_mod
 
 
 class LLMClients(typing.NamedTuple):
-    """LLM clients for the engine roles; ``dramaturge`` is ``None`` when that feature is off."""
+    """LLM clients for the engine roles."""
 
     director: typing.Any
     agent: typing.Any
     narrator: typing.Any
-    dramaturge: typing.Any | None = None
 
 
 def create_llm_clients(
@@ -33,18 +35,15 @@ def create_llm_clients(
     agent_model: ModelConfig,
     narrator_model: ModelConfig,
     api_keys: dict[str, str | None],
-    dramaturge_model: ModelConfig | None = None,
 ) -> LLMClients:
-    """Create LLM clients for director, agent, narrator, and dramaturge roles."""
-    models = (director_model, agent_model, narrator_model, dramaturge_model)
-    # Field order of LLMClients: director, agent, narrator, dramaturge.
+    """Create LLM clients for director, agent, and narrator roles."""
+    models = (director_model, agent_model, narrator_model)
+    # Field order of LLMClients: director, agent, narrator.
     return LLMClients._make(_client_for(model, api_keys) for model in models)
 
 
-def _client_for(model: ModelConfig | None, api_keys: dict[str, str | None]) -> typing.Any:
-    """Build one role's client with its provider's key; ``None`` model (disabled role) → no client."""
-    if model is None:
-        return None
+def _client_for(model: ModelConfig, api_keys: dict[str, str | None]) -> typing.Any:
+    """Build one role's client with its provider's key."""
     return create_llm_client(model, api_key=api_keys.get(model.provider))
 
 
@@ -59,9 +58,6 @@ def wire_director(
 
     ``data_miner`` comes from the caller so fresh and restored games share one search provider (ADR-0007).
     """
-    dramaturge: typing.Any | None = None
-    if clients.dramaturge is not None:
-        dramaturge = dramaturge_mod.Dramaturge(llm_client=clients.dramaturge, language=language)
     return director_mod.Director(
         llm_client=clients.director,
         game_state=game_state,
@@ -75,9 +71,10 @@ def wire_director(
         npc_generator=npc_gen_mod.NPCGenerator(llm_client=clients.agent, language=language),
         data_miner=data_miner,
         item_generator=item_gen_mod.ItemGenerator(llm_client=clients.agent, language=language),
+        world_reactor=world_reactor_mod.WorldReactor(llm_client=clients.agent, language=language),
         world_chronicler=world_chronicler_mod.WorldChronicler(llm_client=clients.agent, language=language),
-        dramaturge=dramaturge,
-        anachronism_classifier=anachronism_mod.AnachronismClassifier(llm_client=clients.agent, language=language),
+        # Decision model: it runs inside Decide's parallel round trip alongside the router.
+        anachronism_classifier=anachronism_mod.AnachronismClassifier(llm_client=clients.director, language=language),
         language=language,
     )
 
@@ -92,7 +89,7 @@ def restore_actors(
 
     Each NPC is also (re-)registered as a graph node so memory edges have a valid endpoint.
     """
-    from cast.actor import Actor
+    from cast.performers.actor import Actor
     from knowledge.query import KnowledgeQueryEngine
 
     knowledge_graph = game_state.knowledge_graph

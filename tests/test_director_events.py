@@ -1,13 +1,13 @@
-"""Unit tests for cast.director_events.EventProcessor."""
+"""Unit tests for cast.director.events.EventProcessor."""
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import allure
 import pytest
 
-from cast.director_events import EventProcessor, _scope_from_string
+from cast.director.events import EventProcessor, _scope_from_string
 from knowledge import graph as _kg, memory as _km, node as _kn, salience as salience_presets
 from models.game_state import GameState, PlayerState
 from models.location import Location
@@ -38,7 +38,7 @@ def _make_processor(gs: GameState, memory_mgr: AsyncMock | None = None) -> Event
     event_mgr = EventManager(gs, gs.knowledge_graph)
     if memory_mgr is None:
         memory_mgr = AsyncMock()
-        memory_mgr.create_memory_from_event = AsyncMock(
+        memory_mgr.create_memory_from_event = MagicMock(
             return_value=_km.MemoryEventResult(canonical_id=None, all_ids=())
         )
     return EventProcessor(gs, event_mgr, memory_mgr)
@@ -144,13 +144,12 @@ class TestBuildMemoryEvent:
 
 class TestProcessRemoteEvents:
     @allure.story("Remote event memories")
-    @pytest.mark.asyncio
     @allure.title("process_remote_events() feeds each event into MemoryManager.create_memory_from_event")
-    async def test_creates_memory_for_each_event(self):
+    def test_creates_memory_for_each_event(self):
         gs = _make_state()
         event_mgr = EventManager(gs, gs.knowledge_graph)
         memory_mgr = AsyncMock()
-        memory_mgr.create_memory_from_event = AsyncMock(
+        memory_mgr.create_memory_from_event = MagicMock(
             return_value=_km.MemoryEventResult(canonical_id=None, all_ids=())
         )
         processor = EventProcessor(gs, event_mgr, memory_mgr)
@@ -159,11 +158,11 @@ class TestProcessRemoteEvents:
             GameEvent(name="A", scheduled_at=0, duration=1, location_id=make_uuid("tavern"), scope="region"),
             GameEvent(name="B", scheduled_at=0, duration=1, location_id=make_uuid("market"), scope="world"),
         ]
-        await processor.process_remote_events(events)
+        processor.process_remote_events(events)
 
-        assert memory_mgr.create_memory_from_event.await_count == 2
+        assert memory_mgr.create_memory_from_event.call_count == 2
         # Pin the MemoryEvent flow including slot threading.
-        recorded_events = [call.args[0] for call in memory_mgr.create_memory_from_event.await_args_list]
+        recorded_events = [call.args[0] for call in memory_mgr.create_memory_from_event.call_args_list]
         descriptions = {ev.event_description for ev in recorded_events}
         assert descriptions == {"A", "B"}
         for ev_arg in recorded_events:

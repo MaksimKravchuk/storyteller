@@ -6,9 +6,9 @@ Covers:
   fallback behaviour.
 * :func:`prompts.narrator_prompts.get_narrator_prompts` — catalog
   lookup per locale.
-* :class:`cast.narrator_labels.NarratorLabels` — locale-specific
+* :class:`cast.performers.narrator_labels.NarratorLabels` — locale-specific
   connector strings.
-* :class:`cast.narrator.Narrator` — the Russian locale actually flows
+* :class:`cast.performers.narrator.Narrator` — the Russian locale actually flows
   all the way into the rendered system prompt and raw-material labels.
 """
 
@@ -19,26 +19,22 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import (
-    director_routing,
-    narrator as narrator_mod,
-    player_gesture_phrases as gesture_phrases_mod,
-    schemas as _cast_schemas,
-)
+from cast import schemas as _cast_schemas
+from cast.director import routing as director_routing
+from cast.performers import narrator as narrator_mod
 from knowledge.graph import KnowledgeGraph
-from llm.message import ToolCall
 from models import game_state as gs_mod, scene as scene_mod, setting as setting_mod
 from prompts import (
     actor_prompts,
     chronicler_prompts,
     data_miner_prompts,
     director_prompts,
-    dramaturge_prompts,
     item_generator_prompts,
     narrator_prompts,
     npc_generator_prompts,
+    scene_builder_prompts,
 )
-from prompts import locales as _locales, scene_builder_prompts
+from prompts import locales as _locales, world_reactor_prompts
 from tests._uuid_helpers import make_uuid
 
 
@@ -55,11 +51,11 @@ get_actor_prompts = actor_prompts.get_actor_prompts
 get_chronicler_prompts = chronicler_prompts.get_chronicler_prompts
 get_data_miner_prompts = data_miner_prompts.get_data_miner_prompts
 get_director_prompts = director_prompts.get_director_prompts
-get_dramaturge_prompts = dramaturge_prompts.get_dramaturge_prompts
 get_item_generator_prompts = item_generator_prompts.get_item_generator_prompts
 get_narrator_prompts = narrator_prompts.get_narrator_prompts
 get_npc_generator_prompts = npc_generator_prompts.get_npc_generator_prompts
 get_scene_builder_prompts = scene_builder_prompts.get_scene_builder_prompts
+get_world_reactor_prompts = world_reactor_prompts.get_world_reactor_prompts
 
 _MESSAGES = "messages"
 
@@ -158,17 +154,6 @@ class TestNarratorPromptCatalog:
         assert "Действие игрока" in rendered
         assert "Тип сцены: NEW_SCENE" in rendered
         assert "Player action" not in rendered
-
-
-@allure.feature("Localization")
-@allure.story("Gesture phrases")
-class TestGesturePhrases:
-    @allure.title("Every gesture phrase carries the {0} target slot in both locales")
-    def test_phrases_carry_target_slot(self) -> None:
-        for language in ("English", "Russian"):
-            phrases = gesture_phrases_mod.get_gesture_phrases(language)
-            for template in (phrases.examine, phrases.talk, phrases.move):
-                assert "{0}" in template
 
 
 @allure.feature("Prompt localization")
@@ -275,9 +260,9 @@ class TestNPCGeneratorPromptCatalog:
 _CATALOGS = (
     ("npc_generator", get_npc_generator_prompts, ("system", "create"), "Esperanto"),
     ("actor", get_actor_prompts, ("system_dialogue", "system_action"), "Klingon"),
-    ("dramaturge", get_dramaturge_prompts, ("system", "review"), None),
     ("scene_builder", get_scene_builder_prompts, ("system", "generate"), "Klingon"),
-    ("item_generator", get_item_generator_prompts, ("system", "batch", "examine", "interact"), "Esperanto"),
+    ("item_generator", get_item_generator_prompts, ("system", "batch", "examine"), "Esperanto"),
+    ("world_reactor", get_world_reactor_prompts, ("system", "react"), "Klingon"),
     ("chronicler", get_chronicler_prompts, ("system", "advance"), "Klingon"),
     ("data_miner", get_data_miner_prompts, ("system", "search_terms", "research"), "Klingon"),
     ("director", get_director_prompts, ("system", "action_routing"), "Klingon"),
@@ -381,16 +366,6 @@ def test_actor_machine_parsed_tags_stay_english() -> None:
 
 @allure.feature("Prompt localization")
 @allure.story("Catalog lookup")
-@allure.title("Russian Dramaturge review prompt is Russian and keeps JSON keys English")
-def test_dramaturge_review_prompt_is_russian() -> None:
-    rendered = get_dramaturge_prompts("Russian").review.format(narration="Туман над Невой.")
-    assert "Вывод Рассказчика" in rendered
-    assert '"corrected_narration"' in rendered
-    assert '"unknown_entities"' in rendered
-
-
-@allure.feature("Prompt localization")
-@allure.story("Catalog lookup")
 @allure.title("Russian Scene Builder prompt renders Cyrillic with English JSON keys")
 def test_scene_builder_prompt_is_russian() -> None:
     rendered = get_scene_builder_prompts("Russian").generate.format(
@@ -454,7 +429,7 @@ class TestDirectorPromptCatalog:
         """
         gs = _make_game_state()
         send_tool = AsyncMock(
-            return_value=ToolCall(
+            return_value=director_routing.ToolCall(
                 name="explore",
                 arguments={
                     "action_type": "EXPLORE",

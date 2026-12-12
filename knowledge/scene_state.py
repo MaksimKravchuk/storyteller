@@ -1,7 +1,7 @@
 """Scene-state persistence helpers.
 
 Persistent object deltas (broken windows, lit torches) are LOCAL / FACT / SESSION ``KnowledgeNode``s
-tagged ``scene_state``, so the Dramaturge and Scene Builder read world state from one place.
+tagged ``scene_state``, so the Scene Builder reads world state from one place.
 """
 
 from __future__ import annotations

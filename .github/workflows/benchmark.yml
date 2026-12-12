@@ -67,7 +67,6 @@ jobs:
           DIRECTOR_MODEL: gpt-5.4-mini
           AGENT_MODEL: gpt-5.4-nano
           NARRATOR_MODEL: gpt-5.4-mini
-          DRAMATURGE_MODEL: gpt-5.4-nano
           SCENARIO_INPUT: ${{ inputs.scenario }}
           ITERATIONS_INPUT: ${{ inputs.iterations }}
           JUDGES_INPUT: ${{ inputs.judges }}

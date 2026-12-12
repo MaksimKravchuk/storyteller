@@ -9,7 +9,7 @@ from benchmarks.harness._run_execution import _ExecutionResult, execute_scenario
 from benchmarks.harness.archive import engine_model_summary
 from benchmarks.harness.panel import DEFAULT_MAX_JUDGES, PanelAssembly, assemble_panel
 from benchmarks.harness.types import Scenario, ScenarioReport
-from cast.dice import set_dice_seed_base
+from cast.npc.dice import set_dice_seed_base
 from config import Config
 
 

@@ -25,8 +25,9 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
 - `plan_access.py` — `targets`, `is_aggressive`, `delegate_to`, `contest`
   accessors that work across every plan variant.
 - Performer responses: `actor_reply.py`, `npc_response.py`,
-  `chronicler_response.py`, and `responses.py` (Scene Builder, Data Miner,
-  Item Generator, Dramaturge, anachronism classifier).
+  `chronicler_response.py`, `world_effect.py` (World Reactor `WorldEffect`),
+  and `responses.py` (Scene Builder, Data Miner, Item Generator, anachronism
+  classifier).
 - `turn_outputs.py` — `TurnOutputs` and its entries (`DialogueEntry`,
   `NPCTurnEntry`, `WaitContext`): everything a Director turn hands the Narrator.
 

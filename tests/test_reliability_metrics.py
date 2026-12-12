@@ -38,7 +38,7 @@ def test_reset_clears_prior_counts():
 def test_record_fallback_noop_without_reset():
     reliability_metrics.reliability_counters.set(None)
 
-    reliability_metrics.record_fallback("dramaturge", "consistency_pass")
+    reliability_metrics.record_fallback("scene_builder", "consistency_pass")
 
     assert reliability_metrics.snapshot_counters() == {}
 
@@ -49,12 +49,12 @@ def test_record_fallback_noop_without_reset():
 def test_record_fallback_increments_cell():
     reliability_metrics.reset_counters()
 
-    reliability_metrics.record_fallback("dramaturge", "consistency_pass")
-    reliability_metrics.record_fallback("dramaturge", "scene_dispatch")
-    reliability_metrics.record_fallback("dramaturge", "any_reason_again")
+    reliability_metrics.record_fallback("scene_builder", "consistency_pass")
+    reliability_metrics.record_fallback("scene_builder", "scene_dispatch")
+    reliability_metrics.record_fallback("scene_builder", "any_reason_again")
 
     snapshot = reliability_metrics.snapshot_counters()
-    assert snapshot == {("dramaturge", "silent_fallback"): 3}
+    assert snapshot == {("scene_builder", "silent_fallback"): 3}
 
 
 @allure.feature("Reliability metering")
@@ -77,13 +77,13 @@ def test_snapshot_is_independent_copy():
 def test_counters_segregate_by_agent():
     reliability_metrics.reset_counters()
 
-    reliability_metrics.record_fallback("dramaturge", "consistency_pass")
+    reliability_metrics.record_fallback("scene_builder", "consistency_pass")
     reliability_metrics.record_fallback("narrator", "visible_entities")
     reliability_metrics.record_retry("Director", attempt=1)
 
     snapshot = reliability_metrics.snapshot_counters()
     assert snapshot == {
-        ("dramaturge", "silent_fallback"): 1,
+        ("scene_builder", "silent_fallback"): 1,
         ("narrator", "silent_fallback"): 1,
         ("Director", "validation_retry"): 1,
     }
@@ -132,12 +132,12 @@ def _raise_collect_failure(*_args, **_kwargs) -> None:
 @allure.title("Narrator output is byte-identical when a fallback site fires under metering")
 @pytest.mark.asyncio
 async def test_narration_byte_identical_when_fallback_fires(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Forces ``cast.visible_entities.collect_for_turn`` to raise so the Narrator's
+    """Forces ``cast.scene.visible_entities.collect_for_turn`` to raise so the Narrator's
     ``record_fallback("narrator", "visible_entities")`` site actually trips inside
     one of the two runs. Output must still match the un-metered baseline; if it
     diverges, metering has gained an unintended control-flow effect.
     """
-    monkeypatch.setattr("cast.narrator.visible_entities.collect_for_turn", _raise_collect_failure)
+    monkeypatch.setattr("cast.performers.narrator.visible_entities.collect_for_turn", _raise_collect_failure)
 
     reliability_metrics.reliability_counters.set(None)
     without_metering = await _run_once()

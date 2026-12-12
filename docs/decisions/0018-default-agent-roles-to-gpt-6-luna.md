@@ -6,7 +6,7 @@ governs:
   - docs/studio/09-founder-decision-register.md
   - config.py
   - costs/model_pricing.py
-  - cast/base_performer_class.py
+  - cast/performers/base.py
   - benchmarks/baselines
   - benchmarks/baselines/.calibration.json
   - defaults/models.py
@@ -45,7 +45,7 @@ Three things changed at once:
 
 1. **A cheaper single model is available.** OpenAI's current lineup (GPT-6 Astra / GPT-6.1 Sol / GPT-6 Luna) lists `gpt-6-luna` as the efficient tier at $0.10 input / $0.50 output per 1M tokens, below both GPT-5.4 tiers on both axes. The GPT-5.4 models are no longer in OpenAI's flagship list, though they are not yet on the deprecation schedule. Sources: <https://developers.openai.com/api/docs/models>, <https://developers.openai.com/api/docs/pricing>.
 2. **The checked-in price table was wrong.** `costs/model_pricing.py` listed `gpt-5.4-mini` at $0.25 / $2.00 and `gpt-5.4-nano` at $0.05 / $0.40. The corrected standard rates are $0.75 / $4.50 and $0.20 / $1.25. So every cost report and quota estimate for the old defaults understated spend by roughly 2–4x, depending on tier and on the input/output token mix. That matters for the $50 beta budget in D004.
-3. **gpt-6-luna has a different wire default.** gpt-6-luna defaults to `reasoning_effort: medium`, while `gpt-5.4-mini`/`-nano` default to `none` (<https://developers.openai.com/api/docs/models/gpt-6-luna>, <https://developers.openai.com/api/docs/guides/latest-model>). With reasoning on, Chat Completions rejects `temperature` and function calling. Every performer depends on both: tool calls go through `cast/base_performer_class.py`, and temperature is set per role and pinned for benchmarks by ADR-0003. The GPT-5.4 family already defaults to no reasoning, so this constraint never came up before.
+3. **gpt-6-luna has a different wire default.** gpt-6-luna defaults to `reasoning_effort: medium`, while `gpt-5.4-mini`/`-nano` default to `none` (<https://developers.openai.com/api/docs/models/gpt-6-luna>, <https://developers.openai.com/api/docs/guides/latest-model>). With reasoning on, Chat Completions rejects `temperature` and function calling. Every performer depends on both: tool calls go through `cast/performers/base.py`, and temperature is set per role and pinned for benchmarks by ADR-0003. The GPT-5.4 family already defaults to no reasoning, so this constraint never came up before.
 
 The benchmark gate adds a fourth constraint. The pinned baselines under `benchmarks/baselines/` and the tracked noise floor in `benchmarks/baselines/.calibration.json` were all recorded on the GPT-5.4 engine. Each file's `engine_models` block shows `director_model/narrator_model: gpt-5.4-mini`, `agent_model/dramaturge_model: gpt-5.4-nano`. ADR-0002 notes that auto-compare assumes the same engine model set on both sides and does not check `engine_models` for mismatches.
 

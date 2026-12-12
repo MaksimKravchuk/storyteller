@@ -49,8 +49,6 @@ Optional Fly app secrets / runtime environment, depending on enabled providers:
 - `DIRECTOR_MODEL`
 - `AGENT_MODEL`
 - `NARRATOR_MODEL`
-- `DRAMATURGE_MODEL`
-- `DRAMATURGE_ENABLED`
 - `WEB_PORT`
 
 ## Pre-release checklist

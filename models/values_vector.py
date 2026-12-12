@@ -4,7 +4,7 @@ Each axis is a signed weight in ``[-1.0, 1.0]``: positive means the NPC
 prizes the value (and feels worse when it is violated), negative means
 they reject it, ``0.0`` means indifferent. All axes default to ``0.0`` so
 an NPC created without explicit values reacts on event-type base charge
-alone. The deterministic deriver in :mod:`cast.emotional_memory` reads
+alone. The deterministic deriver in :mod:`cast.npc.emotional_memory` reads
 these axes against each charge category's ``axis_signature`` (see
 :mod:`knowledge.charge`) to colour per-witness valence at read time —
 no LLM is involved. The axis names must match the signature keys in

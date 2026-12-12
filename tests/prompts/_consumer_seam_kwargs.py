@@ -12,10 +12,11 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import AsyncMock
 
-from cast import director_context, player_context, scene_place
-from cast.actor_config import format_past_memories, goal_outcome_var, goal_prompt_vars
-from cast.actor_memory import format_accessible_knowledge, select_actor_memories
-from cast.hostility import format_hostile_actions_summary
+from cast.director import context as director_context
+from cast.scene import place as scene_place, player_context
+from cast.performers.actor_config import format_past_memories, goal_outcome_var, goal_prompt_vars
+from cast.performers.actor_memory import format_accessible_knowledge, select_actor_memories
+from cast.npc.hostility import format_hostile_actions_summary
 from knowledge.query import KnowledgeQueryEngine
 from knowledge.scene_state import all_scene_deltas
 from models.game_state import GameState
@@ -25,6 +26,7 @@ from tests.prompts import _consumer_seam_state as state_mod
 _TRUNCATE_SETTING_SUMMARY = 500
 _TRUNCATE_SCENE_DESCRIPTION = 200
 _TRUNCATE_SOCIAL_STRUCTURE = 300
+_TRUNCATE_WORLD_REACTOR_SETTING = 1500
 
 NPC_RESPONSE_JSON = (
     '{"name": "Quintus", "biography": "A retired soldier.", '
@@ -45,11 +47,13 @@ SCENE_RESPONSE_JSON = (
     '"ambient_description": "The crackle of flames.", '
     '"time_of_day": "morning"}'
 )
+WORLD_EFFECT_JSON = '{"narration": "Glass shatters.", "delta": "The window is broken."}'
+
 ACTOR_REPLY_JSON = '{"narration": "Halt.", "mood": null, "status": null, "revealed_names": []}'
 
 
 def narrator_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.narrator._build_narrator_context_kwargs`` (maximal)."""
+    """Mirror ``cast.performers.narrator._build_narrator_context_kwargs`` (maximal)."""
     player = game_state.player
     return {
         "setting_name": game_state.setting.name,
@@ -105,7 +109,7 @@ def _actor_optional_kwargs(
 
 
 def actor_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.actor.Actor.act`` + ``_apply_optional_sections`` (maximal)."""
+    """Mirror ``cast.performers.actor.Actor.act`` + ``_apply_optional_sections`` (maximal)."""
     guard = game_state.npcs[state_mod.NPC_GUARD_ID]
     target = game_state.npcs[state_mod.NPC_TARGET_ID]
     knowledge_query = KnowledgeQueryEngine(game_state.knowledge_graph)
@@ -123,7 +127,7 @@ def _require_scene(game_state: GameState) -> Scene:
 
 
 def npc_generator_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.npc_generator.NPCGenerator.act`` (maximal)."""
+    """Mirror ``cast.performers.npc_generator.NPCGenerator.act`` (maximal)."""
     scene = _require_scene(game_state)
     return {
         "setting_summary": game_state.setting.summary[:_TRUNCATE_SETTING_SUMMARY],
@@ -160,7 +164,7 @@ def _scene_builder_optional_lines(game_state: GameState) -> tuple[str, str]:
 
 
 def scene_builder_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.scene_builder.SceneBuilder._prime_context`` (maximal)."""
+    """Mirror ``cast.performers.scene_builder.SceneBuilder._prime_context`` (maximal)."""
     delta_lines, object_state_lines = _scene_builder_optional_lines(game_state)
     scene = _require_scene(game_state)
     return {
@@ -174,8 +178,13 @@ def scene_builder_system_kwargs(game_state: GameState, language: str) -> dict[st
     }
 
 
+def world_reactor_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:
+    """Mirror ``cast.performers.world_reactor.WorldReactor`` ``set_context`` calls."""
+    return {"setting_summary": game_state.setting.summary[:_TRUNCATE_WORLD_REACTOR_SETTING], "language": language}
+
+
 def director_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.director_context.ContextFormatter.sync_context`` (maximal)."""
+    """Mirror ``cast.director.context.ContextFormatter.sync_context`` (maximal)."""
     scene = _require_scene(game_state)
     history = director_context.format_scene_history(game_state)
     assert history is not None  # maximal fixture must populate the log

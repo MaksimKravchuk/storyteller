@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import wait_detection
+from cast.scene import wait_detection
 from cast.schemas import chronicler_response, turn_outputs
 from models import location as location_mod, world_state
 from tests import _cast_helpers, director_helpers
@@ -170,7 +170,7 @@ class TestDetectWaitIntent:
 
 def _last_narrator_input(director):
     """Return the ``TurnOutputs`` most recently handed to the Director's mocked Narrator."""
-    narrator = director._executor._narrator
+    narrator = director._stage.cast.narrator
     return narrator.execute.call_args.kwargs["input_data"]
 
 
@@ -207,7 +207,8 @@ class TestDirectorWaitFlow:
 
         await director.act("wait")
 
-        director._executor._scene_builder.execute.assert_not_called()
+        performers = director._stage.cast
+        performers.scene_builder.execute.assert_not_called()
         assert gs.current_scene is scene_before
 
     @allure.story("Advances clock")
@@ -258,7 +259,8 @@ class TestDirectorWaitFlow:
         await director.act(player_action)
 
         # The LLM router is short-circuited and the narrator is still called with wait content.
-        assert director._executor._narrator.execute.call_args is not None
+        performers = director._stage.cast
+        assert performers.narrator.execute.call_args is not None
 
     @allure.story("Forced wait")
     @allure.title("A healthy player is routed normally and can trigger dialogue plus the NPC's reactive turn")
@@ -293,7 +295,8 @@ class TestDirectorWaitFlow:
         await director.act("/wait")
 
         # Narrator was called (game produced output)
-        director._executor._narrator.execute.assert_called_once()
+        performers = director._stage.cast
+        performers.narrator.execute.assert_called_once()
 
 
 def _thread(description: str, location_id, category="economic") -> WorldThread:
@@ -329,7 +332,7 @@ async def _wait_with_chronicler(gs):
     """Run one WAIT turn with an empty-response chronicler; return ``(director, chronicler)``."""
     director = _wait_director(gs)
     chronicler = director_helpers.make_mock_agent(chronicler_response.ChroniclerResponse())
-    director._executor._world_chronicler = chronicler
+    director._stage.cast.world_chronicler = chronicler
     await director.act("wait")
     return director, chronicler
 
@@ -352,10 +355,10 @@ class TestWaitContextPopulation:
         gs.player.known_npcs.add(_NPC_A)
         gs.world_state.threads.append(_thread("Grain shipments are delayed", _FORUM))
         director = _wait_director(gs)
-        director._executor._world_chronicler = director_helpers.make_mock_agent(
+        director._stage.cast.world_chronicler = director_helpers.make_mock_agent(
             chronicler_response.ChroniclerResponse(),
         )
-        director._event_manager.schedule(
+        director._stage.event_manager.schedule(
             event_mod.GameEvent(
                 name="market bell rings",
                 scheduled_at=gs.game_clock,

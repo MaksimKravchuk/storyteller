@@ -1,4 +1,4 @@
-"""Tests for :mod:`cast.npc_ticker` — schedule-driven NPC departures."""
+"""Tests for :mod:`cast.npc.ticker` — schedule-driven NPC departures."""
 
 from __future__ import annotations
 
@@ -6,13 +6,8 @@ from uuid import UUID
 
 import allure
 
-from cast.npc_ticker import (
-    _ALWAYS_PRESENT,
-    _DAY_SHIFT_SCHEDULE,
-    _TAVERN_SCHEDULE,
-    NPCTicker,
-    get_schedule_for,
-)
+from cast.npc.ticker import NPCTicker
+from cast.scene.schedule import _ALWAYS_PRESENT, _DAY_SHIFT_SCHEDULE, _TAVERN_SCHEDULE, get_schedule_for
 from cast.schemas.turn_outputs import TurnOutputs
 from models import game_state as _gs, goal as _goal, npc_card as _npc, scene as _scene, setting as _setting
 from tests._factories import make_game_state, make_npc
@@ -273,7 +268,7 @@ class TestNPCTickerSkipUuids:
 class TestNPCTickerNameGating:
     """Departure lines must gate proper names on ``player.known_npcs``.
 
-    Regression: :func:`cast.npc_ticker._departure_line` built the label
+    Regression: :func:`cast.npc.ticker._departure_line` built the label
     from the raw ``npc.name``, bypassing the ``known_npcs`` gate that
     every other Narrator-bound producer (``new_npcs``, on-shift labels,
     scene ``people visible``) already enforces — so an unintroduced

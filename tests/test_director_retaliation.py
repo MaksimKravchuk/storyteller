@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock, patch
 import allure
 import pytest
 
-from cast.dice import ContestOutcome, ContestRoll, ContestType
-from cast import director_retaliation as ret_module
+from cast.director import retaliation as ret_module
+from cast.npc import common as npc_common, dice as npc_dice
 from models.npc_card import NPCCard
 from tests._cast_helpers import aggressive_route
 from tests.director_helpers import (
@@ -38,7 +38,7 @@ async def _run_patched(replacement, coro, combat_replacement=None):
     with ExitStack() as stack:
         stack.enter_context(patch.object(ret_module, "roll_aggression", replacement))
         if combat_replacement:
-            stack.enter_context(patch.object(ret_module, "roll_contest", combat_replacement))
+            stack.enter_context(patch.object(npc_common, "roll_contest", combat_replacement))
         return await coro
 
 
@@ -53,11 +53,13 @@ def _call_input(call: Any) -> str:
     return call.kwargs.get("input_data") or call.args[0]
 
 
-def _fixed_combat(contest_type: ContestType, actor_skill: int, target_skill: int, _rng: Any = None) -> ContestRoll:
+def _fixed_combat(
+    contest_type: npc_dice.ContestType, actor_skill: int, target_skill: int, _rng: Any = None
+) -> npc_dice.ContestRoll:
     """roll_contest replacement with fixed TARGET_DOMINATES outcome."""
-    return ContestRoll(
+    return npc_dice.ContestRoll(
         contest_type=contest_type,
-        outcome=ContestOutcome.TARGET_DOMINATES,
+        outcome=npc_dice.ContestOutcome.TARGET_DOMINATES,
         actor_roll=5,
         target_roll=_ATTACK_ROLL,
         actor_bonus=actor_skill,
@@ -73,9 +75,7 @@ class _DiceCallable:
         self._roll_value = roll_value
 
     def __call__(self, mood: str, _rng: Any = None) -> Any:
-        from cast.dice import AggressionRoll
-
-        return AggressionRoll(
+        return npc_dice.AggressionRoll(
             will_attack=self._will_attack,
             roll=self._roll_value,
             threshold=5,
@@ -208,7 +208,7 @@ class TestNPCRetaliation:
 
         entries = await _run_patched(
             _make_aggression_stub(True),
-            director._retaliation.check_retaliation({_BANDIT_FIRST: _NEUTRAL, _BANDIT_SECOND: _NEUTRAL}),
+            director._stage.retaliation.check_retaliation({_BANDIT_FIRST: _NEUTRAL, _BANDIT_SECOND: _NEUTRAL}),
             combat_replacement=_fixed_combat,
         )
         assert len(entries) == 1

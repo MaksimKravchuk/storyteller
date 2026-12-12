@@ -130,7 +130,7 @@ Sources used:
 - `docs/studio/09-founder-decision-register.md` D003, D004, and D005.
 - `db/repo_ai_logs.py` usage aggregation and turn-count behavior.
 - `costs/reports.py` cost summary payload construction.
-- `interfaces/admin_routes_beta.py` admin beta cost summary endpoint.
+- `interfaces/admin/routes_beta.py` admin beta cost summary endpoint.
 - Parent Kanban handoffs for cost, retention/usage, and tier hypotheses.
 
 Caveats:

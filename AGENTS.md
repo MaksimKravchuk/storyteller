@@ -49,15 +49,20 @@ uv run python -m benchmarks run
 
 ## Architecture map
 
-- cast/: Director and performer agents
+- cast/: Director and performer agents, a strict five-layer DAG (`schemas → scene → npc → performers → director`, plus leaf `_reliability_metrics.py`) guarded by `tests/test_cast_architecture.py`; turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (ADR-0026)
+  - cast/schemas/: typed response payloads
+  - cast/scene/: scene log, places, residents, schedules
+  - cast/npc/: deterministic NPC rules, dice, ticker, autonomy
+  - cast/performers/: `BasePerformer` (`base.py`) and the LLM performers
+  - cast/director/: `Director` and the turn phases (`decide.py`, `scene_entry.py`, `in_scene.py`, `reflect.py`)
 - engine/: public GameEngine API and factory
 - models/: domain models
 - knowledge/: scoped knowledge graph
 - timeline/: game clock and scheduled events
 - llm/: provider abstraction
-- prompts/: composable prompt templates
+- prompts/: prompt text in `prompts/{en,ru}/<agent>.md`, loaded by `prompts/loader.py` into composable templates
 - db/: persistence and ORM/domain converters
-- interfaces/: web UI and admin
+- interfaces/: `interfaces/web/` (player web UI) and `interfaces/admin/` (admin dashboard)
 - benchmarks/: narration-quality benchmark harness
 
 ## Development rules

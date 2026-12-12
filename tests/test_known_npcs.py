@@ -1,6 +1,6 @@
 """Tests for procedural introduction detection.
 
-Covers the three entry points of :mod:`cast.known_npcs`:
+Covers the three entry points of :mod:`cast.npc.known_npcs`:
 
 * :func:`resolve_revealed_uuids` — Signal A token → UUID resolution,
   scoped to the current scene.
@@ -22,7 +22,7 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast.known_npcs import (
+from cast.npc.known_npcs import (
     apply_revealed_reply,
     mark_player_text_introductions,
     resolve_revealed_uuids,
@@ -345,7 +345,7 @@ class TestRetaliationAppliesRevealedNames:
     @allure.title("A retaliating NPC whose reply carries [REVEALED: self] adds its UUID to PlayerState.known_npcs")
     @pytest.mark.asyncio
     async def test_retaliation_reveal_populates_known_npcs(self):
-        from cast.director_retaliation import RetaliationHandler
+        from cast.director.retaliation import RetaliationHandler
         from tests.test_director_retaliation import (
             _fixed_combat,
             _make_aggression_stub,

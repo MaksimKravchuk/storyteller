@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_dialogue as _dlg_mod, director_object_interaction as _doi_mod
-from cast.schemas import responses as _resp_mod
+from cast.director import dialogue as _dlg_mod, world_effects as _world_effects
+from cast.schemas import world_effect as _world_effect
 from db.converters.knowledge import knowledge_node_to_row, row_to_knowledge_node
 from knowledge import (
     graph as _graph_mod,
@@ -16,7 +16,7 @@ from knowledge import (
     node as _node_mod,
     query as _query_mod,
 )
-from tests._cast_helpers import memory_manager_with_stub_llm, seat_graph_actors, stub_item_generator
+from tests._cast_helpers import build_stage, memory_manager_with_stub_llm, seat_graph_actors, stub_world_reactor
 from tests._memory_helpers import attach_memory
 from tests.director_helpers import make_mock_actor, make_uuid
 
@@ -68,14 +68,13 @@ class TestKnowledgeNodeSubjectIdField:
 
 
 @allure.story("Subject stamping at creation")
-@pytest.mark.asyncio
 class TestMemoryManagerStampsSubjectId:
     @allure.title("create_memory_from_event stamps subject_id on the shared LOCAL node every witness sees")
-    async def test_local_event_stamps_subject_id_on_every_witness(self):
+    def test_local_event_stamps_subject_id_on_every_witness(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
 
-        memory_result = await manager.create_memory_from_event(
+        memory_result = manager.create_memory_from_event(
             MemoryEvent(
                 event_description="Bob handed me a coin",
                 witness_ids=[_HOLDER_A, _HOLDER_B],
@@ -97,11 +96,11 @@ class TestMemoryManagerStampsSubjectId:
             assert [mem.uuid for mem in graph.personal_memories_for(witness_id)] == [memory_result.canonical_id]
 
     @allure.title("create_memory_from_event stamps subject_id on the broadcast node and per-witness copies for CITY")
-    async def test_broadcast_event_stamps_subject_id_on_every_node(self):
+    def test_broadcast_event_stamps_subject_id_on_every_node(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
 
-        memory_result = await manager.create_memory_from_event(
+        memory_result = manager.create_memory_from_event(
             MemoryEvent(
                 event_description="Bob shouted at the prefect",
                 witness_ids=[_HOLDER_A],
@@ -119,11 +118,11 @@ class TestMemoryManagerStampsSubjectId:
             assert node.subject_id == _BOB
 
     @allure.title("Omitting subject_id on the MemoryEvent leaves the resulting nodes anonymous")
-    async def test_omitting_subject_leaves_nodes_anonymous(self):
+    def test_omitting_subject_leaves_nodes_anonymous(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
 
-        memory_result = await manager.create_memory_from_event(
+        memory_result = manager.create_memory_from_event(
             MemoryEvent(
                 event_description="something happened",
                 witness_ids=[_HOLDER_A],
@@ -138,6 +137,7 @@ class TestMemoryManagerStampsSubjectId:
         assert node is not None
         assert node.subject_id is None
 
+    @pytest.mark.asyncio
     @allure.title("summarize_interactions_batch stamps subject_id onto the summarised personal memory")
     async def test_summarize_batch_stamps_subject_id(self):
         graph = KnowledgeGraph()
@@ -316,14 +316,18 @@ class TestSubjectStampingConsumerSeams:
         assert _subjects(gs, _HOLDER_B) == [gs.player.uuid]
 
     @allure.story("Object-interaction consumer seam")
-    @allure.title("apply_object_interactions persists a witness memory whose subject_id is the player's UUID")
+    @allure.title("apply_world_effects persists a witness memory whose subject_id is the player's UUID")
     async def test_object_interaction_witness_subject_is_player(self):
         gs, _ = seat_graph_actors((_HOLDER_A, "Livia", "innkeeper"))
-        item_gen = stub_item_generator(
-            _resp_mod.ObjectInteractionResponse(narration="Glass shatters.", delta="The front window is broken."),
+        reactor = stub_world_reactor(
+            _world_effect.WorldEffect(narration="Glass shatters.", delta="The front window is broken."),
         )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=AsyncMock())
+        stage = build_stage(
+            gs,
+            memory_manager=MemoryManager(graph=gs.knowledge_graph, llm_client=AsyncMock()),
+            world_reactor=reactor,
+        )
 
-        await _doi_mod.apply_object_interactions(item_gen, ["window"], "break the window", gs, memory_manager)
+        await _world_effects.apply_world_effects(stage, ["window"], "break the window")
 
         assert _subjects(gs, _HOLDER_A) == [gs.player.uuid]

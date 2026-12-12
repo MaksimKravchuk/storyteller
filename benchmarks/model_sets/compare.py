@@ -15,7 +15,6 @@ from benchmarks.model_sets._gather import SetScore, gather
 
 _MISSING = "—"
 _UNKNOWN = "?"
-_DRAMATURGE_KEY = "dramaturge_enabled"
 _FULL_ITERATIONS = 3
 
 
@@ -35,19 +34,11 @@ def format_iterations(score: SetScore | None) -> str:
 
 
 def _models_parts(models: dict[str, str]) -> list[str]:
-    parts = [
+    return [
         "director=`{0}`".format(models.get("director_model", _UNKNOWN)),
         "agent=`{0}`".format(models.get("agent_model", _UNKNOWN)),
         "narrator=`{0}`".format(models.get("narrator_model", _UNKNOWN)),
     ]
-    if _DRAMATURGE_KEY in models:
-        parts.append(
-            "dramaturge=`{0}` (enabled={1})".format(
-                models.get("dramaturge_model", _UNKNOWN),
-                models.get(_DRAMATURGE_KEY, _UNKNOWN),
-            ),
-        )
-    return parts
 
 
 def format_models(score: SetScore | None) -> str:

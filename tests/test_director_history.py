@@ -181,7 +181,8 @@ class TestDelegation:
         director = make_director(game_state=gs, route_response=route_plan(_INTERACT))
         await director.act("attack again")
 
-        narrator_call = director._executor._narrator.execute.call_args
+        performers = director._stage.cast
+        narrator_call = performers.narrator.execute.call_args
         context = narrator_call.kwargs.get("context") or narrator_call.args[1]
         assert "scene_history" in context
         assert len(context["scene_history"]) == 1

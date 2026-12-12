@@ -1,4 +1,4 @@
-"""Unit tests for :mod:`cast.scene_place` — stable places and their residents."""
+"""Unit tests for :mod:`cast.scene.place` — stable places and their residents."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast import place_residents, scene_place
+from cast.scene import place as scene_place, residents as place_residents
 from models.location import Location
 from tests.director_helpers import GameState, KnowledgeGraph, NPCCard, Scene, SceneNPC, make_setting, make_uuid
 

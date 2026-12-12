@@ -4,10 +4,9 @@ title: "Leave cold silent fallbacks unchanged until reliability data shows heat"
 status: stable
 governs:
   - cast/_reliability_metrics.py
-  - cast/dramaturge.py
-  - cast/narrator.py
-  - cast/data_miner.py
-  - cast/director_execution.py
+  - cast/performers/narrator.py
+  - cast/performers/data_miner.py
+  - cast/director/reflect.py
   - tests/test_reliability_metrics.py
   - benchmarks/cli/_reliability_report.py
   - tests/test_benchmarks_reliability.py
@@ -33,10 +32,10 @@ The surveyed sites were:
 - `cast/dramaturge.py` consistency-pass fallback.
 - `cast/dramaturge.py` scene-dispatch enrichment fallback.
 - `cast/dramaturge.py` scene-finalization enrichment fallback.
-- `cast/narrator.py` visible-entities fallback.
-- `cast/data_miner.py` `ensure_fact` fallback.
-- `cast/director_execution.py` Dramaturge execution fallback.
-- `cast/director_execution.py` scene-consolidation fallback.
+- `cast/performers/narrator.py` visible-entities fallback.
+- `cast/performers/data_miner.py` `ensure_fact` fallback.
+- `cast/director/execution.py` Dramaturge execution fallback.
+- `cast/director/execution.py` scene-consolidation fallback.
 
 A one-week survey of available successful `Benchmark baseline (main)` artifacts
 showed no reliability counters for these sites. The concrete evidence used for
@@ -67,10 +66,10 @@ Per-site decisions:
 | `cast/dramaturge.py` consistency pass | `dramaturge/silent_fallback` reason `consistency_pass` | Leave unchanged | No observed hits; returning raw Narrator prose remains a cold belt-and-braces fallback. |
 | `cast/dramaturge.py` scene dispatch | `dramaturge/silent_fallback` reason `scene_dispatch` | Leave unchanged | No observed hits; this is post-narration enrichment for future turns. |
 | `cast/dramaturge.py` scene finalize | `dramaturge/silent_fallback` reason `scene_finalize` | Leave unchanged | No observed hits; per-entity fact escalation is non-turn-critical enrichment. |
-| `cast/narrator.py` visible entities | `narrator/silent_fallback` reason `visible_entities` | Leave unchanged | No observed hits; the fallback keeps narration alive if deterministic visible-entity collection breaks. |
-| `cast/data_miner.py` `ensure_fact` | `data_miner/silent_fallback` reason `ensure_fact` | Leave unchanged | No observed hits; returning `None` is still a cold, best-effort research failure path. |
-| `cast/director_execution.py` Dramaturge execute | `director/silent_fallback` reason `dramaturge_execute` | Leave unchanged | No observed hits; the Director should still return raw Narrator output rather than crash the turn for this cold guard. |
-| `cast/director_execution.py` scene consolidation | `director/silent_fallback` reason `scene_consolidation` | Leave unchanged | No observed hits; scene-memory consolidation is enrichment and should not block turn completion while cold. |
+| `cast/performers/narrator.py` visible entities | `narrator/silent_fallback` reason `visible_entities` | Leave unchanged | No observed hits; the fallback keeps narration alive if deterministic visible-entity collection breaks. |
+| `cast/performers/data_miner.py` `ensure_fact` | `data_miner/silent_fallback` reason `ensure_fact` | Leave unchanged | No observed hits; returning `None` is still a cold, best-effort research failure path. |
+| `cast/director/execution.py` Dramaturge execute | `director/silent_fallback` reason `dramaturge_execute` | Leave unchanged | No observed hits; the Director should still return raw Narrator output rather than crash the turn for this cold guard. |
+| `cast/director/execution.py` scene consolidation | `director/silent_fallback` reason `scene_consolidation` | Leave unchanged | No observed hits; scene-memory consolidation is enrichment and should not block turn completion while cold. |
 
 ## Rationale
 

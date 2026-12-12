@@ -7,8 +7,8 @@ import random
 import allure
 import pytest
 
-from cast.dice import ContestOutcome, ContestType
-from cast.director_dialogue_helpers import build_contested_action
+from cast.npc.dice import ContestOutcome, ContestType
+from cast.director.dialogue_helpers import build_contested_action
 from models.npc_card import NPCCard
 
 

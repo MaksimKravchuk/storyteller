@@ -92,7 +92,6 @@ def create_engine(
         director_model=role_model("director"),
         agent_model=role_model("agent"),
         narrator_model=role_model("narrator"),
-        dramaturge_model=role_model("dramaturge") if cfg.dramaturge_enabled else None,
         api_keys=provider_api_keys(cfg),
         language=language,
         moderator=build_moderator(cfg),

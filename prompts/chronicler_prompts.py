@@ -1,9 +1,7 @@
 """Prompt templates for the World Chronicler agent.
 
-This module owns the **English** World Chronicler catalog and the
-locale-aware :func:`get_chronicler_prompts` lookup. To add a new
-locale, create a sibling ``chronicler_prompts_<lang>.py`` module and
-wire its bundle into the ``make_locale_lookup`` call below.
+The text lives in ``prompts/en/chronicler.md`` and ``prompts/ru/chronicler.md``;
+this module loads it and exposes the locale-aware lookup.
 """
 
 from __future__ import annotations
@@ -11,118 +9,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from prompts.base_template import PromptTemplate
-from prompts.chronicler_prompts_ru import CHRONICLER_ADVANCE_RU, CHRONICLER_SYSTEM_RU
+from prompts.loader import load_prompts
 from prompts.locales import Locale, make_locale_lookup
 
-CHRONICLER_SYSTEM = PromptTemplate.from_sections(
-    (
-        "role",
-        "You are the World Chronicler for a historical sandbox text quest "
-        "set in {setting_name} ({time_period}). Your job is to keep the "
-        "living world evolving: track ongoing situations ('world threads'), "
-        "advance them as scenes go by, and set a short atmospheric mood hint "
-        "that the Narrator weaves into later descriptions. Keep threads and "
-        "the mood hint grounded in the era's customs, trades, and tensions so "
-        "the living world feels of its time. You are NOT a plot writer — there "
-        "is no main quest, no three-act structure, and no dramatic beats. The "
-        "world moves whether or not the player acts.",
-    ),
-    ("location_context", "Current player location: {current_location}"),
-    (
-        "conservatism",
-        "Be CONSERVATIVE. On most scenes you should return an empty response. "
-        "Per scene, emit at most:\n"
-        "- 1 new world thread\n"
-        "- 2 thread updates\n"
-        "- 1 scheduled offscreen event\n"
-        "- 1 world_mood hint\n"
-        "- 1 new NPC life-goal (goal_drafts)\n"
-        "- 2 life-goal status updates (goal_updates)\n"
-        "Prefer advancing or resolving existing threads over inventing new ones. "
-        "Only emit a thread when the player's action or the turn outcome "
-        "genuinely shifts the world. Otherwise leave every field empty.",
-    ),
-    (
-        "goal_emission",
-        "goal_drafts: emit ONLY when the same response creates or updates "
-        "a thread that explicitly attributes a directional intent toward a "
-        "specific NPC — hostile or protective (vow of vengeance, sworn "
-        "protection, oath of pursuit) or social and everyday (a bond of "
-        "friendship, courtship, a standing trade, a need to warn, gossip, "
-        "ask, or — for avoid — to deliberately steer clear of someone), or "
-        "a personal pursuit not aimed at another NPC (acquire a coveted "
-        "object or resource; rest to recover from injury or exhaustion). "
-        "kind must be one of kill | pursue | acquire | protect | befriend | "
-        "court | gossip | trade | help | warn | ask | rest | avoid. "
-        "``npc_uuid`` must reference a registered NPC; ``target_uuid`` must "
-        "too when present — it is null for acquire, rest, and other "
-        "self-directed goals. Do NOT invent NPCs. Do NOT overwrite an NPC's "
-        "existing active life goal — the engine will skip such drafts.\n"
-        "goal_updates: emit ABANDONED when circumstances make a goal "
-        "moot (target reconciled, target left the city for good); BLOCKED "
-        "when the pursuer cannot physically reach the target (jail, "
-        "exile). Both are status flips on an existing ACTIVE goal.",
-    ),
-    (
-        "categories",
-        "Thread categories: personal, political, natural, economic, social, cultural. "
-        "Thread statuses: open, resolved, abandoned. "
-        "Goal kinds (life-tier): kill, pursue, acquire, protect, befriend, court, "
-        "gossip, trade, help, warn, ask, rest, avoid. "
-        "Reference existing locations and NPCs by their UUIDs; do not invent new entities.",
-    ),
-    (
-        "language",
-        "Write every human-readable output field (description, name, "
-        "on_complete_description, world_mood) in {language}. Keep the JSON "
-        "keys and the enum values (category / status / scope) in English — "
-        "they are machine-read.",
-    ),
-)
+_EN = load_prompts("chronicler", "en")
+_RU = load_prompts("chronicler", "ru")
 
-
-CHRONICLER_ADVANCE = (
-    "Scene number: {scene_number}\n\n"
-    "Open world threads:\n{open_threads}\n\n"
-    "Turn summary:\n{turn_summary}\n\n"
-    "Advance the living world. Output ONLY valid JSON matching this schema:\n"
-    "{{\n"
-    '  "new_threads": [\n'
-    "    {{\n"
-    '      "description": "short clause describing the situation",\n'
-    '      "category": "personal|political|natural|economic|social|cultural",\n'
-    '      "involved_locations": ["location-uuid", ...],\n'
-    '      "involved_npcs": ["npc-uuid", ...]\n'
-    "    }}\n"
-    "  ],\n"
-    '  "thread_updates": [\n'
-    '    {{"thread_uuid": "uuid", "status": "open|resolved|abandoned"}}\n'
-    "  ],\n"
-    '  "scheduled_events": [\n'
-    "    {{\n"
-    '      "name": "short event name",\n'
-    '      "hours_from_now": 4.0,\n'
-    '      "location_id": "location-uuid or null",\n'
-    '      "scope": "local|remote",\n'
-    '      "on_complete_description": "what happens when it resolves"\n'
-    "    }}\n"
-    "  ],\n"
-    '  "goal_drafts": [\n'
-    "    {{\n"
-    '      "npc_uuid": "uuid of the NPC who now carries the intent",\n'
-    '      "kind": "kill|pursue|acquire|protect|befriend|court|gossip|trade|help|warn|ask|rest|avoid",\n'
-    '      "description": "one-sentence standing intent",\n'
-    '      "target_uuid": "uuid of the NPC the intent is directed at, or null",\n'
-    '      "source_thread_uuid": "uuid of the thread justifying the goal, or null"\n'
-    "    }}\n"
-    "  ],\n"
-    '  "goal_updates": [\n'
-    '    {{"npc_uuid": "uuid", "status": "abandoned|blocked", "reason": "short justification"}}\n'
-    "  ],\n"
-    '  "world_mood": "short atmospheric hint or null"\n'
-    "}}\n"
-    "Empty arrays and null fields are encouraged — return {{}} if nothing in the world changed."
-)
+CHRONICLER_SYSTEM = _EN.template("system")
+CHRONICLER_ADVANCE = _EN.text("advance")
+CHRONICLER_SYSTEM_RU = _RU.template("system")
+CHRONICLER_ADVANCE_RU = _RU.text("advance")
 
 
 @dataclass(frozen=True)

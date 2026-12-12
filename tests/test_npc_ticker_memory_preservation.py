@@ -1,6 +1,6 @@
 """Integration tests for KER-9: NPCTicker must preserve departing NPC memories.
 
-These tests drive the full :meth:`cast.npc_ticker.NPCTicker.tick` path
+These tests drive the full :meth:`cast.npc.ticker.NPCTicker.tick` path
 and assert that session-canon memories witnessed by an evicted NPC
 are propagated as hearsay to same-city non-witnesses via
 :func:`knowledge.memory_preservation.preserve_departing_npc_memories`.
@@ -14,7 +14,7 @@ from uuid import UUID
 
 import allure
 
-from cast.npc_ticker import NPCTicker
+from cast.npc.ticker import NPCTicker
 from cast.schemas.turn_outputs import TurnOutputs
 from knowledge.memory_preservation import _DEPARTURE_PROPAGATION_TAG
 from knowledge.node import EdgeType

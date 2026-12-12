@@ -19,12 +19,16 @@ class RecordingSink:
 
     stages: list[str] = field(default_factory=list)
     deltas: list[str] = field(default_factory=list)
+    flushes: int = 0
 
     async def stage(self, name: str) -> None:
         self.stages.append(name)
 
     async def delta(self, text: str) -> None:
         self.deltas.append(text)
+
+    async def flush(self) -> None:
+        self.flushes += 1
 
 
 class VanishedClient:
@@ -57,7 +61,7 @@ class HeldProvider:
         return {}
 
 
-async def bounded(step: Awaitable[None]) -> None:
+async def bounded(step: Awaitable[object]) -> None:
     """Await ``step``, failing instead of hanging if it never completes."""
     await asyncio.wait_for(step, timeout=1)
 

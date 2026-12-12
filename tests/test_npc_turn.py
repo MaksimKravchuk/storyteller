@@ -10,14 +10,8 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast import (
-    dice as _dice,
-    director_witness,
-    npc_opportunity as _npo_mod,
-    npc_turn as npc_turn_mod,
-    player_context,
-    scene_log as scene_log_mod,
-)
+from cast.npc import dice as _dice, opportunity as _npo_mod, turn as npc_turn_mod
+from cast.scene import log as scene_log_mod, player_context
 from knowledge import node as node_mod
 from models import (
     game_state as gs_mod,
@@ -1057,7 +1051,7 @@ class TestAddressedSpeechGate:
     async def test_guard_witnessing_incident_acts(self):
         gs, scribe, actors = _addressed_setup()
         scribe.occupation = "guard"
-        incident = director_witness.WitnessedAggression(
+        incident = npc_turn_mod.WitnessedAggression(
             kind="VANDALISM", target="shutter", location_id=_FORUM, description="Someone smashes a shutter."
         )
 

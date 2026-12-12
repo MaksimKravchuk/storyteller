@@ -42,7 +42,7 @@ def mock_repo() -> Iterator[AsyncMock]:
 
 
 async def _get_sessions(cfg: Config, verify: AsyncMock | None = None) -> int:
-    with patch("interfaces.admin_auth.verify_supabase_token", verify or AsyncMock(return_value=_CLAIMS)):
+    with patch("interfaces.admin.auth.verify_supabase_token", verify or AsyncMock(return_value=_CLAIMS)):
         async with admin_client(_make_app(cfg)) as client:
             resp = await client.get(_API_SESSIONS, headers={"Authorization": _BEARER_TOKEN})
             return resp.status_code

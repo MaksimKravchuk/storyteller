@@ -34,6 +34,8 @@ exclude = ["alembic/", "mutants/", ".venv-mutmut/"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["benchmarks", "cast", "config.py", "db", "defaults", "engine", "interfaces", "knowledge", "llm", "log_scrubbing.py", "models", "prompts", "research", "timeline"]
+# Prompt text is data, not code: the loader reads these at import time.
+artifacts = ["prompts/en/*.md", "prompts/ru/*.md"]
 
 [dependency-groups]
 dev = [
@@ -76,7 +78,7 @@ exclude = ["alembic/", ".venv/", ".venv-mutmut/", "mutants/", "__pycache__", ".g
 
 [tool.mutmut]
 # Pilot scope (ADR-0004) plus the deterministic-core expansion (ADR-0005):
-# knowledge/ graph logic, db/converters/ domain<->ORM bridge, cast/dice.py
+# knowledge/ graph logic, db/converters/ domain<->ORM bridge, cast/npc/dice.py
 # contest math, and config.py provider detection. All are non-LLM and
 # already unit-tested, so a survived mutant maps cleanly to a missing assert.
 paths_to_mutate = [
@@ -84,13 +86,13 @@ paths_to_mutate = [
   "timeline/",
   "knowledge/",
   "db/converters/",
-  "cast/dice.py",
+  "cast/npc/dice.py",
   "config.py",
 ]
 tests_dir = ["tests/"]
 mutate_only_covered_lines = true
 # Copied verbatim so imports resolve, but not mutated. ``cast`` and ``db``
-# stay here for the sibling modules of the mutated sub-paths (cast/dice.py,
+# stay here for the sibling modules of the mutated sub-paths (cast/npc/dice.py,
 # db/converters/); mutmut copies copy_also without clobbering the already
 # written mutant files, so the overlap is safe (verified via the mutants/ tree).
 also_copy = [
