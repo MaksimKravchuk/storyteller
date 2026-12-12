@@ -8,7 +8,7 @@ from typing import Any, Awaitable, Callable
 import allure
 import pytest
 
-from cast.narrator import Narrator
+from cast.performers.narrator import Narrator
 from cast.schemas.turn_outputs import TurnOutputs
 from llm import turn_stream
 from llm.base_client import BaseLLMClient, OutputFormat

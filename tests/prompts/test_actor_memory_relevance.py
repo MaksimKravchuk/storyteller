@@ -7,7 +7,7 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast.actor import Actor
+from cast.performers.actor import Actor
 from knowledge.graph import KnowledgeGraph
 from knowledge.query import KnowledgeQueryEngine
 from models.game_state import GameState, PlayerState

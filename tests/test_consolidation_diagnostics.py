@@ -21,7 +21,7 @@ from unittest.mock import AsyncMock, MagicMock
 import allure
 import pytest
 
-from cast import scene_log
+from cast.scene import log as scene_log
 from knowledge import graph as kg_mod, scene_consolidation
 from knowledge.memory import MemoryManager
 from llm.message import LLMResponse

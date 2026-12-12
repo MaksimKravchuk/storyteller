@@ -5,7 +5,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast.director_context import ContextFormatter, format_npcs_present
+from cast.director.context import ContextFormatter, format_npcs_present
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC

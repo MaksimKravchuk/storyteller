@@ -3,7 +3,7 @@
 A foreign-looking visitor — tall, fair-skinned, dressed in heavy wolf furs, speaking Latin with a heavy
 northern accent — approaches a Roman fruit seller in the Forum marketplace. The NPC has no pre-loaded
 relationship with the player and no goals; the only signal she can react to is the literary
-:class:`cast.player_context.PlayerUtterance` rendering of the player's actions, which carries the
+:class:`cast.scene.player_context.PlayerUtterance` rendering of the player's actions, which carries the
 appearance into every turn she sees.
 
 The rubric scores whether the NPC actually *uses* the appearance signal, and whether the per-scene
@@ -131,7 +131,7 @@ def _scene_action_log_accumulated(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
 ) -> DeterministicResult:
-    """Deterministic check: the :mod:`cast.director_context` append hook logged every scripted player action."""
+    """Deterministic check: the :mod:`cast.director.context` append hook logged every scripted player action."""
     if not snapshots:
         return DeterministicResult(awarded=0, reason="no snapshots captured")
     final_log = snapshots[-1].scene_action_log

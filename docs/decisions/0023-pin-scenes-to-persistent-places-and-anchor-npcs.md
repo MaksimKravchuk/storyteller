@@ -11,15 +11,15 @@ governs:
   - benchmarks/scenarios/memory_return_visit.py
   - tests/test_benchmarks_scenarios_memory.py
   - tests/prompts/_consumer_seam_kwargs.py
-  - cast/scene_place.py
-  - cast/place_residents.py
-  - cast/scene_builder.py
+  - cast/scene/place.py
+  - cast/scene/residents.py
+  - cast/performers/scene_builder.py
   - cast/schemas/responses.py
   - models/scene.py
-  - cast/director_execution.py
-  - cast/director_dialogue.py
-  - cast/director.py
-  - cast/npc_generator.py
+  - cast/director/execution.py
+  - cast/director/dialogue.py
+  - cast/director/director.py
+  - cast/performers/npc_generator.py
   - knowledge/memory.py
   - prompts/scene_builder_prompts.py
   - prompts/en/scene_builder.md
@@ -140,12 +140,12 @@ What future agents must preserve:
 
 ## Related files
 
-- `cast/scene_place.py`: `place_key`, `resolve_scene_location_id`, `enter_scene`, `all_targets_in_scene`, `format_known_places`
-- `cast/scene_place.py` (also): registering new places and the links between places, and the `UNKNOWN_SCENE_LOCATION` sentinel
-- `cast/place_residents.py`: residency, schedule gating, `resident_named`, seating residents and dropping duplicate roles
-- `cast/scene_builder.py`, `cast/schemas/responses.py` (`SceneResponse`), `models/scene.py` (`place_name`)
-- `cast/director_execution.py` (`_swap_in_scene`), `cast/director_dialogue.py`, `cast/director.py` (`_register_new_npc`)
-- `cast/npc_generator.py` (`_taken_names`)
+- `cast/scene/place.py`: `place_key`, `resolve_scene_location_id`, `enter_scene`, `all_targets_in_scene`, `format_known_places`
+- `cast/scene/place.py` (also): registering new places and the links between places, and the `UNKNOWN_SCENE_LOCATION` sentinel
+- `cast/scene/residents.py`: residency, schedule gating, `resident_named`, seating residents and dropping duplicate roles
+- `cast/performers/scene_builder.py`, `cast/schemas/responses.py` (`SceneResponse`), `models/scene.py` (`place_name`)
+- `cast/director/execution.py` (`_swap_in_scene`), `cast/director/dialogue.py`, `cast/director/director.py` (`_register_new_npc`)
+- `cast/performers/npc_generator.py` (`_taken_names`)
 - `knowledge/memory.py` (summariser prompt)
 - `prompts/scene_builder_prompts.py`, `prompts/scene_builder_prompts_ru.py`
 - `db/converters/world.py` (formerly `location.py`; already persists `npcs_present` and `connected_locations`)

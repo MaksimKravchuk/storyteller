@@ -6,7 +6,7 @@ governs:
   - tests/prompts/test_consumer_seam_contract.py
   - prompts/base_template.py
   - CLAUDE.md
-  - cast/narrator.py
+  - cast/performers/narrator.py
 ---
 # ADR-0002: Prompt-template consumer-seam contract tests
 
@@ -40,7 +40,7 @@ Add a per-performer **consumer-seam contract test suite** in `tests/prompts/test
 
 1. Constructs a **maximal** game-state fixture so every `PromptSection`'s `required_vars` — including intentionally optional ones (Actor memory/hostility/goal, Narrator world_mood, SceneBuilder persistent_world_changes/known_object_states, Director scene_history) — has its preconditions satisfied by real data on the game state.
 2. Drives the performer's `act()` through a mocked LLM.
-3. Captures the system prompt actually sent to the LLM via `llm_client.send_message.call_args.kwargs["system_prompt"]` (the seam `cast/base_performer_class.py:_call_llm` writes to).
+3. Captures the system prompt actually sent to the LLM via `llm_client.send_message.call_args.kwargs["system_prompt"]` (the seam `cast/performers/base.py:_call_llm` writes to).
 4. Re-renders each `PromptSection` individually against the same context and asserts every rendered section appears in the captured prompt.
 
 The suite covers all five critical performers (Narrator, Actor, NPCGenerator, Director, SceneBuilder) in both English and Russian locales (12 contract cases), plus two `TestContrivedBugIsCaught` cases that prove the assertion is load-bearing by monkey-patching `Actor.set_context` to drop a required var and observing the assertion fire.
@@ -92,7 +92,7 @@ Rejected as the **only** gate because: PR-time review is the last line of defenc
 ## Verification
 
 - All 14 contract tests pass: 10 system-prompt cases + 2 NPCGenerator user-message cases + 2 contrived-bug demonstrations.
-- Manually contrived regression (`cast/narrator.py`: drop `player_appearance` kwarg) reproduces a clean failure: `AssertionError: PromptSection 'player_character' missing from rendered prompt — consumer-seam regression: a required var was not populated by the consumer agent.` Restoring the kwarg returns all 14 tests to green.
+- Manually contrived regression (`cast/performers/narrator.py`: drop `player_appearance` kwarg) reproduces a clean failure: `AssertionError: PromptSection 'player_character' missing from rendered prompt — consumer-seam regression: a required var was not populated by the consumer agent.` Restoring the kwarg returns all 14 tests to green.
 - The full gauntlet (ruff, format, flake8, mypy, pytest) passes with the suite in place.
 
 ## Future-agent guardrails

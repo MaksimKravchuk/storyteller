@@ -33,7 +33,7 @@ ACTOR_SYSTEM_ACTION = _EN.template(_SHARED, "system_action")
 ACTOR_SYSTEM_DIALOGUE_RU = _RU.template(_SHARED, "system_dialogue")
 ACTOR_SYSTEM_ACTION_RU = _RU.template(_SHARED, "system_action")
 
-# Goal coaching banks, selected by GoalKind category in cast.actor_config._goal_coaching
+# Goal coaching banks, selected by GoalKind category in cast.performers.actor_config._goal_coaching
 # and interpolated into the ``goal`` section as {goal_coaching}.
 GOAL_COACHING_HOSTILE = _EN.text("goal_coaching_hostile")
 GOAL_COACHING_SOCIAL = _EN.text("goal_coaching_social")

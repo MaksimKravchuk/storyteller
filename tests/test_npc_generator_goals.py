@@ -8,8 +8,8 @@ import allure
 import pytest
 from loguru import logger
 
-from cast.npc_generator import build_life_goal, candidate_goal_targets
-from cast.npc_generator import NPCGenerator
+from cast.performers.npc_generator import build_life_goal, candidate_goal_targets
+from cast.performers.npc_generator import NPCGenerator
 from cast.schemas.npc_response import NPCAttributes, NPCGoalDraft, NPCResponse
 from models.goal import GoalKind, GoalScope
 from models.npc_card import NPCCard

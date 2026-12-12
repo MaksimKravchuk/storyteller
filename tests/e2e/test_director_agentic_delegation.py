@@ -8,7 +8,7 @@ from unittest import mock
 import allure
 import pytest
 
-from cast import director as director_mod
+from cast.director import director as director_mod
 from knowledge import memory as memory_mod
 from models import npc_card as npc_mod, scene as scene_mod
 from tests import _uuid_helpers as uuid_helpers, actor_helpers, director_helpers

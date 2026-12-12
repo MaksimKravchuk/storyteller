@@ -10,8 +10,8 @@ import allure
 from benchmarks.harness.scoring import score_deterministic_element
 from benchmarks.scenarios.npc_autonomy_grudge_formed import ELEMENTS
 from benchmarks.scenarios.npc_autonomy_grudge_formed import build_state
-from cast.dice import ContestOutcome, ContestRoll, ContestType
-from cast.npc_background_tick import NPCBackgroundTicker
+from cast.npc.dice import ContestOutcome, ContestRoll, ContestType
+from cast.npc.background_tick import NPCBackgroundTicker
 from knowledge.memory import MemoryManager
 
 _WOUNDING_ROLL = ContestRoll(
@@ -35,7 +35,7 @@ class TestGrudgeFormedScenario:
         game_state = build_state().game_state
         baseline = copy.deepcopy(game_state)
         ticker = NPCBackgroundTicker(game_state, MemoryManager(game_state.knowledge_graph, MagicMock()))
-        with patch("cast.npc_common.roll_contest", return_value=_WOUNDING_ROLL):
+        with patch("cast.npc.common.roll_contest", return_value=_WOUNDING_ROLL):
             ticker.tick(hours_advanced=8.0)
 
         scores = [score_deterministic_element(element, [], [baseline, game_state]) for element in ELEMENTS]

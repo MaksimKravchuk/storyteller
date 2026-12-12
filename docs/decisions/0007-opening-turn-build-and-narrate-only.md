@@ -4,9 +4,9 @@ title: "Opening turn builds and narrates only — no NPC reactions"
 status: stable
 governs:
   - engine/game_engine.py
-  - cast/director.py
-  - cast/director_execution.py
-  - cast/director_routing.py
+  - cast/director/director.py
+  - cast/director/execution.py
+  - cast/director/routing.py
   - tests/test_game_engine_lifecycle.py
 ---
 # ADR-0007: Opening turn builds and narrates only — no NPC reactions
@@ -14,7 +14,7 @@ governs:
 Date: 2026-05-30
 Status: Accepted
 Decision owner: Max
-Related: `engine/game_engine.py`, `cast/director.py`, `cast/director_execution.py`, `cast/director_routing.py`
+Related: `engine/game_engine.py`, `cast/director/director.py`, `cast/director/execution.py`, `cast/director/routing.py`
 
 ## Context
 
@@ -55,7 +55,7 @@ Pass the dialogue NPC UUIDs as a skip-set into `_resolve_npc_turns`. Rejected: i
 Leave the router in place and gate both the dialogue path and `_resolve_npc_turns` with the opening flag. Rejected: it leaves the router free to produce spurious targets/NPCs and requires threading the flag through more call sites than the fixed-plan approach.
 
 ### A dedicated public `Director.open_scene()` method
-Rejected: `cast/director.py` has no WPS214 (max-methods) headroom, and bypassing `execute()` would drop call-chain tracking for the opening turn's child agents. The `context={"opening": True}` flag through `execute()` is smaller and preserves tracking.
+Rejected: `cast/director/director.py` has no WPS214 (max-methods) headroom, and bypassing `execute()` would drop call-chain tracking for the opening turn's child agents. The `context={"opening": True}` flag through `execute()` is smaller and preserves tracking.
 
 ## Consequences
 
@@ -82,5 +82,5 @@ What future agents must preserve:
 ## Related files
 
 - `engine/game_engine.py` — opening turn flagged via `context={"opening": True}`.
-- `cast/director.py` — `_build_opening_plan()`, `_OPENING_SCENE_INTENT`, opening branch in `act`.
-- `cast/director_execution.py` — `run_npc_turns` flag on `execute_plan`.
+- `cast/director/director.py` — `_build_opening_plan()`, `_OPENING_SCENE_INTENT`, opening branch in `act`.
+- `cast/director/execution.py` — `run_npc_turns` flag on `execute_plan`.

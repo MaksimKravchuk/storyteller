@@ -15,7 +15,7 @@ context for `formatting/`.
 
 `formatting/` owns deterministic rendering and entity markup helpers for
 player-visible text. Deciding which entities are visible belongs to
-[cast](/cast/AGENTS.md) (`cast/visible_entities.py`); wiring into responses
+[cast](/cast/AGENTS.md) (`cast/scene/visible_entities.py`); wiring into responses
 belongs to `interfaces/web/transcript.py`.
 
 # Contents

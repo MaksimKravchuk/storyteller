@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from cast.data_miner import DataMiner
-from cast.director import Director
+from cast.performers.data_miner import DataMiner
+from cast.director.director import Director
 from defaults.models import AI_MODELS, ModelConfig
 from engine import setting_seed
 from engine.engine_wiring import LLMClients, create_llm_clients, restore_actors, wire_director

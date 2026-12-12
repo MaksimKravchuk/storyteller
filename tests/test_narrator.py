@@ -8,7 +8,7 @@ import allure
 import pytest
 from pydantic import ValidationError
 
-from cast.narrator import _build_narrator_context_kwargs, dedup_dialogue, dedup_npc_turns
+from cast.performers.narrator import _build_narrator_context_kwargs, dedup_dialogue, dedup_npc_turns
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from models import game_state as gs_mod, scene as scene_mod, world_state
 from prompts import narrator_prompts
@@ -586,7 +586,7 @@ def _act(name: str, action: str, action_type: str = "COMBAT", npc_uuid=None) -> 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator dedup")
 class TestDedupHelpers:
-    """Direct unit tests for ``cast.narrator`` dedup helpers.
+    """Direct unit tests for ``cast.performers.narrator`` dedup helpers.
 
     The ``says``/``meanwhile`` labels render only ``npc_name`` + ``response``
     or ``action`` — neither ``contest_roll`` (on ``DialogueEntry``) nor

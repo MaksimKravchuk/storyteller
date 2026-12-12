@@ -36,7 +36,7 @@ from models.npc_card import NPCCard
 _AULUS_UUID = make_uuid("npc-guard-aulus")
 _BASSUS_UUID = make_uuid("npc-guard-bassus")
 _CATO_UUID = make_uuid("npc-guard-cato")
-# Shared occupation keyword so ``cast.director_witness.is_guard_occupation``
+# Shared occupation keyword so ``cast.director.witness.is_guard_occupation``
 # recognises all three and the proximity-witness wiring kicks in.
 _CITY_GUARD_ROLE = "city guard"
 _GUARD_ROSTER: tuple[tuple[UUID, str], ...] = (

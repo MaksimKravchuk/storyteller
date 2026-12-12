@@ -6,17 +6,14 @@ from collections.abc import Iterable
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from cast import (
-    director_dialogue,
-    director_events,
-    director_execution,
-    director_retaliation,
-    item_generator as ig_mod,
-    narrator as narrator_mod,
-    npc_ticker,
-    npc_turn,
+from cast.director import (
+    dialogue as director_dialogue,
+    events as director_events,
+    execution as director_execution,
+    retaliation as director_retaliation,
 )
-from cast.dice import ContestOutcome, ContestRoll, ContestType
+from cast.npc import dice as npc_dice, ticker as npc_ticker, turn as npc_turn
+from cast.performers import item_generator as ig_mod, narrator as narrator_mod
 from knowledge import memory as memory_mod
 from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scene_mod
 from tests import director_helpers
@@ -112,13 +109,13 @@ def memory_manager_with_stub_llm(graph: Any, summary: str = "unused summary") ->
 
 
 def contest_roll(
-    outcome: ContestOutcome,
-    contest_type: ContestType = ContestType.COMBAT,
+    outcome: npc_dice.ContestOutcome,
+    contest_type: npc_dice.ContestType = npc_dice.ContestType.COMBAT,
     rolls: tuple[int, int] = (10, 5),
-) -> ContestRoll:
+) -> npc_dice.ContestRoll:
     """Build a ``ContestRoll`` with zero bonuses and the given ``(actor, target)`` rolls."""
     actor_roll, target_roll = rolls
-    return ContestRoll(
+    return npc_dice.ContestRoll(
         contest_type=contest_type,
         outcome=outcome,
         actor_roll=actor_roll,

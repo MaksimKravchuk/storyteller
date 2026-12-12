@@ -1,4 +1,4 @@
-"""Unit tests for cast.director_events.EventProcessor."""
+"""Unit tests for cast.director.events.EventProcessor."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import allure
 import pytest
 
-from cast.director_events import EventProcessor, _scope_from_string
+from cast.director.events import EventProcessor, _scope_from_string
 from knowledge import graph as _kg, memory as _km, node as _kn, salience as salience_presets
 from models.game_state import GameState, PlayerState
 from models.location import Location

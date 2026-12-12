@@ -1,4 +1,4 @@
-"""Tests for cast.director_witness — KER-18 regression.
+"""Tests for cast.director.witness — KER-18 regression.
 
 Cover the proximity-witness broadcast for aggressive INTERACT actions
 against inanimate targets. When the player smashes a shutter in a
@@ -7,7 +7,7 @@ scene that contains a guard, the pipeline must:
 * Publish a :class:`WitnessedAggression` onto ``TurnOutputs``.
 * Flip the guard's ``current_mood`` from ``"neutral"`` → ``"threatened"``
   (the only semantically accurate mood that is also a registered entry
-  in ``cast.dice.AGGRESSION_THRESHOLDS``).
+  in ``cast.npc.dice.AGGRESSION_THRESHOLDS``).
 * Leave non-guard occupations (tailors, beggars) alone.
 * Inject an INCIDENT clause into ``_build_turn_prompt`` for guards whose
   scene ``location_id`` matches the witnessed event.
@@ -21,17 +21,15 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast import npc_turn as npc_turn_mod
-from cast.dice import roll_aggression
-from cast.director_witness import (
+from cast.npc import turn as npc_turn_mod
+from cast.npc.dice import roll_aggression
+from cast.director.witness import build_npc_attack_witness, build_object_smash_witness, bump_guard_moods
+from cast.npc.common import is_guard_occupation
+from cast.schemas.witness import (
     WITNESS_KIND_NPC_ATTACK,
     WITNESS_KIND_OBJECT_SMASH,
     WITNESS_MOOD_THREATENED,
     WitnessedAggression,
-    build_npc_attack_witness,
-    build_object_smash_witness,
-    bump_guard_moods,
-    is_guard_occupation,
 )
 from cast.schemas import responses as resp_mod, turn_outputs as to_mod
 from models.scene import SceneNPC

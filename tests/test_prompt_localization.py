@@ -6,9 +6,9 @@ Covers:
   fallback behaviour.
 * :func:`prompts.narrator_prompts.get_narrator_prompts` — catalog
   lookup per locale.
-* :class:`cast.narrator_labels.NarratorLabels` — locale-specific
+* :class:`cast.performers.narrator_labels.NarratorLabels` — locale-specific
   connector strings.
-* :class:`cast.narrator.Narrator` — the Russian locale actually flows
+* :class:`cast.performers.narrator.Narrator` — the Russian locale actually flows
   all the way into the rendered system prompt and raw-material labels.
 """
 
@@ -19,14 +19,10 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import (
-    director_routing,
-    narrator as narrator_mod,
-    player_gesture_phrases as gesture_phrases_mod,
-    schemas as _cast_schemas,
-)
+from cast import schemas as _cast_schemas
+from cast.director import routing as director_routing
+from cast.performers import narrator as narrator_mod
 from knowledge.graph import KnowledgeGraph
-from llm.message import ToolCall
 from models import game_state as gs_mod, scene as scene_mod, setting as setting_mod
 from prompts import (
     actor_prompts,
@@ -36,8 +32,9 @@ from prompts import (
     item_generator_prompts,
     narrator_prompts,
     npc_generator_prompts,
+    scene_builder_prompts,
 )
-from prompts import locales as _locales, scene_builder_prompts
+from prompts import locales as _locales
 from tests._uuid_helpers import make_uuid
 
 
@@ -156,17 +153,6 @@ class TestNarratorPromptCatalog:
         assert "Действие игрока" in rendered
         assert "Тип сцены: NEW_SCENE" in rendered
         assert "Player action" not in rendered
-
-
-@allure.feature("Localization")
-@allure.story("Gesture phrases")
-class TestGesturePhrases:
-    @allure.title("Every gesture phrase carries the {0} target slot in both locales")
-    def test_phrases_carry_target_slot(self) -> None:
-        for language in ("English", "Russian"):
-            phrases = gesture_phrases_mod.get_gesture_phrases(language)
-            for template in (phrases.examine, phrases.talk, phrases.move):
-                assert "{0}" in template
 
 
 @allure.feature("Prompt localization")
@@ -441,7 +427,7 @@ class TestDirectorPromptCatalog:
         """
         gs = _make_game_state()
         send_tool = AsyncMock(
-            return_value=ToolCall(
+            return_value=director_routing.ToolCall(
                 name="explore",
                 arguments={
                     "action_type": "EXPLORE",

@@ -1,11 +1,11 @@
-"""Unit tests for cast.hostility — mechanical mood escalation."""
+"""Unit tests for cast.npc.hostility — mechanical mood escalation."""
 
 from __future__ import annotations
 
 import allure
 import pytest
 
-from cast import dice, hostility
+from cast.npc import dice, hostility
 from models.npc_card import NPCCard
 
 

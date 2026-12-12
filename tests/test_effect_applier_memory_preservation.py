@@ -5,7 +5,7 @@ These tests cover the hard-removal path
 deaths, forced moves) and assert that the departing NPC's
 session-canon ``PERSONAL_EXPERIENCE`` memories survive eviction as
 ``HEARSAY`` for same-city non-witnesses, mirroring the soft-removal
-:class:`cast.npc_ticker.NPCTicker` path. The pure-function unit
+:class:`cast.npc.ticker.NPCTicker` path. The pure-function unit
 tests for the underlying primitive live in
 ``tests/test_memory_preservation.py``; this file exercises the
 EffectApplier wiring at the consumer-side seam.

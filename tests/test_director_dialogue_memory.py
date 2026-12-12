@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import emotional_memory as em
-from cast.director_dialogue import DialogueHandler
+from cast.npc import emotional_memory as em
+from cast.director.dialogue import DialogueHandler
 from knowledge import charge, memory as _km, query as _kq, salience as salience_presets
 from models.npc_card import NPCCard
 from models.scene import SceneNPC

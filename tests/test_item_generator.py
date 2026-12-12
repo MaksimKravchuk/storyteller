@@ -1,4 +1,4 @@
-"""Tests for cast.item_generator.ItemGenerator — batch expansion and single-item examination."""
+"""Tests for cast.performers.item_generator.ItemGenerator — batch expansion and single-item examination."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.item_generator import ItemGenerator
+from cast.performers.item_generator import ItemGenerator
 from cast.schemas.responses import (
     ItemExamineResponse,
     ItemListResponse,

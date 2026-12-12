@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import allure
 
-from cast.npc_goals import maybe_complete_social_goal
-from cast.dice import ContestOutcome, ContestType, NPCAction
-from cast.npc_goal_resolution import (
+from cast.npc.goals import maybe_complete_social_goal
+from cast.npc.dice import ContestOutcome, ContestType, NPCAction
+from cast.npc.goal_resolution import (
     maybe_complete_kill_goal,
     resolve_actions_aftermath,
     update_goal_progress,

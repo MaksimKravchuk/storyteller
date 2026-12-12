@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 import allure
 import pytest
 
-from cast import director_context as director_context_mod, director_execution, player_context as player_context_mod
-from cast.schemas import turn_outputs
+from cast.director import context as director_context_mod, execution as director_execution
+from cast.scene import player_context as player_context_mod
 from knowledge.graph import KnowledgeGraph
 from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
 from models import game_state as game_state_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
@@ -362,7 +362,7 @@ def _build_plan_executor() -> tuple[director_execution.PlanExecutor, GameState]:
 @allure.title("Appends new_npcs, completed_events, and object_interactions lines verbatim")
 def test_event_log_collects_narrator_strings() -> None:
     executor, gs = _build_plan_executor()
-    raw = turn_outputs.TurnOutputs(
+    raw = director_execution.turn_outputs.TurnOutputs(
         new_npcs=["Marcus (legionary)"],
         completed_events=["The temple bell tolls noon."],
         object_interactions=["The clay amphora shatters."],
@@ -385,7 +385,7 @@ def test_event_log_noop_when_nothing_to_log() -> None:
     executor, gs = _build_plan_executor()
     gs.player.player_event_log = ["earlier entry"]
 
-    executor._append_player_event_log(turn_outputs.TurnOutputs())
+    executor._append_player_event_log(director_execution.turn_outputs.TurnOutputs())
 
     assert gs.player.player_event_log == ["earlier entry"]
 
@@ -397,7 +397,7 @@ def test_event_log_noop_when_nothing_to_log() -> None:
 def test_event_log_trims_to_cap() -> None:
     executor, gs = _build_plan_executor()
     gs.player.player_event_log = [f"old-{idx}" for idx in range(28)]
-    raw = turn_outputs.TurnOutputs(
+    raw = director_execution.turn_outputs.TurnOutputs(
         new_npcs=["new-a", "new-b", "new-c", "new-d"],
     )
 

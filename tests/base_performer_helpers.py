@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock
 
-from cast.base_performer_class import BasePerformer
+from cast.performers.base import BasePerformer
 from llm.call_logger import agent_stack
 from prompts.base_template import PromptTemplate
 

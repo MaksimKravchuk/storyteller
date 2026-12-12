@@ -14,7 +14,7 @@ import allure
 import pytest
 from pydantic import BaseModel
 
-from cast import base_performer_class as base_performer_class_mod
+from cast.performers import base as base_performer_class_mod
 from llm import call_logger as call_logger_mod, message as message_mod
 from tests import (
     base_performer_helpers as base_performer_helpers_mod,
@@ -203,7 +203,7 @@ async def _bad_send(*args, **kwargs):
 @pytest.fixture
 def _strict_unavailable():
     """Force the prompt-based fallback path by making strict outputs unsupported."""
-    with patch("cast.base_performer_class._send_json_strict", new=AsyncMock(side_effect=NotImplementedError)):
+    with patch("cast.performers.base._send_json_strict", new=AsyncMock(side_effect=NotImplementedError)):
         yield
 
 
@@ -342,7 +342,7 @@ class TestExecuteLogging:
         performer = _json_performer()
         strict_unavailable = AsyncMock(side_effect=NotImplementedError)
         with (
-            patch("cast.base_performer_class._send_json_strict", new=strict_unavailable),
+            patch("cast.performers.base._send_json_strict", new=strict_unavailable),
             patch.object(performer, "_send", new=AsyncMock(return_value="not json")),
         ):
             with pytest.raises(ValueError, match="non-JSON response on fallback path"):

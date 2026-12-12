@@ -1,4 +1,4 @@
-"""Tests for cast.director_object_interaction — KER-13 regression.
+"""Tests for cast.director.object_interaction — KER-13 regression.
 
 These cover the INTERACT-with-object path that gives actions like
 "break the window" a real handler: LLM-backed narration, a persistent
@@ -15,8 +15,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.scene_place import place_key
-from cast import director_object_interaction as doi_mod, scene_builder as sb_mod
+from cast.scene.place import place_key
+from cast.director import object_interaction as doi_mod
+from cast.performers import scene_builder as sb_mod
 from cast.schemas import responses as resp_mod
 from knowledge import query as _kq, salience as salience_presets, scene_state
 from models import location as location_mod, scene as scene_mod

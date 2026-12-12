@@ -32,7 +32,7 @@ from unittest.mock import AsyncMock, Mock
 import allure
 import pytest
 
-from cast import director_execution
+from cast.director import execution as director_execution
 from knowledge.memory import MemoryManager
 from models import (
     game_state as gs_mod,

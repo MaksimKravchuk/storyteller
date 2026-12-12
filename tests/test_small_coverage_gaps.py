@@ -6,7 +6,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast.scene_place import UNKNOWN_SCENE_LOCATION, place_key, resolve_scene_location_id
+from cast.scene.place import UNKNOWN_SCENE_LOCATION, place_key, resolve_scene_location_id
 from config import load_config
 from knowledge import node as node_mod, query as query_mod
 from prompts.base_template import PromptSection, PromptTemplate

@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.data_miner import DataMiner
+from cast.performers.data_miner import DataMiner
 from cast.schemas.responses import SearchTermsResponse, SettingResponse
 from config import Config
 from engine.factory import create_engine

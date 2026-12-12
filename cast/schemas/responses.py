@@ -43,7 +43,7 @@ class SceneResponse(BaseModel):
     time_of_day: str | None = None
 
 
-# Fields that the original ``cast/data_miner.py`` code coerces with ``... or []``
+# Fields that the original ``cast/performers/data_miner.py`` code coerces with ``... or []``
 # because the LLM sometimes returns JSON ``null`` for empty collections.
 _NULLABLE_LIST_FIELDS = (
     "key_persons",
@@ -117,7 +117,7 @@ class SettingResponse(BaseModel):
 class ItemListResponse(BaseModel):
     """Typed view of the batch-expansion Item Generator response.
 
-    Mirrors ``cast/item_generator.py::_expand_inventory`` which reads
+    Mirrors ``cast/performers/item_generator.py::_expand_inventory`` which reads
     ``response.get("items", [])``. The schema field is named
     ``expanded`` to avoid shadowing ``dict.items``; the LLM still
     emits the JSON key ``items``, routed here via ``alias``.
@@ -131,7 +131,7 @@ class ItemListResponse(BaseModel):
 class ItemExamineResponse(BaseModel):
     """Typed view of the single-item examination response.
 
-    Mirrors ``cast/item_generator.py::_examine_item`` which reads
+    Mirrors ``cast/performers/item_generator.py::_examine_item`` which reads
     ``response.get("description", item_name)``. The schema default is
     the empty string; the caller still falls back to the item name
     when the LLM omits the description.
@@ -159,7 +159,7 @@ class ObjectInteractionResponse(BaseModel):
 
 
 class ObjectInteractionResult(NamedTuple):
-    """Bundled outputs of :func:`cast.director_object_interaction.apply_object_interactions`.
+    """Bundled outputs of :func:`cast.director.object_interaction.apply_object_interactions`.
 
     ``narrations`` are the short physical descriptions routed into
     ``TurnOutputs.object_interactions`` so the Narrator inlines them

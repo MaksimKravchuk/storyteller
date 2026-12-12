@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from typing import Awaitable, Callable
 from unittest.mock import AsyncMock
 
-from cast import actor as actor_mod, director, narrator as narrator_mod, npc_generator, scene_builder
+from cast.director import director
+from cast.performers import actor as actor_mod, narrator as narrator_mod, npc_generator, scene_builder
 from cast.schemas import turn_outputs as turn_outputs_mod
 from knowledge.memory import MemoryManager
 from knowledge.query import KnowledgeQueryEngine

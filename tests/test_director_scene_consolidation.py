@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_execution
+from cast.director import execution as director_execution
 from knowledge.memory import MemoryManager
 from models import scene as scene_mod, scene_action_log as scene_action_log_mod
 from models.game_state import GameState

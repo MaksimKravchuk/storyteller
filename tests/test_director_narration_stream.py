@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.director_execution import PlanExecutor
+from cast.director.execution import PlanExecutor
 from cast.schemas.turn_outputs import TurnOutputs
 from models.scene import Scene
 from tests._factories import make_game_state

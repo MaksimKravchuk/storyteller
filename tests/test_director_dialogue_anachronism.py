@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import allure
 import pytest
 
-from cast import director_dialogue as dlg_mod
+from cast.director import dialogue as dlg_mod
 from cast.schemas.responses import AnachronismAssessment
 from knowledge import salience as salience_presets
 from knowledge.memory import MemoryManager

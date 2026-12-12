@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import wait_detection
+from cast.scene import wait_detection
 from cast.schemas import chronicler_response, turn_outputs
 from models import location as location_mod, world_state
 from tests import _cast_helpers, director_helpers

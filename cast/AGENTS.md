@@ -20,33 +20,42 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
 
 # Contents
 
-- `base_performer_class.py` — `BasePerformer`: `set_context`, `_send`,
-  `_send_json` (strict schema first, prompt fallback), `_send_tool`, plus
-  the JSON retry helpers.
-- `director*.py` — Director split by concern: routing (also the verb tool
-  definitions), execution (`PlanExecutor`), dialogue, events, retaliation.
-  `director_witness.py` owns witnessed-aggression records and every LOCAL
-  memory about the player (`write_player_memory`: co-witness overhearing,
-  object-interaction witnesses).
-- Performers: `actor.py`, `narrator.py` (also per-NPC dialogue dedup),
-  `scene_builder.py`, `npc_generator.py` (also goal emission), `data_miner.py`,
-  `world_chronicler.py`, `item_generator.py`,
-  `anachronism.py` (also the Director-side assess / encounter memory).
-- NPC autonomy: `npc_ticker.py`, `npc_turn.py`,
-  `npc_background_tick.py` (off-scene resolvers), `npc_opportunity.py`
-  (opportunity clauses + turn gate), `npc_goals.py` (active / tactical /
-  social goal state), `npc_goal_resolution.py` (aftermath + Chronicler goal
-  drafts), `npc_combat.py` (contest outcome + combat memory),
-  `npc_social_events.py` (social consequences + memory), and
-  `npc_common.py` (`find_npc_by_name`, `co_located_witness_ids`).
-- Places and scenes: `scene_place.py`, `place_residents.py`,
-  `scene_log.py` (append API, significance, scene-swap consolidation),
-  `visible_entities.py`.
-- Deterministic helpers: `dice.py`, `emotional_memory.py` (mood + relationship
-  drift), `hostility.py` (incl. `apply_aggressive_turn`),
-  `_reliability_metrics.py`; locale tables `narrator_labels.py` (also WAIT
-  and alias raw-material lines) and `player_gesture_phrases.py`.
-- `schemas/` — typed response payloads; see its own AGENTS.md.
+`cast/` is a strict five-layer DAG; a layer imports only layers above it in
+this list (`schemas → scene → npc → performers → director`).
+
+- `schemas/` — typed response payloads (incl. `witness.py`
+  `WitnessedAggression`); see its own AGENTS.md.
+- `scene/` (layer 1) — `log.py` (append API, significance, scene-swap
+  consolidation), `place.py`, `residents.py`, `schedule.py` (occupation
+  schedules: `get_schedule_for`, `is_on_shift`), `visible_entities.py`,
+  `player_context.py`, `wait_detection.py`; locale table
+  `player_gesture_phrases.py`.
+- `npc/` (layer 2) — deterministic NPC rules and autonomy: `dice.py`,
+  `emotional_memory.py` (mood + relationship drift), `hostility.py` (incl.
+  `apply_aggressive_turn`), `known_npcs.py`, `common.py` (`find_npc_by_name`,
+  `co_located_witness_ids`, `is_guard_occupation`, target-UUID resolvers),
+  `ticker.py`, `turn.py`, `background_tick.py` (off-scene resolvers),
+  `opportunity.py` (opportunity clauses + turn gate), `goals.py` (active /
+  tactical / social goal state), `goal_resolution.py` (aftermath + Chronicler
+  goal drafts), `combat.py` (contest outcome + combat memory), and
+  `social_events.py` (social consequences + memory).
+- `performers/` (layer 3) — `base.py` (`BasePerformer`: `set_context`,
+  `_send`, `_send_json` (strict schema first, prompt fallback), `_send_tool`,
+  plus the JSON retry helpers), `actor.py`, `actor_config.py`,
+  `actor_memory.py`, `narrator.py` (also per-NPC dialogue dedup),
+  `scene_builder.py`, `npc_generator.py` (also goal emission),
+  `data_miner.py`, `world_chronicler.py`, `item_generator.py`,
+  `anachronism.py` (Director-side assess); locale table `narrator_labels.py`
+  (also WAIT and alias raw-material lines).
+- `director/` (layer 4) — `director.py` (`Director`), split by concern:
+  `routing.py` (also the verb tool definitions), `execution.py`
+  (`PlanExecutor`), `dialogue.py`, `dialogue_helpers.py`, `events.py`,
+  `context.py`, `object_interaction.py`, `retaliation.py`. `witness.py` owns
+  witnessed-aggression records, the anachronism encounter memory
+  (`record_anachronism_encounter`) and every LOCAL memory about the player
+  (`write_player_memory`: co-witness overhearing, object-interaction
+  witnesses).
+- `_reliability_metrics.py` — `record_fallback`, shared by all layers.
 
 # Local Rules
 
@@ -56,21 +65,21 @@ call-chain logging. Prompt text belongs in `prompts/`, provider wire details in
 - Coordinate schema changes with [cast schemas](/cast/schemas/AGENTS.md) and
   prompt changes with [prompts](/prompts/AGENTS.md).
 - Narrative-affecting behavior may require approved benchmark evidence.
-- `dice.py` is in the mutation-testing scope (ADR-0005); keep it pure.
+- `npc/dice.py` is in the mutation-testing scope (ADR-0005); keep it pure.
 
 # Patterns
 
 - New performer: subclass `BasePerformer`, pick the locale bundle in
-  `__init__` (`get_narrator_prompts(language)` in `narrator.py`), feed vars via
+  `__init__` (`get_narrator_prompts(language)` in `performers/narrator.py`), feed vars via
   `set_context(...)`, implement async `act()`.
 - Structured output: `_send_json(prompt, response_model=SceneResponse)` as in
-  `scene_builder.py`; the strict path degrades on `NotImplementedError`.
+  `performers/scene_builder.py`; the strict path degrades on `NotImplementedError`.
 - Player-visible NPC names go through `NPCCard.label_for_player`, as in
-  `npc_ticker._departure_line` (ADR-0007 departure-names).
+  `npc/ticker.py`'s `_departure_line` (ADR-0007 departure-names).
 - Cold fallbacks call `record_fallback(agent, reason)` from
-  `_reliability_metrics.py` (see `narrator.py`, `data_miner.py`).
+  `_reliability_metrics.py` (see `performers/narrator.py`, `performers/data_miner.py`).
 - Locale-dependent phrases live in `make_locale_lookup` tables
-  (`narrator_labels.py`, `player_gesture_phrases.py`), never inline strings.
+  (`performers/narrator_labels.py`, `scene/player_gesture_phrases.py`), never inline strings.
 - Keep a feature in one cohesive module up to the 15-member budget; split
   only past it, into underscore-private helper modules.
 - Graph memory writes and per-NPC state mutations are synchronous: apply them

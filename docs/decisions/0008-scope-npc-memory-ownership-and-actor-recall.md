@@ -6,7 +6,7 @@ governs:
   - knowledge/graph.py
   - knowledge/query.py
   - db/repo_saver.py
-  - cast/actor_memory.py
+  - cast/performers/actor_memory.py
   - prompts/actor_prompts.py
   - prompts/en/actor.md
   - prompts/ru/actor.md
@@ -15,14 +15,14 @@ governs:
   - tests/prompts/test_consumer_seam_contract.py
   - tests/test_prompt_localization.py
   - db/converters/knowledge.py
-  - cast/actor.py
+  - cast/performers/actor.py
 ---
 # ADR-0008: Scope NPC Memory Ownership And Actor Recall
 
 Date: 2026-05-31
 Status: Accepted
 Decision owner: Max
-Related: `knowledge/graph.py`, `knowledge/query.py`, `db/repo_saver.py`, `cast/actor_memory.py`, `prompts/actor_prompts.py`, `prompts/actor_prompts_ru.py`, ADR-0002, ADR-0005
+Related: `knowledge/graph.py`, `knowledge/query.py`, `db/repo_saver.py`, `cast/performers/actor_memory.py`, `prompts/actor_prompts.py`, `prompts/actor_prompts_ru.py`, ADR-0002, ADR-0005
 
 ## Context
 
@@ -124,7 +124,7 @@ What future agents must preserve:
 - `knowledge/query.py`
 - `db/converters/knowledge.py`
 - `db/repo_saver.py`
-- `cast/actor.py`
-- `cast/actor_memory.py`
+- `cast/performers/actor.py`
+- `cast/performers/actor_memory.py`
 - `prompts/actor_prompts.py`
 - `prompts/actor_prompts_ru.py`

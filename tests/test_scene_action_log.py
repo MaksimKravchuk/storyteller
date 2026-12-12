@@ -8,7 +8,7 @@ import allure
 import pytest
 from pydantic import ValidationError
 
-from cast import scene_log as scene_log_mod
+from cast.scene import log as scene_log_mod
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene_action_log import ActorKind, SceneActionEntry, this_turn_npc_replies

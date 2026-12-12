@@ -1,7 +1,7 @@
 """Regression tests for :mod:`knowledge.memory_preservation`.
 
 Covers the pure function ``preserve_departing_npc_memories`` in
-isolation from :class:`cast.npc_ticker.NPCTicker` — the integration
+isolation from :class:`cast.npc.ticker.NPCTicker` — the integration
 path through the ticker is tested in ``tests/test_npc_ticker.py``.
 """
 

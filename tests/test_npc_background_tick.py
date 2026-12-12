@@ -7,8 +7,8 @@ from unittest.mock import patch
 import allure
 import pytest
 
-from cast.dice import ContestOutcome
-from cast.npc_background_tick import NPCBackgroundTicker
+from cast.npc.dice import ContestOutcome
+from cast.npc.background_tick import NPCBackgroundTicker
 from models.goal import Goal, GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.location import Location
 from models.npc_card import NPCCard
@@ -109,7 +109,7 @@ class TestNPCBackgroundTicker:
         memory = RecordingMemoryManager()
 
         ticker = NPCBackgroundTicker(state, memory)
-        with patch("cast.npc_common.roll_contest", return_value=_FORCED_KILL_ROLL):
+        with patch("cast.npc.common.roll_contest", return_value=_FORCED_KILL_ROLL):
             ticker.tick(hours_advanced=8.0)
 
         assert target.physical_status == "dead"
@@ -178,7 +178,7 @@ class TestOffSceneNonKillResolvers:
             actor.physical_status = "wounded"
 
         ticker = NPCBackgroundTicker(state, RecordingMemoryManager())
-        with patch("cast.npc_common.roll_contest", side_effect=AssertionError("non-KILL resolver used dice")):
+        with patch("cast.npc.common.roll_contest", side_effect=AssertionError("non-KILL resolver used dice")):
             ticker.tick(hours_advanced=8.0)
 
         assert actor.life_goal.turns_pursued == 1
@@ -383,7 +383,7 @@ class TestOffSceneNonKillResolvers:
         _move_actor_offscene(state, brutus, victim)
 
         ticker = NPCBackgroundTicker(state, RecordingMemoryManager())
-        with patch("cast.npc_common.roll_contest", return_value=_FORCED_KILL_ROLL):
+        with patch("cast.npc.common.roll_contest", return_value=_FORCED_KILL_ROLL):
             ticker.tick(hours_advanced=8.0)
 
         assert victim.physical_status == "dead"

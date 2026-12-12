@@ -4,7 +4,7 @@
   so the Actor prompt no longer depends on the LLM remembering to emit
   ``[MOOD:]``.
 - Hostility history persists onto the NPCCard (FIFO, cap 3).
-- Once an NPC's hostility crosses :data:`cast.hostility.RETALIATION_THRESHOLD`,
+- Once an NPC's hostility crosses :data:`cast.npc.hostility.RETALIATION_THRESHOLD`,
   the retaliation phase is *forced* to roll even when the dialogue call
   already resolved a defensive combat contest — so repeat assaults get an
   offensive counter-attack on the same turn.
@@ -18,8 +18,8 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_retaliation, hostility, npc_common
-from cast.dice import AggressionRoll
+from cast.director import retaliation as director_retaliation
+from cast.npc import common as npc_common, dice as npc_dice, hostility
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
 from tests._cast_helpers import aggressive_route
@@ -42,8 +42,8 @@ _ATTACK_ROLL = 15
 _IDLE_JSON = '{"action": "guard watches", "type": "IDLE", "target": null}'
 
 
-def _force_attack(mood: str, _rng: Any = None) -> AggressionRoll:
-    return AggressionRoll(
+def _force_attack(mood: str, _rng: Any = None) -> npc_dice.AggressionRoll:
+    return npc_dice.AggressionRoll(
         will_attack=True,
         roll=_ATTACK_ROLL,
         threshold=5,

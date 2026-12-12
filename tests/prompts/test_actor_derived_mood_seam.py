@@ -15,8 +15,10 @@ from uuid import uuid4
 import allure
 import pytest
 
-from cast import actor as actor_mod, director_dialogue, emotional_memory as em
-from cast.hostility import _MOOD_INTENSITY
+from cast.director import dialogue as director_dialogue
+from cast.npc import emotional_memory as em
+from cast.performers import actor as actor_mod
+from cast.npc.hostility import _MOOD_INTENSITY
 from knowledge import charge
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine

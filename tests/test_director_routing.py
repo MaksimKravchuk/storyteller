@@ -7,8 +7,8 @@ import asyncio
 import allure
 import pytest
 
-from cast.director_context import TURN_COUNTING_ACTIONS
-from cast.director_routing import ACTION_TOOLS
+from cast.director.context import TURN_COUNTING_ACTIONS
+from cast.director.routing import ACTION_TOOLS
 from cast.schemas.action_plan import TalkPlan
 from cast.schemas.turn_outputs import TurnOutputs
 from models.scene import Scene, SceneNPC

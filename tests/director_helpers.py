@@ -6,7 +6,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
-from cast.director import Director
+from cast.director.director import Director
 from cast.schemas import action_plan as plan_mod
 from knowledge import graph as _kg, memory as _km
 from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod

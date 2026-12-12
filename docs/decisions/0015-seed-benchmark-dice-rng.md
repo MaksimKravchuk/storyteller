@@ -3,7 +3,7 @@ type: Decision
 title: "Seed the dice RNG in benchmark mode"
 status: stable
 governs:
-  - cast/dice.py
+  - cast/npc/dice.py
   - benchmarks/harness/runner.py
   - llm/turn_event_logger.py
   - tests/test_dice.py
@@ -14,14 +14,14 @@ governs:
 Date: 2026-06-22
 Status: Accepted
 Decision owner: Storyteller engineering
-Related: ADR-0003 (engine temperature pinning), ADR-0009 (CI benchmark comparison), ADR-0013 (Bayesian comparison), `cast/dice.py`, `benchmarks/harness/runner.py`, PR #327
+Related: ADR-0003 (engine temperature pinning), ADR-0009 (CI benchmark comparison), ADR-0013 (Bayesian comparison), `cast/npc/dice.py`, `benchmarks/harness/runner.py`, PR #327
 
 ## Context
 
 The benchmark harness scores narration on curated scenarios and compares
 "previous main → this PR" (ADR-0009/0013). ADR-0003 pins LLM temperature
 so model sampling is as stable as possible, but **dice were never seeded**:
-`cast/dice.py` rolled every contest with a fresh, unseeded
+`cast/npc/dice.py` rolled every contest with a fresh, unseeded
 `random.Random()`. Combat/autonomy scenarios (`npc_autonomy_murder_plot`,
 `escalation_guard_assault`, …) therefore drew different d20s on every run,
 so the same code produced different clash outcomes → different narration →
@@ -32,10 +32,10 @@ proving the run, not the code, was the variable.
 
 ## Decision
 
-Add an **installable seed base** to `cast/dice.py` and set it per scenario
+Add an **installable seed base** to `cast/npc/dice.py` and set it per scenario
 iteration in the benchmark runner:
 
-1. `cast/dice.py` gains `set_dice_seed_base(base)` plus `seed_task_dice(key)`,
+1. `cast/npc/dice.py` gains `set_dice_seed_base(base)` plus `seed_task_dice(key)`,
    backed by two module-level `ContextVar`s (matching the codebase's
    swappable-state precedent in `llm/turn_event_logger.py`). `roll_contest` /
    `roll_aggression` draw from a base-seeded RNG when a base is installed, else
@@ -125,7 +125,7 @@ What future agents must preserve:
 
 ## Related files
 
-- `cast/dice.py`
+- `cast/npc/dice.py`
 - `benchmarks/harness/runner.py`
 - `tests/test_dice.py`
 - `tests/test_benchmarks_harness.py`

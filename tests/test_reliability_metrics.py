@@ -132,12 +132,12 @@ def _raise_collect_failure(*_args, **_kwargs) -> None:
 @allure.title("Narrator output is byte-identical when a fallback site fires under metering")
 @pytest.mark.asyncio
 async def test_narration_byte_identical_when_fallback_fires(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Forces ``cast.visible_entities.collect_for_turn`` to raise so the Narrator's
+    """Forces ``cast.scene.visible_entities.collect_for_turn`` to raise so the Narrator's
     ``record_fallback("narrator", "visible_entities")`` site actually trips inside
     one of the two runs. Output must still match the un-metered baseline; if it
     diverges, metering has gained an unintended control-flow effect.
     """
-    monkeypatch.setattr("cast.narrator.visible_entities.collect_for_turn", _raise_collect_failure)
+    monkeypatch.setattr("cast.performers.narrator.visible_entities.collect_for_turn", _raise_collect_failure)
 
     reliability_metrics.reliability_counters.set(None)
     without_metering = await _run_once()

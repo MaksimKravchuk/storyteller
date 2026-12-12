@@ -17,7 +17,7 @@ import pytest
 
 from cast.schemas.chronicler_response import ChroniclerResponse
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
-from cast.world_chronicler import WorldChronicler
+from cast.performers.world_chronicler import WorldChronicler
 from models.world_state import WorldThread
 from tests import director_helpers
 from tests.e2e._real_llm import real_llm_for

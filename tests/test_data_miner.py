@@ -1,4 +1,4 @@
-"""Tests for cast.data_miner.DataMiner — two-step research flow and Wikipedia fan-out."""
+"""Tests for cast.performers.data_miner.DataMiner — two-step research flow and Wikipedia fan-out."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.data_miner import DataMiner
+from cast.performers.data_miner import DataMiner
 from cast.schemas.responses import (
     SearchTermsResponse,
     SettingEvent,

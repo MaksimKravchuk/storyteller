@@ -51,7 +51,7 @@ Template-only rendering or locale-parity checks stay in `tests/`
 
 - Capture at the LLM seam:
   `llm_client.send_message.call_args.kwargs["system_prompt"]`, the same
-  place `cast/base_performer_class.py` writes to.
+  place `cast/performers/base.py` writes to.
 - Build state with `state_mod.build_maximal_game_state()` and reuse
   `kwargs_mod` helpers, as `test_actor_derived_mood_seam.py` does.
 - Prove a new guard is load-bearing by breaking it on purpose with

@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import typing
 
-from cast import (
+from cast.director import director as director_mod
+from cast.performers import (
     anachronism as anachronism_mod,
     data_miner as data_miner_mod,
-    director as director_mod,
+    item_generator as item_gen_mod,
+    narrator as narrator_mod,
+    npc_generator as npc_gen_mod,
+    scene_builder as scene_builder_mod,
+    world_chronicler as world_chronicler_mod,
 )
-from cast import item_generator as item_gen_mod, world_chronicler as world_chronicler_mod
-from cast import narrator as narrator_mod, npc_generator as npc_gen_mod, scene_builder as scene_builder_mod
 from defaults.models import ModelConfig
 from knowledge import memory as memory_mod
 from llm.factory import create_llm_client
@@ -83,7 +86,7 @@ def restore_actors(
 
     Each NPC is also (re-)registered as a graph node so memory edges have a valid endpoint.
     """
-    from cast.actor import Actor
+    from cast.performers.actor import Actor
     from knowledge.query import KnowledgeQueryEngine
 
     knowledge_graph = game_state.knowledge_graph

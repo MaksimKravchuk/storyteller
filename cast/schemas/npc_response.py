@@ -33,7 +33,7 @@ class NPCGoalDraft(BaseModel):
     tactical-tier kinds (DEFEND/EAT/ERRAND/REST/FLEE_SCENE) plus
     ACQUIRE / FLEE are excluded by prompt convention; the schema accepts
     the full enum and the applier in
-    :class:`cast.npc_generator.NPCGenerator` filters out unfit kinds
+    :class:`cast.performers.npc_generator.NPCGenerator` filters out unfit kinds
     rather than failing the whole response.
 
     ``target_name`` is a free-form name string the LLM picks from the
@@ -75,7 +75,7 @@ class NPCResponse(BaseModel):
     """Typed view of the fields the LLM produces for a single NPC card.
 
     Field defaults mirror the ``.get(key, default)`` semantics of the
-    original ``cast/npc_generator.py`` code. ``uuid`` and ``location_id``
+    original ``cast/performers/npc_generator.py`` code. ``uuid`` and ``location_id``
     are intentionally absent — those are stamped by the generator
     caller from the current game state, not by the LLM.
 

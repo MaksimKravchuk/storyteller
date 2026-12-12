@@ -127,7 +127,7 @@ def _render_log_for_summariser(
     player_appearance: str | None = None,
 ) -> str:
     """Flatten the scene log into a transcript the summariser prompt can read."""
-    from cast.scene_log import render_scene_log_entry_body
+    from cast.scene.log import render_scene_log_entry_body
 
     return "\n".join(render_scene_log_entry_body(entry, player_appearance) for entry in entries)
 

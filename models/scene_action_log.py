@@ -4,9 +4,9 @@ Each :class:`SceneActionEntry` records one chronological event in the
 current scene — a player action, an NPC action/dialogue, or an ambient
 witnessed event. The list is kept on
 :attr:`models.game_state.GameState.scene_action_log`. At scene swap
-:func:`cast.scene_log.consolidate_outgoing_scene` hands it to
+:func:`cast.scene.log.consolidate_outgoing_scene` hands it to
 :func:`knowledge.scene_consolidation.consolidate_scene` for long-term
-memory, then :mod:`cast.director_execution` clears the list (the
+memory, then :mod:`cast.director.execution` clears the list (the
 consolidate-then-clear ordering lives there, not in ``consolidate_outgoing_scene``).
 
 NPCs see a chronological render of the log on every turn so they can

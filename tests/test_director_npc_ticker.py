@@ -18,7 +18,8 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_execution, schemas as _cast_schemas
+from cast import schemas as _cast_schemas
+from cast.director import execution as director_execution
 from models import (
     game_state as gs_mod,
     location as location_mod,

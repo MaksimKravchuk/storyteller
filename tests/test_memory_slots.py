@@ -17,15 +17,13 @@ from unittest.mock import AsyncMock, MagicMock
 import allure
 import pytest
 
-from typing import Any
-
-from cast import (
-    npc_combat as combat_mod,
-    director_dialogue as dlg_mod,
-    director_dialogue_helpers as dlg_helpers,
-    director_events as events_mod,
-    director_witness as director_witness_mod,
+from cast.director import (
+    dialogue as dlg_mod,
+    dialogue_helpers as dlg_helpers,
+    events as events_mod,
+    witness as director_witness_mod,
 )
+from cast.npc import combat as combat_mod
 from db.converters import knowledge as kn_conv
 from knowledge import (
     graph as kg_mod,
@@ -46,7 +44,7 @@ from timeline import (
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Structured memory slots")]
 
 
-def _slots_of(node: Any) -> tuple[object, ...]:
+def _slots_of(node) -> tuple[object, ...]:
     """The four structured slots as a (subject, object, action, outcome) tuple."""
     return (node.subject, node.object, node.action, node.outcome)
 
@@ -173,7 +171,7 @@ class TestDialogueSummaryPairCarriesSlots:
     def test_pairs_include_speaker_listener_action(self) -> None:
         npc = NPCCard(name="Marcus", occupation="merchant")
         npc.uuid = helpers.MARCUS
-        work_items: list[tuple[Any, Any, str, Any]] = [(npc, object(), "Player: hello\n", None)]
+        work_items: list[tuple] = [(npc, object(), "Player: hello\n", None)]
         entries = [{"npc_name": "Marcus", "response": "Hail, traveller."}]
 
         pairs = dlg_helpers.format_dialogue_summary_pairs(
@@ -234,7 +232,7 @@ class TestCowitnessSlotsAtConsumerSeam:
         marcus = state.npcs[helpers.MARCUS]
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
 
-        work_items: list[tuple[Any, Any, str, Any]] = [(marcus, object(), "Player: hello\n", None)]
+        work_items: list[tuple] = [(marcus, object(), "Player: hello\n", None)]
         entries = [{"npc_name": "Marcus", "response": "Hail."}]
 
         director_witness_mod.broadcast_cowitness_memories(work_items, entries, "hello", state, manager)
@@ -422,7 +420,7 @@ class TestRetaliationSlotsAtConsumerSeam:
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=llm)
 
         handler = dlg_mod.DialogueHandler(state, {}, manager)
-        retaliation_entries: list[dict[str, Any]] = [
+        retaliation_entries: list[dict] = [
             {"npc_uuid": helpers.MARCUS, "npc_name": "Marcus", "response": "*lunges*"},
         ]
 

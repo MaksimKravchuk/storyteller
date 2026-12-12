@@ -7,7 +7,8 @@ from typing import cast
 import allure
 import pytest
 
-from cast import director_events, npc_social_events
+from cast.director import events as director_events
+from cast.npc import social_events as npc_social_events
 from cast.schemas.chronicler_response import ScheduledEventDraft
 from knowledge import charge as charge_presets, memory as memory_mod, node as node_mod, salience as salience_presets
 from models import goal as goal_mod, relationship as relationship_mod

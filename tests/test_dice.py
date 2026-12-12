@@ -9,7 +9,7 @@ from collections.abc import Iterator
 import allure
 import pytest
 
-from cast import dice as dice_mod
+from cast.npc import dice as dice_mod
 
 AGGRESSION_THRESHOLDS = dice_mod.AGGRESSION_THRESHOLDS
 CONTEST_SKILL_MAP = dice_mod.CONTEST_SKILL_MAP

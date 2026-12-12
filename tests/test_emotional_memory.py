@@ -8,8 +8,8 @@ import allure
 import pytest
 from pydantic import ValidationError
 
-from cast import emotional_memory as em
-from cast.hostility import _MOOD_INTENSITY, apply_llm_mood_update, bump_hostility
+from cast.npc import emotional_memory as em
+from cast.npc.hostility import _MOOD_INTENSITY, apply_llm_mood_update, bump_hostility
 from knowledge import charge, graph as graph_mod, node as node_mod
 from tests._memory_helpers import attach_memory
 from models import npc_card as npc_card_mod, relationship as relationship_mod, values_vector as values_vector_mod

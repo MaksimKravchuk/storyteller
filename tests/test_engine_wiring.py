@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import allure
 
-from cast.anachronism import AnachronismClassifier
-from cast.director import Director
+from cast.performers.anachronism import AnachronismClassifier
+from cast.director.director import Director
 from defaults.models import ModelConfig
 from engine.engine_wiring import (
     LLMClients,
@@ -155,7 +155,7 @@ def test_restore_actors_creates_and_registers_actor_per_npc(
     director = MagicMock()
     recorder = _ActorRecorder()
 
-    with patch("cast.actor.Actor", side_effect=recorder):
+    with patch("cast.performers.actor.Actor", side_effect=recorder):
         restore_actors(director, game_state, MagicMock(), "English")
         assert len(recorder.created) == 2
         register_calls = director.register_actor.call_args_list
@@ -170,7 +170,7 @@ def test_restore_actors_creates_and_registers_actor_per_npc(
 def test_restore_actors_noop_on_empty_npcs(populated_graph, game_state) -> None:
     """With no NPCs in state, restore_actors must not create or register anything."""
     director = MagicMock()
-    with patch("cast.actor.Actor") as actor_cls:
+    with patch("cast.performers.actor.Actor") as actor_cls:
         restore_actors(director, game_state, MagicMock(), "English")
         actor_cls.assert_not_called()
         director.register_actor.assert_not_called()
@@ -183,6 +183,6 @@ def test_restore_actors_threads_russian_language(sample_npc, populated_graph, ga
     game_state.npcs[sample_npc.uuid] = sample_npc
     director = MagicMock()
     recorder = _ActorRecorder()
-    with patch("cast.actor.Actor", side_effect=recorder):
+    with patch("cast.performers.actor.Actor", side_effect=recorder):
         restore_actors(director, game_state, MagicMock(), "Russian")
         assert recorder.call_kwargs == [{**recorder.call_kwargs[0], "language": "Russian"}]

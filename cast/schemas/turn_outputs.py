@@ -1,7 +1,7 @@
 """Typed contract for the outputs of a single Director turn.
 
-``TurnOutputs`` is the payload the :class:`cast.director_execution.PlanExecutor`
-hands to the :class:`cast.narrator.Narrator`. It replaces an ad-hoc
+``TurnOutputs`` is the payload the :class:`cast.director.execution.PlanExecutor`
+hands to the :class:`cast.performers.narrator.Narrator`. It replaces an ad-hoc
 ``dict[str, Any]`` that previously carried the same fields and was probed
 with ``.get(key, default)`` calls scattered across the narrator.
 
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from pydantic import UUID4, BaseModel, ConfigDict, Field
 
-from cast.director_witness import WitnessedAggression
+from cast.schemas.witness import WitnessedAggression
 from models.scene import Scene
 from models.world_state import WorldThread
 
@@ -42,7 +42,7 @@ class DialogueEntry(BaseModel):
     the game state. Production producers always set the uuid.
 
     ``contest_roll`` carries the human-readable combat/contest summary
-    that ``cast.director_dialogue`` attaches to dialogue entries when
+    that ``cast.director.dialogue`` attaches to dialogue entries when
     the interaction is resolved via a dice roll.
     """
 
@@ -62,7 +62,7 @@ class NPCTurnEntry(BaseModel):
     reason :class:`DialogueEntry` documents.
 
     The field name ``action_type`` mirrors the attribute used on
-    :class:`cast.npc_turn.NPCTurnAction` and avoids shadowing the
+    :class:`cast.npc.turn.NPCTurnAction` and avoids shadowing the
     builtin ``type``.
     """
 
@@ -75,7 +75,7 @@ class NPCTurnEntry(BaseModel):
 class WaitContext(BaseModel):
     """Structured ambient material surfaced on WAIT turns.
 
-    Populated by :meth:`cast.director_execution.PlanExecutor._refresh_scene_ambience`
+    Populated by :meth:`cast.director.execution.PlanExecutor._refresh_scene_ambience`
     so the Narrator can render real world motion (active threads,
     on-shift NPCs, soon-firing events) instead of the pre-KER-20 stub
     line ``"The player waits and observes the surroundings."``.
@@ -112,8 +112,8 @@ class TurnOutputs(BaseModel):
     ``witnessed_events`` carries proximity-witness records for
     aggressive player actions against inanimate targets (KER-18). The
     field is populated inside the object-interaction branch of
-    :class:`cast.director_execution.PlanExecutor` and consumed by
-    :class:`cast.npc_turn.NPCTurnResolver` to inject an incident clause
+    :class:`cast.director.execution.PlanExecutor` and consumed by
+    :class:`cast.npc.turn.NPCTurnResolver` to inject an incident clause
     into the guard NPC-turn prompt. It is intentionally **not** rendered
     by the Narrator — the guard reaction surfaces via ``npc_turns`` and
     the object outcome surfaces via ``object_interactions``, so a

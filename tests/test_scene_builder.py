@@ -1,4 +1,4 @@
-"""Tests for cast.scene_builder.SceneBuilder — scene construction and context fallbacks."""
+"""Tests for cast.performers.scene_builder.SceneBuilder — scene construction and context fallbacks."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast import scene_builder as scene_builder_mod, scene_place as scene_place_mod
+from cast.performers import scene_builder as scene_builder_mod
+from cast.scene import place as scene_place_mod
 from cast.schemas.responses import PointOfInterestResponse, SceneResponse
 from engine.game_engine import _OPENING_SCENE_PROMPT
 from models import location as location_mod, npc_card as npc_card_mod, scene as scene_mod
@@ -49,8 +50,6 @@ class TestSceneBuilder:
         assert isinstance(scene, Scene)
         # SceneResponse.location_id is the LLM-emitted str "forum"; SceneBuilder
         # rewrites it through coerce_scene_location_id to the all-zero sentinel.
-        from cast.scene_place import UNKNOWN_SCENE_LOCATION
-
         assert scene.location_id == UNKNOWN_SCENE_LOCATION
         assert scene.description == "A crowded plaza."
         assert len(scene.npcs_present) == 2
@@ -85,7 +84,6 @@ class TestSceneBuilder:
         builder = SceneBuilder(llm_client=MagicMock())
         with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=SceneResponse())):
             scene = await builder.act("look", {"game_state": game_state})
-        from cast.scene_place import UNKNOWN_SCENE_LOCATION
 
         assert scene.location_id == UNKNOWN_SCENE_LOCATION
         assert scene.description == ""

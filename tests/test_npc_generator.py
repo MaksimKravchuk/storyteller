@@ -1,4 +1,4 @@
-"""Tests for cast.npc_generator.NPCGenerator — batch NPC card generation and context caps."""
+"""Tests for cast.performers.npc_generator.NPCGenerator — batch NPC card generation and context caps."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.npc_generator import NPCGenerator
-from cast.scene_place import UNKNOWN_SCENE_LOCATION
+from cast.performers.npc_generator import NPCGenerator
+from cast.scene.place import UNKNOWN_SCENE_LOCATION
 from cast.schemas.npc_response import NPCAttributes, NPCResponse
 from db.converters import npc as npc_conv
 from models.npc_card import NPCCard

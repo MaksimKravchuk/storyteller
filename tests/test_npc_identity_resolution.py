@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_dialogue as _dlg_mod, director_object_interaction as _doi_mod
+from cast.director import dialogue as _dlg_mod, object_interaction as _doi_mod
 from cast.schemas import responses as _resp_mod
 from db.converters.knowledge import knowledge_node_to_row, row_to_knowledge_node
 from knowledge import (
