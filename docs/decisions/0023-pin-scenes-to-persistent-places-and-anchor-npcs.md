@@ -3,7 +3,7 @@ type: Decision
 title: "Pin scenes to persistent places and anchor NPCs to them"
 status: draft
 governs:
-  - db/converters/location.py
+  - db/converters/world.py
   - tests/test_scene_place.py
   - tests/test_npc_place_persistence.py
   - tests/test_scene_builder.py
@@ -147,4 +147,4 @@ What future agents must preserve:
 - `cast/npc_generator.py` (`_taken_names`)
 - `knowledge/memory.py` (summariser prompt)
 - `prompts/scene_builder_prompts.py`, `prompts/scene_builder_prompts_ru.py`
-- `db/converters/location.py` (already persists `npcs_present` and `connected_locations`)
+- `db/converters/world.py` (formerly `location.py`; already persists `npcs_present` and `connected_locations`)

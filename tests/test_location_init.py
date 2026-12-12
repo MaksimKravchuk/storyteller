@@ -5,7 +5,7 @@ from uuid import uuid4
 import allure
 
 from cast.narrator import _resolve_current_location
-from db.converters.location import location_to_row
+from db.converters.world import location_to_row
 from engine.setting_seed import materialise_setting_locations
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState

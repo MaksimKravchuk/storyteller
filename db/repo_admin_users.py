@@ -18,6 +18,19 @@ _SESSION_COUNT_KEY = "session_count"
 _PROMPT_TOKENS_KEY = "prompt_tokens"
 _COMPLETION_TOKENS_KEY = "completion_tokens"
 _TOTAL_TOKENS_KEY = "total_tokens"
+# Session summary columns shared by the admin session list and the user detail page.
+SESSION_SUMMARY_COLUMNS = (
+    tbl.sessions.c.id,
+    tbl.sessions.c.web_player_id,
+    tbl.sessions.c.state,
+    tbl.sessions.c.language,
+    tbl.sessions.c.title,
+    tbl.sessions.c.created_at,
+    tbl.sessions.c.updated_at,
+    tbl.game_states.c.turn_count,
+    tbl.game_states.c.game_clock,
+    tbl.game_states.c.game_time,
+)
 
 
 def with_total_tokens(row: dict[str, Any]) -> dict[str, Any]:
@@ -138,16 +151,7 @@ async def _user_sessions(session: AsyncSession, account_id: str) -> list[dict]:
     usage = _usage_subquery(logs.c.session_id, logs.c.session_id)
     stmt = (
         select(
-            tbl.sessions.c.id,
-            tbl.sessions.c.web_player_id,
-            tbl.sessions.c.state,
-            tbl.sessions.c.language,
-            tbl.sessions.c.title,
-            tbl.sessions.c.created_at,
-            tbl.sessions.c.updated_at,
-            tbl.game_states.c.turn_count,
-            tbl.game_states.c.game_clock,
-            tbl.game_states.c.game_time,
+            *SESSION_SUMMARY_COLUMNS,
             tbl.game_states.c.conversation_log,
             tbl.game_states.c.scene_conversation_log,
             tbl.game_states.c.scene_action_log,
@@ -181,14 +185,7 @@ async def _load_user_feedback(session: AsyncSession, account_id: str) -> list[di
     user_id_col = cast(tbl.beta_feedback.c.user_id, String)
     stmt = (
         select(
-            tbl.beta_feedback.c.id,
-            tbl.beta_feedback.c.user_id,
-            tbl.beta_feedback.c.user_email,
-            tbl.beta_feedback.c.game_id,
-            tbl.beta_feedback.c.turn_number,
-            tbl.beta_feedback.c.category,
-            tbl.beta_feedback.c.message,
-            tbl.beta_feedback.c.created_at,
+            *repo_accounts.FEEDBACK_COLUMNS,
             tbl.settings.c.name.label("setting"),
         )
         .outerjoin(tbl.game_states, tbl.game_states.c.id == tbl.beta_feedback.c.game_id)

@@ -11,7 +11,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from db.converters.scene import scene_to_row
+from db.converters.world import scene_to_row
 from knowledge import (
     graph as graph_mod,
     node as node_mod,

@@ -45,7 +45,7 @@ def _known_npcs(game_state: GameState) -> list[KnownNPC]:
 
     Iterates ``player.known_npcs`` in sorted UUID order so the payload
     is stable across requests — ``known_npcs`` is a ``set`` and
-    :mod:`db.converters.player` persists it sorted, so readers already
+    :mod:`db.converters.world` persists it sorted, so readers already
     expect a deterministic projection. Skips UUIDs that no longer
     resolve to a card — cards can be evicted by the NPC ticker between
     turns while still appearing in ``player.known_npcs``.

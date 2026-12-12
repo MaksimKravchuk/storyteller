@@ -2,7 +2,7 @@
 
 These cover the pure data plumbing for the World Chronicler agent:
 default factories, value defaults on WorldThread, the JSONB round-trip
-via :mod:`db.converters.world_state`, and the
+via :mod:`db.converters.world`, and the
 ``GameState.world_state`` default-factory independence guarantee.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import allure
 
-from db.converters import world_state as conv_world_state
+from db.converters import world as conv_world_state
 from models.game_state import GameState
 from models.world_state import WorldState, WorldThread
 from tests._uuid_helpers import make_uuid

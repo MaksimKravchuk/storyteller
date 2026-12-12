@@ -19,6 +19,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import repo_admin_helpers as helpers, repo_admin_users, tables as tbl
+from db.repo_loader import rows_for_game_state
 
 _COL_ID = "id"
 _DAYS_IN_MONTH = 30
@@ -53,22 +54,12 @@ _RELIABILITY_QUERY = text(
 
 async def fetch_events(session: AsyncSession, session_id: str) -> list[dict]:
     """Get all events for a session."""
-    return await helpers.joined_rows(
-        session,
-        tbl.game_events,
-        session_id,
-        tbl.game_events.c.scheduled_at,
-    )
+    return await helpers.joined_rows(session, tbl.game_events, session_id, order_col=tbl.game_events.c.scheduled_at)
 
 
 async def fetch_scenes(session: AsyncSession, session_id: str) -> list[dict]:
     """Get all scenes (including historical) for a session."""
-    return await helpers.joined_rows(
-        session,
-        tbl.scenes,
-        session_id,
-        tbl.scenes.c.scene_number,
-    )
+    return await helpers.joined_rows(session, tbl.scenes, session_id, order_col=tbl.scenes.c.scene_number)
 
 
 async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
@@ -78,8 +69,8 @@ async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
     game_state_id = (await session.execute(gs_id_stmt)).scalar()
     if not game_state_id:
         return {"nodes": [], "edges": []}
-    nodes = await helpers.joined_rows_by_gs(session, tbl.knowledge_nodes, game_state_id)
-    edges = await helpers.joined_rows_by_gs(session, tbl.knowledge_edges, game_state_id)
+    nodes = await rows_for_game_state(session, tbl.knowledge_nodes, game_state_id)
+    edges = await rows_for_game_state(session, tbl.knowledge_edges, game_state_id)
     return {"nodes": nodes, "edges": edges}
 
 
@@ -165,16 +156,7 @@ class AdminQueries:
         """List sessions with basic game info, optionally filtered by player identity."""
         stmt = (
             select(
-                tbl.sessions.c.id,
-                tbl.sessions.c.web_player_id,
-                tbl.sessions.c.state,
-                tbl.sessions.c.language,
-                tbl.sessions.c.title,
-                tbl.sessions.c.created_at,
-                tbl.sessions.c.updated_at,
-                tbl.game_states.c.turn_count,
-                tbl.game_states.c.game_clock,
-                tbl.game_states.c.game_time,
+                *repo_admin_users.SESSION_SUMMARY_COLUMNS,
                 tbl.accounts.c.id.label("account_id"),
                 tbl.accounts.c.email.label("account_email"),
                 tbl.settings.c.name.label("setting"),

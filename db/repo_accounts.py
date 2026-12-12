@@ -19,9 +19,18 @@ from defaults.entitlements import DEFAULT_USER_PLAN
 _COL_STATUS = "status"
 _INVITED_STATUS = "invited"
 _ACCEPTED_STATUS = "accepted"
-_REVOKED_STATUS = "revoked"
 _FEEDBACK_DEFAULT_LIMIT = 200
 _FEEDBACK_MAX_LIMIT = 1000
+FEEDBACK_COLUMNS = (
+    tbl.beta_feedback.c.id,
+    tbl.beta_feedback.c.user_id,
+    tbl.beta_feedback.c.user_email,
+    tbl.beta_feedback.c.game_id,
+    tbl.beta_feedback.c.turn_number,
+    tbl.beta_feedback.c.category,
+    tbl.beta_feedback.c.message,
+    tbl.beta_feedback.c.created_at,
+)
 
 
 class AccountStore:
@@ -73,7 +82,7 @@ class AccountStore:
         invite = await self.get_invite_by_email(email)
         if invite is None:
             return False
-        return invite[_COL_STATUS] in {_INVITED_STATUS, _ACCEPTED_STATUS} and invite[_COL_STATUS] != _REVOKED_STATUS
+        return invite[_COL_STATUS] in {_INVITED_STATUS, _ACCEPTED_STATUS}
 
 
 def normalize_email(email: str) -> str:
@@ -220,14 +229,7 @@ class FeedbackStore:
         bounded_limit = max(1, min(limit, _FEEDBACK_MAX_LIMIT))
         stmt = (
             select(
-                tbl.beta_feedback.c.id,
-                tbl.beta_feedback.c.user_id,
-                tbl.beta_feedback.c.user_email,
-                tbl.beta_feedback.c.game_id,
-                tbl.beta_feedback.c.turn_number,
-                tbl.beta_feedback.c.category,
-                tbl.beta_feedback.c.message,
-                tbl.beta_feedback.c.created_at,
+                *FEEDBACK_COLUMNS,
                 tbl.sessions.c.id.label("session_id"),
                 tbl.settings.c.name.label("setting"),
                 tbl.accounts.c.email.label("account_email"),

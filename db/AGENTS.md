@@ -25,9 +25,10 @@ domain/ORM conversion. It does not own schema migrations
   scope, and `_adapt_url_for_asyncpg` for managed-Postgres URLs.
 - `repository.py` — `GameRepository` facade that composes the stores below.
 - `repo_saver.py` — `StateSaver`: upsert `game_states`, then delete+insert
-  child rows (`replace_rows`, `upsert_one_to_one`).
+  child rows (`replace_rows`, `upsert_row`).
 - `repo_loader.py` — `StateLoader`: rows back to `GameState`,
-  `KnowledgeGraph`, events.
+  `KnowledgeGraph`, events; `rows_for_game_state` / `load_first_row` are
+  the shared per-game-state reads (admin helpers reuse them).
 - `repo_sessions.py`, `repo_web_games.py` — sessions and the web story
   library (`WebGameStore`, `PosterStore`, `PosterImage`).
 - `repo_accounts.py` — accounts, beta invites, and beta feedback
@@ -58,9 +59,10 @@ domain/ORM conversion. It does not own schema migrations
   `GameRepository` (copy `TurnEventStore` in `repo_ai_logs.py`).
 - Child collections are replaced per save via
   `repo_saver.replace_rows`; one-to-one rows use
-  `upsert_one_to_one` keyed on `game_state_id`.
-- A new `game_states` column goes in both `.values()` and the
-  `on_conflict_do_update` `set_` in `StateSaver.save`.
+  `upsert_row` keyed on `game_state_id`.
+- A new same-named `game_states` column goes in
+  `repo_saver.GAME_STATE_FIELDS`, which feeds the insert, the
+  `on_conflict_do_update` `set_`, and `repo_loader.hydrate_game_state`.
 - Loaders tolerate stale rows: `repo_loader` drops a bad scene-log
   entry loudly instead of failing the whole load.
 - Per-turn metrics ride `turn_events.payload` via `record_turn_event`, not a

@@ -67,7 +67,7 @@ This is **shape** correctness only. Whether the Director *picks the right* Plan 
 
 ### 2. Schema / model invariants & DB round-trip
 
-Surface: `models/*.py`, `db/converters/*.py` (especially `event.py`, `knowledge.py`, `location.py`, `npc.py`, `player.py`, `scene.py`, `setting.py`, `world_state.py`, `_common.py`), `tests/test_db_converters.py` (the precedent).
+Surface: `models/*.py`, `db/converters/*.py` (`world.py`, `knowledge.py`, `npc.py`, `_common.py`), `tests/test_db_converters.py` (the precedent).
 
 Check:
 
