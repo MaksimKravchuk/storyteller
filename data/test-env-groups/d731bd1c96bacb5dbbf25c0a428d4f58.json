@@ -1,0 +1,1 @@
+{"id":"d731bd1c96bacb5dbbf25c0a428d4f58","fullName":"tests.test_search_clients#test_factory_unknown_provider_raises","name":"create_search_client raises ValueError for an unknown provider","status":"passed","testResultsByEnv":{"default":"8442e2b0ff32deea185afdd3812312f2"}}

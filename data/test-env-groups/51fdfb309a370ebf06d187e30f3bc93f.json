@@ -1,0 +1,1 @@
+{"id":"51fdfb309a370ebf06d187e30f3bc93f","fullName":"tests.test_effect_memory.TestEmitMemoryScopeAndGuards#test_death_alone_emits_city_rumor","name":"A death with no co-located witness still emits the CITY-scope rumor","status":"passed","testResultsByEnv":{"default":"6693b2e52e2556e3025c4fcb77b1e1e5"}}

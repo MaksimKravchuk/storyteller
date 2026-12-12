@@ -1,0 +1,1 @@
+{"id":"2161ec1b2339959521e733b788d8a125","fullName":"tests.test_npc_turn.TestBuildTurnPromptOpportunityWindow#test_opportunity_clause","name":"Opportunity clause: peaceful peer with no hostile signals sees the baseline routine nudge","status":"passed","testResultsByEnv":{"default":"5a363e81107db46cd9319c3aa62067f1"}}

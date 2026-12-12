@@ -1,1 +1,1 @@
-{"id":"8617eb5e3c2caf1a8959d0f59d210663","fullName":"tests.test_small_coverage_gaps.TestApiKeyForProvider#test_openai","name":"get_api_key_for_provider returns the openai key for the openai provider","status":"passed","testResultsByEnv":{"default":"fb093cd7b6657cd7fa1842f3a02e7bff"}}
+{"id":"8617eb5e3c2caf1a8959d0f59d210663","fullName":"tests.test_small_coverage_gaps.TestApiKeyForProvider#test_openai","name":"get_api_key_for_provider returns the openai key for the openai provider","status":"passed","testResultsByEnv":{"default":"f7d140da0b045fbe1fb190c0d0dea3dc"}}

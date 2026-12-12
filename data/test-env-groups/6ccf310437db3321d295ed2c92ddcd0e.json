@@ -1,1 +1,0 @@
-{"id":"6ccf310437db3321d295ed2c92ddcd0e","fullName":"tests.test_npc_turn.TestBuildTurnPromptOpportunityWindow#test_knowledge_only_gate_fires_clause","name":"Violent knowledge fact naming a co-located NPC fires the clause without any relationship","status":"passed","testResultsByEnv":{"default":"548a1d5b0112a4f201c359df0e18206c"}}

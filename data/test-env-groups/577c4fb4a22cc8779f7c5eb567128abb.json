@@ -1,0 +1,1 @@
+{"id":"577c4fb4a22cc8779f7c5eb567128abb","fullName":"tests.test_memory_manager#test_summarize_batch_isolates_one_failed_pair","name":"one NPC's summariser failure does not destroy every other present NPC's summary","status":"passed","testResultsByEnv":{"default":"b25bec464b08e91bc34da10997507ae7"}}

@@ -1,0 +1,1 @@
+{"id":"a98dd6ed2c01737f08ef0e8840b05fe2","fullName":"tests.test_models.TestSceneNPCInit#test_uuid_arg_stored","name":"Constructing a SceneNPC with an explicit UUID stores it on the model","status":"passed","testResultsByEnv":{"default":"a77f8ee5b901e13f9b7600b934891111"}}

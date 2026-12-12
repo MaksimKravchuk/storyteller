@@ -1,0 +1,1 @@
+{"id":"05085385c36f392ed3fcd74c0f63c1d2","fullName":"tests.test_search_clients#test_factory_routes_wikipedia","name":"create_search_client routes wikipedia to the zero-config Wikipedia adapter","status":"passed","testResultsByEnv":{"default":"6083c37fde99fc4fca979936b597d60c"}}

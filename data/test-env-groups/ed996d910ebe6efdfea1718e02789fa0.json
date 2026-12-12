@@ -1,0 +1,1 @@
+{"id":"ed996d910ebe6efdfea1718e02789fa0","fullName":"tests.test_benchmarks_compare.TestClassifyStdevOverlap#test_noise_overlap","name":"noise when k-sigma bands overlap (even partially)","status":"passed","testResultsByEnv":{"default":"c1018a202145c0ddebd65f8f61b07250"}}

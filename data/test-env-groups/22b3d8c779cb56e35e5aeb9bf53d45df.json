@@ -1,0 +1,1 @@
+{"id":"22b3d8c779cb56e35e5aeb9bf53d45df","fullName":"tests.test_db_converters.TestKnowledgeConverter#test_canon_and_salience_default_on_legacy_row","name":"row_to_knowledge_node defaults canon on legacy rows missing the column","status":"passed","testResultsByEnv":{"default":"5fd29c63d239e7507359f49e90916cc0"}}

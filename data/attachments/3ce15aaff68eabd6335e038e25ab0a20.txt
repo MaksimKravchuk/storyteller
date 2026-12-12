@@ -1,0 +1,3 @@
+2026-12-12 10:24:45.859 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:45.871 | INFO     | cast.base_performer_class:execute:310 - agent=Director parent=None | start
+2026-12-12 10:24:45.872 | INFO     | cast.base_performer_class:execute:327 - agent=Director parent=None | done | duration_ms=0

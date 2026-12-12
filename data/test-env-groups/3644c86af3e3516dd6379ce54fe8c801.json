@@ -1,0 +1,1 @@
+{"id":"3644c86af3e3516dd6379ce54fe8c801","fullName":"tests.test_web_poster#test_route_get_image","name":"GET /api/games/{id}/poster serves the stored image as an immutable private resource","status":"passed","testResultsByEnv":{"default":"90358665815f9af89bed3fc0370e60af"}}

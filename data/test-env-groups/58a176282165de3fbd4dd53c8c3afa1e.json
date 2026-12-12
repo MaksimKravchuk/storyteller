@@ -1,0 +1,1 @@
+{"id":"58a176282165de3fbd4dd53c8c3afa1e","fullName":"tests.test_search_clients#test_factory_routes_searxng","name":"create_search_client routes searxng to SearXNGSearchClient when a base URL is present","status":"passed","testResultsByEnv":{"default":"e9ae00da2ab648ddf1b768168f4f6509"}}

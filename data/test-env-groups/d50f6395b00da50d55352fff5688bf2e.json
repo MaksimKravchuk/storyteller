@@ -1,0 +1,1 @@
+{"id":"d50f6395b00da50d55352fff5688bf2e","fullName":"tests.test_models.TestGameStateClockAdvance#test_clock_wraps_at_exactly_24_hours","name":"A clock of exactly 24h wraps to 0 (midnight → night), confirming the modulo-24 reduction","status":"passed","testResultsByEnv":{"default":"00aa2d85a51d522e4d0f37e38529a23e"}}

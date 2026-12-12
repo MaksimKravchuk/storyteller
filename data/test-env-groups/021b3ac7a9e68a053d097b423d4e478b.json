@@ -1,0 +1,1 @@
+{"id":"021b3ac7a9e68a053d097b423d4e478b","fullName":"tests.test_openai_client#test_sanitize_lone_surrogate","name":"_sanitize replaces a lone UTF-16 surrogate with three U+FFFD replacement characters","status":"passed","testResultsByEnv":{"default":"5bff0bec47015c6e8963d358374c96e3"}}

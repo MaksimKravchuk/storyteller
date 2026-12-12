@@ -1,0 +1,2 @@
+2026-12-12 10:24:58.498 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:58.499 | WARNING  | safety.moderator:_log_flagged:215 - content_safety.flagged direction=output categories=['hate'] severities={'hate': 'HIGH'} length=25 provider=flag-substring

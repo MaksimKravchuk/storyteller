@@ -1,0 +1,1 @@
+{"id":"d079a83c61d148ee47c5b7e8920ea4cb","fullName":"tests.test_game_engine_lifecycle#test_apply_character_preserves_default_name_when_blank","name":"_apply_character_to_player preserves the default name when the input name is empty","status":"passed","testResultsByEnv":{"default":"10e61153a5121b645ebbcc9b0a79d0be"}}

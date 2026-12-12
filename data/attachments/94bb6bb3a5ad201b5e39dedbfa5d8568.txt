@@ -1,0 +1,2 @@
+2026-12-12 10:24:55.448 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:55.450 | ERROR    | cast.npc_generator:_generate_unique:310 - NPCGenerator: LLM returned taken name 'Eira' for role 'net-mender', renaming to 'Eira (guard)'

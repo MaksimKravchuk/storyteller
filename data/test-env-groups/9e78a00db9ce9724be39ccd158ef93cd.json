@@ -1,0 +1,1 @@
+{"id":"9e78a00db9ce9724be39ccd158ef93cd","fullName":"tests.test_benchmarks_scoring.TestPanelAssembly#test_no_keys_produces_empty_panel","name":"assemble_panel returns an empty panel and skips every candidate when no api keys are configured","status":"passed","testResultsByEnv":{"default":"25a0888657930f13f87afcac2191dc39"}}

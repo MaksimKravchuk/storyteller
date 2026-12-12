@@ -1,0 +1,1 @@
+{"id":"2cccb9bfaf0ae037ffe91d31f32f2d68","fullName":"tests.test_scene_state#test_witness_only_first_appearance","name":"An NPC whose only appearance is an event's witness_ids resolves via the witness branch","status":"passed","testResultsByEnv":{"default":"4e33e4a192e6597f35ccf1164b889517"}}

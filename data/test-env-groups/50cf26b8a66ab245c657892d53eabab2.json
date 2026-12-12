@@ -1,0 +1,1 @@
+{"id":"50cf26b8a66ab245c657892d53eabab2","fullName":"tests.prompts.test_render_golden#test_prompt_renders_match_golden","name":"Every EN/RU prompt renders character-for-character as recorded in the golden file","status":"passed","testResultsByEnv":{"default":"13a66e407f284fbc16852cdcd62692e4"}}

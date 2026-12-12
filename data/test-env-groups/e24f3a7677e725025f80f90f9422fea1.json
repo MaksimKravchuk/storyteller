@@ -1,0 +1,1 @@
+{"id":"e24f3a7677e725025f80f90f9422fea1","fullName":"tests.test_benchmarks_compare.TestSummaryTable#test_pinned_row","name":"a pinned scenario renders mean transition, noise-floor delta, and verdict marker","status":"passed","testResultsByEnv":{"default":"84e2d71addba3bd38a5bb5b2377f5992"}}

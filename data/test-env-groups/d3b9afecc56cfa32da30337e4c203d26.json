@@ -1,0 +1,1 @@
+{"id":"d3b9afecc56cfa32da30337e4c203d26","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyScenarioPredicates#test_no_bystander_acts","name":"bystanders_not_idle awards zero when neither bystander produces a non-IDLE action","status":"passed","testResultsByEnv":{"default":"9d2c1b059a825f56496b5c3c348c02cc"}}

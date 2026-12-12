@@ -1,0 +1,1 @@
+{"id":"4f405824f5ad50efb55e109baebc1e73","fullName":"tests.test_models.TestGameStateFields#test_initial_collections","name":"A new GameState starts with empty locations dict and empty scene_conversation_log","status":"passed","testResultsByEnv":{"default":"b8c45e21dd9624e8878d8fada4f22355"}}

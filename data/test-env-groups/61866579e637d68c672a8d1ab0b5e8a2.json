@@ -1,0 +1,1 @@
+{"id":"61866579e637d68c672a8d1ab0b5e8a2","fullName":"tests.test_dice.TestPerTaskSeeding#test_distinct_keys_roll_independently","name":"Different per-task keys produce independent rolls (no degeneracy)","status":"passed","testResultsByEnv":{"default":"a5fd142aaea426fb1daab08d6ed01707"}}

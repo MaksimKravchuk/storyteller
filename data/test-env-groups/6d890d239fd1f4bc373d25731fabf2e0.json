@@ -1,0 +1,1 @@
+{"id":"6d890d239fd1f4bc373d25731fabf2e0","fullName":"tests.test_actor_prompt.TestGoalCoachingReachesPromptBody#test_combat_goal_renders_combat_coaching","name":"A combat-kind goal still renders the unchanged combat coaching","status":"passed","testResultsByEnv":{"default":"fc9fbd6136936f2fa9f99c775500bb82"}}

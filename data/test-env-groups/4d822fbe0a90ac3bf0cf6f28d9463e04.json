@@ -1,0 +1,1 @@
+{"id":"4d822fbe0a90ac3bf0cf6f28d9463e04","fullName":"tests.test_models.TestSceneNPCInit#test_uuid_none_by_default","name":"A SceneNPC constructed with only a role has no UUID yet","status":"passed","testResultsByEnv":{"default":"f121a6239eb699a2b9a8dfe6bf0a1d18"}}

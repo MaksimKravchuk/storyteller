@@ -1,0 +1,1 @@
+{"id":"006eb79c291dc61c8dc08e157abf4eea","fullName":"tests.test_benchmarks_compare#test_cli_missing_current_path","name":"narration-diff exits 2 when the current path is missing","status":"passed","testResultsByEnv":{"default":"c734d604536b70935dc3bed64c8b60dd"}}

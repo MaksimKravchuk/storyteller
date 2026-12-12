@@ -1,0 +1,1 @@
+{"id":"ebcf0c13ec7b834eb2860434ff20e4da","fullName":"tests.test_npc_generator.TestNPCGeneratorSpeechStyleInstruction#test_forbids_verbatim_example_phrases","name":"NPC generator forbids verbatim example phrases in speech_style","status":"passed","testResultsByEnv":{"default":"7353e17096ec16f4c2e2b3c0c6e85e7e"}}

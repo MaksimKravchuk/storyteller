@@ -1,0 +1,1 @@
+{"id":"8c70d0cffd232fe700cac53a73bbabf3","fullName":"tests.test_benchmarks_report.TestWriteReport#test_json_artefact_roundtrips","name":"write_report emits a JSON artefact whose element scores round-trip through json.loads","status":"passed","testResultsByEnv":{"default":"84796dee501fcc02fb32d61c89ad6d76"}}

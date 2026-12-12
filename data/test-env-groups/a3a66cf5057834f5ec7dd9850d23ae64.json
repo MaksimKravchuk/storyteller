@@ -1,0 +1,1 @@
+{"id":"a3a66cf5057834f5ec7dd9850d23ae64","fullName":"tests.test_benchmarks_baselines.TestPinCommand#test_engine_models_round_trip_from_write_aggregate","name":"pin preserves engine_models written by the real write_aggregate pipeline","status":"passed","testResultsByEnv":{"default":"830465e901a8e3526b0780d590412f1e"}}

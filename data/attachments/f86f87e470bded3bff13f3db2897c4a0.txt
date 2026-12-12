@@ -1,0 +1,2 @@
+2026-12-12 10:24:57.447 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:57.447 | WARNING  | safety.openai_provider:score:94 - content_safety.openai_error type=APIConnectionError message=Connection error.

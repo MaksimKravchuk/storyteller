@@ -1,0 +1,1 @@
+{"id":"4910bbfa159194029e3ef503d7a323d0","fullName":"tests.test_benchmarks_harness.TestNarratorCapturePopNext#test_pop_next_empty_raises","name":"pop_next raises IndexError when the buffer is empty so short-circuit turns fail loudly","status":"passed","testResultsByEnv":{"default":"363a4e6f696ed788abb5c00e74060fa9"}}

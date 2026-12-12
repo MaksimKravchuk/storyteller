@@ -1,0 +1,1 @@
+{"id":"ecc28fb5fbda7959e1a107bd70353832","fullName":"tests.test_benchmarks_reliability#test_cli_missing_path","name":"reliability-report exits 2 when the target path is missing","status":"passed","testResultsByEnv":{"default":"c1422a537d901f37c49e4018fc6a339b"}}

@@ -1,0 +1,1 @@
+{"id":"72c1417ae5bb1e80936aed58038e15fa","fullName":"tests.test_benchmarks_scoring.TestProseQualityFactories#test_brief_is_forwarded","name":"All factories forward the scenario_brief argument unchanged","status":"passed","testResultsByEnv":{"default":"c5adfd3a3457de8d0390e62840fe56a9"}}

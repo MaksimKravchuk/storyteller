@@ -1,0 +1,1 @@
+{"id":"10d587fd68a7f980e30125059afb6e57","fullName":"tests.test_web_poster#test_route_paint_created","name":"POST /api/games/{id}/poster returns 201 once the illustration is stored","status":"passed","testResultsByEnv":{"default":"aa89115ee5b70ac15dce633e649facf8"}}

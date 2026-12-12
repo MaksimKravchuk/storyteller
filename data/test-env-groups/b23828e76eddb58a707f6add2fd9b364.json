@@ -1,0 +1,1 @@
+{"id":"b23828e76eddb58a707f6add2fd9b364","fullName":"tests.test_models.TestGameStateFields#test_has_own_fields","name":"GameState declares fields for turn_count, game_clock, and conversation_log","status":"passed","testResultsByEnv":{"default":"54ee0ef0300ee3575660215724ae0e2a"}}

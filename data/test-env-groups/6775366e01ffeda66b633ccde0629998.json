@@ -1,0 +1,1 @@
+{"id":"6775366e01ffeda66b633ccde0629998","fullName":"tests.test_small_coverage_gaps.TestAdminJsonSerial#test_encoder_handles_uuid_in_row","name":"jsonable_encoder handles rows that mix UUIDs and datetimes (regression for /api/sessions 500)","status":"passed","testResultsByEnv":{"default":"d06c64ed660ee6f0c9ea9e2aff13df8c"}}

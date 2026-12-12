@@ -1,0 +1,1 @@
+{"id":"5c2bd3104ba6d7b5e22ed745c7cc5c53","fullName":"tests.test_benchmarks_scenarios_autonomy.TestEscalationScenarioPredicates#test_hostility_increases_across_turns","name":"hostility_monotonic awards full credit when hostility_level strictly increases every assault turn","status":"passed","testResultsByEnv":{"default":"71a96a07cc9c23b9584c76e86449ecb3"}}

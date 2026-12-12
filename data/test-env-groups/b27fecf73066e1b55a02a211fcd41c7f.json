@@ -1,0 +1,1 @@
+{"id":"b27fecf73066e1b55a02a211fcd41c7f","fullName":"tests.test_known_npcs.TestKnownNamesForPlayer#test_label_for_player_matches_primary","name":"label_for_player returns the primary name, matching the legacy 'Name (Occupation)' form","status":"passed","testResultsByEnv":{"default":"cdbbf6a4389b5130c4f12a852e5911e5"}}

@@ -1,0 +1,1 @@
+{"id":"7fa6b1ea9e0e92425a9af3b5c86bd2da","fullName":"tests.test_knowledge.TestKnowledgeScopeOrdering#test_strict_ordering","name":"KnowledgeScope.REGION is ordered strictly below KnowledgeScope.WORLD","status":"passed","testResultsByEnv":{"default":"789b9e52cbbfecbcb1a19f0d829e687c"}}

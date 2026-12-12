@@ -1,0 +1,1 @@
+{"id":"6101291d643c7e22679cc8a4f042a8cd","fullName":"tests.test_narrator.TestNarratorHonorsIntent#test_intent_renders_in_prompt","name":"Narrator prompt surfaces the player's stated intent alongside 'Honor this intent' guidance","status":"passed","testResultsByEnv":{"default":"aa0b89a484271d32305732f1bf9e0328"}}

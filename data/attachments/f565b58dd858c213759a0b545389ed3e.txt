@@ -1,0 +1,2 @@
+2026-12-12 10:24:54.509 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:54.512 | ERROR    | knowledge.memory:_summarize_one:337 - Summary node 634ae6ea-e275-4265-95f6-ce24040aab4d created for unregistered NPC 630bbf3d-cbc0-4c92-95cd-c6f97586615d; WITNESSED edge dropped, NPC has no scene memory — NPC registration is out of sync

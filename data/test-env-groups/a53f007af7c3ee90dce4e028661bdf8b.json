@@ -1,0 +1,1 @@
+{"id":"a53f007af7c3ee90dce4e028661bdf8b","fullName":"tests.test_benchmarks_compare.TestPrCommentCommand#test_full_comment","name":"command renders headline, table, portfolio, and narration against a pinned baseline","status":"passed","testResultsByEnv":{"default":"aa4a0445e3058b84bea8434cf9d98394"}}

@@ -1,0 +1,1 @@
+{"id":"67e5ab0ac113b974ecdbf52e7cb45b52","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_active_goal_returns_full_vars","name":"Active goal returns the full var bundle the prompt section expects","status":"passed","testResultsByEnv":{"default":"d04b001283fe76abc6d3b63fb76b8acf"}}

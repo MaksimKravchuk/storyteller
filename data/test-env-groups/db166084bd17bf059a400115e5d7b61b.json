@@ -1,0 +1,1 @@
+{"id":"db166084bd17bf059a400115e5d7b61b","fullName":"tests.test_benchmarks_compare.TestCompareCommand#test_happy_path_prints_table","name":"compare_command prints baseline/current headers and a per-element pass-rate table","status":"passed","testResultsByEnv":{"default":"6dd5ddedc2ffbeb81838e0cf692c5e85"}}

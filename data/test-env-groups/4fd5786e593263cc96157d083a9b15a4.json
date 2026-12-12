@@ -1,0 +1,1 @@
+{"id":"4fd5786e593263cc96157d083a9b15a4","fullName":"tests.test_llm_factory.TestParseToolCall#test_parse_clarify","name":"parse_tool_call builds a ClarificationRequest from a clarify tool call","status":"passed","testResultsByEnv":{"default":"d668ddfb97ef239bba5c7abc91cefa95"}}

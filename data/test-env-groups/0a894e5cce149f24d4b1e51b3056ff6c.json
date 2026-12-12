@@ -1,0 +1,1 @@
+{"id":"0a894e5cce149f24d4b1e51b3056ff6c","fullName":"tests.test_actor_prompt.TestGoalCoachingReachesPromptBody#test_social_goal_renders_social_coaching","name":"A social-kind goal renders social coaching, not combat coaching (EN + RU)","status":"passed","testResultsByEnv":{"default":"9c5fe6ecb5ceb77249bfbe5dcf0672f2"}}

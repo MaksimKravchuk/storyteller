@@ -1,0 +1,1 @@
+{"id":"ac590d98f5818b95cc2fe325059a877e","fullName":"tests.test_benchmarks_reliability#test_collect_reliability_counts_nested_shape","name":"collect_reliability_counts renders counters into nested per-agent shape","status":"passed","testResultsByEnv":{"default":"f7a2c95ffd53e108b11888ba65ca5fee"}}

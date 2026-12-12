@@ -1,0 +1,1 @@
+{"id":"0b204b52bf681c097b8345f05d797507","fullName":"tests.test_benchmarks_harness.TestDiceSeed#test_seed_is_stable","name":"Same scenario + iteration always yields the same seed","status":"passed","testResultsByEnv":{"default":"457ffa085216db4d9da7a04c9e45af18"}}

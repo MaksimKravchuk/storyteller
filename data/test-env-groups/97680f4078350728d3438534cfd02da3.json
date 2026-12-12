@@ -1,0 +1,1 @@
+{"id":"97680f4078350728d3438534cfd02da3","fullName":"tests.test_benchmarks_compare.TestClassifyPassRate#test_regression_on_majority_loss","name":"3/3 baseline → 1/3 current is a regression (majority → minority)","status":"passed","testResultsByEnv":{"default":"912c7965a3193ce73ac2ca4109e6258a"}}

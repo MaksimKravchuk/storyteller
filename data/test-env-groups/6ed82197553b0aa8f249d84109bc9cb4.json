@@ -1,0 +1,1 @@
+{"id":"6ed82197553b0aa8f249d84109bc9cb4","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_no_outcome_var_when_unset","name":"goal_outcome_var is None when the life goal has no recorded outcome","status":"passed","testResultsByEnv":{"default":"566e5f62c8278091ba0fb2068cc0cb47"}}

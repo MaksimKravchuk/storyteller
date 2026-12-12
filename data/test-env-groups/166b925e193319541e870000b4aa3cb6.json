@@ -1,0 +1,1 @@
+{"id":"166b925e193319541e870000b4aa3cb6","fullName":"tests.test_narrator.TestNarratorHonorsIntent#test_intent_section_skipped_when_absent","name":"Narrator prompt omits the turn-intent section when TurnOutputs.intent is None","status":"passed","testResultsByEnv":{"default":"75720b4de21b0edab83e7600f2aa5dec"}}

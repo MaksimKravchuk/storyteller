@@ -1,0 +1,1 @@
+{"id":"167a4efcb2fb24add6400ecdad3bb866","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_hostile_bank_is_verbatim_escalation","name":"Hostile bank keeps the verbatim STEALTH→ATTACK escalation","status":"passed","testResultsByEnv":{"default":"4371e12886b497935dde22fb38dd10db"}}

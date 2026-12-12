@@ -1,0 +1,1 @@
+{"id":"4dc1390e386fc29ef871b2253582ffeb","fullName":"tests.test_entity_markup.TestToHtml#test_unbalanced_bold_left_alone","name":"Unbalanced bold markers are passed through as literal asterisks rather than broken tags","status":"passed","testResultsByEnv":{"default":"e72b2b8c200e651c2ce1047461f233fb"}}

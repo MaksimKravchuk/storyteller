@@ -1,0 +1,1 @@
+{"id":"65384e8c805ad6469295dac42c8a43e0","fullName":"tests.test_benchmarks_baselines.TestEvaluate#test_delta_zero_when_noise_floor_zero","name":"evaluate yields delta=0 when noise_floor_stdev is zero (avoids div-by-zero)","status":"passed","testResultsByEnv":{"default":"2b025cfcd4adeba09591448bf1f91e5b"}}

@@ -1,0 +1,1 @@
+{"id":"a288fb6837d9c06c223293b3af41cb5a","fullName":"tests.test_models.TestSceneNPCSerialization#test_model_validate_without_uuid","name":"SceneNPC.model_validate without a UUID produces a fresh uninitialized SceneNPC","status":"passed","testResultsByEnv":{"default":"2594adb1b2a5b2272bb0b7de3710f72b"}}

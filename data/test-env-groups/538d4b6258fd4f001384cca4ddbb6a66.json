@@ -1,0 +1,1 @@
+{"id":"538d4b6258fd4f001384cca4ddbb6a66","fullName":"tests.test_benchmarks_reliability#test_reset_for_scenario_initialises_empty_map","name":"reset_for_scenario re-initialises an empty counter map","status":"passed","testResultsByEnv":{"default":"2001869d338ebc59d9b4894b77ea429a"}}

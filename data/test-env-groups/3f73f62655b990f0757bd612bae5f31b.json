@@ -1,0 +1,1 @@
+{"id":"3f73f62655b990f0757bd612bae5f31b","fullName":"tests.test_benchmarks_harness.TestNarratorCaptureAttach#test_attach_wraps_execute_and_records_payloads","name":"attach swaps the narrator's execute with a wrapper that records TurnOutputs payloads","status":"passed","testResultsByEnv":{"default":"3458e89a5e5ccdc1fdd6df7c09625cdd"}}

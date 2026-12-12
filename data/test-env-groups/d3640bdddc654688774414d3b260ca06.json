@@ -1,0 +1,1 @@
+{"id":"d3640bdddc654688774414d3b260ca06","fullName":"tests.test_llm_factory.TestBaseLLMClient#test_stores_model_and_api_key","name":"BaseLLMClient stores the model and api_key arguments on the instance","status":"passed","testResultsByEnv":{"default":"0a5bb6f42d2aea02c1a563248d35dcf6"}}

@@ -1,0 +1,1 @@
+{"id":"188a76aadc6a2a49a94e66d1100dd543","fullName":"tests.test_llm_factory.TestBaseLLMClient#test_api_key_default_none","name":"BaseLLMClient defaults api_key to None when no argument is passed","status":"passed","testResultsByEnv":{"default":"9dca4e18aa38c2443a9a8e842d8b58ee"}}

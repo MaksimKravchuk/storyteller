@@ -1,0 +1,1 @@
+{"id":"5d88a7e36b5c46a966aeda29e835d515","fullName":"tests.test_benchmarks_scenarios_memory.TestMemoryGraphOnlyState#test_marcus_has_empty_conversation_history","name":"Marcus's conversation_history is empty — no pre-seeded recall cues in the Actor prompt","status":"passed","testResultsByEnv":{"default":"3498045bfd8aa9f3420e4142d533692e"}}

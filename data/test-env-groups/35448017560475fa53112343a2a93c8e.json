@@ -1,0 +1,1 @@
+{"id":"35448017560475fa53112343a2a93c8e","fullName":"tests.test_effect_memory.TestCapturePreState#test_empty_when_npc_missing","name":"capture_pre_state returns an empty pre-state when the NPC cannot be found","status":"passed","testResultsByEnv":{"default":"91456e14ffa5c82e1064f1a039186dbd"}}

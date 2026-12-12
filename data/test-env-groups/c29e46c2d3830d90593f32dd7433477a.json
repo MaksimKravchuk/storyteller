@@ -1,0 +1,1 @@
+{"id":"c29e46c2d3830d90593f32dd7433477a","fullName":"tests.test_benchmarks_compare.TestClassifyStdevOverlap#test_sigma_multiplier_widens_band","name":"larger sigma_multiplier widens the bands, turning a previous regression into noise","status":"passed","testResultsByEnv":{"default":"4152729578253283d9efb0d4cd2ca10d"}}

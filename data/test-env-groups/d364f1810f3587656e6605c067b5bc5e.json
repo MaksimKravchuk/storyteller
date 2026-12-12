@@ -1,0 +1,1 @@
+{"id":"d364f1810f3587656e6605c067b5bc5e","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyScenarioPredicates#test_both_moods_shift","name":"bystander_moods_shifted awards one point per bystander whose mood changed from the baseline","status":"passed","testResultsByEnv":{"default":"2e99abd2126d4d8d38bc41b24f6f0473"}}

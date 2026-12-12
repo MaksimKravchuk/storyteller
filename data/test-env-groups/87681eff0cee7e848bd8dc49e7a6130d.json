@@ -1,0 +1,1 @@
+{"id":"87681eff0cee7e848bd8dc49e7a6130d","fullName":"tests.test_benchmarks_cli#test_cli_traceback_hides_secret_local","name":"The benchmark CLI logs the exception without the secret frame-local","status":"passed","testResultsByEnv":{"default":"1585852194eaf53cd2f03e34317c1965"}}

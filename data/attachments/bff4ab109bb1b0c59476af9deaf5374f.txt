@@ -1,0 +1,9 @@
+2026-12-12 10:24:43.900 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:43.902 | INFO     | cast.base_performer_class:execute:310 - agent=_ParallelAgent parent=None | start
+2026-12-12 10:24:43.902 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=_ParallelAgent model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
+2026-12-12 10:24:43.902 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=_ParallelAgent model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
+2026-12-12 10:24:43.902 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=_ParallelAgent model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
+2026-12-12 10:24:43.902 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=_ParallelAgent model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
+2026-12-12 10:24:43.903 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=_ParallelAgent model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
+2026-12-12 10:24:43.903 | INFO     | cast.base_performer_class:_record_llm_call:65 - LLM | agent=_ParallelAgent model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
+2026-12-12 10:24:43.903 | INFO     | cast.base_performer_class:execute:327 - agent=_ParallelAgent parent=None | done | duration_ms=0

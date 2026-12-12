@@ -1,0 +1,1 @@
+{"id":"af0d8231d7fbe1fab9a2ead9bab9c47d","fullName":"tests.test_benchmarks_scoring.TestEscalationProseElements#test_prose_elements_are_evidence_llm","name":"All four prose-quality elements carry KIND_EVIDENCE_LLM kind","status":"passed","testResultsByEnv":{"default":"530e615cf43cd0cd93d1782958fcb3d5"}}

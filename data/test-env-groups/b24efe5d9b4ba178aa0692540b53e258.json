@@ -1,0 +1,1 @@
+{"id":"b24efe5d9b4ba178aa0692540b53e258","fullName":"tests.test_small_coverage_gaps.TestResolveSceneLocationId#test_full_uuid_string_resolves_known_place","name":"A full UUID string of a known place resolves to that place","status":"passed","testResultsByEnv":{"default":"c5f84c2780a56018c0ac87daa468cc23"}}

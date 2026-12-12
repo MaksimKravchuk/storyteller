@@ -1,0 +1,1 @@
+{"id":"2cf560ff519ad00820952d9f45ec9f18","fullName":"tests.test_benchmarks_calibrate.TestGoldenSnapshots#test_write_golden_snapshot_layout","name":"write_golden_snapshot writes the canonical golden/<scenario>.json layout","status":"passed","testResultsByEnv":{"default":"a35395d4331b7300374861ad376cb749"}}

@@ -1,0 +1,1 @@
+{"id":"812aed09ef065c1d15a1a10a779eb972","fullName":"tests.test_benchmarks_cli.TestRunScenarioIsolation#test_compare_mode_signals_failure_via_exit_code","name":"a hard scenario failure surfaces as a non-zero exit in compare mode","status":"passed","testResultsByEnv":{"default":"3844cbbe1b36a9ebc8c6694f86507ab7"}}

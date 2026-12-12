@@ -1,0 +1,1 @@
+{"id":"7988e643faaf38da299197080f08f0d7","fullName":"tests.test_benchmarks_scoring.TestProseQualityFactories#test_evidence_turn_is_forwarded","name":"All factories forward an explicit evidence_turn integer to the spec","status":"passed","testResultsByEnv":{"default":"4d739acbb776071d81b5c1e00301cb33"}}

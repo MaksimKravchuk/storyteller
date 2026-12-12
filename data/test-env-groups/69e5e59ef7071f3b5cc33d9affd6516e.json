@@ -1,0 +1,1 @@
+{"id":"69e5e59ef7071f3b5cc33d9affd6516e","fullName":"tests.test_llm_factory.TestBaseLLMClient#test_cannot_instantiate_abstract_base","name":"BaseLLMClient cannot be instantiated directly because it has abstract methods","status":"passed","testResultsByEnv":{"default":"cc7f1c0398d6c699200b10129a4e9260"}}

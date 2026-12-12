@@ -1,0 +1,1 @@
+{"id":"6945010a7f9127e9f83fdbf09503fb04","fullName":"tests.test_benchmarks_compare#test_format_report_removed_turn","name":"format_report notes a turn that exists only in the previous version","status":"passed","testResultsByEnv":{"default":"51aa39401faf96e1071209a1d0b860ac"}}

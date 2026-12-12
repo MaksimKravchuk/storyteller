@@ -1,0 +1,1 @@
+{"id":"b09f7ba541b5e90f79c429b14205febe","fullName":"tests.test_entity_markup.TestToHtml#test_code_span_protects_markers","name":"Bold and italic markers inside inline code spans are preserved as literal text","status":"passed","testResultsByEnv":{"default":"e4d6d6c0744233fb18fe760074db4bd4"}}

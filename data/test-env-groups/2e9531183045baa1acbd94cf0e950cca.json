@@ -1,0 +1,1 @@
+{"id":"2e9531183045baa1acbd94cf0e950cca","fullName":"tests.test_benchmarks_scenarios_world.TestScenarioRegistry#test_get_scenario_resolves_by_id","name":"get_scenario resolves each id back to the Scenario object registered in ALL_SCENARIOS","status":"passed","testResultsByEnv":{"default":"055bca3c11b28e4736309fc14c188ce3"}}

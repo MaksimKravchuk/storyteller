@@ -1,0 +1,1 @@
+{"id":"cf35b9ce6c7596f611f5cf0775b6ae06","fullName":"tests.test_scene_state.TestSceneToRowConverter#test_row_has_scene_and_location_keys","name":"A scene_to_row conversion result includes id, game_state_id, scene_number, location_id, and npcs_present","status":"passed","testResultsByEnv":{"default":"2a5cb6a96799efeb08d77cb97b39c99d"}}

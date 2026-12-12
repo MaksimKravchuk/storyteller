@@ -1,0 +1,1 @@
+{"id":"3bdecf977ea46e54582dcde3885f42f0","fullName":"tests.test_models.TestSceneNPCSerialization#test_model_dump","name":"SceneNPC.model_dump serializes role and UUID into a plain dict","status":"passed","testResultsByEnv":{"default":"1f025411520505f45d03dcfb1ee33ebf"}}

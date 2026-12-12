@@ -1,0 +1,2 @@
+2026-12-12 10:24:57.579 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:57.580 | WARNING  | safety.moderator:_log_flagged:215 - content_safety.flagged direction=input categories=['self_harm'] severities={'self_harm': 'HIGH'} length=62 provider=heuristic,openai

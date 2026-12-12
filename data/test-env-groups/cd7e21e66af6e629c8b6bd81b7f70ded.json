@@ -1,0 +1,1 @@
+{"id":"cd7e21e66af6e629c8b6bd81b7f70ded","fullName":"tests.test_scene_state.TestSceneNumberInConversationLog#test_multiple_turns_same_scene","name":"Multiple TALK turns without a MOVE all share the same scene_number in the log","status":"passed","testResultsByEnv":{"default":"68985ece17b843fdef2518336262b008"}}

@@ -1,0 +1,1 @@
+{"id":"66ccbee24d4979117b0b460f593a69b9","fullName":"tests.test_benchmarks_baselines.TestAnyRegression#test_true_on_any_regression","name":"any_regression is True when at least one verdict regresses","status":"passed","testResultsByEnv":{"default":"3fcb353212beba3616ed91f7927b3b7a"}}

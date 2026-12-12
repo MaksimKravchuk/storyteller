@@ -1,0 +1,1 @@
+{"id":"922a6e54ad82a381ad1fdb4db6cf7925","fullName":"tests.test_web_api#test_start_game_rejects_invalid_payload","name":"POST /api/games rejects an empty setting with HTTP 422","status":"passed","testResultsByEnv":{"default":"fe3101e2f4920526e0c0df738a63a321"}}

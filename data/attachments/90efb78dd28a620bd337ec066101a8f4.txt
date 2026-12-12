@@ -1,0 +1,400 @@
+2026-12-12 10:24:46.769 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.770 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.772 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.772 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:46.774 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.774 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.779 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.779 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.852 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.852 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:46.854 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.854 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.855 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.855 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.857 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.857 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:46.858 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.858 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.859 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.860 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:46.864 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.864 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:46.865 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.866 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.867 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.867 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.868 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.868 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.870 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.870 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:46.871 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.871 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:46.873 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.873 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.874 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.875 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:46.876 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.876 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:46.877 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.878 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:46.879 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.879 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:46.937 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.938 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.940 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.940 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:46.941 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.942 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:46.943 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.943 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:46.994 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.995 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:46.996 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.996 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:46.998 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:46.998 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.000 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.000 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:47.001 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.001 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.002 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.003 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.004 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.004 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.006 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.006 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.008 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.008 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.009 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.010 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.011 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.011 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.012 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.013 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:47.014 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.014 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.015 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.015 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.016 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.017 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.018 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.018 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.019 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.020 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:47.112 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.112 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:47.249 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.250 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:47.251 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.251 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.252 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.253 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:47.254 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.254 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:47.298 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.298 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.300 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.300 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.336 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.336 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.337 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.337 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.339 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.339 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.341 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.341 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.343 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.343 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:47.381 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.382 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.385 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.385 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.386 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.386 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.388 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.388 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.390 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.390 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:47.392 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.392 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.393 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.394 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.395 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.395 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.396 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.397 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.504 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.504 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.506 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.507 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:47.508 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.508 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:47.510 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.510 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.548 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.548 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.648 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.648 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.649 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.650 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:47.651 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.651 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:47.653 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.653 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:47.733 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.733 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.735 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.735 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:47.872 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.872 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:47.874 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.874 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:47.875 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.876 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:47.877 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.878 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:47.879 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.880 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:47.955 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.955 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:47.957 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.957 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:47.959 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:47.959 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:48.062 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.063 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:48.135 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.135 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:48.137 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.138 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:48.139 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.139 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:48.206 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.206 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:48.208 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.208 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:48.346 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.346 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:48.407 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.407 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:48.409 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.410 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:48.411 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.411 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:48.473 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.473 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:48.561 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.561 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:48.629 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.629 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:48.685 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.685 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:48.687 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.687 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:48.688 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.689 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:48.746 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.747 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:48.749 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.749 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:48.759 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.759 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:48.761 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.761 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:48.765 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.765 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:48.766 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.767 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:48.824 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.824 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:48.826 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.826 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:48.862 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.862 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:48.863 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.864 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:48.865 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.865 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:48.919 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.920 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:48.978 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.979 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:48.981 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.981 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:48.982 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:48.982 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:49.022 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.023 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:49.024 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.025 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.064 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.064 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:49.066 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.066 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:49.140 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.140 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:49.186 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.186 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:49.188 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.188 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.189 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.189 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:49.191 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.191 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:49.258 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.259 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:49.262 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.262 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:49.263 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.263 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:49.310 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.310 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.353 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.354 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:49.403 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.403 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:49.405 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.405 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:49.406 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.407 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:49.408 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.408 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:49.469 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.470 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.471 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.472 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.473 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.473 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:49.515 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.515 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:49.516 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.517 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.518 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.518 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:49.519 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.520 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:49.521 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.521 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.565 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.566 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:49.602 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.603 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:49.723 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.724 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:49.789 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.789 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:49.791 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.791 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:49.846 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.847 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:49.849 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.849 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:49.894 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.894 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:49.969 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.970 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:49.972 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:49.972 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:50.084 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.084 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:50.086 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.086 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:50.162 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.163 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:50.164 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.164 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:50.166 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.166 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:50.299 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.300 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:50.301 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.301 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:50.350 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.350 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:50.398 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.398 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:50.400 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.400 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:50.570 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.571 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:50.639 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.639 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:50.704 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.705 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:50.707 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.707 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:50.758 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.758 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:50.831 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.831 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:50.893 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.893 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:50.896 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.896 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:50.951 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.951 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:50.998 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:50.998 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:51.000 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.000 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:51.002 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.002 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:51.054 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.055 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:51.147 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.147 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:51.195 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.195 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:51.197 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.197 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:51.199 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.199 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:51.318 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.319 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:51.357 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.357 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:51.479 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.479 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:51.533 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.533 | INFO     | cast.director_routing:route_action:78 - Director route | tool=examine
+2026-12-12 10:24:51.633 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.634 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:51.637 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.637 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:51.739 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.740 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:51.742 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.742 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:51.820 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.821 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:51.931 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.931 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:51.933 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.934 | INFO     | cast.director_routing:route_action:78 - Director route | tool=talk
+2026-12-12 10:24:51.972 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.972 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:51.974 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:51.974 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:52.057 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.058 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:52.116 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.116 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:52.118 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.118 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:52.121 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.121 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:52.157 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.158 | INFO     | cast.director_routing:route_action:78 - Director route | tool=wait
+2026-12-12 10:24:52.159 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.160 | INFO     | cast.director_routing:route_action:78 - Director route | tool=other
+2026-12-12 10:24:52.196 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.196 | INFO     | cast.director_routing:route_action:78 - Director route | tool=interact
+2026-12-12 10:24:52.198 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.198 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore
+2026-12-12 10:24:52.251 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.251 | INFO     | cast.director_routing:route_action:78 - Director route | tool=sleep
+2026-12-12 10:24:52.320 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.320 | INFO     | cast.director_routing:route_action:78 - Director route | tool=move
+2026-12-12 10:24:52.323 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-12 10:24:52.323 | INFO     | cast.director_routing:route_action:78 - Director route | tool=explore

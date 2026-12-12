@@ -1,0 +1,1 @@
+{"id":"35c0afe2e144c51374e097b98a7f68be","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_fallbacks_when_no_history","name":"Empty progress and unset last_action render fallbacks instead of the empty string","status":"passed","testResultsByEnv":{"default":"27e86e1be806d9a2f900ba9cfcc06ec3"}}

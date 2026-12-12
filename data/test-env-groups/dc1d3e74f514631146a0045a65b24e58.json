@@ -1,0 +1,1 @@
+{"id":"dc1d3e74f514631146a0045a65b24e58","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_outcome_var_localized","name":"goal_outcome_var renders the structured outcome as a localized sentence","status":"passed","testResultsByEnv":{"default":"30eb532b041b92c3c6a629314f5869e7"}}

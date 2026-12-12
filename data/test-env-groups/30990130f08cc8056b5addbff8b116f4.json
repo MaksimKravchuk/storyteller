@@ -1,0 +1,1 @@
+{"id":"30990130f08cc8056b5addbff8b116f4","fullName":"tests.test_models.TestRelationshipKindCoercion#test_kind_is_case_insensitive","name":"An uppercase kind string is normalised to the correct enum member","status":"passed","testResultsByEnv":{"default":"af57cc71363e2f42359ea7a3363fca57"}}

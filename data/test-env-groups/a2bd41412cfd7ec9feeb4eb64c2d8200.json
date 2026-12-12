@@ -1,0 +1,1 @@
+{"id":"a2bd41412cfd7ec9feeb4eb64c2d8200","fullName":"tests.test_llm_factory.TestBaseLLMClient#test_overrides_accepted","name":"BaseLLMClient accepts explicit temperature and max_tokens overrides","status":"passed","testResultsByEnv":{"default":"196f14ab8cb64700e036cd8de2623f14"}}

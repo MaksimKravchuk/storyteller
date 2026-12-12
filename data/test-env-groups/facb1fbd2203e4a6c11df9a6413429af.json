@@ -1,0 +1,1 @@
+{"id":"facb1fbd2203e4a6c11df9a6413429af","fullName":"tests.test_npc_turn.TestFormatCombatEvent#test_intimidation_reads_as_cowing_outcome","name":"Intimidation outcome reads as cowing the target without lethality","status":"passed","testResultsByEnv":{"default":"07a55a8a89d3ac64f1801de01b364670"}}

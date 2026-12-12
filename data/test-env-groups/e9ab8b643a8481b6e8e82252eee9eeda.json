@@ -1,0 +1,1 @@
+{"id":"e9ab8b643a8481b6e8e82252eee9eeda","fullName":"tests.test_models.TestRelationshipIntensity#test_intensity_above_max_raises","name":"Intensity above +3 raises a ValidationError","status":"passed","testResultsByEnv":{"default":"42db33b74d4d42284e98e0758e2912b8"}}

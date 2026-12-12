@@ -1,0 +1,1 @@
+{"id":"2edd0de5fcfbe93c18b614b22a3b0c20","fullName":"tests.test_benchmarks_model_sets.TestSetScoreMean#test_empty_iterations_returns_zero","name":"Empty iterations report a mean of zero rather than dividing by zero","status":"passed","testResultsByEnv":{"default":"8b5f447bc064383fa44672f183902aa7"}}

@@ -1,0 +1,1 @@
+{"id":"a4517f5f82e6e096093110d496a49ddd","fullName":"tests.test_benchmarks_harness.TestElementValidation#test_deterministic_kind_with_spec_check_raises","name":"Element rejects a deterministic kind paired with an EvidencePromptSpec check","status":"passed","testResultsByEnv":{"default":"b46576816ae748bc9f77a8c16e1ba4a2"}}

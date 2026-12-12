@@ -1,0 +1,1 @@
+2026-12-12 10:25:00.114 | WARNING  | interfaces.web.playbill:_playbill:97 - Library row g1 has an unreadable playbill; showing the plain card

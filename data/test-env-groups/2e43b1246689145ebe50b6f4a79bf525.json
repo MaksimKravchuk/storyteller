@@ -1,0 +1,1 @@
+{"id":"2e43b1246689145ebe50b6f4a79bf525","fullName":"tests.test_benchmarks_report.TestAggregateReports#test_mixed_scenarios_raise","name":"aggregate_reports rejects mixed scenario ids so callers cannot conflate unrelated runs","status":"passed","testResultsByEnv":{"default":"96a195f8955a8faf31791281f17cc5a5"}}

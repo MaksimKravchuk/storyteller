@@ -1,1 +1,1 @@
-{"id":"984cec980b31aa79ba8bb66bb4dd54fc","fullName":"tests.test_npc_ticker.TestNPCTickerNoOp#test_empty_scene_is_no_op","name":"tick() is a no-op when the scene has no NPCs","status":"passed","testResultsByEnv":{"default":"e9566ab2623d9ee44970e06a9727655c"}}
+{"id":"984cec980b31aa79ba8bb66bb4dd54fc","fullName":"tests.test_npc_ticker.TestNPCTickerNoOp#test_empty_scene_is_no_op","name":"tick() is a no-op when the scene has no NPCs","status":"passed","testResultsByEnv":{"default":"27b7158f88b95b3a332b60f87ebb2c8f"}}

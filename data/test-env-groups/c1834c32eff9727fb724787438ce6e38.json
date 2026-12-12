@@ -1,0 +1,1 @@
+{"id":"c1834c32eff9727fb724787438ce6e38","fullName":"tests.test_models.TestSceneNPCSerialization#test_model_validate_roundtrip","name":"SceneNPC model_dump/model_validate round-trips role and UUID","status":"passed","testResultsByEnv":{"default":"5a0a6418087831f40baed2883f3cc3b5"}}

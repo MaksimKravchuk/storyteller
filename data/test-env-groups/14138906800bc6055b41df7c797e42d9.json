@@ -1,0 +1,1 @@
+{"id":"14138906800bc6055b41df7c797e42d9","fullName":"tests.test_narrator_branches.TestNarratorWorldMood#test_world_mood_omitted_without_new_scene","name":"Narrator system prompt omits world_mood on non-scene turns when it is None","status":"passed","testResultsByEnv":{"default":"c72775c94081a970418cc063c111461c"}}

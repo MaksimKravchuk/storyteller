@@ -1,0 +1,1 @@
+{"id":"91ebee7abd0a5dd75e8358d4dc15e7e9","fullName":"tests.test_benchmarks_compare.TestCompareCommand#test_invalid_json_raises_with_context","name":"compare_command raises ValueError with file context when a report is not valid JSON","status":"passed","testResultsByEnv":{"default":"e9df8566a3dc6996d4a2f023801ed0ea"}}

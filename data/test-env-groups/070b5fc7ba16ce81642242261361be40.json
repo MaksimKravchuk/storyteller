@@ -1,0 +1,1 @@
+{"id":"070b5fc7ba16ce81642242261361be40","fullName":"tests.test_scene_state.TestSceneNumberInConversationLog#test_scene_number_across_scenes","name":"TALK then MOVE then TALK produces scene_numbers 0, 1, 1 across successive log entries","status":"passed","testResultsByEnv":{"default":"6a70fe8c683dd986f606ab13f8f04a11"}}

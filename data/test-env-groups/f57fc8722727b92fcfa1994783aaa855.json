@@ -1,0 +1,1 @@
+{"id":"f57fc8722727b92fcfa1994783aaa855","fullName":"tests.test_benchmarks_scenarios_world.TestScenarioBuildState#test_build_state_is_idempotent","name":"Two successive build_state calls return independent GameState objects so iterations never share state","status":"passed","testResultsByEnv":{"default":"604a74c71748a958a383f5216a752994"}}

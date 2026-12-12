@@ -1,0 +1,1 @@
+{"id":"32e67aa1b25a826b8000ffd9a332f246","fullName":"tests.test_benchmarks_compare.TestCompareCommand#test_missing_report_raises","name":"compare_command raises FileNotFoundError when a report path does not exist","status":"passed","testResultsByEnv":{"default":"5b45ce878b0c146fc88a3cf744c85bb9"}}

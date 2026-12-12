@@ -1,0 +1,1 @@
+{"id":"e7592dd5061a12ff7576ec81f7498a12","fullName":"tests.test_emotional_memory.TestNodeChargeBounds#test_charge_intensity_bounds_rejected","name":"KnowledgeNode rejects charge_intensity outside [0, 1]","status":"passed","testResultsByEnv":{"default":"177f9e60ff6c29054280f185f70017ce"}}

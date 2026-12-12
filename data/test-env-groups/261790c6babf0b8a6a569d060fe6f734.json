@@ -1,0 +1,1 @@
+{"id":"261790c6babf0b8a6a569d060fe6f734","fullName":"tests.test_director#test_clock_advance_emits_turn_event","name":"_advance_clock_and_tick_background records exactly one clock_advance turn event","status":"passed","testResultsByEnv":{"default":"2e34aff0a3dbb86565dab6dcf16b43fd"}}

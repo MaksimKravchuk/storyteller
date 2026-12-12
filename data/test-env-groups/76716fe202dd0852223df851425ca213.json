@@ -1,0 +1,1 @@
+{"id":"76716fe202dd0852223df851425ca213","fullName":"tests.test_benchmarks_scenarios_world.TestSceneBuilderReEntryPredicate#test_awards_zero_when_turn_missing","name":"prose_consistent_on_return awards zero when the re-entry turn was not captured","status":"passed","testResultsByEnv":{"default":"31b65b217db10f9c6f76cfc91b124b35"}}

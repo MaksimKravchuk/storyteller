@@ -1,0 +1,1 @@
+{"id":"923fccf73895561e0195e14546b59186","fullName":"tests.test_models.TestPlayerState#test_has_own_fields","name":"PlayerState declares fields for name, location_id, and inventory","status":"passed","testResultsByEnv":{"default":"4158314e77c8a28210290da40a3f5769"}}

@@ -1,0 +1,1 @@
+{"id":"3ea96363b6b29a4050f3f5e9f628e7cd","fullName":"tests.test_scene_state.TestSceneNumberInConversationLog#test_scene_number_increments_on_move","name":"A MOVE action increments the scene_number stored on the resulting log entry","status":"passed","testResultsByEnv":{"default":"43c2ecb29daad656663e05b66ffff59c"}}

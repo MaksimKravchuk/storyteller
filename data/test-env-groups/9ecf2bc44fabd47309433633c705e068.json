@@ -1,0 +1,1 @@
+{"id":"9ecf2bc44fabd47309433633c705e068","fullName":"tests.test_base_performer.TestCallChainLogging#test_send_log_has_completion_tokens","name":"BasePerformer._send's LLM log line includes completion_tokens and a duration_ms measurement","status":"passed","testResultsByEnv":{"default":"95373c98aafeb6534aaed4c5f4ac859d"}}

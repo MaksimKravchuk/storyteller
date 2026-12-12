@@ -1,0 +1,1 @@
+{"id":"b944156115f95d7fa2bf4474004882f3","fullName":"tests.test_search_clients#test_factory_tavily_missing_key_raises","name":"Selecting tavily without TAVILY_API_KEY raises at construction (no silent Wikipedia fallback)","status":"passed","testResultsByEnv":{"default":"dcf886fb11565eb9963a89e1f9fbae5a"}}

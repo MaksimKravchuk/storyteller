@@ -1,0 +1,1 @@
+{"id":"7b45e4d8f7ac3ad0687309ad5f5088d5","fullName":"tests.test_llm_factory.TestParseToolCall#test_unknown_tool_raises","name":"parse_tool_call raises UnknownToolError when the tool name is unregistered","status":"passed","testResultsByEnv":{"default":"aea74d1663b3fbc02e04981ced8c3e11"}}

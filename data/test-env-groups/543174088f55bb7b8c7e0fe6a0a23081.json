@@ -1,1 +1,1 @@
-{"id":"543174088f55bb7b8c7e0fe6a0a23081","fullName":"tests.test_prompt_localization.TestNarratorLabels#test_labels_differ_per_locale","name":"Russian and English narrator labels are distinct","status":"passed","testResultsByEnv":{"default":"0b1b78dc092b460c2ea8ce701a8f668f"}}
+{"id":"543174088f55bb7b8c7e0fe6a0a23081","fullName":"tests.test_prompt_localization.TestNarratorLabels#test_labels_differ_per_locale","name":"Russian and English narrator labels are distinct","status":"passed","testResultsByEnv":{"default":"f3dfbaca9c91c5b288020eff98ee68d1"}}

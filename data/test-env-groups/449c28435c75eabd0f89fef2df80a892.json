@@ -1,0 +1,1 @@
+{"id":"449c28435c75eabd0f89fef2df80a892","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyStateSeedsGuards#test_guards_in_game_state_npcs","name":"build_state registers all three guards in game_state.npcs by stable UUID","status":"passed","testResultsByEnv":{"default":"e35a77840228229aaf7b4bbf684214e6"}}

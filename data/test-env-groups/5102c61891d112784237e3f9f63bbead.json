@@ -1,0 +1,1 @@
+{"id":"5102c61891d112784237e3f9f63bbead","fullName":"tests.test_reliability_metrics#test_narration_byte_identical_when_fallback_fires","name":"Narrator output is byte-identical when a fallback site fires under metering","status":"passed","testResultsByEnv":{"default":"dac814c247579572137974e758e0833a"}}

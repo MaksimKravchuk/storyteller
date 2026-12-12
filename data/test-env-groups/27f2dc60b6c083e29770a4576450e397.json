@@ -1,0 +1,1 @@
+{"id":"27f2dc60b6c083e29770a4576450e397","fullName":"tests.test_benchmarks_baselines.TestPinCommand#test_rejects_scenario_mismatch","name":"pin rejects an aggregate whose scenario_id does not match the target","status":"passed","testResultsByEnv":{"default":"8159ed3489814b998a18ab13cde5e977"}}

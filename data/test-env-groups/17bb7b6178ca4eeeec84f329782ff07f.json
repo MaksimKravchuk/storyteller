@@ -1,0 +1,1 @@
+{"id":"17bb7b6178ca4eeeec84f329782ff07f","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_no_goal_returns_none","name":"Returns None when the NPC has no goal at all","status":"passed","testResultsByEnv":{"default":"84ebfbd53fd9b256143b65773781825b"}}

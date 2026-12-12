@@ -1,0 +1,1 @@
+{"id":"91ffcdca03d02d7307fa9dccc339bef3","fullName":"tests.test_scene_state.TestAdminScenesRoute#test_scenes_route_registered","name":"The admin router registers the /admin/api/sessions/{id}/scenes route","status":"passed","testResultsByEnv":{"default":"47db76b8ae51203725521cdb13efbdce"}}

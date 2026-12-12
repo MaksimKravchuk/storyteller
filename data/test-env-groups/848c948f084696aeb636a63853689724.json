@@ -1,0 +1,1 @@
+{"id":"848c948f084696aeb636a63853689724","fullName":"tests.test_benchmarks_scoring.TestPanelOverrides#test_resolve_roster_unknown_override_raises","name":"_resolve_roster raises ValueError on an unknown override so typos do not silently shrink the panel","status":"passed","testResultsByEnv":{"default":"363ee36303f3c7bd5f6e9e3e864f2198"}}

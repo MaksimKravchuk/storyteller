@@ -1,0 +1,1 @@
+{"id":"51b74b01df35c97b91d75b2c81589262","fullName":"tests.test_benchmarks_compare#test_format_report_no_baseline","name":"format_report emits the no-baseline banner once when previous is empty","status":"passed","testResultsByEnv":{"default":"db75797095e21a4676a8bfd17f6cc844"}}

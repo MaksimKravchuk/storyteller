@@ -1,0 +1,1 @@
+{"id":"86b044136d053c5a7ff7c1a756ba2836","fullName":"tests.test_benchmarks_scenarios_memory.TestMemoryScenarioPredicates#test_marcus_history_unchanged","name":"marcus_history_grew awards zero when Marcus's conversation history did not grow","status":"passed","testResultsByEnv":{"default":"13785240045a1e5204251d5eb88eff17"}}

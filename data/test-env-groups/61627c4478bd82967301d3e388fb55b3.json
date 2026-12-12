@@ -1,0 +1,1 @@
+{"id":"61627c4478bd82967301d3e388fb55b3","fullName":"tests.test_models.TestGameStateClockAdvance#test_advance_clock_evening","name":"Advancing the clock past 19 hours places the game in the 'evening' time-of-day bucket","status":"passed","testResultsByEnv":{"default":"a35503e3fd40216c76e9f4ce3d9cc801"}}

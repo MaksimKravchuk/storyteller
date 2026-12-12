@@ -1,0 +1,1 @@
+{"id":"1ee584f3f4ecee78abd2283dda218b1c","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_every_kind_maps_to_one_bank","name":"Every GoalKind maps to exactly one non-empty coaching bank","status":"passed","testResultsByEnv":{"default":"f67d588bd37d0986a61b8bd6e1e16933"}}
