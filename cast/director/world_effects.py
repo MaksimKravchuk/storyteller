@@ -21,6 +21,10 @@ from knowledge.scene_state import record_scene_delta
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
 
+# Smallest positive offset so ``EventManager.advance_time`` (which fires ``prev < completes_at <= now``)
+# always resolves a zero/negative LLM delay on the very next turn (matches EXAMINE's 0.01h step).
+_MIN_DELAY_HOURS = 0.01
+
 
 async def apply_world_effects(stage: Stage, object_targets: list[str], player_action: str) -> WorldEffectResult:
     """Run the World Reactor on every object target, then commit each effect.
@@ -109,7 +113,7 @@ def _schedule_delayed_events(stage: Stage, effect: WorldEffect) -> None:
     drafts = [
         ScheduledEventDraft(
             name=draft.name,
-            hours_from_now=max(draft.hours_from_now, 0),
+            hours_from_now=max(draft.hours_from_now, _MIN_DELAY_HOURS),
             location_id=scene.location_id,
             scope="local",
             on_complete_description=draft.on_complete_description,

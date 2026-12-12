@@ -356,6 +356,28 @@ class TestWorldEffectChannels:
         assert pending.completes_at == pytest.approx(10.25)
         assert pending.on_complete_description == "Flames lick the rafters."
 
+    @allure.title("A delayed event with hours_from_now={hours} still resolves on the next clock advance")
+    @pytest.mark.parametrize("hours", [0, -1.0])
+    async def test_non_positive_delay_resolves_on_next_advance(self, hours):
+        gs = _tavern()
+        gs.game_clock = 10.0
+        delayed = world_effect.DelayedEventDraft(
+            name="Embers flare",
+            hours_from_now=hours,
+            on_complete_description="Sparks catch the floorboards.",
+        )
+        stage = build_stage(
+            gs,
+            memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph),
+            world_reactor=stub_world_reactor(_response("Sparks spill.", delayed_events=[delayed])),
+        )
+
+        await world_effects.apply_world_effects(stage, ["straw"], "kick the brazier")
+
+        completed = stage.event_manager.advance_time(0.01)
+        assert [ev.name for ev in completed] == ["Embers flare"]
+        assert stage.event_manager.get_pending_events() == []
+
     @allure.title("A witnessed delta appends a WITNESS entry to the scene action log")
     async def test_witness_entry_in_scene_log(self):
         gs = _tavern(livia=True)
