@@ -68,8 +68,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 
 | File | Feature | Example story |
 |---|---|---|
-| `test_dice.py` | Combat dice | "Outcome categories", "Boundary conditions", "Aggression roll" |
-| `test_dice_contest.py` | Contest dice | "Outcome classification", "Social contest types", "Statistics" |
+| `test_dice.py` | Combat dice, Contest dice | "Outcome categories", "Boundary conditions", "Aggression roll", "Outcome classification", "Social contest types", "Statistics" |
 | `test_contested_action.py` | Contested actions | "Combat contest", "Social contest" |
 | `test_combat_status.py` | Combat status & recovery | "Status hint", "Recovery scheduling" |
 | `test_director.py` | Combat routing | "Dice injection", "Aggressive classification" |

@@ -49,7 +49,7 @@ belongs to `interfaces/web/transcript.py`.
 - Linking a role or short form two NPCs share, or an adjective-only head;
   mentions linked the wrong person (#376; `tests/test_entity_markup.py`).
 - Wrapping an un-introduced NPC's real name; aliases must come from
-  `known_names_for_player` (`tests/test_watchman_regression.py`).
+  `known_names_for_player` (`tests/test_visible_entities.py`).
 - Adding `data-kind` values the client and gestures do not accept
   (`docs/decisions/0019-player-ui-stage-visual-language.md`).
 

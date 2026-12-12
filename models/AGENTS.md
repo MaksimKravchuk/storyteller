@@ -58,7 +58,7 @@ on models is small, pure, and deterministic.
 - Reading a stranger's `name` directly for player-facing text; leaks
   un-introduced names
   (`docs/decisions/0007-gate-npc-departure-names-at-ticker-source.md`;
-  `tests/test_watchman_regression.py`).
+  `tests/test_visible_entities.py`).
 - Adding a field like `known_names_for_player` without wiring the prompt that
   reads it; the supplier test passed while the Narrator never saw it (root
   `CLAUDE.md` Testing section).

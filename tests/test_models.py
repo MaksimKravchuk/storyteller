@@ -296,18 +296,15 @@ class TestSetting:
         assert simple_setting.time_period == "1st century AD"
         assert simple_setting.region == "Italy"
 
-    @allure.title("A new Setting has empty key_persons, key_events, and locations lists by default")
-    def test_optional_lists_default_empty(self):
+    @allure.title("A new Setting has empty {fields} lists by default")
+    @pytest.mark.parametrize(
+        "fields",
+        [("key_persons", "key_events", "locations"), ("traditions", "technologies")],
+        ids=["optional_lists", "optional_metadata"],
+    )
+    def test_optional_lists_default_empty(self, fields):
         setting = Setting(name="X", time_period="Y", region="Z", summary="S")
-        assert setting.key_persons == []
-        assert setting.key_events == []
-        assert setting.locations == []
-
-    @allure.title("A new Setting has empty traditions and technologies metadata lists")
-    def test_optional_metadata_defaults_empty(self):
-        setting = Setting(name="X", time_period="Y", region="Z", summary="S")
-        assert setting.traditions == []
-        assert setting.technologies == []
+        assert all(getattr(setting, field) == [] for field in fields)
 
     @allure.title("A Setting preserves key_persons entries as supplied dictionaries")
     def test_key_persons_stored(self, simple_setting):
@@ -322,25 +319,19 @@ class TestSetting:
 @allure.feature("Relationship model")
 @allure.story("Kind coercion")
 class TestRelationshipKindCoercion:
-    @allure.title("A valid lowercase kind string is accepted and coerced to the enum member")
-    def test_valid_kind_string_accepted(self):
-        rel = Relationship(target_uuid="npc-1", kind="enemy")
-        assert rel.kind == RelationshipKind.ENEMY
-
-    @allure.title("An uppercase kind string is normalised to the correct enum member")
-    def test_kind_is_case_insensitive(self):
-        rel = Relationship(target_uuid="npc-1", kind="ENEMY")
-        assert rel.kind == RelationshipKind.ENEMY
-
-    @allure.title("Leading and trailing whitespace is stripped before enum coercion")
-    def test_kind_strips_whitespace(self):
-        rel = Relationship(target_uuid="npc-1", kind="  ally  ")
-        assert rel.kind == RelationshipKind.ALLY
-
-    @allure.title("An unrecognised kind string (e.g. an LLM typo) falls back to NEUTRAL with no error")
-    def test_unknown_kind_falls_back_to_neutral(self):
-        rel = Relationship(target_uuid="npc-1", kind="muderous")
-        assert rel.kind == RelationshipKind.NEUTRAL
+    @allure.title("Kind string {raw!r} is coerced to {expected} (case, whitespace, and typo handling)")
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            pytest.param("enemy", RelationshipKind.ENEMY, id="valid_lowercase"),
+            pytest.param("ENEMY", RelationshipKind.ENEMY, id="case_insensitive"),
+            pytest.param("  ally  ", RelationshipKind.ALLY, id="strips_whitespace"),
+            pytest.param("muderous", RelationshipKind.NEUTRAL, id="unknown_falls_back_to_neutral"),
+        ],
+    )
+    def test_kind_string_coerced(self, raw, expected):
+        rel = Relationship(target_uuid="npc-1", kind=raw)
+        assert rel.kind == expected
 
     @allure.title("Every valid RelationshipKind value is accepted as a kind string")
     def test_all_valid_kinds_accepted(self):
@@ -358,41 +349,46 @@ class TestRelationshipIntensity:
         rel = Relationship(target_uuid="npc-1", kind=RelationshipKind.NEUTRAL)
         assert rel.intensity == 0
 
-    @allure.title("Minimum intensity of -3 is accepted")
-    def test_min_intensity_accepted(self):
-        rel = Relationship(target_uuid="npc-1", kind=RelationshipKind.ENEMY, intensity=-3)
-        assert rel.intensity == -3
+    @allure.title("Intensity {intensity} is accepted for kind {kind}")
+    @pytest.mark.parametrize(
+        ("kind", "intensity"),
+        [
+            pytest.param(RelationshipKind.ENEMY, -3, id="min"),
+            pytest.param(RelationshipKind.ALLY, 3, id="max"),
+        ],
+    )
+    def test_boundary_intensity_accepted(self, kind, intensity):
+        rel = Relationship(target_uuid="npc-1", kind=kind, intensity=intensity)
+        assert rel.intensity == intensity
 
-    @allure.title("Maximum intensity of +3 is accepted")
-    def test_max_intensity_accepted(self):
-        rel = Relationship(target_uuid="npc-1", kind=RelationshipKind.ALLY, intensity=3)
-        assert rel.intensity == 3
-
-    @allure.title("Intensity below -3 raises a ValidationError")
-    def test_intensity_below_min_raises(self):
+    @allure.title("Intensity {intensity} outside -3..+3 raises a ValidationError")
+    @pytest.mark.parametrize(
+        ("kind", "intensity"),
+        [
+            pytest.param(RelationshipKind.ENEMY, -4, id="below_min"),
+            pytest.param(RelationshipKind.ALLY, 4, id="above_max"),
+        ],
+    )
+    def test_out_of_range_intensity_raises(self, kind, intensity):
         with pytest.raises(ValidationError):
-            Relationship(target_uuid="npc-1", kind=RelationshipKind.ENEMY, intensity=-4)
-
-    @allure.title("Intensity above +3 raises a ValidationError")
-    def test_intensity_above_max_raises(self):
-        with pytest.raises(ValidationError):
-            Relationship(target_uuid="npc-1", kind=RelationshipKind.ALLY, intensity=4)
+            Relationship(target_uuid="npc-1", kind=kind, intensity=intensity)
 
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Relationship model")
 class TestRelationshipValidation:
     @allure.story("Schema validation")
-    @allure.title("Omitting target_uuid raises a ValidationError")
-    def test_missing_target_uuid_raises(self):
+    @allure.title("Omitting required field {missing} raises a ValidationError")
+    @pytest.mark.parametrize(
+        ("missing", "kwargs"),
+        [
+            ("target_uuid", {"kind": RelationshipKind.ENEMY}),
+            ("kind", {"target_uuid": "npc-1"}),
+        ],
+    )
+    def test_missing_required_field_raises(self, missing, kwargs):
         with pytest.raises(ValidationError):
-            Relationship(kind=RelationshipKind.ENEMY)  # type: ignore[call-arg]
-
-    @allure.story("Schema validation")
-    @allure.title("Omitting kind raises a ValidationError")
-    def test_missing_kind_raises(self):
-        with pytest.raises(ValidationError):
-            Relationship(target_uuid="npc-1")  # type: ignore[call-arg]
+            Relationship(**kwargs)
 
     @allure.story("Schema validation")
     @allure.title("Optional fields default to empty string and None when not provided")
@@ -422,38 +418,9 @@ class TestRelationshipValidation:
 
 
 _GUARD = "guard"
-
-
-_MORNING_CLOCK = 8.0
-
-
-_AFTERNOON_HOURS = 13
-
-
-_EVENING_HOURS = 19
-
-
-_PAST_MIDNIGHT_HOURS = 25
-
-
-_ACCUMULATED_CLOCK = 12.0
-
-
-_HALF_DAY_HOURS = 6
-
-
-_NIGHT_HOURS = 3
-
-
 _DAWN_BOUNDARY = 6.0
-
-
 _NOON_BOUNDARY = 12.0
-
-
 _EVENING_BOUNDARY = 18.0
-
-
 _FULL_DAY_HOURS = 24.0
 
 
@@ -492,37 +459,27 @@ class TestGameStateFields:
 class TestGameStateClockAdvance:
     """Tests for GameState.advance_clock time-of-day transitions."""
 
-    @allure.title("Advancing the clock to 8.0 hours places the game in the 'morning' time-of-day bucket")
-    def test_advance_clock_morning(self, game_state):
-        game_state.advance_clock(_MORNING_CLOCK)
-        assert game_state.game_clock == _MORNING_CLOCK
-        assert game_state.game_time == "morning"
-
-    @allure.title("Advancing the clock past 13 hours places the game in the 'afternoon' time-of-day bucket")
-    def test_advance_clock_afternoon(self, game_state):
-        game_state.advance_clock(_AFTERNOON_HOURS)
-        assert game_state.game_time == "afternoon"
-
-    @allure.title("Advancing the clock past 19 hours places the game in the 'evening' time-of-day bucket")
-    def test_advance_clock_evening(self, game_state):
-        game_state.advance_clock(_EVENING_HOURS)
-        assert game_state.game_time == "evening"
-
-    @allure.title("Advancing the clock by 3 hours from the start places the game into 'night'")
-    def test_advance_clock_night(self, game_state):
-        game_state.advance_clock(_NIGHT_HOURS)
-        assert game_state.game_time == "night"
-
-    @allure.title("Advancing the clock beyond 24 hours wraps around midnight and resolves to 'night'")
-    def test_advance_clock_wraps_around_midnight(self, game_state):
-        game_state.advance_clock(_PAST_MIDNIGHT_HOURS)
-        assert game_state.game_time == "night"
+    @allure.title("Advancing the clock by {hours}h from the start lands in the '{bucket}' time-of-day bucket")
+    @pytest.mark.parametrize(
+        ("hours", "bucket"),
+        [
+            pytest.param(8.0, "morning", id="morning"),
+            pytest.param(13, "afternoon", id="afternoon"),
+            pytest.param(19, "evening", id="evening"),
+            pytest.param(3, "night", id="night"),
+            pytest.param(25, "night", id="wraps_around_midnight"),
+        ],
+    )
+    def test_advance_clock_bucket(self, game_state, hours, bucket):
+        game_state.advance_clock(hours)
+        assert game_state.game_clock == hours
+        assert game_state.game_time == bucket
 
     @allure.title("Successive calls to advance_clock sum the hours rather than replacing them")
     def test_advance_clock_accumulates(self, game_state):
-        game_state.advance_clock(_HALF_DAY_HOURS)
-        game_state.advance_clock(_HALF_DAY_HOURS)
-        assert game_state.game_clock == _ACCUMULATED_CLOCK
+        game_state.advance_clock(6)
+        game_state.advance_clock(6)
+        assert game_state.game_clock == _NOON_BOUNDARY
 
     @allure.title("Time-of-day boundaries are exclusive lower edges: 6h is morning, 12h afternoon, 18h evening")
     def test_time_of_day_boundaries_are_exclusive(self, game_state):
@@ -601,15 +558,14 @@ class TestSceneNPCInit:
 class TestSceneNPCSerialization:
     """Tests for SceneNPC pydantic serialization round-tripping."""
 
-    @allure.title("SceneNPC.model_dump serializes role and UUID into a plain dict")
-    def test_model_dump(self):
-        snpc = SceneNPC(role="beggar", uuid=make_uuid("uuid-42"))
-        assert snpc.model_dump() == {"role": "beggar", "uuid": make_uuid("uuid-42")}
-
-    @allure.title("An uninitialized SceneNPC serializes with uuid=None")
-    def test_model_dump_uninitialised(self):
-        snpc = SceneNPC(role=_GUARD)
-        assert snpc.model_dump() == {"role": "guard", "uuid": None}
+    @allure.title("SceneNPC.model_dump serializes role {role!r} and its UUID (or None) into a plain dict")
+    @pytest.mark.parametrize(
+        ("role", "uuid"),
+        [("beggar", make_uuid("uuid-42")), (_GUARD, None)],
+        ids=["initialised", "uninitialised"],
+    )
+    def test_model_dump(self, role, uuid):
+        assert SceneNPC(role=role, uuid=uuid).model_dump() == {"role": role, "uuid": uuid}
 
     @allure.title("SceneNPC model_dump/model_validate round-trips role and UUID")
     def test_model_validate_roundtrip(self):
