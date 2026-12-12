@@ -33,7 +33,7 @@ from tests.director_helpers import make_uuid, route_plan
 from timeline.event_manager import EventManager
 
 
-pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomy wiring")]
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomy wiring"), pytest.mark.asyncio]
 
 chronicler_schema = _cast_schemas.chronicler_response
 turn_outputs = _cast_schemas.turn_outputs
@@ -129,10 +129,9 @@ def _seed_tavern_scene(gs: gs_mod.GameState, *npc_uuids: UUID) -> scene_mod.Scen
     return scene
 
 
+@allure.story("Ticker gate")
 class TestPlanExecutorTickerGate:
-    @allure.story("Ticker gate")
     @allure.title("PlanExecutor populates npc_departures with schedule-evicted NPCs on a TALK turn")
-    @pytest.mark.asyncio
     async def test_bartender_evicted_on_talk_in_morning(self):
         executor, gs, narrator, _chronicler = _build_executor(game_time="morning")
         _register_npc(gs, _BARTENDER_UUID, "Marco", "bartender", introduced=True)
@@ -150,9 +149,7 @@ class TestPlanExecutorTickerGate:
         assert len(outputs_sent.npc_departures) == 1
         assert outputs_sent.npc_departures[0].startswith("Marco (bartender)")
 
-    @allure.story("Ticker gate")
     @allure.title("An unintroduced evicted NPC reaches the Narrator as a descriptor, never a proper name")
-    @pytest.mark.asyncio
     async def test_unintroduced_departure_gated_at_narrator_seam(self):
         # Consumer-seam regression: the gate must hold on the TurnOutputs
         # the Narrator actually receives, not just inside the Ticker unit.
@@ -174,9 +171,7 @@ class TestPlanExecutorTickerGate:
         assert "Marco" not in outputs_sent.npc_departures[0]
         assert "bartender" in outputs_sent.npc_departures[0]
 
-    @allure.story("Ticker gate")
     @allure.title("PlanExecutor skips the ticker entirely when there is no current scene")
-    @pytest.mark.asyncio
     async def test_ticker_skipped_without_scene(self):
         executor, gs, narrator, _chronicler = _build_executor(game_time="morning")
         _register_npc(gs, _BARTENDER_UUID, "Marco", "bartender")
@@ -192,9 +187,7 @@ class TestPlanExecutorTickerGate:
         outputs_sent: turn_outputs.TurnOutputs = narrator.execute.call_args.kwargs["input_data"]
         assert outputs_sent.npc_departures == []
 
-    @allure.story("Ticker gate")
     @allure.title("PlanExecutor leaves the scene untouched when no NPC's schedule says 'absent'")
-    @pytest.mark.asyncio
     async def test_no_departures_when_all_present(self):
         executor, gs, narrator, _chronicler = _build_executor(game_time="morning")
         _register_npc(gs, _GUARD_UUID, "Lucia", "guard")  # day-shift, present in morning
@@ -210,9 +203,7 @@ class TestPlanExecutorTickerGate:
         outputs_sent: turn_outputs.TurnOutputs = narrator.execute.call_args.kwargs["input_data"]
         assert outputs_sent.npc_departures == []
 
-    @allure.story("Ticker gate")
     @allure.title("WorldChronicler sees npc_departures in the TurnOutputs it receives")
-    @pytest.mark.asyncio
     async def test_chronicler_sees_departures(self):
         executor, gs, _narrator, chronicler = _build_executor(
             game_time="night",
@@ -239,12 +230,11 @@ class TestPlanExecutorTickerGate:
         assert "Lucia" in outputs_sent.npc_departures[0]
 
 
+@allure.story("Same-turn generation skip")
 class TestPlanExecutorSameTurnEvictionSkip:
     """Verify the ticker does not evict NPCs generated this very turn."""
 
-    @allure.story("Same-turn generation skip")
     @allure.title("A bartender generated this turn is NOT evicted by a morning-tavern rebuild")
-    @pytest.mark.asyncio
     async def test_same_turn_generated_npc_not_evicted(self):
         executor, gs, narrator, _chronicler = _build_executor(game_time="morning")
 
@@ -276,9 +266,7 @@ class TestPlanExecutorSameTurnEvictionSkip:
         # feature under test.
         assert gs.npcs[marco.uuid] is marco
 
-    @allure.story("Same-turn generation skip")
     @allure.title("A pre-existing absent NPC is still evicted during a scene rebuild")
-    @pytest.mark.asyncio
     async def test_scene_rebuild_still_evicts_pre_existing_absent_npc(self):
         # This is the regression partner to the test above: `skip_uuids`
         # must shield *only* the NPCs generated this turn, not every NPC
@@ -316,9 +304,7 @@ class TestPlanExecutorSameTurnEvictionSkip:
         assert len(outputs_sent.npc_departures) == 1
         assert "Lucia" in outputs_sent.npc_departures[0]
 
-    @allure.story("Same-turn generation skip")
     @allure.title("skip_uuids unions new NPCs from both _prepare_scene and _process_target_npcs")
-    @pytest.mark.asyncio
     async def test_union_of_new_uuids_across_both_helpers(self):
         # Regression guard for the ``|=`` union in ``execute_plan``:
         # both ``_prepare_scene`` (via SceneBuilder shells) and

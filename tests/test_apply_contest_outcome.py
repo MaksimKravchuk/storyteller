@@ -108,10 +108,10 @@ def _commit_against_fresh_target(roll: ContestRoll) -> NPCCard:
     return target
 
 
+@allure.story("Grudge")
 class TestCommitOutcomeGrudge:
     """A surviving victim of an autonomous contest holds a grudge against the attacker."""
 
-    @allure.story("Grudge")
     @allure.title("A wounded victim turns ENEMY toward the attacker and gains a KILL goal")
     def test_wounded_victim_forms_grudge(self) -> None:
         target = _commit_against_fresh_target(_combat_roll(ContestOutcome.ACTOR_SUCCEEDS))
@@ -123,14 +123,12 @@ class TestCommitOutcomeGrudge:
         assert target.life_goal.kind is GoalKind.KILL
         assert target.life_goal.target_uuid == _ATTACKER.uuid
 
-    @allure.story("Grudge")
     @allure.title("An intimidated victim also forms a grudge")
     def test_intimidated_victim_forms_grudge(self) -> None:
         target = _commit_against_fresh_target(_intimidation_roll(ContestOutcome.ACTOR_DOMINATES))
         assert target.relationships[0].kind is RelationshipKind.ENEMY
         assert target.life_goal is not None
 
-    @allure.story("Grudge")
     @allure.title("A killed victim forms no grudge")
     def test_dead_victim_forms_no_grudge(self) -> None:
         target = _commit_against_fresh_target(_combat_roll(ContestOutcome.ACTOR_DOMINATES))

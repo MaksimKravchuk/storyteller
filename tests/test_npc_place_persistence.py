@@ -161,10 +161,10 @@ async def _leave_and_return(executor: director_execution.PlanExecutor) -> None:
     await _play(executor, route_plan("MOVE", direction="the landing"), "I walk back down to the landing.")
 
 
+@allure.story("Leave and return")
+@pytest.mark.asyncio
 class TestReturningToAPlace:
-    @allure.story("Leave and return")
     @allure.title("The NPC the player talked to is back in the scene when the player returns")
-    @pytest.mark.asyncio
     async def test_resident_npc_returns_with_same_identity(self) -> None:
         world = _World()
         executor = _build_executor(world, [_path_scene(), _landing_return_scene()])
@@ -177,9 +177,7 @@ class TestReturningToAPlace:
         assert _EIRA in {snpc.uuid for snpc in scene.npcs_present}
         assert [npc.name for npc in world.gs.npcs.values()].count("Eira") == 1
 
-    @allure.story("Leave and return")
     @allure.title("The returning NPC's Actor prompt carries the memory of the first conversation")
-    @pytest.mark.asyncio
     async def test_returning_npc_prompt_recalls_first_conversation(self) -> None:
         world = _World()
         executor = _build_executor(world, [_path_scene(), _landing_return_scene()])
@@ -190,9 +188,7 @@ class TestReturningToAPlace:
 
         assert _SUMMARY in kwargs_mod.capture_system_prompt(world.eira_llm)
 
-    @allure.story("Leave and return")
     @allure.title("Walking to a new place registers it as a location connected to where the player came from")
-    @pytest.mark.asyncio
     async def test_new_place_becomes_connected_location(self) -> None:
         world = _World()
         executor = _build_executor(world, [_path_scene()])

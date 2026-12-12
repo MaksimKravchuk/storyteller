@@ -16,6 +16,9 @@ from models.scene import Scene, SceneNPC
 from prompts.npc_generator_prompts import NPC_GENERATOR_CREATE
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC Interaction")]
+
 _GHOST_LOCATION_TEXT = str(UNKNOWN_SCENE_LOCATION)
 
 _SEND_JSON = "_send_json"
@@ -39,12 +42,11 @@ def _full_npc_payload(name: str) -> NPCResponse:
     )
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("NPC Generator")
+@pytest.mark.asyncio
 class TestNPCGenerator:
     @allure.story("Batch generation")
     @allure.title("NPCGenerator produces one NPCCard per requested role with all fields populated")
-    @pytest.mark.asyncio
     async def test_one_card_per_request(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         payloads = [_full_npc_payload("Aulus"), _full_npc_payload("Brutus")]
@@ -58,7 +60,6 @@ class TestNPCGenerator:
 
     @allure.story("Batch generation")
     @allure.title("NPCGenerator defaults every missing LLM field including occupation from the request string")
-    @pytest.mark.asyncio
     async def test_missing_fields_defaulted(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         with patch.object(gen, _SEND_JSON, new=AsyncMock(side_effect=[NPCResponse()])):
@@ -75,7 +76,6 @@ class TestNPCGenerator:
 
     @allure.story("Location propagation")
     @allure.title("NPCGenerator stamps each card with the current scene's location_id from game state")
-    @pytest.mark.asyncio
     async def test_location_propagation(self, game_state) -> None:
         forum_id = make_uuid("forum")
         game_state.current_scene = Scene(location_id=forum_id, description="plaza")
@@ -86,7 +86,6 @@ class TestNPCGenerator:
 
     @allure.story("Location propagation")
     @allure.title("NPCGenerator falls back to the player's location when the scene's location is the unknown sentinel")
-    @pytest.mark.asyncio
     async def test_unknown_scene_location_falls_back_to_player(self, game_state) -> None:
         forum_id = make_uuid("forum")
         game_state.player.location_id = forum_id
@@ -101,7 +100,6 @@ class TestNPCGenerator:
     @allure.title(
         "NPCGenerator returns location_id=None when the scene is the unknown sentinel and the player has no location"
     )
-    @pytest.mark.asyncio
     async def test_unknown_scene_with_no_player_location(self, game_state) -> None:
         game_state.player.location_id = None
         game_state.current_scene = Scene(location_id=UNKNOWN_SCENE_LOCATION, description="plaza")
@@ -115,7 +113,6 @@ class TestNPCGenerator:
     @allure.title(
         "NPCGenerator persists a non-sentinel location_id through npc_to_row, never leaking the ghost UUID string"
     )
-    @pytest.mark.asyncio
     async def test_persisted_npc_row_never_carries_ghost_uuid(self, game_state) -> None:
         forum_id = make_uuid("forum")
         game_state.player.location_id = forum_id
@@ -129,7 +126,6 @@ class TestNPCGenerator:
 
     @allure.story("Location propagation")
     @allure.title("NPCGenerator leaves location_id None when the game state has no current scene")
-    @pytest.mark.asyncio
     async def test_location_none_when_no_scene(self, game_state) -> None:
         game_state.current_scene = None
         gen = NPCGenerator(llm_client=MagicMock())
@@ -141,7 +137,6 @@ class TestNPCGenerator:
     @allure.title(
         "NPCGenerator stamps the player's location when no current scene is set but the player has a location"
     )
-    @pytest.mark.asyncio
     async def test_no_scene_with_player_location_uses_player(self, game_state) -> None:
         forum_id = make_uuid("forum")
         game_state.player.location_id = forum_id
@@ -153,7 +148,6 @@ class TestNPCGenerator:
 
     @allure.story("Batch generation")
     @allure.title("NPCGenerator preserves input order when generating NPCs sequentially")
-    @pytest.mark.asyncio
     async def test_sequential_preserves_order(self, game_state) -> None:
         names = ["One", "Two", "Three", "Four", "Five"]
         payloads = [_full_npc_payload(n) for n in names]
@@ -164,7 +158,6 @@ class TestNPCGenerator:
 
     @allure.story("Duplicate prevention")
     @allure.title("NPCGenerator accumulates forbidden_names so each serial call sees earlier picks (KER-25)")
-    @pytest.mark.asyncio
     async def test_forbidden_names_accumulate_across_batch(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         payloads = [_full_npc_payload("Aulus"), _full_npc_payload("Brutus"), _full_npc_payload("Caius")]
@@ -179,7 +172,6 @@ class TestNPCGenerator:
 
     @allure.story("Duplicate prevention")
     @allure.title("NPCGenerator disambiguates when the LLM returns a duplicate name within a batch (KER-25)")
-    @pytest.mark.asyncio
     async def test_within_batch_duplicate_is_renamed(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         payloads = [_full_npc_payload("Фрол Михайлов"), _full_npc_payload("Фрол Михайлов")]
@@ -191,7 +183,6 @@ class TestNPCGenerator:
 
     @allure.story("Duplicate prevention")
     @allure.title("NPCGenerator appends numeric suffix when three cards collide on the same name")
-    @pytest.mark.asyncio
     async def test_triple_collision_uses_numeric_suffix(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         payloads = [_full_npc_payload("Фрол Михайлов") for _ in range(3)]
@@ -203,7 +194,6 @@ class TestNPCGenerator:
 
     @allure.story("Duplicate prevention")
     @allure.title("NPCGenerator forbids names of NPCs already in the current scene")
-    @pytest.mark.asyncio
     async def test_existing_scene_npc_names_forbidden(self, game_state) -> None:
         existing = NPCCard(name="Ivan Matveyev", occupation="fisherman")
         game_state.npcs[existing.uuid] = existing
@@ -221,7 +211,6 @@ class TestNPCGenerator:
 
     @allure.story("Duplicate prevention")
     @allure.title("NPCGenerator disambiguates when LLM echoes an already-present scene NPC's name")
-    @pytest.mark.asyncio
     async def test_llm_collision_with_existing_scene_npc_is_renamed(self, game_state) -> None:
         existing = NPCCard(name="Фрол Михайлов", occupation="fisherman")
         game_state.npcs[existing.uuid] = existing
@@ -238,7 +227,6 @@ class TestNPCGenerator:
 
     @allure.story("Context truncation")
     @allure.title("NPCGenerator truncates setting summary, scene description, and social structure to their caps")
-    @pytest.mark.asyncio
     async def test_context_truncation(self, game_state) -> None:
         game_state.setting.summary = "s" * 2000
         game_state.setting.social_structure = "h" * 1200
@@ -253,7 +241,6 @@ class TestNPCGenerator:
 
     @allure.story("Context truncation")
     @allure.title("NPCGenerator labels the location as 'Unknown location' when no current scene is present")
-    @pytest.mark.asyncio
     async def test_unknown_location_label(self, game_state) -> None:
         game_state.current_scene = None
         gen = NPCGenerator(llm_client=MagicMock())
@@ -263,7 +250,6 @@ class TestNPCGenerator:
 
     @allure.story("Short descriptor")
     @allure.title("NPCGenerator copies short_descriptor from the LLM response onto each card")
-    @pytest.mark.asyncio
     async def test_short_descriptor_copied(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         payload = _full_npc_payload("Aulus")
@@ -274,7 +260,6 @@ class TestNPCGenerator:
 
     @allure.story("Short descriptor")
     @allure.title("NPCGenerator truncates the short_descriptor to 80 characters when the LLM overshoots")
-    @pytest.mark.asyncio
     async def test_short_descriptor_truncated(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         payload = _full_npc_payload("Aulus")
@@ -285,7 +270,6 @@ class TestNPCGenerator:
 
     @allure.story("Short descriptor")
     @allure.title("NPCGenerator tolerates an empty short_descriptor from the LLM")
-    @pytest.mark.asyncio
     async def test_short_descriptor_empty_preserved(self, game_state) -> None:
         gen = NPCGenerator(llm_client=MagicMock())
         payload = _full_npc_payload("Aulus")
@@ -295,7 +279,6 @@ class TestNPCGenerator:
         assert cards[0].short_descriptor == ""
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("NPC Generator")
 class TestNameUniquenessAcrossStory:
     @allure.story("Duplicate prevention")
@@ -317,10 +300,9 @@ def _render_create_prompt() -> str:
     return NPC_GENERATOR_CREATE.render(npc_request="city guard")
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("NPC Generator prompt template")
+@allure.story("Speech style descriptors")
 class TestNPCGeneratorSpeechStyleInstruction:
-    @allure.story("Speech style descriptors")
     @allure.title("NPC generator asks for style descriptors, not generated dialogue")
     def test_asks_for_style_descriptors(self) -> None:
         rendered = _render_create_prompt().lower()
@@ -330,14 +312,12 @@ class TestNPCGeneratorSpeechStyleInstruction:
         assert "rhythm" in rendered
         assert "emotional control" in rendered
 
-    @allure.story("Speech style descriptors")
     @allure.title("NPC generator forbids verbatim example phrases in speech_style")
     def test_forbids_verbatim_example_phrases(self) -> None:
         rendered = _render_create_prompt().lower()
         assert "verbatim" in rendered
         assert "catchphrase" in rendered
 
-    @allure.story("Speech style descriptors")
     @allure.title("NPC generator frames speech_style as HOW they speak, never WHAT they say")
     def test_frames_how_not_what(self) -> None:
         rendered = _render_create_prompt()
@@ -345,19 +325,17 @@ class TestNPCGeneratorSpeechStyleInstruction:
         assert "never WHAT they say" in rendered
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("NPC Generator prompt template")
+@allure.story("Short descriptor")
 class TestNPCGeneratorShortDescriptorInstruction:
     """Guards KER-28: the prompt must elicit a glance-level visible-features
     phrase that is safe to surface before the player has been introduced.
     """
 
-    @allure.story("Short descriptor")
     @allure.title("NPC generator requests a short_descriptor field in the JSON contract")
     def test_declares_short_descriptor_field(self) -> None:
         assert '"short_descriptor"' in _render_create_prompt()
 
-    @allure.story("Short descriptor")
     @allure.title("NPC generator caps short_descriptor at 80 chars and forbids name or occupation")
     def test_constrains_short_descriptor_content(self) -> None:
         rendered = _render_create_prompt()

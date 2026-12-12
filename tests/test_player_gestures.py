@@ -27,6 +27,7 @@ _STORY = "Player gesture composition"
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
+    allure.story(_STORY),
 ]
 
 
@@ -36,7 +37,6 @@ def _place(game_state: GameState, name: str, **kwargs) -> Location:
     return location
 
 
-@allure.story(_STORY)
 @allure.title("talk→npc resolves an introduced NPC to its gated label, composed per locale")
 def test_npc_introduced(game_state: GameState) -> None:
     marcus = NPCCard(name="Marcus", occupation="legionary", short_descriptor="a stern soldier")
@@ -51,7 +51,6 @@ def test_npc_introduced(game_state: GameState) -> None:
     assert compose_player_gesture(game_state, "Russian", gesture) == "поговорить с Marcus (legionary)"
 
 
-@allure.story(_STORY)
 @allure.title("examine→npc on a stranger uses the descriptor, never a leaked name")
 def test_npc_stranger_not_leaked(game_state: GameState) -> None:
     lucia = NPCCard(name="Lucia", occupation="merchant", short_descriptor="a hooded merchant")
@@ -66,7 +65,6 @@ def test_npc_stranger_not_leaked(game_state: GameState) -> None:
     assert "Lucia" not in phrase
 
 
-@allure.story(_STORY)
 @allure.title("npc with no generated card falls back to the scene role")
 def test_npc_card_missing_uses_role(game_state: GameState) -> None:
     uuid = make_uuid("ghost-npc")
@@ -75,7 +73,6 @@ def test_npc_card_missing_uses_role(game_state: GameState) -> None:
     assert compose_player_gesture(game_state, "English", gesture) == "talk to beggar"
 
 
-@allure.story(_STORY)
 @allure.title("attack/steal→npc compose in the session language with the gated label")
 @pytest.mark.parametrize(
     ("intent", "language", "expected"),
@@ -96,7 +93,6 @@ def test_npc_hostile_intents(game_state: GameState, intent: str, language: str, 
     assert compose_player_gesture(game_state, language, gesture) == expected
 
 
-@allure.story(_STORY)
 @allure.title("examine→poi resolves a point of interest to its primary name")
 def test_poi(game_state: GameState) -> None:
     poi = PointOfInterest(names=["the marble fountain", "fountain"])
@@ -105,7 +101,6 @@ def test_poi(game_state: GameState) -> None:
     assert compose_player_gesture(game_state, "English", gesture) == "examine the marble fountain"
 
 
-@allure.story(_STORY)
 @allure.title("examine→item resolves a tracked object_states key at the scene location")
 def test_item(game_state: GameState) -> None:
     location = _place(game_state, "Cell", object_states={"bronze key": "on the floor"})
@@ -114,7 +109,6 @@ def test_item(game_state: GameState) -> None:
     assert compose_player_gesture(game_state, "Russian", gesture) == "осмотреть bronze key"
 
 
-@allure.story(_STORY)
 @allure.title("move→location resolves a reachable map node to its name")
 def test_location_reachable(game_state: GameState) -> None:
     tavern = _place(game_state, "The Tavern", location_type="building")
@@ -125,7 +119,6 @@ def test_location_reachable(game_state: GameState) -> None:
     assert compose_player_gesture(game_state, "English", gesture) == "go to The Tavern"
 
 
-@allure.story(_STORY)
 @allure.title("resolution ignores last_visible_entities (empty after resume)")
 def test_independent_of_last_visible_entities(game_state: GameState) -> None:
     poi = PointOfInterest(names=["a brass door"])
@@ -135,7 +128,6 @@ def test_independent_of_last_visible_entities(game_state: GameState) -> None:
     assert compose_player_gesture(game_state, "English", gesture) == "examine a brass door"
 
 
-@allure.story(_STORY)
 @allure.title("a missing scene raises GestureResolutionError")
 def test_no_scene_raises(game_state: GameState) -> None:
     gesture = PlayerGesture(intent="examine", entity_kind="poi", entity_id="poi-1")
@@ -143,7 +135,6 @@ def test_no_scene_raises(game_state: GameState) -> None:
         compose_player_gesture(game_state, "English", gesture)
 
 
-@allure.story(_STORY)
 @allure.title("stale or not-currently-visible ids raise GestureResolutionError")
 @pytest.mark.parametrize(
     ("intent", "entity_kind", "entity_id"),
@@ -163,7 +154,6 @@ def test_unknown_ids_raise(game_state: GameState, intent: str, entity_kind: str,
         compose_player_gesture(game_state, "English", gesture)
 
 
-@allure.story(_STORY)
 @allure.title("a SceneNPC stub with no uuid is skipped during npc resolution")
 def test_npc_uuid_none_skipped(game_state: GameState) -> None:
     real = NPCCard(name="Quintus", occupation="smith")
@@ -178,7 +168,6 @@ def test_npc_uuid_none_skipped(game_state: GameState) -> None:
     assert compose_player_gesture(game_state, "English", gesture) == "talk to Quintus (smith)"
 
 
-@allure.story(_STORY)
 @allure.title("entity_id types match the ids the server emits for inline spans (str of uuid)")
 def test_entity_id_is_str_uuid(game_state: GameState) -> None:
     poi = PointOfInterest(names=["an altar"])

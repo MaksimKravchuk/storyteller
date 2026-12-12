@@ -34,6 +34,7 @@ from tests.director_helpers import make_director, make_setting
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("Opening scene"),
+    allure.story("Opening turn"),
 ]
 
 _OPENING_PROMPT = (
@@ -66,7 +67,6 @@ def _spy_actor_paths(director, *, route_plan: ExplorePlan) -> tuple[AsyncMock, A
     return dialogue_spy, npc_turn_spy, route_spy
 
 
-@allure.story("Opening turn")
 @allure.title("Opening turn builds and narrates the scene without invoking any NPC Actor path")
 @pytest.mark.asyncio
 async def test_opening_turn_does_not_invoke_npc_actors() -> None:
@@ -87,7 +87,6 @@ async def test_opening_turn_does_not_invoke_npc_actors() -> None:
     route_spy.assert_not_awaited()
 
 
-@allure.story("Opening turn")
 @allure.title("A normal (non-opening) turn still runs NPC autonomous turns")
 @pytest.mark.asyncio
 async def test_normal_turn_still_runs_npc_turns() -> None:

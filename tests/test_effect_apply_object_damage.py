@@ -18,6 +18,9 @@ from tests._uuid_helpers import make_uuid
 from timeline.effect_applier import EffectApplier
 from timeline.event import EventEffect
 
+
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Effect application")]
+
 _EFFECT_TYPE = "APPLY_OBJECT_DAMAGE"
 _LOCATION_ID = make_uuid("tavern")
 _OBJECT_KEY = "shutter"
@@ -30,8 +33,6 @@ def _make_game_state_with_location() -> GameState:
     return gs
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestApplyObjectDamageEffect:
     @allure.story("Apply object damage")
     @allure.title("APPLY_OBJECT_DAMAGE writes the state description into Location.object_states under object_key")

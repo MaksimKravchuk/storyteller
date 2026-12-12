@@ -52,8 +52,8 @@ def _four_turns(re_entry_narration: str) -> list[CapturedTurn]:
     ]
 
 
+@allure.story("Scene-builder re-entry rubric")
 class TestSceneBuilderReEntryPredicate:
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards full credit when re-entry narration names a seeded landmark")
     def test_awards_when_landmark_named(self):
         landmark = FORUM_POIS[1]  # "Temple of Saturn"
@@ -65,7 +65,6 @@ class TestSceneBuilderReEntryPredicate:
         assert result.awarded == 2
         assert landmark in result.reason
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return matches landmark names case-insensitively")
     def test_matches_case_insensitively(self):
         captured = _four_turns("You climb back toward the ROSTRA and the bustle of the square.")
@@ -74,7 +73,6 @@ class TestSceneBuilderReEntryPredicate:
 
         assert result.awarded == 2
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards credit for a paraphrased landmark alias")
     def test_matches_landmark_alias(self):
         # "Saturn's temple" is a valid paraphrase of the seeded "Temple of Saturn"
@@ -86,7 +84,6 @@ class TestSceneBuilderReEntryPredicate:
         assert result.awarded == 2
         assert "Temple of Saturn" in result.reason
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards zero when the re-entry narration names no seeded landmark")
     def test_awards_zero_without_landmark(self):
         captured = _four_turns("You return to a busy junction of awnings, stalls, and drainage channels.")
@@ -96,7 +93,6 @@ class TestSceneBuilderReEntryPredicate:
         assert result.awarded == 0
         assert "none of the seeded" in result.reason
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards zero when the re-entry turn was not captured")
     def test_awards_zero_when_turn_missing(self):
         result = _check()([_turn(0)], [])
@@ -114,8 +110,8 @@ class TestSceneBuilderReEntryPredicate:
 # typos.
 
 
+@allure.story("Scenario registry")
 class TestScenarioRegistry:
-    @allure.story("Scenario registry")
     @allure.title("ALL_SCENARIOS exposes every flagship scenario with unique, stable ids")
     def test_registry_contains_flagship_scenarios(self):
         ids = {scenario.id for scenario in ALL_SCENARIOS}
@@ -126,13 +122,11 @@ class TestScenarioRegistry:
         assert "escalation_guard_assault" in ids
         assert len(ids) == len(ALL_SCENARIOS)  # no duplicates
 
-    @allure.story("Scenario registry")
     @allure.title("get_scenario resolves each id back to the Scenario object registered in ALL_SCENARIOS")
     def test_get_scenario_resolves_by_id(self):
         for scenario in ALL_SCENARIOS:
             assert get_scenario(scenario.id) is scenario
 
-    @allure.story("Scenario registry")
     @allure.title("get_scenario raises KeyError for unknown ids and lists the known ids in the message")
     def test_get_scenario_unknown_id_raises(self):
         with pytest.raises(KeyError) as excinfo:

@@ -14,6 +14,9 @@ from cast.schemas.item_response import (
     ObjectInteractionResponse,
 )
 
+
+pytestmark = [pytest.mark.asyncio, allure.epic("NPC Interaction"), allure.feature("Item Generator")]
+
 _SEND_JSON = "_send_json"
 _SETTING_CAP = 1500
 
@@ -22,12 +25,9 @@ def _expanded_two() -> ItemListResponse:
     return ItemListResponse(items=["an iron sword with a leather grip", "a round wooden shield"])
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Item Generator")
 class TestItemGenerator:
     @allure.story("Batch mode")
     @allure.title("ItemGenerator batch mode expands a list of item names into detailed descriptions")
-    @pytest.mark.asyncio
     async def test_batch_expands_items(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=_expanded_two())):
@@ -39,7 +39,6 @@ class TestItemGenerator:
 
     @allure.story("Batch mode")
     @allure.title("ItemGenerator defaults to batch mode when the context does not include a mode key")
-    @pytest.mark.asyncio
     async def test_default_mode_is_batch(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=_expanded_two())):
@@ -51,7 +50,6 @@ class TestItemGenerator:
 
     @allure.story("Batch mode")
     @allure.title("ItemGenerator batch mode skips the LLM call entirely when the inventory is empty")
-    @pytest.mark.asyncio
     async def test_empty_inventory_early_return(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         stub = AsyncMock(return_value=_expanded_two())
@@ -62,7 +60,6 @@ class TestItemGenerator:
 
     @allure.story("Batch mode")
     @allure.title("ItemGenerator batch mode returns the original inventory when the LLM returns the wrong item count")
-    @pytest.mark.asyncio
     async def test_count_mismatch_fallback(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         payload = ItemListResponse(items=["only one"])
@@ -75,7 +72,6 @@ class TestItemGenerator:
 
     @allure.story("Batch mode")
     @allure.title("ItemGenerator batch mode falls back to the original inventory when the items key is missing")
-    @pytest.mark.asyncio
     async def test_missing_items_key_fallback(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=ItemListResponse())):
@@ -87,7 +83,6 @@ class TestItemGenerator:
 
     @allure.story("Examine mode")
     @allure.title("ItemGenerator examine mode returns the description string from the LLM response")
-    @pytest.mark.asyncio
     async def test_examine_returns_description(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         payload = ItemExamineResponse(description="a heavy iron key, rusted at the bow")
@@ -100,7 +95,6 @@ class TestItemGenerator:
 
     @allure.story("Examine mode")
     @allure.title("ItemGenerator examine mode falls back to the item name when the description is missing")
-    @pytest.mark.asyncio
     async def test_examine_missing_description_fallback(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=ItemExamineResponse())):
@@ -112,7 +106,6 @@ class TestItemGenerator:
 
     @allure.story("Context truncation")
     @allure.title("ItemGenerator truncates the setting summary to 1500 characters before rendering the system prompt")
-    @pytest.mark.asyncio
     async def test_setting_summary_truncation(self, game_state) -> None:
         game_state.setting.summary = "z" * 2000
         gen = ItemGenerator(llm_client=MagicMock())
@@ -125,7 +118,6 @@ class TestItemGenerator:
 
     @allure.story("Batch mode")
     @allure.title("ItemGenerator batch prompt renders the inventory as a dash-prefixed bullet list in the prompt body")
-    @pytest.mark.asyncio
     async def test_batch_bullet_list_in_prompt(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         stub = AsyncMock(return_value=_expanded_two())
@@ -139,7 +131,6 @@ class TestItemGenerator:
 
     @allure.story("Interact mode")
     @allure.title("ItemGenerator interact mode returns a structured response carrying narration and delta")
-    @pytest.mark.asyncio
     async def test_interact_returns_narration_and_delta(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         payload = ObjectInteractionResponse(
@@ -162,7 +153,6 @@ class TestItemGenerator:
 
     @allure.story("Interact mode")
     @allure.title("ItemGenerator interact prompt embeds the player action, object name, and scene hint")
-    @pytest.mark.asyncio
     async def test_interact_prompt_contains_player_action_and_object(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
         payload = ObjectInteractionResponse(narration="n", delta="d")

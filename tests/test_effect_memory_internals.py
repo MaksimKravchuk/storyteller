@@ -32,8 +32,8 @@ def _effect(effect_type: str, **effect_data) -> EventEffect:
     return EventEffect(effect_type=effect_type, target_id=str(_TARGET), effect_data=effect_data)
 
 
+@allure.story("Memory wording")
 class TestPlanTextExactWording:
-    @allure.story("Memory wording")
     @allure.title("_plan_text renders the exact witness sentence for each effect type")
     @pytest.mark.parametrize(
         ("effect", "expected"),
@@ -51,7 +51,6 @@ class TestPlanTextExactWording:
     def test_exact_text_per_effect(self, effect: EventEffect, expected: str):
         assert _plan_text(effect, _NAME) == expected
 
-    @allure.story("Memory wording")
     @allure.title("_plan_text returns None for effect types and states that produce no memory")
     @pytest.mark.parametrize(
         "effect",
@@ -69,14 +68,13 @@ class TestPlanTextExactWording:
     def test_returns_none_when_no_memory(self, effect: EventEffect):
         assert _plan_text(effect, _NAME) is None
 
-    @allure.story("Memory wording")
     @allure.title("_plan_text interpolates the supplied name rather than a placeholder")
     def test_name_is_interpolated(self):
         assert _plan_text(_effect("REMOVE_NPC"), "Livia") == "Livia is no longer here"
 
 
+@allure.story("Node fields")
 class TestWriteWitnessMemories:
-    @allure.story("Node fields")
     @allure.title("A CITY-scope write emits a wider RUMOR node and a shared personal node, both fully populated")
     def test_city_write_populates_both_nodes(self):
         graph = KnowledgeGraph()
@@ -106,7 +104,6 @@ class TestWriteWitnessMemories:
         assert wider[0].source == KnowledgeSource.RUMOR
         assert personal[0].scope == KnowledgeScope.LOCAL
 
-    @allure.story("Node fields")
     @allure.title("A COUNTRY-scope write upgrades the wider node from RUMOR to FACT")
     def test_country_scope_writes_fact(self):
         # Pins the `scope >= COUNTRY` boundary: COUNTRY → FACT, anything narrower → RUMOR.
@@ -125,7 +122,6 @@ class TestWriteWitnessMemories:
         assert len(wider) == 1
         assert wider[0].source == KnowledgeSource.FACT
 
-    @allure.story("Node fields")
     @allure.title("A REGION-scope write stays a RUMOR (below the COUNTRY FACT threshold)")
     def test_region_scope_stays_rumor(self):
         graph = KnowledgeGraph()

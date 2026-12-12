@@ -23,6 +23,9 @@ from tests._uuid_helpers import make_uuid
 from timeline import effect_applier as _ea, event as _ev, event_manager as _em
 from timeline.effect_memory import EffectPreState, capture_pre_state, emit_memory
 
+
+pytestmark = [allure.epic("Game Timeline")]
+
 KnowledgeGraph = graph_mod.KnowledgeGraph
 KnowledgeScope = node_mod.KnowledgeScope
 KnowledgeSource = node_mod.KnowledgeSource
@@ -61,10 +64,9 @@ def _populate_co_located_pair(
     _register_witness(gs, witness, location_id)
 
 
-@allure.epic("Game Timeline")
 @allure.feature("Effect-side graph writes")
+@allure.story("Change status → death")
 class TestDeathMemoryPropagation:
-    @allure.story("Change status → death")
     @allure.title("CHANGE_STATUS=dead via EventManager creates a witness memory referencing the death")
     def test_scheduled_death_creates_witness_memory(self):
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
@@ -94,7 +96,6 @@ class TestDeathMemoryPropagation:
         assert any("died" in mem.text.lower() for mem in memories)
         assert all(mem.source == KnowledgeSource.PERSONAL_EXPERIENCE for mem in memories)
 
-    @allure.story("Change status → death")
     @allure.title("CHANGE_STATUS=dead also emits a CITY-scope rumor so distant NPCs can learn of it")
     def test_death_emits_city_scope_rumor(self):
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
@@ -119,7 +120,6 @@ class TestDeathMemoryPropagation:
         assert "died" in city_rumors[0].text.lower()
 
 
-@allure.epic("Game Timeline")
 @allure.feature("Effect-side graph writes")
 class TestItemMemoryPropagation:
     @allure.story("Remove item")
@@ -157,7 +157,6 @@ class TestItemMemoryPropagation:
         assert any("sword" in mem.text.lower() for mem in memories)
 
 
-@allure.epic("Game Timeline")
 @allure.feature("Effect-side graph writes")
 class TestMoveNpcMemory:
     @allure.story("Move NPC")
@@ -182,7 +181,6 @@ class TestMoveNpcMemory:
         assert any("departed" in mem.text.lower() for mem in memories)
 
 
-@allure.epic("Game Timeline")
 @allure.feature("Effect-side graph writes")
 class TestSharedCanonicalWitnessNode:
     """Co-located bystanders must share one ``PERSONAL_EXPERIENCE`` node.
@@ -219,10 +217,9 @@ class TestSharedCanonicalWitnessNode:
         assert [mem.uuid for mem in second_memories] == [first_memories[0].uuid]
 
 
-@allure.epic("Game Timeline")
 @allure.feature("Effect-side graph writes")
+@allure.story("No spurious writes")
 class TestMemorySilencing:
-    @allure.story("No spurious writes")
     @allure.title("Effects without co-located witnesses emit no LOCAL-scope graph memories")
     def test_no_memory_when_target_is_alone(self):
         target = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
@@ -241,7 +238,6 @@ class TestMemorySilencing:
 
         assert gs.knowledge_graph.all_nodes() == []
 
-    @allure.story("No spurious writes")
     @allure.title("ADD_KNOWLEDGE does not double-write a memory (handler already writes the graph node)")
     def test_add_knowledge_is_not_double_written(self):
         gs = make_game_state()
@@ -293,7 +289,6 @@ def _pre() -> EffectPreState:
     return EffectPreState(npc_id=_TARGET, npc_name=_NAME, location_id=_LOC)
 
 
-@allure.epic("Game Timeline")
 @allure.feature("Effect memory emission")
 class TestEmitMemoryScopeAndGuards:
     @allure.story("Death rumor")
@@ -328,10 +323,9 @@ class TestEmitMemoryScopeAndGuards:
         assert rumor.timestamp == _CLOCK
 
 
-@allure.epic("Game Timeline")
 @allure.feature("Effect memory pre-state")
+@allure.story("NPC resolution")
 class TestCapturePreState:
-    @allure.story("NPC resolution")
     @allure.title("capture_pre_state resolves the NPC via the effect_data npc_id, not target_id")
     def test_resolves_via_npc_id_key(self):
         # target_id points at a non-existent NPC; the real NPC lives under the npc_id key.
@@ -351,7 +345,6 @@ class TestCapturePreState:
         assert pre.npc_name == _NAME
         assert pre.location_id == _LOC
 
-    @allure.story("NPC resolution")
     @allure.title("capture_pre_state returns an empty pre-state when the NPC cannot be found")
     def test_empty_when_npc_missing(self):
         pre = capture_pre_state(_bare_state(), _effect("CHANGE_STATUS", status="dead"))

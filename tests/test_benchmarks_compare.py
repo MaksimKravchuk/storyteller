@@ -58,18 +58,16 @@ def _write_aggregate(path, **overrides):
     path.write_text(json.dumps(_aggregate_payload(**overrides)), encoding="utf-8")
 
 
+@allure.story("Compare command")
 class TestClassifyRange:
-    @allure.story("Compare command")
     @allure.title("non-overlapping current-max < baseline-min is classified as regression")
     def test_regression_when_current_max_below_baseline_min(self):
         assert _compare.classify_range(6, 8, 3, 5) == "regression"
 
-    @allure.story("Compare command")
     @allure.title("non-overlapping current-min > baseline-max is classified as improvement")
     def test_improvement_when_current_min_above_baseline_max(self):
         assert _compare.classify_range(3, 5, 6, 8) == "improvement"
 
-    @allure.story("Compare command")
     @allure.title("overlapping ranges are classified as noise — the signal is absent")
     def test_overlap_is_noise(self):
         assert _compare.classify_range(4, 8, 5, 9) == "noise"
@@ -77,34 +75,31 @@ class TestClassifyRange:
         assert _compare.classify_range(4, 8, 4, 8) == "noise"
 
 
+@allure.story("Compare command")
 class TestClassifyPassRate:
-    @allure.story("Compare command")
     @allure.title("3/3 baseline → 1/3 current is a regression (majority → minority)")
     def test_regression_on_majority_loss(self):
         pair = _compare.PassRatePair(label="e", baseline_passes=3, baseline_iters=3, current_passes=1, current_iters=3)
         assert _compare.classify_pass_rate(pair) == "regression"
 
-    @allure.story("Compare command")
     @allure.title("2/3 baseline → 3/3 current is noise — both sides remain in the majority")
     def test_noise_when_both_majority(self):
         pair = _compare.PassRatePair(label="e", baseline_passes=2, baseline_iters=3, current_passes=3, current_iters=3)
         assert _compare.classify_pass_rate(pair) == "noise"
 
-    @allure.story("Compare command")
     @allure.title("1/3 baseline → 3/3 current is an improvement (minority → majority)")
     def test_improvement_on_majority_gain(self):
         pair = _compare.PassRatePair(label="e", baseline_passes=1, baseline_iters=3, current_passes=3, current_iters=3)
         assert _compare.classify_pass_rate(pair) == "improvement"
 
-    @allure.story("Compare command")
     @allure.title("Zero-iteration inputs render as - rather than silently claiming noise")
     def test_zero_iters_renders_dash(self):
         pair = _compare.PassRatePair(label="e", baseline_passes=0, baseline_iters=0, current_passes=0, current_iters=0)
         assert _compare.classify_pass_rate(pair) == "-"
 
 
+@allure.story("Compare command")
 class TestCompareCommand:
-    @allure.story("Compare command")
     @allure.title("compare_command prints baseline/current headers and a per-element pass-rate table")
     def test_happy_path_prints_table(self, tmp_path, capsys):
         baseline = tmp_path / "baseline.json"
@@ -138,7 +133,6 @@ class TestCompareCommand:
         assert "recall" in out
         assert "3/3 → 0/3" in out
 
-    @allure.story("Compare command")
     @allure.title("overlapping scenario ranges render as noise in the scenario verdict")
     def test_scenario_verdict_noise_on_overlap(self, tmp_path, capsys):
         baseline = tmp_path / "baseline.json"
@@ -151,7 +145,6 @@ class TestCompareCommand:
 
         assert "noise" in capsys.readouterr().out
 
-    @allure.story("Compare command")
     @allure.title("compare_command raises FileNotFoundError when a report path does not exist")
     def test_missing_report_raises(self, tmp_path):
         args = argparse.Namespace(
@@ -162,7 +155,6 @@ class TestCompareCommand:
         with pytest.raises(FileNotFoundError, match="not found"):
             _compare.compare_command(args)
 
-    @allure.story("Compare command")
     @allure.title("compare_command raises ValueError with file context when a report is not valid JSON")
     def test_invalid_json_raises_with_context(self, tmp_path):
         broken = tmp_path / "broken.json"
@@ -174,7 +166,6 @@ class TestCompareCommand:
         with pytest.raises(ValueError, match="not valid JSON"):
             _compare.compare_command(args)
 
-    @allure.story("Compare command")
     @allure.title("compare_command rejects per-iteration reports with a clear error")
     def test_rejects_per_iteration_report(self, tmp_path):
         per_iter = tmp_path / "per_iter.json"
@@ -194,31 +185,27 @@ class TestCompareCommand:
 # Unit tests for :func:`classify_stdev_overlap` — the k-sigma overlap rule.
 
 
+@allure.story("Auto-compare")
 class TestClassifyStdevOverlap:
-    @allure.story("Auto-compare")
     @allure.title("regression when current's k-sigma upper band sits strictly below baseline's lower band")
     def test_regression_non_overlap(self):
         # baseline 8 ± 1 = [7, 9]; current 5 ± 1 = [4, 6]; 6 < 7 → regression
         assert _compare.classify_stdev_overlap(8.0, 1.0, 5.0, 1.0) == "regression"
 
-    @allure.story("Auto-compare")
     @allure.title("improvement when current's k-sigma lower band sits strictly above baseline's upper band")
     def test_improvement_non_overlap(self):
         # baseline 5 ± 1 = [4, 6]; current 8 ± 1 = [7, 9]; 7 > 6 → improvement
         assert _compare.classify_stdev_overlap(5.0, 1.0, 8.0, 1.0) == "improvement"
 
-    @allure.story("Auto-compare")
     @allure.title("noise when k-sigma bands overlap (even partially)")
     def test_noise_overlap(self):
         # baseline 7 ± 1 = [6, 8]; current 6.5 ± 1 = [5.5, 7.5]; overlap on [6, 7.5]
         assert _compare.classify_stdev_overlap(7.0, 1.0, 6.5, 1.0) == "noise"
 
-    @allure.story("Auto-compare")
     @allure.title("noise when current and baseline share the same mean regardless of stdev")
     def test_equal_means_is_noise(self):
         assert _compare.classify_stdev_overlap(7.0, 0.5, 7.0, 0.5) == "noise"
 
-    @allure.story("Auto-compare")
     @allure.title("stdev=0 collapses to strict mean comparison (regression / improvement / equal)")
     def test_zero_stdev_collapses_to_mean(self):
         zero = float(0)
@@ -226,7 +213,6 @@ class TestClassifyStdevOverlap:
         assert _compare.classify_stdev_overlap(5.0, zero, 8.0, zero) == "improvement"
         assert _compare.classify_stdev_overlap(7.0, zero, 7.0, zero) == "noise"
 
-    @allure.story("Auto-compare")
     @allure.title("larger sigma_multiplier widens the bands, turning a previous regression into noise")
     def test_sigma_multiplier_widens_band(self):
         # baseline 7 ± 1 = [6, 8]; current 5 ± 1 = [4, 6] — touching at 6 → noise at k=1

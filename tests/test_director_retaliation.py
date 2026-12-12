@@ -21,6 +21,9 @@ from tests.director_helpers import (
     setup_npc,
 )
 
+
+pytestmark = [pytest.mark.asyncio, allure.epic("Combat & Action Resolution"), allure.feature("NPC retaliation")]
+
 _HOSTILE = "hostile"
 _NEUTRAL = "neutral"
 _NPC_A = make_uuid("npc-1")
@@ -114,12 +117,9 @@ class _SideEffect:
         return actor_reply(text="*retaliates fiercely*")
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("NPC retaliation")
 class TestNPCRetaliation:
     @allure.story("Retaliation on mood change")
     @allure.title("An NPC directly attacked by the player resolves combat in a single actor call, not two")
-    @pytest.mark.asyncio
     async def test_aggressive_target_not_retaliated_twice(self):
         """Regression: when the player attacks an NPC, the dialogue call already
         rolls combat dice and lets the Actor physically retaliate in its response.
@@ -146,7 +146,6 @@ class TestNPCRetaliation:
     @allure.title(
         "A bystander NPC whose mood flips in a neighbour's retaliation check still gets its own retaliation call"
     )
-    @pytest.mark.asyncio
     async def test_bystander_not_targeted_still_retaliates(self):
         """Retaliation is still fired for NPCs that were NOT in the player's
         target list but whose mood flipped through some other channel. The
@@ -169,7 +168,6 @@ class TestNPCRetaliation:
 
     @allure.story("Retaliation on mood change")
     @allure.title("An NPC whose dialogue combat was already rolled is filtered out of the retaliation phase")
-    @pytest.mark.asyncio
     async def test_check_retaliation_honours_skip_uuids(self):
         """Direct unit test for the skip_uuids parameter. Feeds a hostile NPC
         into the retaliation handler and verifies that listing it in
@@ -192,7 +190,6 @@ class TestNPCRetaliation:
 
     @allure.story("Retaliation on mood change")
     @allure.title("An NPC that stays neutral through a friendly greet receives no retaliation call")
-    @pytest.mark.asyncio
     async def test_no_retaliation_when_mood_unchanged(self):
         gs = make_game_state()
         npc = NPCCard(name="Guard", occupation=_GUARD)
@@ -223,7 +220,6 @@ class TestNPCRetaliation:
 
     @allure.story("Aggression roll integration")
     @allure.title("A newly hostile NPC whose aggression roll fails does not retaliate this turn")
-    @pytest.mark.asyncio
     async def test_no_retaliation_when_dice_fail(self):
         gs = make_game_state()
         npc = setup_npc(gs, _NPC_A, name="Guard", occupation=_GUARD)
@@ -241,7 +237,6 @@ class TestNPCRetaliation:
 
     @allure.story("Retaliation on mood change")
     @allure.title("Two NPCs sharing the same display name collapse into a single retaliation entry")
-    @pytest.mark.asyncio
     async def test_retaliation_deduplication_by_name(self):
         gs = make_game_state()
         setup_npc(gs, _BANDIT_FIRST, name="Bandit", occupation="bandit")

@@ -14,6 +14,14 @@ from cast import _reliability_metrics
 from llm import message as msg
 from llm.openai_client import OpenAIClient, _call_with_retry
 
+
+pytestmark = [
+    pytest.mark.asyncio,
+    allure.story("Retry on 5xx"),
+    allure.epic("Engine & LLM Infrastructure"),
+    allure.feature("OpenAI client — retry/backoff"),
+]
+
 _OPENAI_CTOR = "openai.AsyncOpenAI"
 _MODEL = "gpt-4"
 
@@ -47,12 +55,8 @@ def _user_msg(body: str = "hi") -> msg.Message:
     return msg.Message(role=msg.Role.USER, body=body)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("OpenAI client — retry/backoff")
 class TestOpenAIClientRetry:
-    @allure.story("Retry on 5xx")
     @allure.title("OpenAIClient.send_message retries on OpenAI 5xx and returns the eventual success")
-    @pytest.mark.asyncio
     async def test_send_message_retries_5xx_then_succeeds(self) -> None:
         sdk_class = MagicMock()
         sdk_instance = MagicMock()
@@ -76,9 +80,7 @@ class TestOpenAIClientRetry:
         counters = _reliability_metrics.snapshot_counters()
         assert counters.get(("openai_client", "validation_retry"), 0) == 2
 
-    @allure.story("Retry on 5xx")
     @allure.title("OpenAIClient.send_message stops retrying after _RETRY_MAX_ATTEMPTS and raises the last 5xx")
-    @pytest.mark.asyncio
     async def test_send_message_5xx_exhausts_retries(self) -> None:
         sdk_class = MagicMock()
         sdk_instance = MagicMock()
@@ -96,9 +98,7 @@ class TestOpenAIClientRetry:
         assert create_mock.await_count == 3
         assert exc_info.value is final_error
 
-    @allure.story("Retry on 5xx")
     @allure.title("_call_with_retry does not retry 4xx errors and propagates them on the first attempt")
-    @pytest.mark.asyncio
     async def test_call_with_retry_does_not_retry_4xx(self) -> None:
         bad = _make_openai_400()
         create = AsyncMock(side_effect=bad)
@@ -109,9 +109,7 @@ class TestOpenAIClientRetry:
         assert create.await_count == 1
         sleep_mock.assert_not_awaited()
 
-    @allure.story("Retry on 5xx")
     @allure.title("_call_with_retry retries on APITimeoutError (transient network error) with backoff")
-    @pytest.mark.asyncio
     async def test_call_with_retry_retries_on_timeout(self) -> None:
         create = AsyncMock(side_effect=[_make_openai_timeout(), _make_openai_timeout(), _make_response()])
         with patch("llm.retry.asyncio.sleep", new=AsyncMock()) as sleep_mock:

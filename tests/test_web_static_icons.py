@@ -21,6 +21,7 @@ from models.location import LOCATION_TYPES
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
+    allure.story("Static shell"),
 ]
 
 _APP_JS = Path(__file__).resolve().parents[1] / "interfaces" / "web" / "static" / "app.js"
@@ -38,13 +39,11 @@ def _icon_table_keys(table_name: str) -> set[str]:
     return set(re.findall(r"(\w+):\s*svg\(", table.group(1)))
 
 
-@allure.story("Static shell")
 @allure.title("Static web client draws an icon for every location type the backend normalises to")
 def test_place_icons_cover_location_types() -> None:
     assert _icon_table_keys("PLACE_ICONS") == set(LOCATION_TYPES)
 
 
-@allure.story("Static shell")
 @allure.title("Static web client draws an icon for every time-of-day label the game clock produces")
 def test_daypart_icons_cover_game_clock_labels(game_state: GameState) -> None:
     labels = set()

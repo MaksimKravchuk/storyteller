@@ -19,10 +19,10 @@ from tests._uuid_helpers import make_uuid
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomous goals")]
 
 
+@allure.story("DEFEND assignment")
 class TestAssignDefendGoals:
     """``assign_defend_goals_from_aggression`` deterministically reacts to player attacks."""
 
-    @allure.story("DEFEND assignment")
     @allure.title("Player attack stamps a tactical DEFEND on the targeted NPC")
     def test_defend_goal_set_on_target(self) -> None:
         state, actor, _target, _location = make_actor_target_state()
@@ -36,7 +36,6 @@ class TestAssignDefendGoals:
         assert actor.tactical_goal.target_uuid == make_uuid("player-1")
         assert actor.tactical_goal.created_on_turn == state.turn_count
 
-    @allure.story("DEFEND assignment")
     @allure.title("Existing ACTIVE tactical goal blocks DEFEND override")
     def test_existing_tactical_goal_wins(self) -> None:
         state, actor, _target, _location = make_actor_target_state()
@@ -51,7 +50,6 @@ class TestAssignDefendGoals:
 
         assert actor.tactical_goal.kind is GoalKind.KILL  # unchanged
 
-    @allure.story("DEFEND assignment")
     @allure.title("Unknown UUIDs are silently skipped")
     def test_unknown_uuid_is_noop(self) -> None:
         state, _actor, _target, _location = make_actor_target_state()
@@ -59,10 +57,10 @@ class TestAssignDefendGoals:
         assert all(npc.tactical_goal is None for npc in state.npcs.values())
 
 
+@allure.story("Promotion")
 class TestLifeOnSightPromotion:
     """``promote_life_goals_on_sight`` mirrors a life-tier KILL into the tactical slot."""
 
-    @allure.story("Promotion")
     @allure.title("Life-tier KILL promotes to tactical KILL when target is in scene")
     def test_kill_promoted_when_target_present(self) -> None:
         state, actor, target, _location = make_actor_target_state()
@@ -79,7 +77,6 @@ class TestLifeOnSightPromotion:
         assert actor.tactical_goal.kind is GoalKind.KILL
         assert actor.tactical_goal.target_uuid == target.uuid
 
-    @allure.story("Promotion")
     @allure.title("Promotion is a no-op when target is not in the scene")
     def test_no_promotion_without_target(self) -> None:
         state, actor, _target, _location = make_actor_target_state()
@@ -93,7 +90,6 @@ class TestLifeOnSightPromotion:
 
         assert actor.tactical_goal is None
 
-    @allure.story("Promotion")
     @allure.title("Already-active tactical goal is not overwritten by promotion")
     def test_promotion_preserves_existing_tactical(self) -> None:
         state, actor, target, _location = make_actor_target_state()
@@ -112,7 +108,6 @@ class TestLifeOnSightPromotion:
 
         assert actor.tactical_goal.kind is GoalKind.DEFEND  # unchanged
 
-    @allure.story("Promotion")
     @allure.title("Non-promotable kinds (PROTECT, FLEE) are left alone")
     def test_non_promotable_kinds_skipped(self) -> None:
         state, actor, target, _location = make_actor_target_state()
@@ -127,10 +122,10 @@ class TestLifeOnSightPromotion:
         assert actor.tactical_goal is None
 
 
+@allure.story("TTL")
 class TestTacticalTTL:
     """``tick_tactical_ttl`` retires stale tactical goals."""
 
-    @allure.story("TTL")
     @allure.title("Tactical goal expires after TACTICAL_TTL turns elapse")
     def test_ttl_expiry_abandons_goal(self) -> None:
         state, actor, _target, _location = make_actor_target_state()
@@ -147,7 +142,6 @@ class TestTacticalTTL:
         assert actor.tactical_goal.status is GoalStatus.ABANDONED
         assert any("TTL expired" in note for note in actor.tactical_goal.progress_notes)
 
-    @allure.story("TTL")
     @allure.title("Tactical goal whose target is dead flips to ABANDONED")
     def test_dead_target_abandons_goal(self) -> None:
         state, actor, target, _location = make_actor_target_state()
@@ -164,7 +158,6 @@ class TestTacticalTTL:
 
         assert actor.tactical_goal.status is GoalStatus.ABANDONED
 
-    @allure.story("TTL")
     @allure.title("Fresh tactical goal within TTL is preserved")
     def test_fresh_tactical_goal_preserved(self) -> None:
         state, actor, _target, _location = make_actor_target_state()

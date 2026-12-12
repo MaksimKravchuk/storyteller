@@ -23,6 +23,14 @@ from models import game_state as _gs, scene as _scene, setting as _setting
 from tests.director_helpers import make_uuid, route_plan
 from timeline.event_manager import EventManager
 
+
+pytestmark = [
+    pytest.mark.asyncio,
+    allure.story("Dramaturge gate"),
+    allure.epic("Engine & LLM Infrastructure"),
+    allure.feature("Dramaturge wiring"),
+]
+
 KnowledgeGraph = knowledge_graph.KnowledgeGraph
 MemoryManager = knowledge_memory.MemoryManager
 GameState = _gs.GameState
@@ -80,12 +88,8 @@ def _make_plan_executor_pieces(*, with_dramaturge: bool):
     return executor, gs, narrator, dramaturge
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Dramaturge wiring")
 class TestPlanExecutorDramaturgeGate:
-    @allure.story("Dramaturge gate")
     @allure.title("PlanExecutor calls Dramaturge and returns its corrected narration on a new-scene turn")
-    @pytest.mark.asyncio
     async def test_dramaturge_runs_on_new_scene(self):
         executor, _gs, narrator, dramaturge = _make_plan_executor_pieces(with_dramaturge=True)
 
@@ -100,9 +104,7 @@ class TestPlanExecutorDramaturgeGate:
         dramaturge.execute.assert_awaited_once()
         assert result == "Corrected narration."
 
-    @allure.story("Dramaturge gate")
     @allure.title("PlanExecutor skips Dramaturge entirely when the cast does not wire one")
-    @pytest.mark.asyncio
     async def test_dramaturge_skipped_when_absent(self):
         executor, _gs, narrator, _none = _make_plan_executor_pieces(with_dramaturge=False)
 
@@ -115,9 +117,7 @@ class TestPlanExecutorDramaturgeGate:
         narrator.execute.assert_awaited_once()
         assert result == "Raw narration."
 
-    @allure.story("Dramaturge gate")
     @allure.title("PlanExecutor does NOT call Dramaturge on a CONTINUATION turn with no new scene")
-    @pytest.mark.asyncio
     async def test_dramaturge_not_called_on_continuation(self):
         executor, gs, narrator, dramaturge = _make_plan_executor_pieces(with_dramaturge=True)
         # A continuation turn assumes a scene already exists; without this the
@@ -136,9 +136,7 @@ class TestPlanExecutorDramaturgeGate:
         dramaturge.execute.assert_not_awaited()
         assert result == "Raw narration."
 
-    @allure.story("Dramaturge gate")
     @allure.title("PlanExecutor returns raw narration when Dramaturge.execute raises unexpectedly")
-    @pytest.mark.asyncio
     async def test_dramaturge_exception_falls_back_to_narrator_output(self):
         """Belt-and-braces: even if Dramaturge.act leaks an exception, the player sees the raw narration."""
         executor, _gs, narrator, dramaturge = _make_plan_executor_pieces(with_dramaturge=True)

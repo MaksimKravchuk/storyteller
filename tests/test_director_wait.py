@@ -14,7 +14,7 @@ from tests._uuid_helpers import make_uuid
 from tests.director_helpers import actor_reply, make_director, make_game_state, make_mock_agent, setup_npc
 
 
-pytestmark = [allure.epic("Game Timeline"), allure.feature("Wait action")]
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Wait action"), pytest.mark.asyncio]
 
 _NPC_A = make_uuid("npc-1")
 _GUARD = "guard"
@@ -37,10 +37,9 @@ def _wait_route():
     }
 
 
+@allure.story("Skips dialogue")
 class TestWaitSkipsDialogue:
-    @allure.story("Skips dialogue")
     @allure.title("WAIT action invokes the Actor only for the NPC's turn and never for dialogue generation")
-    @pytest.mark.asyncio
     async def test_wait_does_not_call_actor_for_dialogue(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name="Guard", occupation=_GUARD)
@@ -59,9 +58,7 @@ class TestWaitSkipsDialogue:
         call_input = mock_actor.execute.call_args.kwargs.get("input_data", "")
         assert "It is Guard's turn" in call_input
 
-    @allure.story("Skips dialogue")
     @allure.title("WAIT action preserves the current scene and never triggers the SceneBuilder")
-    @pytest.mark.asyncio
     async def test_wait_does_not_rebuild_scene(self):
         gs = make_game_state()
         director = make_director(game_state=gs, route_response=_wait_route())
@@ -73,10 +70,9 @@ class TestWaitSkipsDialogue:
         assert gs.current_scene is scene_before
 
 
+@allure.story("Advances clock")
 class TestWaitAdvancesTime:
-    @allure.story("Advances clock")
     @allure.title("WAIT action advances the game clock to reflect time passing while the player holds still")
-    @pytest.mark.asyncio
     async def test_wait_advances_game_clock(self):
         gs = make_game_state()
         clock_before = gs.game_clock
@@ -86,9 +82,7 @@ class TestWaitAdvancesTime:
 
         assert gs.game_clock > clock_before
 
-    @allure.story("Advances clock")
     @allure.title("WAIT action counts as a real turn and increments the player's turn count")
-    @pytest.mark.asyncio
     async def test_wait_increments_turn_count(self):
         gs = make_game_state()
         turns_before = gs.turn_count
@@ -99,12 +93,11 @@ class TestWaitAdvancesTime:
         assert gs.turn_count == turns_before + 1
 
 
+@allure.story("Forced wait")
 class TestForcedWaitFromIncapacitation:
-    @allure.story("Forced wait")
     @allure.title(
         "An unconscious player is forced into a wait regardless of the input action, short-circuiting the LLM router"
     )
-    @pytest.mark.asyncio
     async def test_unconscious_player_is_forced_to_wait(self):
         gs = make_game_state()
         gs.player.physical_status = "unconscious"
@@ -117,9 +110,7 @@ class TestForcedWaitFromIncapacitation:
         narrator_call = director._executor._narrator.execute.call_args
         assert narrator_call is not None
 
-    @allure.story("Forced wait")
     @allure.title("A stunned player is forced into a wait and the Narrator still produces output")
-    @pytest.mark.asyncio
     async def test_stunned_player_is_forced_to_wait(self):
         gs = make_game_state()
         gs.player.physical_status = "stunned"
@@ -130,9 +121,7 @@ class TestForcedWaitFromIncapacitation:
         narrator_call = director._executor._narrator.execute.call_args
         assert narrator_call is not None
 
-    @allure.story("Forced wait")
     @allure.title("A healthy player is routed normally and can trigger dialogue plus the NPC's reactive turn")
-    @pytest.mark.asyncio
     async def test_healthy_player_routes_normally(self):
         gs = make_game_state()
         gs.player.physical_status = "healthy"
@@ -165,7 +154,6 @@ class TestWaitSurfacesAmbientMaterial:
     @allure.title(
         "WAIT turn threads world-state content into raw_material so the Narrator is not called with an empty turn"
     )
-    @pytest.mark.asyncio
     async def test_wait_surfaces_active_threads_to_narrator(self):
         gs = make_game_state()
         gs.player.location_id = _FORUM
@@ -193,7 +181,6 @@ class TestWaitSurfacesAmbientMaterial:
 class TestWaitKeywordShortCircuit:
     @allure.story("Keyword short-circuit")
     @allure.title("The '/wait' slash command routes to a wait turn without calling the LLM router")
-    @pytest.mark.asyncio
     async def test_slash_wait_routes_without_llm(self):
         gs = make_game_state()
         director = make_director(game_state=gs)

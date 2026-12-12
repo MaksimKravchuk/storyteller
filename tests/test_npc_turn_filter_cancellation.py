@@ -20,6 +20,7 @@ from cast import npc_turn as npc_turn_mod
 pytestmark = [
     allure.epic("NPC Interaction"),
     allure.feature("NPC turn resolution"),
+    allure.story("Error handling"),
 ]
 
 
@@ -31,7 +32,6 @@ class _NpcStub:
         self.uuid = name
 
 
-@allure.story("Error handling")
 @allure.title("A cancelled NPC turn propagates out of _filter_successful instead of being logged")
 def test_filter_successful_reraises_cancellation() -> None:
     eligible = [("uuid-a", _NpcStub("Alpha"), None)]
@@ -40,7 +40,6 @@ def test_filter_successful_reraises_cancellation() -> None:
         npc_turn_mod._filter_successful([asyncio.CancelledError()], eligible)
 
 
-@allure.story("Error handling")
 @allure.title("A routine NPC-turn exception is logged and skipped while survivors are kept")
 def test_filter_successful_keeps_survivors_and_skips_failures() -> None:
     good = cast(npc_turn_mod.NPCAction, object())

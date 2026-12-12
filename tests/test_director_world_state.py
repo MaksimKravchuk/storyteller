@@ -104,10 +104,10 @@ def _make_plan_executor_pieces(*, with_chronicler: bool):
     return executor, gs, chronicler, event_mgr
 
 
+@allure.story("Chronicler gate")
+@pytest.mark.asyncio
 class TestPlanExecutorChroniclerGate:
-    @allure.story("Chronicler gate")
     @allure.title("PlanExecutor applies ChroniclerResponse when a scene was built and a chronicler is wired")
-    @pytest.mark.asyncio
     async def test_chronicler_applied_on_new_scene(self):
         executor, gs, chronicler, event_mgr = _make_plan_executor_pieces(with_chronicler=True)
 
@@ -128,9 +128,7 @@ class TestPlanExecutorChroniclerGate:
         pending = event_mgr.get_pending_events()
         assert any(ev.name == "Courier arrives with news" for ev in pending)
 
-    @allure.story("Chronicler gate")
     @allure.title("PlanExecutor filters unknown entity references from new Chronicler threads")
-    @pytest.mark.asyncio
     async def test_chronicler_new_thread_filters_unknown_entity_refs(self):
         executor, gs, chronicler, _event_mgr = _make_plan_executor_pieces(with_chronicler=True)
         known_location_id = make_uuid("known-location")
@@ -158,9 +156,7 @@ class TestPlanExecutorChroniclerGate:
         assert gs.world_state.threads[0].involved_locations == [known_location_id]
         assert gs.world_state.threads[0].involved_npcs == [known_npc_id]
 
-    @allure.story("Chronicler gate")
     @allure.title("PlanExecutor skips the chronicler entirely when world_chronicler is None")
-    @pytest.mark.asyncio
     async def test_chronicler_skipped_when_absent(self):
         executor, gs, _unused, _event_mgr = _make_plan_executor_pieces(with_chronicler=False)
 
@@ -174,9 +170,7 @@ class TestPlanExecutorChroniclerGate:
         assert gs.world_state.world_mood is None
         assert gs.world_state.last_chronicled_scene == 0
 
-    @allure.story("Chronicler gate")
     @allure.title("PlanExecutor does NOT call the chronicler on a CONTINUATION turn with no new scene")
-    @pytest.mark.asyncio
     async def test_chronicler_not_called_on_continuation(self):
         executor, gs, chronicler, _event_mgr = _make_plan_executor_pieces(with_chronicler=True)
         # A continuation turn assumes a scene already exists; without this the
@@ -198,8 +192,8 @@ class TestPlanExecutorChroniclerGate:
         assert gs.world_state.last_chronicled_scene == 0
 
 
+@allure.story("Thread updates")
 class TestApplyThreadUpdates:
-    @allure.story("Thread updates")
     @allure.title("_apply_thread_updates bumps last_advanced_scene and honours status changes by UUID")
     def test_apply_thread_updates_matches_by_uuid(self):
         thread_a = world_state_mod.WorldThread(description="A", category="political", introduced_scene=1)
@@ -216,7 +210,6 @@ class TestApplyThreadUpdates:
         assert thread_b.status == "open"
         assert thread_b.last_advanced_scene == 5
 
-    @allure.story("Thread updates")
     @allure.title("_apply_thread_updates silently ignores updates whose UUID does not match any thread")
     def test_apply_thread_updates_ignores_unknown_uuid(self):
         thread = world_state_mod.WorldThread(description="A", category="political", introduced_scene=1)

@@ -13,6 +13,9 @@ from llm.call_logger import agent_stack, call_log_buffer, current_session_id, re
 from prompts.base_template import PromptTemplate
 from tests._factories import make_mock_llm_client
 
+
+pytestmark = [pytest.mark.asyncio, allure.epic("Engine & LLM Infrastructure"), allure.feature("Call chain tracking")]
+
 _SESSION_ID = "test-session"
 _HI = "hi"
 _CALL_SEQUENCE = "call_sequence"
@@ -69,12 +72,9 @@ def _init_test_context() -> None:
     current_session_id.set(_SESSION_ID)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Call chain tracking")
 class TestExecuteAndParent:
     @allure.story("Execute wrapper")
     @allure.title("The agent stack is empty both before and after a single top-level execute() call")
-    @pytest.mark.asyncio
     async def test_stack_empty_before_and_after(self):
         _init_test_context()
         agent = _AgentB(llm_client=make_mock_llm_client())
@@ -84,7 +84,6 @@ class TestExecuteAndParent:
 
     @allure.story("Execute wrapper")
     @allure.title("The agent stack is cleaned up after execute() even when the inner act() raises")
-    @pytest.mark.asyncio
     async def test_stack_cleaned_on_exception(self):
         _init_test_context()
 
@@ -95,7 +94,6 @@ class TestExecuteAndParent:
 
     @allure.story("Parent/sequence capture")
     @allure.title("A top-level agent's LLM call is logged with parent_agent set to None")
-    @pytest.mark.asyncio
     async def test_root_agent_has_no_parent(self):
         _init_test_context()
         await _AgentB(llm_client=make_mock_llm_client()).execute(_HI)
@@ -106,7 +104,6 @@ class TestExecuteAndParent:
 
     @allure.story("Parent/sequence capture")
     @allure.title("A delegated child agent records its parent agent's name in its call log entry")
-    @pytest.mark.asyncio
     async def test_nested_agent_has_parent(self):
         _init_test_context()
 
@@ -122,7 +119,6 @@ class TestExecuteAndParent:
 
     @allure.story("Parent/sequence capture")
     @allure.title("Consecutive LLM calls within one turn get monotonically increasing call_sequence numbers")
-    @pytest.mark.asyncio
     async def test_sequence_increments(self):
         _init_test_context()
 
@@ -135,7 +131,6 @@ class TestExecuteAndParent:
 
     @allure.story("Parent/sequence capture")
     @allure.title("LLM calls dispatched concurrently via asyncio.gather each receive a unique call_sequence")
-    @pytest.mark.asyncio
     async def test_parallel_calls_get_unique_sequences(self):
         """asyncio.gather'd LLM calls must each get a unique call_sequence."""
         _init_test_context()
@@ -149,7 +144,6 @@ class TestExecuteAndParent:
 
     @allure.story("Parent/sequence capture")
     @allure.title("call_sequence restarts at zero for each new turn after reset_buffer is called")
-    @pytest.mark.asyncio
     async def test_consecutive_turns_each_start_at_zero(self):
         """Regression: sequence must restart at 0 for each new turn (reset_buffer)."""
         _init_test_context()

@@ -23,7 +23,7 @@ from tests.director_helpers import (
 )
 
 
-pytestmark = [allure.epic("NPC Interaction"), allure.feature("Dialogue routing")]
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("Dialogue routing"), pytest.mark.asyncio]
 
 _HOSTILE = "hostile"
 _NPC_A = make_uuid("npc-1")
@@ -55,7 +55,6 @@ def _mood_side_effect(input_data, context, gs):
 class TestDuplicateNPCNames:
     @allure.story("Addressed NPC dialogue")
     @allure.title("Actor dialogue input explicitly tells the target NPC that the player is addressing them")
-    @pytest.mark.asyncio
     async def test_addressed_actor_receives_targeted_player_input(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name="Livia", occupation="stallholder", mood="")
@@ -80,7 +79,6 @@ class TestDuplicateNPCNames:
 
     @allure.story("Duplicate NPC names")
     @allure.title("Talking to 'the guard' when two guards share that name triggers dialogue for only one of them")
-    @pytest.mark.asyncio
     async def test_duplicate_names_one_actor_called(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_GUARD, occupation=_NIGHT_GUARD, mood="")
@@ -112,7 +110,6 @@ class TestDuplicateNPCNames:
 
     @allure.story("Duplicate NPC names")
     @allure.title("Attacking 'the guard' when two guards exist runs dialogue once and no redundant retaliation")
-    @pytest.mark.asyncio
     async def test_retaliation_skips_duplicate_names(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_GUARD, occupation=_NIGHT_GUARD, attributes={"combat_skill": 5})
@@ -162,10 +159,9 @@ class TestDuplicateNPCNames:
         assert calls_a + calls_b == 3
 
 
+@allure.story("NPC generator integration")
 class TestNPCGeneratorDeduplication:
-    @allure.story("NPC generator integration")
     @allure.title("Talking to a brand new target NPC calls the NPCGenerator exactly once")
-    @pytest.mark.asyncio
     async def test_new_target_npc_generates_exactly_once(self):
         from knowledge.graph import KnowledgeGraph
 
@@ -192,9 +188,7 @@ class TestNPCGeneratorDeduplication:
         await director.act("talk to the blacksmith")
         assert npc_gen.execute.call_count == 1
 
-    @allure.story("NPC generator integration")
     @allure.title("Talking to an NPC already in game state does not call the NPCGenerator at all")
-    @pytest.mark.asyncio
     async def test_existing_npc_no_generator_call(self):
         gs = make_game_state()
         npc = NPCCard(name=_GUARD, occupation="city guard")
@@ -218,9 +212,7 @@ class TestNPCGeneratorDeduplication:
         await director.act("talk to the guard")
         assert npc_gen.execute.call_count == 0
 
-    @allure.story("NPC generator integration")
     @allure.title("An item name in the targets list (e.g. 'меч') never triggers NPC generation or scene insertion")
-    @pytest.mark.asyncio
     async def test_item_target_no_npc_generation(self):
         """Item name 'меч' must NOT trigger NPCGenerator."""
         gs = make_game_state()
@@ -247,9 +239,7 @@ class TestNPCGeneratorDeduplication:
         scene_roles = [snpc.role for snpc in gs.current_scene.npcs_present]
         assert "меч" not in scene_roles
 
-    @allure.story("NPC generator integration")
     @allure.title("Newly generated NPCs are announced to the narrator via the new_npcs input field")
-    @pytest.mark.asyncio
     async def test_new_npc_announced_to_narrator(self):
         from knowledge.graph import KnowledgeGraph
 
@@ -290,7 +280,6 @@ class TestMoveToExistingNPCNoSceneRebuild:
 
     @allure.story("Move-to-NPC routing")
     @allure.title("Moving toward an NPC already in the current scene skips both SceneBuilder and NPCGenerator")
-    @pytest.mark.asyncio
     async def test_move_to_scene_npc_skips_scene_builder(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_GUARD, occupation="city guard")

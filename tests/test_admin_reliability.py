@@ -14,6 +14,7 @@ from tests.admin_app import admin_client, make_admin_app as _make_app
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Admin reliability dashboard"),
+    pytest.mark.asyncio,
 ]
 
 _HTTP_OK = 200
@@ -44,7 +45,6 @@ async def _reliability_request(
 
 @allure.story("Reliability route")
 @allure.title("GET /api/admin/reliability returns 200 with window and rows")
-@pytest.mark.asyncio
 async def test_reliability_route_returns_rows() -> None:
     """Route returns {window, rows} envelope from the aggregation helper."""
     seeded_rows = [
@@ -68,7 +68,6 @@ async def test_reliability_route_returns_rows() -> None:
 
 @allure.story("Reliability route")
 @allure.title("GET /api/admin/reliability with unknown window returns 400")
-@pytest.mark.asyncio
 async def test_reliability_route_rejects_unknown_window() -> None:
     """Unknown window value returns 400 with error message."""
     mock_repo = AsyncMock()
@@ -79,7 +78,6 @@ async def test_reliability_route_rejects_unknown_window() -> None:
 
 @allure.story("Reliability route")
 @allure.title("GET /api/admin/reliability with no snapshots returns empty rows")
-@pytest.mark.asyncio
 async def test_reliability_route_empty_rows() -> None:
     """When no snapshots exist the rows list is empty."""
     mock_repo = AsyncMock()
@@ -96,7 +94,6 @@ async def test_reliability_route_empty_rows() -> None:
 
 @allure.story("Reliability aggregation")
 @allure.title("reliability_aggregates filters by the correct time window")
-@pytest.mark.asyncio
 async def test_reliability_aggregates_window_cutoff() -> None:
     """The helper passes a UTC ``since`` timestamp within the expected window."""
     from db.repo_admin import reliability_aggregates
@@ -121,7 +118,6 @@ async def test_reliability_aggregates_window_cutoff() -> None:
 
 @allure.story("Reliability aggregation")
 @allure.title("reliability_aggregates falls back to 24h for unknown window strings")
-@pytest.mark.asyncio
 async def test_reliability_aggregates_unknown_window_fallback() -> None:
     """Unknown window strings silently fall back to the 24h default."""
     from db.repo_admin import reliability_aggregates

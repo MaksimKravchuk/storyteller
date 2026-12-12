@@ -31,6 +31,9 @@ from models.location import Location
 from models.scene import PointOfInterest, Scene
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [pytest.mark.asyncio, allure.story("Object state persistence")]
+
 _SEND_JSON = "_send_json"
 _PLAYER_ACTION = "player_action"
 _GAME_STATE = "game_state"
@@ -82,9 +85,7 @@ def _last_user_message(mock_send: AsyncMock) -> str:
 @allure.epic("Scene & Exploration")
 @allure.feature("Scene Builder")
 class TestSceneBuilderPreservesObjectStates:
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder injects known_object_states into the system prompt before calling the LLM")
-    @pytest.mark.asyncio
     async def test_system_prompt_carries_known_object_states(self, game_state) -> None:
         _seed_damaged_location(game_state)
         builder = SceneBuilder(llm_client=MagicMock())
@@ -96,9 +97,7 @@ class TestSceneBuilderPreservesObjectStates:
         assert _DAMAGE_KEY in rendered_system
         assert "splintered" in rendered_system
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder re-injects dropped object states into Scene.points_of_interest after the LLM response")
-    @pytest.mark.asyncio
     async def test_merge_back_missing_object_state(self, game_state) -> None:
         _seed_damaged_location(game_state)
         builder = SceneBuilder(llm_client=MagicMock())
@@ -114,9 +113,7 @@ class TestSceneBuilderPreservesObjectStates:
         assert _DAMAGE_KEY in merged
         assert "splintered" in merged
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder leaves Location.object_states untouched after a rebuild so state is not reset")
-    @pytest.mark.asyncio
     async def test_object_states_not_mutated_by_rebuild(self, game_state) -> None:
         _seed_damaged_location(game_state)
         builder = SceneBuilder(llm_client=MagicMock())
@@ -125,9 +122,7 @@ class TestSceneBuilderPreservesObjectStates:
 
         assert game_state.locations[_LOCATION_ID].object_states == {_DAMAGE_KEY: _DAMAGE_STATE}
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder omits the known_object_states section when the current location has no tracked state")
-    @pytest.mark.asyncio
     async def test_section_omitted_when_no_states(self, game_state) -> None:
         _seed_damaged_location(game_state)
         game_state.locations[_LOCATION_ID].object_states.clear()
@@ -138,9 +133,7 @@ class TestSceneBuilderPreservesObjectStates:
         rendered_system = builder.system_prompt_template.render(**builder._system_prompt_vars)
         assert "Known object states" not in rendered_system
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder does not duplicate an object state entry the LLM already mentions in the description")
-    @pytest.mark.asyncio
     async def test_no_duplicate_when_mentioned_in_description(self, game_state) -> None:
         _seed_damaged_location(game_state)
         builder = SceneBuilder(llm_client=MagicMock())
@@ -155,9 +148,7 @@ class TestSceneBuilderPreservesObjectStates:
         synthesized_markers = [poi for poi in scene.points_of_interest if poi.primary_name.startswith(_DAMAGE_KEY)]
         assert not synthesized_markers
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder does not duplicate an entry the LLM already mentions in a point of interest")
-    @pytest.mark.asyncio
     async def test_no_duplicate_when_mentioned_in_points_of_interest(self, game_state) -> None:
         _seed_damaged_location(game_state)
         builder = SceneBuilder(llm_client=MagicMock())
@@ -174,9 +165,7 @@ class TestSceneBuilderPreservesObjectStates:
         ]
         assert not synthesized_markers
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder safety net fires when a short object_key only appears as a substring of another word")
-    @pytest.mark.asyncio
     async def test_safety_net_fires_on_word_fragment_collision(self, game_state) -> None:
         _seed_damaged_location(game_state)
         game_state.locations[_LOCATION_ID].object_states = {"bar": "cracked down the middle"}
@@ -193,9 +182,7 @@ class TestSceneBuilderPreservesObjectStates:
         assert "bar" in merged
         assert "cracked down the middle" in merged
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder falls back to the current scene's location_id when the player has not been placed")
-    @pytest.mark.asyncio
     async def test_scene_fallback_when_player_location_unset(self, game_state) -> None:
         _seed_damaged_location(game_state)
         game_state.player.location_id = None
@@ -207,9 +194,7 @@ class TestSceneBuilderPreservesObjectStates:
         assert "Known object states" in rendered_system
         assert _DAMAGE_KEY in rendered_system
 
-    @allure.story("Object state persistence")
     @allure.title("SceneBuilder renders multi-entry object_states in sorted key order")
-    @pytest.mark.asyncio
     async def test_multi_entry_sort_order(self, game_state) -> None:
         _seed_damaged_location(game_state)
         game_state.locations[_LOCATION_ID].object_states = {
@@ -230,9 +215,7 @@ class TestSceneBuilderPreservesObjectStates:
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
 class TestNarratorSurfacesPriorDamage:
-    @allure.story("Object state persistence")
     @allure.title("Narrator emits a Prior damage line on CONTINUATION turns when object_states is non-empty")
-    @pytest.mark.asyncio
     async def test_continuation_includes_prior_damage(self, game_state) -> None:
         _seed_damaged_location(game_state)
         narrator, mock_send = _make_narrator()
@@ -246,9 +229,7 @@ class TestNarratorSurfacesPriorDamage:
         expected_line = "Prior damage:\n- {0}: {1}".format(_DAMAGE_KEY, _DAMAGE_STATE)
         assert expected_line in user_msg
 
-    @allure.story("Object state persistence")
     @allure.title("Narrator omits the Prior damage line when the current location has no tracked object state")
-    @pytest.mark.asyncio
     async def test_continuation_omits_prior_damage_when_clean(self, game_state) -> None:
         _seed_damaged_location(game_state)
         game_state.locations[_LOCATION_ID].object_states.clear()
@@ -262,9 +243,7 @@ class TestNarratorSurfacesPriorDamage:
         user_msg = _last_user_message(mock_send)
         assert "Prior damage:" not in user_msg
 
-    @allure.story("Object state persistence")
     @allure.title("Narrator omits the Prior damage line when the location cannot be resolved")
-    @pytest.mark.asyncio
     async def test_continuation_omits_prior_damage_when_location_missing(self, game_state) -> None:
         _seed_damaged_location(game_state)
         game_state.player.location_id = _GHOST_LOCATION_ID
@@ -279,9 +258,7 @@ class TestNarratorSurfacesPriorDamage:
         user_msg = _last_user_message(mock_send)
         assert "Prior damage:" not in user_msg
 
-    @allure.story("Object state persistence")
     @allure.title("Narrator does not emit Prior damage when a scene is supplied on the current turn")
-    @pytest.mark.asyncio
     async def test_new_scene_has_no_prior_damage_duplication(self, game_state) -> None:
         _seed_damaged_location(game_state)
         narrator, mock_send = _make_narrator()
@@ -299,9 +276,7 @@ class TestNarratorSurfacesPriorDamage:
         user_msg = _last_user_message(mock_send)
         assert "Prior damage:" not in user_msg
 
-    @allure.story("Object state persistence")
     @allure.title("Narrator renders multi-entry prior damage in sorted key order")
-    @pytest.mark.asyncio
     async def test_multi_entry_prior_damage_is_sorted(self, game_state) -> None:
         _seed_damaged_location(game_state)
         game_state.locations[_LOCATION_ID].object_states = {

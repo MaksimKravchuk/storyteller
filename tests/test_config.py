@@ -10,13 +10,15 @@ from config import Config, get_api_key_for_provider, list_api_key_status, resolv
 from db.repo_settings import ALLOWED_ROLES
 from defaults.models import AI_MODELS, ModelConfig
 
+
+pytestmark = [allure.epic("Engine & LLM Infrastructure")]
+
 _OPENAI = "openai"
 _GPT5_4_MINI = "gpt-5.4-mini"
 _GPT5_4_NANO = "gpt-5.4-nano"
 _GPT6_LUNA = "gpt-6-luna"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
 class TestDefaultsExports:
     @allure.story("AI_MODELS registry")
@@ -62,23 +64,20 @@ class TestDefaultsExports:
             assert fields["{0}_model".format(role)].default == _GPT6_LUNA, role
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
+@allure.story("Provider auto-detection")
 class TestResolveModelConfig:
-    @allure.story("Provider auto-detection")
     @allure.title("resolve_model_config routes any gpt-* model id to the openai provider")
     def test_gpt_model_resolves_to_openai(self):
         cfg = resolve_model_config(_GPT5_4_MINI)
         assert cfg.provider == _OPENAI
         assert cfg.model_id == _GPT5_4_MINI
 
-    @allure.story("Provider auto-detection")
     @allure.title("resolve_model_config routes any claude-* model id to the anthropic provider")
     def test_claude_model_resolves_to_anthropic(self):
         cfg = resolve_model_config("claude-sonnet-4-20250514")
         assert cfg.provider == "anthropic"
 
-    @allure.story("Provider auto-detection")
     @allure.title("A hyphenless claude model id (no dash after 'claude') still resolves to anthropic")
     def test_hyphenless_claude_model_resolves_to_anthropic(self):
         # Exercises the bare "claude" prefix element (not the "claude-" element):
@@ -87,14 +86,12 @@ class TestResolveModelConfig:
         cfg = resolve_model_config("claude3")
         assert cfg.provider == "anthropic"
 
-    @allure.story("Provider auto-detection")
     @allure.title("resolve_model_config falls back to openai for unknown model id prefixes")
     def test_unknown_model_uses_openai_fallback(self):
         cfg = resolve_model_config("llama-3")
         assert cfg.provider == "openai"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("OpenRouter provider")
 class TestOpenRouterDetection:
     @allure.story("Provider auto-detection")
@@ -160,7 +157,6 @@ class TestOpenRouterDetection:
         assert get_api_key_for_provider("cohere", Config()) is None
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("DeepSeek provider")
 class TestDeepSeekDetection:
     @allure.story("Provider auto-detection")
@@ -184,10 +180,9 @@ class TestDeepSeekDetection:
         assert get_api_key_for_provider("deepseek", cfg) == "ds-key-123"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
+@allure.story("Search provider config")
 class TestSearchProviderConfig:
-    @allure.story("Search provider config")
     @allure.title("search_provider defaults to wikipedia with no Tavily key or SearXNG URL declared")
     def test_search_defaults(self):
         fields = Config.model_fields
@@ -195,7 +190,6 @@ class TestSearchProviderConfig:
         assert fields["tavily_api_key"].default is None
         assert fields["searxng_base_url"].default is None
 
-    @allure.story("Search provider config")
     @allure.title("search_provider and its credentials are overridable via constructor kwargs")
     def test_search_overrides(self):
         cfg = Config(search_provider="searxng", searxng_base_url="http://localhost:8888")
@@ -203,10 +197,9 @@ class TestSearchProviderConfig:
         assert cfg.searxng_base_url == "http://localhost:8888"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
+@allure.story("Story poster config")
 class TestPosterConfig:
-    @allure.story("Story poster config")
     @allure.title(
         "Poster illustrations default off, on gpt-image-2.5-flare at medium quality, three per player per day"
     )
@@ -217,7 +210,6 @@ class TestPosterConfig:
         assert fields["poster_image_quality"].default == "medium"
         assert fields["poster_daily_image_quota"].default == 3
 
-    @allure.story("Story poster config")
     @allure.title("The poster daily quota accepts zero and rejects negatives")
     def test_poster_quota_bounds(self):
         assert Config(poster_daily_image_quota=0).poster_daily_image_quota == 0

@@ -203,8 +203,8 @@ class TestScanPlayerText:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Player knowledge")
+@allure.story("Side-effect wrapper")
 class TestMarkPlayerTextIntroductions:
-    @allure.story("Side-effect wrapper")
     @allure.title("mark_player_text_introductions adds matched UUIDs to PlayerState.known_npcs in place")
     def test_marks_player_known_npcs(self):
         gs = make_game_state()
@@ -217,7 +217,6 @@ class TestMarkPlayerTextIntroductions:
         assert newly == {_NPC_A}
         assert _NPC_A in gs.player.known_npcs
 
-    @allure.story("Side-effect wrapper")
     @allure.title("Repeated mentions of an already-known NPC return an empty newly-added set")
     def test_repeat_mention_returns_no_new_additions(self):
         gs = make_game_state()
@@ -233,12 +232,12 @@ class TestMarkPlayerTextIntroductions:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Player knowledge")
+@pytest.mark.asyncio
 class TestDirectorAppliesSignals:
     """End-to-end: Director.act wires both signals into ``known_npcs``."""
 
     @allure.story("Signal B via Director")
     @allure.title("Typing an NPC's name adds that NPC's UUID to PlayerState.known_npcs (Signal B)")
-    @pytest.mark.asyncio
     async def test_director_marks_player_known_via_text_scan(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -261,7 +260,6 @@ class TestDirectorAppliesSignals:
 
     @allure.story("Signal A via Director")
     @allure.title("An Actor reply with [REVEALED: self] adds the speaker's UUID to PlayerState.known_npcs")
-    @pytest.mark.asyncio
     async def test_director_marks_player_known_via_revealed_self(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -288,7 +286,6 @@ class TestDirectorAppliesSignals:
 
     @allure.story("Signal A via Director")
     @allure.title("A revealed name pointing at another scene NPC adds that NPC's UUID as well")
-    @pytest.mark.asyncio
     async def test_director_marks_other_npc_via_revealed_name(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -320,7 +317,6 @@ class TestDirectorAppliesSignals:
 
     @allure.story("Signal B via Director")
     @allure.title("A clarification turn does not add any scene-NPC UUIDs to known_npcs (Signal B is skipped)")
-    @pytest.mark.asyncio
     async def test_clarification_turn_skips_signal_b(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -341,8 +337,8 @@ class TestDirectorAppliesSignals:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Player knowledge")
+@allure.story("Signal A helper")
 class TestApplyRevealedReply:
-    @allure.story("Signal A helper")
     @allure.title("apply_revealed_reply is a no-op when the reply carries no revealed_names")
     def test_empty_revealed_names_is_noop(self):
         gs = make_game_state()
@@ -353,7 +349,6 @@ class TestApplyRevealedReply:
 
         assert gs.player.known_npcs == set()
 
-    @allure.story("Signal A helper")
     @allure.title("apply_revealed_reply unions resolved UUIDs into PlayerState.known_npcs")
     def test_resolved_uuids_unioned_into_known_npcs(self):
         gs = make_game_state()

@@ -30,6 +30,9 @@ from llm.message import LLMResponse
 from models.npc_card import NPCCard
 from prompts.actor_prompts import ACTOR_SYSTEM_DIALOGUE
 
+
+pytestmark = [allure.epic("NPC Interaction")]
+
 _LOC_KEY = "location_name"
 
 
@@ -47,17 +50,16 @@ def _llm_body(body: str) -> LLMResponse:
     return LLMResponse(body=body, model="test", usage={})
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Action-mode NPC turn")
+@allure.story("Action-mode dispatch")
+@pytest.mark.asyncio
 class TestActorActNPCTurnMode:
     """``Actor.act`` respects ``context['is_npc_turn']`` by feeding the
     action-mode system prompt and returning the raw action JSON — no
     envelope parse, no conversation persistence, no mood/status mutation.
     """
 
-    @allure.story("Action-mode dispatch")
     @allure.title("is_npc_turn context flag routes through _send with the action-mode system prompt")
-    @pytest.mark.asyncio
     async def test_npc_turn_uses_action_mode_prompt(self):
         actor, npc = _make_actor()
         stub_raw = '{"action": "Brutus grips the pugio.", "type": "IDLE", "target": null}'
@@ -69,9 +71,7 @@ class TestActorActNPCTurnMode:
         assert reply.text == stub_raw
         assert reply.revealed_names == ()
 
-    @allure.story("Action-mode dispatch")
     @allure.title("Action-mode call bypasses the envelope path and does not touch conversation state")
-    @pytest.mark.asyncio
     async def test_npc_turn_skips_envelope_and_conversation(self):
         actor, npc = _make_actor()
         stub_raw = '{"action": "watches the merchant", "type": "IDLE", "target": null}'
@@ -83,9 +83,7 @@ class TestActorActNPCTurnMode:
 
         assert actor._conversation == []
 
-    @allure.story("Action-mode dispatch")
     @allure.title("Action-mode swaps the system prompt template to the action template")
-    @pytest.mark.asyncio
     async def test_npc_turn_sets_action_mode_gate_var(self):
         actor, _ = _make_actor()
         actor._send = AsyncMock(  # type: ignore[method-assign]
@@ -96,9 +94,7 @@ class TestActorActNPCTurnMode:
 
         assert actor.system_prompt_template is actor._system_action
 
-    @allure.story("Action-mode dispatch")
     @allure.title("NPC-turn after dialogue uses the action template, not the dialogue template")
-    @pytest.mark.asyncio
     async def test_npc_turn_after_dialogue_clears_dialogue_gate(self):
         actor, _ = _make_actor()
 
@@ -118,9 +114,7 @@ class TestActorActNPCTurnMode:
 
         assert actor.system_prompt_template is actor._system_action
 
-    @allure.story("Action-mode dispatch")
     @allure.title("Dialogue after NPC-turn uses the dialogue template, not the action template")
-    @pytest.mark.asyncio
     async def test_dialogue_after_npc_turn_clears_action_gate(self):
         actor, _ = _make_actor()
 
@@ -141,12 +135,11 @@ class TestActorActNPCTurnMode:
         assert actor.system_prompt_template is actor._system_dialogue
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Revealed names envelope field")
+@allure.story("ActorReply return type")
+@pytest.mark.asyncio
 class TestActorActReturnsActorReply:
-    @allure.story("ActorReply return type")
     @allure.title("Actor.act returns an ActorReply whose revealed_names carries tokens from the JSON envelope")
-    @pytest.mark.asyncio
     async def test_act_returns_actor_reply_with_tokens(self):
         actor, _ = _make_actor()
         actor._send_json = AsyncMock(  # type: ignore[method-assign]
@@ -159,9 +152,7 @@ class TestActorActReturnsActorReply:
         assert reply.revealed_names == ("self",)
         assert reply.text == "I am Marcus."
 
-    @allure.story("ActorReply return type")
     @allure.title("Actor.act returns an ActorReply with an empty revealed_names when the envelope list is empty")
-    @pytest.mark.asyncio
     async def test_act_returns_empty_revealed_when_no_names(self):
         actor, _ = _make_actor()
         actor._send_json = AsyncMock(  # type: ignore[method-assign]
@@ -173,9 +164,7 @@ class TestActorActReturnsActorReply:
         assert reply.revealed_names == ()
         assert reply.text == "*nods silently*"
 
-    @allure.story("ActorReply return type")
     @allure.title("The Actor conversation history stores the narration string, not raw JSON")
-    @pytest.mark.asyncio
     async def test_conversation_history_stores_narration(self):
         actor, _ = _make_actor()
         actor._send_json = AsyncMock(  # type: ignore[method-assign]
@@ -184,9 +173,7 @@ class TestActorActReturnsActorReply:
         await actor.act("who are you?", {_LOC_KEY: "forum"})
         assert actor._conversation[1].body == "I am Marcus."
 
-    @allure.story("ActorReply return type")
     @allure.title("ActorEnvelope.revealed_names list is converted to a tuple in ActorReply")
-    @pytest.mark.asyncio
     async def test_envelope_revealed_names_tuple_conversion(self):
         actor, _ = _make_actor()
         actor._send_json = AsyncMock(  # type: ignore[method-assign]
@@ -197,9 +184,7 @@ class TestActorActReturnsActorReply:
 
         assert reply.revealed_names == ("self", "Cassia")
 
-    @allure.story("ActorReply return type")
     @allure.title("ActorEnvelope with an empty revealed_names list maps to an empty tuple in ActorReply")
-    @pytest.mark.asyncio
     async def test_empty_revealed_names_default(self):
         actor, _ = _make_actor()
         actor._send_json = AsyncMock(  # type: ignore[method-assign]
@@ -211,7 +196,6 @@ class TestActorActReturnsActorReply:
         assert reply.revealed_names == ()
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Revealed names envelope field")
 class TestActorPromptDescribesEnvelope:
     """The Actor system prompt must describe the revealed_names envelope field."""
@@ -237,8 +221,9 @@ class TestActorPromptDescribesEnvelope:
         assert "self" in rendered
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("LLM integration boundary")
+@allure.story("Envelope-failure fallback")
+@pytest.mark.asyncio
 class TestActorEnvelopeIntegrationWithLLMClient:
     """Drive ``Actor.act`` through the real ``_send_json`` path.
 
@@ -250,9 +235,7 @@ class TestActorEnvelopeIntegrationWithLLMClient:
     covered.
     """
 
-    @allure.story("Envelope-failure fallback")
     @allure.title("Three consecutive bad JSON responses yield a placeholder ActorReply instead of a 500")
-    @pytest.mark.asyncio
     async def test_exhausted_retries_fall_back_to_placeholder(self):
         actor, _ = _make_actor()
         actor.llm_client.send_message = AsyncMock(  # type: ignore[method-assign]
@@ -266,9 +249,7 @@ class TestActorEnvelopeIntegrationWithLLMClient:
         assert "still not json" in reply.text
         assert reply.revealed_names == ()
 
-    @allure.story("Envelope-failure fallback")
     @allure.title("Empty-body LLM responses after exhaustion fall back to the '...' placeholder narration")
-    @pytest.mark.asyncio
     async def test_empty_response_falls_back_to_placeholder(self):
         actor, _ = _make_actor()
         actor.llm_client.send_message = AsyncMock(  # type: ignore[method-assign]
@@ -280,8 +261,9 @@ class TestActorEnvelopeIntegrationWithLLMClient:
         assert reply.text == "..."
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor envelope fallback")
+@allure.story("Envelope-failure fallback")
+@pytest.mark.asyncio
 class TestActorEnvelopeFallbackPaths:
     """Silent-degradation regression tests for Actor._produce_envelope.
 
@@ -295,9 +277,7 @@ class TestActorEnvelopeFallbackPaths:
     * ``raw_response`` longer than ``_SALVAGE_NARRATION_MAX`` → truncated
     """
 
-    @allure.story("Envelope-failure fallback")
     @allure.title("LLMJSONError with empty raw_response falls back to the '...' placeholder narration")
-    @pytest.mark.asyncio
     async def test_empty_raw_response_yields_placeholder(self):
         actor, _ = _make_actor()
         actor._send_json = AsyncMock(  # type: ignore[method-assign]
@@ -309,12 +289,10 @@ class TestActorEnvelopeFallbackPaths:
         assert reply.text == _FALLBACK_NARRATION
         assert reply.revealed_names == ()
 
-    @allure.story("Envelope-failure fallback")
     @allure.title(
         "LLMJSONError with raw_response longer than _SALVAGE_NARRATION_MAX is truncated "
         "to exactly _SALVAGE_NARRATION_MAX chars in the fallback narration"
     )
-    @pytest.mark.asyncio
     async def test_long_raw_response_is_truncated_to_salvage_limit(self):
         actor, _ = _make_actor()
         long_prose = "W" * (_SALVAGE_NARRATION_MAX + 100)

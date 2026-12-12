@@ -39,6 +39,7 @@ Setting = _setting.Setting
 pytestmark = [
     allure.epic("NPC Interaction"),
     allure.feature("NPC schedule ticker"),
+    allure.story("Memory preservation"),
 ]
 
 _CITY_ID = make_uuid("loc-city-rome")
@@ -129,7 +130,6 @@ def _hearsay_at(gs: GameState, location_id: UUID) -> list[KnowledgeNode]:
     ]
 
 
-@allure.story("Memory preservation")
 @allure.title("Evicting a bartender propagates their session memory as hearsay for a same-city baker")
 def test_bartender_eviction_creates_hearsay_for_other_city_npcs() -> None:
     gs = _make_city_state(game_time="morning")
@@ -155,7 +155,6 @@ def test_bartender_eviction_creates_hearsay_for_other_city_npcs() -> None:
     assert edge_attrs.get("recipient_id") == _BAKER_UUID
 
 
-@allure.story("Memory preservation")
 @allure.title("After eviction the departing NPC still keeps their own WITNESSED memory")
 def test_bartender_keeps_own_memory_after_departure() -> None:
     gs = _make_city_state(game_time="morning")
@@ -171,7 +170,6 @@ def test_bartender_keeps_own_memory_after_departure() -> None:
     assert any(node.uuid == memory.uuid for node in own_memories)
 
 
-@allure.story("Memory preservation")
 @allure.title("An always-present NPC is never evicted, so no preservation runs and no tag is added")
 def test_always_present_npc_never_triggers_preservation() -> None:
     gs = _make_city_state(game_time="morning")
@@ -188,7 +186,6 @@ def test_always_present_npc_never_triggers_preservation() -> None:
     assert not gs.knowledge_graph.edge_has_flag(_SCHOLAR_UUID, memory.uuid, _DEPARTURE_PROPAGATION_TAG)
 
 
-@allure.story("Memory preservation")
 @allure.title("Evicting a bartender with no WITNESSED memories creates no hearsay")
 def test_no_memories_means_no_hearsay() -> None:
     gs = _make_city_state(game_time="morning")
@@ -201,7 +198,6 @@ def test_no_memories_means_no_hearsay() -> None:
     assert _hearsay_at(gs, _MARKET_ID) == []
 
 
-@allure.story("Memory preservation")
 @allure.title("Re-entry regression: evict, return, evict again — only one hearsay per recipient")
 def test_second_eviction_after_return_does_not_duplicate_hearsay() -> None:
     gs = _make_city_state(game_time="morning")
@@ -220,7 +216,6 @@ def test_second_eviction_after_return_does_not_duplicate_hearsay() -> None:
     assert len(_hearsay_at(gs, _MARKET_ID)) == 1
 
 
-@allure.story("Memory preservation")
 @allure.title("Multiple simultaneous departures propagate memories independently")
 def test_multiple_simultaneous_departures() -> None:
     gs = _make_city_state(game_time="night")

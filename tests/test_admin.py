@@ -15,7 +15,7 @@ from interfaces.web import deps
 from interfaces.web.app import create_app
 from tests.admin_app import admin_client, make_admin_app
 
-pytestmark = [allure.epic("Player Interfaces"), allure.feature("Admin dashboard")]
+pytestmark = [allure.epic("Player Interfaces"), allure.feature("Admin dashboard"), pytest.mark.asyncio]
 
 _API_SESSIONS = "/api/sessions"
 _HTTP_OK = 200
@@ -28,7 +28,6 @@ def _make_app(cfg=None) -> FastAPI:
 
 @allure.story("No-auth mode")
 @allure.title("Admin API requests pass through the auth middleware when beta auth is disabled")
-@pytest.mark.asyncio
 async def test_middleware_no_token_allows_api() -> None:
     """Without beta auth (local dev), all API requests pass through."""
     async with admin_client(_make_app()) as client:
@@ -46,7 +45,6 @@ async def test_middleware_no_token_allows_api() -> None:
 
 @allure.story("No-auth mode")
 @allure.title("Non-API dashboard routes bypass the admin check even when beta auth is enabled")
-@pytest.mark.asyncio
 async def test_middleware_does_not_block_dashboard() -> None:
     """Non-/api/ routes are not subject to the admin check."""
     async with admin_client(_make_app(Config(beta_auth_required=True))) as client:
@@ -63,7 +61,6 @@ def _client(cfg: Config) -> httpx.AsyncClient:
 
 @allure.story("Mounting")
 @allure.title("The player app serves the admin dashboard at /admin and /admin/")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("path", ["/admin", "/admin/"])
 async def test_dashboard_is_served_by_player_app(path: str) -> None:
     async with _client(Config(beta_auth_required=True)) as client:
@@ -74,7 +71,6 @@ async def test_dashboard_is_served_by_player_app(path: str) -> None:
 
 @allure.story("Mounting")
 @allure.title("Admin /api/* is gated by auth in the player app, while the player /healthz stays open")
-@pytest.mark.asyncio
 async def test_admin_api_gated_in_player_app() -> None:
     async with _client(Config(beta_auth_required=True)) as client:
         assert (await client.get("/admin/api/sessions")).status_code == _HTTP_UNAUTHORIZED
@@ -83,7 +79,6 @@ async def test_admin_api_gated_in_player_app() -> None:
 
 @allure.story("Cost telemetry")
 @allure.title("Admin beta cost summary returns computed costs without prompt material")
-@pytest.mark.asyncio
 async def test_admin_beta_cost_summary_redacts_prompt_material() -> None:
     app = make_admin_app(Config())
     mock_repo = AsyncMock()
@@ -128,7 +123,6 @@ async def test_admin_beta_cost_summary_redacts_prompt_material() -> None:
 
 @allure.story("Cost telemetry")
 @allure.title("Admin beta cost summary rejects invalid date filters")
-@pytest.mark.asyncio
 async def test_admin_beta_cost_summary_rejects_invalid_datetime() -> None:
     app = make_admin_app(Config())
 

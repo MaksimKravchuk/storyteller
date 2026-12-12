@@ -238,14 +238,13 @@ async def test_wraps_rows_into_model_configs() -> None:
 
 @allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Director routing tools")
+@allure.story("Registered tools")
 class TestActionTools:
-    @allure.story("Registered tools")
     @allure.title("ACTION_TOOLS exposes every verb plus clarify, with no duplicates")
     def test_action_tools_registered(self) -> None:
         names = [tool.name for tool in ACTION_TOOLS]
         assert names == ["move", "talk", "examine", "interact", "sleep", "wait", "explore", "other", "clarify"]
 
-    @allure.story("Registered tools")
     @allure.title("Each verb tool's parameter schema includes its action_type literal")
     def test_verb_tool_schemas_include_action_type_literal(self) -> None:
         for tool in ACTION_TOOLS:

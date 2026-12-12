@@ -14,6 +14,9 @@ from models.npc_card import NPCCard
 from models.setting import Setting
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("Actor memory relevance")]
+
 _ACTOR_ID = make_uuid("actor-memory-actor")
 _PLAYER_ID = make_uuid("actor-memory-player")
 _TARGET_ID = make_uuid("actor-memory-target")
@@ -60,8 +63,6 @@ def _attach_memory(
     return memory
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Actor memory relevance")
 class TestActorMemorySelection:
     @allure.story("Dialogue relevance")
     @allure.title("Dialogue memory selection prefers player-subject memories over broad fallback")

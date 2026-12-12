@@ -18,6 +18,7 @@ from tests.test_anthropic_client import _make_anthropic_5xx
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("LLM streaming"),
+    pytest.mark.asyncio,
 ]
 
 _USER = (Message(role=Role.USER, body="hi"),)
@@ -70,7 +71,6 @@ def _final_message(text: str) -> SimpleNamespace:
 
 @allure.story("OpenAI")
 @allure.title("OpenAI stream_message forwards each content delta and assembles body, usage and model")
-@pytest.mark.asyncio
 async def test_openai_stream_message() -> None:
     usage = SimpleNamespace(prompt_tokens=9, completion_tokens=4)
     chunks = [_openai_chunk("Dawn "), _openai_chunk(""), _openai_chunk("breaks."), _openai_chunk(None, usage)]
@@ -96,7 +96,6 @@ async def test_openai_stream_message() -> None:
 
 @allure.story("Anthropic")
 @allure.title("Anthropic stream_message forwards text deltas and builds the response from the final message")
-@pytest.mark.asyncio
 async def test_anthropic_stream_message() -> None:
     sdk_class = MagicMock()
     stream = MagicMock(return_value=_AnthropicStream(["Dusk ", "falls."], _final_message("Dusk falls.")))
@@ -115,7 +114,6 @@ async def test_anthropic_stream_message() -> None:
 
 @allure.story("Anthropic")
 @allure.title("Anthropic stream_message retries a 5xx raised while opening the stream, before any text")
-@pytest.mark.asyncio
 async def test_anthropic_stream_message_retries_opening() -> None:
     sdk_class = MagicMock()
     healthy = _AnthropicStream(["Dawn."], _final_message("Dawn."))

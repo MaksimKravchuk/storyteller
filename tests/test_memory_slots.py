@@ -51,8 +51,8 @@ pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Structured me
 # ---------------------------------------------------------------------------
 
 
+@allure.story("Model defaults")
 class TestKnowledgeNodeSlotDefaults:
-    @allure.story("Model defaults")
     @allure.title("KnowledgeNode defaults all four structured slots to None")
     def test_slots_default_to_none(self) -> None:
         node = node_mod.KnowledgeNode(text="anything")
@@ -61,7 +61,6 @@ class TestKnowledgeNodeSlotDefaults:
         assert node.action is None
         assert node.outcome is None
 
-    @allure.story("Model defaults")
     @allure.title("KnowledgeNode accepts subject/object/action/outcome on init")
     def test_slots_settable_on_init(self) -> None:
         node = node_mod.KnowledgeNode(
@@ -125,10 +124,10 @@ class TestKnowledgeConverterSlotRoundTrip:
 # ---------------------------------------------------------------------------
 
 
+@allure.story("Combat slots")
+@pytest.mark.asyncio
 class TestCombatMemorySlotsAtConsumerSeam:
-    @allure.story("Combat slots")
     @allure.title("persist_combat_memory writes a node carrying subject=attacker, object=target, action=killed")
-    @pytest.mark.asyncio
     async def test_lethal_combat_writes_killed_action_slot(self) -> None:
         state, actor, target = helpers.make_combat_state()
         graph = state.knowledge_graph
@@ -150,9 +149,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
             assert node.action == "killed"
             assert node.outcome == "dead"
 
-    @allure.story("Combat slots")
     @allure.title("Non-lethal physical combat writes action=attacked, outcome=wounded")
-    @pytest.mark.asyncio
     async def test_wounded_combat_writes_attacked_action_slot(self) -> None:
         state, actor, target = helpers.make_combat_state()
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
@@ -169,9 +166,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
         assert nodes
         assert all(node.outcome == "wounded" for node in nodes)
 
-    @allure.story("Combat slots")
     @allure.title("Mood-based intimidation writes action=intimidated, outcome=frightened")
-    @pytest.mark.asyncio
     async def test_intimidation_writes_intimidated_action_slot(self) -> None:
         state, actor, target = helpers.make_combat_state()
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
@@ -317,8 +312,8 @@ class TestEventProcessorSlots:
 # ---------------------------------------------------------------------------
 
 
+@allure.story("Effect slots")
 class TestEffectMemorySlotsAtConsumerSeam:
-    @allure.story("Effect slots")
     @allure.title("CHANGE_STATUS=dead writes subject=NPC, action=died, outcome=dead onto every witness memory")
     def test_change_status_dead_carries_died_action(self) -> None:
         state, pre = helpers.state_with_target_at(helpers.LOC, helpers.MARCUS, "Marcus")
@@ -336,7 +331,6 @@ class TestEffectMemorySlotsAtConsumerSeam:
             assert node.action == "died"
             assert node.outcome == "dead"
 
-    @allure.story("Effect slots")
     @allure.title("ADD_ITEM writes subject=NPC, action=acquired, object=item")
     def test_add_item_carries_acquired_slots(self) -> None:
         state, pre = helpers.state_with_target_at(helpers.LOC, helpers.MARCUS, "Marcus")
@@ -354,7 +348,6 @@ class TestEffectMemorySlotsAtConsumerSeam:
             assert node.subject == "Marcus"
             assert node.object == "ring"
 
-    @allure.story("Effect slots")
     @allure.title("REMOVE_ITEM, MOVE_NPC, CHANGE_ATTRIBUTE, REMOVE_NPC, and unknown all map to the right verb")
     @pytest.mark.parametrize(
         ("etype", "edata", "expected_action", "expected_object", "expected_outcome"),
@@ -391,8 +384,8 @@ class TestEffectMemorySlotsAtConsumerSeam:
             assert node.outcome == expected_outcome
 
 
+@allure.story("Effect slots")
 class TestUnknownEffectFallsBackToEmptySlots:
-    @allure.story("Effect slots")
     @allure.title("Unknown effect_type falls back to EMPTY_SLOTS via slots_for_effect")
     def test_unknown_effect_returns_empty_slots(self) -> None:
         effect = event_mod.EventEffect(effect_type="GRANT_ANCIENT_BLESSING", target_id="x", effect_data={})
@@ -401,7 +394,6 @@ class TestUnknownEffectFallsBackToEmptySlots:
 
         assert derived == slots_mod.EMPTY_SLOTS
 
-    @allure.story("Effect slots")
     @allure.title("CHANGE_STATUS with no status key yields a None outcome (the absent-status default is empty)")
     def test_change_status_without_status_leaves_outcome_none(self) -> None:
         # Pins the `edata.get(status, "")` default in _slots_for_status: a missing

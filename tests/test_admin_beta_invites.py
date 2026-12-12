@@ -12,6 +12,8 @@ from tests.admin_app import admin_client, make_admin_app as _make_app
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Admin beta invite routes"),
+    pytest.mark.asyncio,
+    allure.story("Beta invites"),
 ]
 
 _HTTP_OK = 200
@@ -25,9 +27,7 @@ def _prime_get_db(mock_get_db) -> AsyncMock:
     return db_session
 
 
-@allure.story("Beta invites")
 @allure.title("GET /api/admin/beta/invites returns invites from the repository")
-@pytest.mark.asyncio
 async def test_admin_beta_invites_returns_invites_envelope() -> None:
     invites = [{"email": "tester@example.com", "status": "invited"}]
     mock_store = AsyncMock()
@@ -49,9 +49,7 @@ async def test_admin_beta_invites_returns_invites_envelope() -> None:
     assert db_session.commit.await_count == 0
 
 
-@allure.story("Beta invites")
 @allure.title("GET /api/admin/beta/invites preserves the account_id field on each row")
-@pytest.mark.asyncio
 async def test_admin_beta_invites_returns_account_id_field() -> None:
     invites = [
         {
@@ -76,9 +74,7 @@ async def test_admin_beta_invites_returns_account_id_field() -> None:
     assert body["invites"][0]["account_id"] == "22222222-2222-2222-2222-222222222222"
 
 
-@allure.story("Beta invites")
 @allure.title("POST /api/admin/beta/invites normalizes and commits invite")
-@pytest.mark.asyncio
 async def test_admin_beta_invites_post_normalizes_and_commits() -> None:
     invite = {"email": "tester@example.com", "status": "invited"}
     mock_store = AsyncMock()
@@ -99,9 +95,7 @@ async def test_admin_beta_invites_post_normalizes_and_commits() -> None:
     db_session.commit.assert_awaited_once_with()
 
 
-@allure.story("Beta invites")
 @allure.title("POST /api/admin/beta/invites rejects invalid email")
-@pytest.mark.asyncio
 async def test_admin_beta_invites_post_rejects_invalid_email() -> None:
     mock_store = AsyncMock()
 

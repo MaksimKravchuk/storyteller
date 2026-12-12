@@ -40,6 +40,7 @@ Setting = _setting.Setting
 pytestmark = [
     allure.epic("Game Timeline"),
     allure.feature("Effect application"),
+    allure.story("Remove NPC"),
 ]
 
 _CITY_ID = make_uuid("loc-city-rome")
@@ -119,7 +120,6 @@ def _hearsay_at(graph: KnowledgeGraph, location_id: UUID) -> list[KnowledgeNode]
     ]
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC propagates the victim's session memory as HEARSAY for same-city non-witnesses")
 def test_remove_npc_propagates_session_memory_as_hearsay() -> None:
     gs = _build_city_state()
@@ -138,7 +138,6 @@ def test_remove_npc_propagates_session_memory_as_hearsay() -> None:
     assert forum_hearsay[0].text == _MEMORY_TEXT
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC tags the original memory so a re-removal does not duplicate hearsay")
 def test_remove_npc_is_idempotent_when_called_twice() -> None:
     gs = _build_city_state()
@@ -153,7 +152,6 @@ def test_remove_npc_is_idempotent_when_called_twice() -> None:
     assert len(_hearsay_at(graph, _FORUM_ID)) == 1
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC writes a TOLD_BY edge from each hearsay node back to the removed NPC")
 def test_remove_npc_hearsay_carries_told_by_provenance() -> None:
     gs = _build_city_state()
@@ -177,7 +175,6 @@ def test_remove_npc_hearsay_carries_told_by_provenance() -> None:
     assert edge_attrs.get("recipient_id") == _BAKER_ID
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC propagated hearsay surfaces in the recipient's KnowledgeQueryEngine context")
 def test_remove_npc_hearsay_surfaces_via_query_engine() -> None:
     """Consumer-side seam: the baker, at a different city location, must see the rumor."""
@@ -194,7 +191,6 @@ def test_remove_npc_hearsay_surfaces_via_query_engine() -> None:
     assert _MEMORY_TEXT in baker_context
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC on an NPC with no session memories still mutates state and creates no hearsay")
 def test_remove_npc_with_no_memories_creates_no_hearsay() -> None:
     gs = _build_city_state()
@@ -209,7 +205,6 @@ def test_remove_npc_with_no_memories_creates_no_hearsay() -> None:
     assert _VICTIM_ID not in gs.npcs
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC for an NPC with no location_id is safe and creates no hearsay")
 def test_remove_npc_without_location_does_not_raise() -> None:
     gs = _build_city_state()
@@ -232,7 +227,6 @@ def test_remove_npc_without_location_does_not_raise() -> None:
     assert _hearsay_at(graph, _FORUM_ID) == []
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC keeps the original WITNESSED memory node in the graph (re-entry safety)")
 def test_remove_npc_does_not_delete_the_underlying_memory_node() -> None:
     gs = _build_city_state()
@@ -249,7 +243,6 @@ def test_remove_npc_does_not_delete_the_underlying_memory_node() -> None:
     assert graph.get_node(memory.uuid) is not None
 
 
-@allure.story("Remove NPC")
 @allure.title("REMOVE_NPC fires preservation AND post-handler witness memory in one apply()")
 def test_remove_npc_propagates_hearsay_alongside_post_handler_witness_memory() -> None:
     """Co-located NPC must witness the removal directly while distant NPCs hear about it.

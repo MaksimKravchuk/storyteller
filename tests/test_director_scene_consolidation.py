@@ -26,6 +26,8 @@ _OLD_LOC = make_uuid("loc-old")
 pytestmark = [
     allure.epic("NPC short-term memory"),
     allure.feature("Scene swap hook"),
+    pytest.mark.asyncio,
+    allure.story("Scene swap"),
 ]
 
 
@@ -85,9 +87,7 @@ def _make_executor() -> tuple[director_execution.PlanExecutor, GameState, AsyncM
     return executor, gs, memory_manager
 
 
-@allure.story("Scene swap")
 @allure.title("Outgoing scene's action log is handed to scene_consolidation.consolidate_scene")
-@pytest.mark.asyncio
 async def test_consolidate_called_on_outgoing_scene(monkeypatch) -> None:
     executor, gs, memory_manager = _make_executor()
     consolidate_spy = AsyncMock(return_value=None)
@@ -109,9 +109,7 @@ async def test_consolidate_called_on_outgoing_scene(monkeypatch) -> None:
     assert passed_request.player_subject_id == gs.player.uuid
 
 
-@allure.story("Scene swap")
 @allure.title("Empty outgoing log is a no-op — consolidate_scene is not called")
-@pytest.mark.asyncio
 async def test_empty_log_skips_consolidation(monkeypatch) -> None:
     executor, gs, _ = _make_executor()
     consolidate_spy = AsyncMock(return_value=None)
@@ -123,9 +121,7 @@ async def test_empty_log_skips_consolidation(monkeypatch) -> None:
     consolidate_spy.assert_not_awaited()
 
 
-@allure.story("Scene swap")
 @allure.title("None outgoing scene (first turn) is a no-op")
-@pytest.mark.asyncio
 async def test_none_outgoing_scene_skips_consolidation(monkeypatch) -> None:
     executor, _gs, _ = _make_executor()
     consolidate_spy = AsyncMock(return_value=None)
@@ -136,9 +132,7 @@ async def test_none_outgoing_scene_skips_consolidation(monkeypatch) -> None:
     consolidate_spy.assert_not_awaited()
 
 
-@allure.story("Scene swap")
 @allure.title("Outgoing scene swap forwards the player's visible appearance to the consolidator")
-@pytest.mark.asyncio
 async def test_player_appearance_forwarded_when_set(monkeypatch) -> None:
     executor, gs, _ = _make_executor()
     gs.player.appearance = "190 cm Slav in dark furs"
@@ -153,9 +147,7 @@ async def test_player_appearance_forwarded_when_set(monkeypatch) -> None:
     assert request.player_appearance == "190 cm Slav in dark furs"
 
 
-@allure.story("Scene swap")
 @allure.title("Unremarkable appearance is normalised to None so the summariser falls back to the bare form")
-@pytest.mark.asyncio
 async def test_unremarkable_appearance_passes_none(monkeypatch) -> None:
     executor, gs, _ = _make_executor()
     # gs.player.appearance defaults to "" → format_player_appearance returns "unremarkable".

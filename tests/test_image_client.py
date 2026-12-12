@@ -11,12 +11,14 @@ import pytest
 
 from llm.image_client import OpenAIImageClient
 
+_STORY = "Image client"
+
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("LLM clients"),
+    pytest.mark.asyncio,
+    allure.story(_STORY),
 ]
-
-_STORY = "Image client"
 
 
 def _openai_with(response: object) -> MagicMock:
@@ -25,8 +27,6 @@ def _openai_with(response: object) -> MagicMock:
     return sdk_client
 
 
-@pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("OpenAIImageClient asks for one portrait WebP and returns decoded bytes with token usage")
 async def test_generate_decodes_image_and_usage() -> None:
     encoded = base64.b64encode(b"RIFF-webp").decode()
@@ -42,8 +42,6 @@ async def test_generate_decodes_image_and_usage() -> None:
     assert (call["size"], call["output_format"], call["quality"], call["n"]) == ("1024x1536", "webp", "medium", 1)
 
 
-@pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("OpenAIImageClient reports missing usage as None so spend reports flag it")
 async def test_generate_without_usage() -> None:
     encoded = base64.b64encode(b"x").decode()
@@ -55,8 +53,6 @@ async def test_generate_without_usage() -> None:
     assert (image.input_tokens, image.output_tokens) == (None, None)
 
 
-@pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("OpenAIImageClient raises when the provider returns no image")
 async def test_generate_without_image_raises() -> None:
     sdk_client = _openai_with(SimpleNamespace(data=[], usage=None))

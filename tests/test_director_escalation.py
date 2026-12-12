@@ -27,7 +27,7 @@ from tests.director_helpers import actor_reply, make_director, make_game_state, 
 from tests.test_director_retaliation import _fixed_combat
 
 
-pytestmark = [allure.epic("NPC behavior"), allure.feature("Hostility escalation")]
+pytestmark = [allure.epic("NPC behavior"), allure.feature("Hostility escalation"), pytest.mark.asyncio]
 
 _NPC_A = make_uuid("npc-1")
 _GUARD = "guard"
@@ -88,10 +88,9 @@ def _retaliation_input_of(actor: AsyncMock, call_index: int) -> str:
     return call.kwargs.get("input_data") or ""
 
 
+@allure.story("Pre-dialogue bump")
 class TestDirectorBumpsHostility:
-    @allure.story("Pre-dialogue bump")
     @allure.title("Aggressive turn bumps the target NPC's hostility_level and raises current_mood deterministically")
-    @pytest.mark.asyncio
     async def test_aggressive_turn_bumps_hostility(self, force_attack_rolls):
         gs = make_game_state()
         npc = _register_guard(gs)
@@ -106,9 +105,7 @@ class TestDirectorBumpsHostility:
         assert npc.recent_hostile_actions[0]["action"] == "punch the guard"
         assert npc.recent_hostile_actions[0]["severity"] == hostility.SEVERITY_HIGH
 
-    @allure.story("Pre-dialogue bump")
     @allure.title("Non-aggressive turn leaves hostility_level at zero")
-    @pytest.mark.asyncio
     async def test_non_aggressive_turn_does_not_bump(self):
         gs = make_game_state()
         npc = _register_guard(gs)
@@ -130,10 +127,9 @@ class TestDirectorBumpsHostility:
         assert npc.recent_hostile_actions == []
 
 
+@allure.story("Same-turn counter-attack")
 class TestForcedRetaliation:
-    @allure.story("Same-turn counter-attack")
     @allure.title("An NPC whose hostility has crossed the retaliation threshold gets a forced counter-attack call")
-    @pytest.mark.asyncio
     async def test_high_hostility_forces_retaliation(self, force_attack_rolls):
         gs = make_game_state()
         # Pre-seed: the NPC has been assaulted before, hostility is past the threshold.
@@ -152,9 +148,7 @@ class TestForcedRetaliation:
         assert actor.execute.call_count == 3
         assert "retaliates against the player" in _retaliation_input_of(actor, 1)
 
-    @allure.story("Same-turn counter-attack")
     @allure.title("Forced retaliation still fires when the dialogue LLM tries to downgrade mood to [MOOD: calm]")
-    @pytest.mark.asyncio
     async def test_forced_retaliation_survives_llm_mood_downgrade(self, force_attack_rolls):
         """Regression: without the Actor-side ``apply_llm_mood_update`` guard,
         an LLM emitting ``[MOOD: calm]`` after the Director bumped the guard to
@@ -180,11 +174,9 @@ class TestForcedRetaliation:
         # the LLM's [MOOD: calm] is below that floor and is rejected.
         assert npc.current_mood == "angry", "mechanical floor must hold against LLM downgrade"
 
-    @allure.story("Same-turn counter-attack")
     @allure.title(
         "A first-assault NPC below the hostility threshold keeps the single dialogue call (no double-narration)"
     )
-    @pytest.mark.asyncio
     async def test_below_threshold_still_skipped(self, force_attack_rolls):
         gs = make_game_state()
         _register_guard(gs)
@@ -199,10 +191,9 @@ class TestForcedRetaliation:
         assert actor.execute.call_count == 2
 
 
+@allure.story("Pre-dialogue bump")
 class TestMultiTargetAndRoleResolution:
-    @allure.story("Pre-dialogue bump")
     @allure.title("Multi-target aggressive turn bumps hostility independently for every named NPC")
-    @pytest.mark.asyncio
     async def test_multi_target_bumps_each_npc(self, force_attack_rolls):
         gs = make_game_state()
         guard_a = setup_npc(gs, make_uuid("uuid-a"), name="Aulus", occupation="city guard")
@@ -222,9 +213,7 @@ class TestMultiTargetAndRoleResolution:
         assert guard_a.recent_hostile_actions[0]["action"] == "swing at both guards"
         assert guard_b.recent_hostile_actions[0]["action"] == "swing at both guards"
 
-    @allure.story("Pre-dialogue bump")
     @allure.title("Role-only targets (e.g. 'sentry') resolve through the scene role and still get bumped")
-    @pytest.mark.asyncio
     async def test_role_only_target_is_bumped(self):
         gs = make_game_state()
         # NPC with distinct name vs. scene role — e.g. "Quintus" occupying a "sentry" post.
@@ -241,7 +230,6 @@ class TestMultiTargetAndRoleResolution:
 class TestRetaliationHandlerSkipForceInteraction:
     @allure.story("Handler contract")
     @allure.title("When a UUID appears in both skip_uuids and force_uuids, skip wins")
-    @pytest.mark.asyncio
     async def test_skip_beats_force_when_both_supplied(self, force_attack_rolls):
         gs = make_game_state()
         target = setup_npc(gs, _NPC_A, name="Guard", occupation="city guard", mood="threatened")
@@ -262,7 +250,6 @@ class TestRetaliationHandlerSkipForceInteraction:
 class TestHostilityHistory:
     @allure.story("FIFO history")
     @allure.title("Consecutive aggressive turns accumulate recent_hostile_actions in FIFO order, cap 3")
-    @pytest.mark.asyncio
     async def test_history_accumulates_across_turns(self, force_attack_rolls):
         gs = make_game_state()
         npc = _register_guard(gs)

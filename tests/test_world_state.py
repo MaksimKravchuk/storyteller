@@ -30,8 +30,8 @@ class TestWorldStateDefaults:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("WorldState model")
+@allure.story("Defaults")
 class TestWorldThreadDefaults:
-    @allure.story("Defaults")
     @allure.title("A new WorldThread with description+category+introduced_scene defaults status to 'open'")
     def test_status_default_open(self):
         thread = WorldThread(
@@ -47,7 +47,6 @@ class TestWorldThreadDefaults:
         assert thread.involved_npcs == []
         assert thread.last_advanced_scene == 0
 
-    @allure.story("Defaults")
     @allure.title("WorldThread.involved_locations is independent across instances thanks to default_factory")
     def test_involved_locations_independent_per_instance(self):
         thread_a = WorldThread(description="A", category="political", introduced_scene=1)
@@ -55,7 +54,6 @@ class TestWorldThreadDefaults:
         thread_a.involved_locations.append("loc-1")
         assert thread_b.involved_locations == []
 
-    @allure.story("Defaults")
     @allure.title("A WorldThread receives its own UUID from BaseModel separate from any other thread")
     def test_each_thread_has_independent_uuid(self):
         thread_a = WorldThread(description="A", category="social", introduced_scene=1)
@@ -65,8 +63,8 @@ class TestWorldThreadDefaults:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("WorldState model")
+@allure.story("GameState plumbing")
 class TestGameStateWorldStateField:
-    @allure.story("GameState plumbing")
     @allure.title("GameState exposes a world_state field that defaults to an empty WorldState")
     def test_default_world_state(self, game_state):
         assert isinstance(game_state.world_state, WorldState)
@@ -74,7 +72,6 @@ class TestGameStateWorldStateField:
         assert game_state.world_state.world_mood is None
         assert game_state.world_state.last_chronicled_scene == 0
 
-    @allure.story("GameState plumbing")
     @allure.title("Two GameState instances each receive their own independent WorldState object")
     def test_default_factory_isolates_instances(self, simple_setting, populated_graph, empty_graph):
         first = GameState(setting=simple_setting, knowledge_graph=populated_graph)

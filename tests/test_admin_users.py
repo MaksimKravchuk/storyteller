@@ -12,6 +12,7 @@ from tests.admin_app import admin_client, make_admin_app as _make_app
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Admin user management routes"),
+    pytest.mark.asyncio,
 ]
 
 _HTTP_OK = 200
@@ -26,7 +27,6 @@ def _prime_get_db(mock_get_db) -> None:
 
 @allure.story("User list")
 @allure.title("/api/admin/users returns users from the repository")
-@pytest.mark.asyncio
 async def test_admin_users_returns_users_envelope() -> None:
     users = [{"id": _USER_ID, "email": "player@example.com", "session_count": 2}]
     mock_repo = AsyncMock()
@@ -48,7 +48,6 @@ async def test_admin_users_returns_users_envelope() -> None:
 
 @allure.story("User list")
 @allure.title("/api/admin/users?email_query=foo forwards the substring to the repository")
-@pytest.mark.asyncio
 async def test_admin_users_passes_email_query_to_repo() -> None:
     mock_repo = AsyncMock()
     mock_repo.admin.list_users.return_value = []
@@ -67,7 +66,6 @@ async def test_admin_users_passes_email_query_to_repo() -> None:
 
 @allure.story("User detail")
 @allure.title("/api/admin/users/{id} returns the invites section in the payload")
-@pytest.mark.asyncio
 async def test_admin_user_detail_returns_invites_section() -> None:
     payload = {
         "account": {"id": _USER_ID, "email": "player@example.com"},
@@ -94,7 +92,6 @@ async def test_admin_user_detail_returns_invites_section() -> None:
 
 @allure.story("User detail")
 @allure.title("/api/admin/users/{id} returns the feedback section in the payload")
-@pytest.mark.asyncio
 async def test_admin_user_detail_returns_feedback_section() -> None:
     feedback = [{"id": "fb1", "category": "bug", "message": "issue"}]
     payload = {
@@ -122,7 +119,6 @@ async def test_admin_user_detail_returns_feedback_section() -> None:
 
 @allure.story("User detail")
 @allure.title("/api/admin/users/{id} returns account usage and sessions")
-@pytest.mark.asyncio
 async def test_admin_user_detail_returns_repository_payload() -> None:
     payload = {
         "account": {"id": _USER_ID, "email": "player@example.com"},
@@ -148,7 +144,6 @@ async def test_admin_user_detail_returns_repository_payload() -> None:
 
 @allure.story("User detail")
 @allure.title("/api/admin/users/{id} returns 404 for an unknown user")
-@pytest.mark.asyncio
 async def test_admin_user_detail_returns_404_when_unknown() -> None:
     mock_repo = AsyncMock()
     mock_repo.admin.get_user_detail.return_value = None

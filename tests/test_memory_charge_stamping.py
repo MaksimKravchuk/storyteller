@@ -19,6 +19,7 @@ pytestmark = [
     allure.epic("Memory & Persistence"),
     allure.feature("Memory manager"),
     allure.story("Emotional charge stamping"),
+    pytest.mark.asyncio,
 ]
 
 _W1 = make_uuid("witness-1")
@@ -36,7 +37,6 @@ def _personal_nodes(graph: KnowledgeGraph) -> list[KnowledgeNode]:
     return [node for node in graph.all_nodes() if node.source == KnowledgeSource.PERSONAL_EXPERIENCE]
 
 
-@pytest.mark.asyncio
 @allure.title("The shared personal node carries the stamped charge")
 async def test_shared_personal_node_carries_charge() -> None:
     manager, graph = _make_manager()
@@ -57,7 +57,6 @@ async def test_shared_personal_node_carries_charge() -> None:
     assert node.charge_category == charge.VIOLENCE
 
 
-@pytest.mark.asyncio
 @allure.title("The broadcast node stays neutral while the witness copy is charged")
 async def test_broadcast_node_is_neutral_while_witness_copy_is_charged() -> None:
     manager, graph = _make_manager()
@@ -83,7 +82,6 @@ async def test_broadcast_node_is_neutral_while_witness_copy_is_charged() -> None
     assert witness_copy.charge_intensity == pytest.approx(charge.COMBAT.base_intensity)
 
 
-@pytest.mark.asyncio
 @allure.title("A dialogue summary carries neutral charge (felt charge rides event memories)")
 async def test_dialogue_summary_is_neutral() -> None:
     manager, graph = _make_manager()
@@ -94,7 +92,6 @@ async def test_dialogue_summary_is_neutral() -> None:
     assert node.charge_category == ""
 
 
-@pytest.mark.asyncio
 @allure.title("A retaliation summary upgrades the charge of a deduped neutral dialogue summary")
 async def test_retaliation_charge_upgrades_deduped_dialogue_summary() -> None:
     """Regression: when an aggressive turn writes the neutral dialogue summary

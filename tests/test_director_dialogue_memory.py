@@ -29,12 +29,12 @@ _DAMNING_STATEMENT = "I killed the duke's son last winter"
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Dialogue routing")
+@pytest.mark.asyncio
 class TestDialogueHandlerLongTermMemory:
     """After a TALK turn, participating NPCs get queryable long-term memories."""
 
     @allure.story("Memory summarisation hook")
     @allure.title("handle_dialogue summarises the exchange into a queryable memory for each participating NPC")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_creates_queryable_memory(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
@@ -67,7 +67,6 @@ class TestDialogueHandlerLongTermMemory:
         "handle_dialogue gives every non-targeted scene NPC an overheard memory referencing the player's statement "
         "(KER-11)",
     )
-    @pytest.mark.asyncio
     async def test_handle_dialogue_broadcasts_cowitness_memory(self):
         """Regression for KER-11.
 
@@ -138,7 +137,6 @@ class TestDialogueHandlerLongTermMemory:
     @allure.title(
         "handle_dialogue tags the targeted NPC's dialogue summary memory with the current scene's location_id",
     )
-    @pytest.mark.asyncio
     async def test_handle_dialogue_summary_carries_scene_location_id(self):
         """Dialogue summary memories must carry location_id so the location filter applies consistently.
 
@@ -172,7 +170,6 @@ class TestDialogueHandlerLongTermMemory:
     @allure.title(
         "handle_dialogue with only a targeted NPC creates no extra co-witness nodes (KER-11 regression baseline)",
     )
-    @pytest.mark.asyncio
     async def test_handle_dialogue_single_target_no_extra_cowitness_nodes(self):
         """Regression baseline for KER-11.
 
@@ -210,7 +207,6 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Co-witness memory broadcast")
     @allure.title("handle_dialogue skips uninitialised scene NPC stubs when broadcasting co-witness memories (KER-11)")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_skips_uninitialised_scene_stubs(self):
         """A freshly-minted ``SceneNPC`` stub with no ``uuid`` yet has no
         graph node, so it must not receive a co-witness memory — there
@@ -248,7 +244,6 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Memory summarisation hook")
     @allure.title("handle_dialogue does not call the memory manager when no NPC work items are resolved")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_no_summary_when_no_targets(self):
         gs = make_game_state()
         memory_manager = AsyncMock(spec=MemoryManager)
@@ -265,7 +260,6 @@ class TestDialogueHandlerLongTermMemory:
     @allure.title(
         "summarize_retaliations writes a queryable [retaliation]-tagged memory for the retaliating NPC (KER-12)"
     )
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_creates_queryable_memory(self):
         """Regression for KER-12.
 
@@ -317,7 +311,6 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Emotional charge stamping")
     @allure.title("summarize_retaliations stamps the retaliation memory with the RETALIATION charge")
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_stamps_retaliation_charge(self):
         """Consumer-seam regression: the persisted retaliation memory must carry
         the RETALIATION charge (not neutral), or the deterministic
@@ -347,7 +340,6 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Emotional charge stamping")
     @allure.title("A stamped retaliation memory drives relationship drift toward the player")
-    @pytest.mark.asyncio
     async def test_retaliation_memory_drives_relationship_drift(self):
         """Deeper consumer seam: once the retaliation memory is charged, running
         the emotional deriver on the retaliator drifts a negative relationship
@@ -376,7 +368,6 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Memory summarisation hook")
     @allure.title("summarize_retaliations tags the retaliating NPC's memory with the current scene's location_id")
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_carries_scene_location_id(self):
         """Retaliation summaries must carry location_id like targeted dialogue summaries."""
         gs = make_game_state()
@@ -407,7 +398,6 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Memory summarisation hook")
     @allure.title("summarize_retaliations skips entries missing an npc_uuid without hitting the summariser")
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_skips_entries_without_uuid(self):
         gs = make_game_state()
         memory_manager = AsyncMock(spec=MemoryManager)
@@ -461,12 +451,12 @@ class TestDialogueHandlerEntryProduction:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("NPC conversation history")
+@allure.story("Conversation history append")
+@pytest.mark.asyncio
 class TestDialogueHandlerConversationHistory:
     """After a TALK turn, the targeted NPC's ``conversation_history`` grows (KER-37)."""
 
-    @allure.story("Conversation history append")
     @allure.title("handle_dialogue appends one user/assistant pair to a freshly initialised NPC")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_appends_player_and_npc_entries(self):
         gs = make_game_state()
         npc = setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
@@ -492,9 +482,7 @@ class TestDialogueHandlerConversationHistory:
             {"role": "assistant", "content": "Hail, traveller."},
         ]
 
-    @allure.story("Conversation history append")
     @allure.title("handle_dialogue extends a pre-seeded conversation_history without replacing it")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_extends_pre_seeded_history(self):
         gs = make_game_state()
         seed = [
@@ -526,9 +514,7 @@ class TestDialogueHandlerConversationHistory:
             {"role": "assistant", "content": "Still terrible, friend."},
         ]
 
-    @allure.story("Conversation history append")
     @allure.title("handle_dialogue appends per NPC independently when multiple targets share a turn")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_appends_per_npc_independently(self):
         gs = make_game_state()
         npc_a = setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
@@ -564,9 +550,7 @@ class TestDialogueHandlerConversationHistory:
             {"role": "assistant", "content": "Cassia speaks."},
         ]
 
-    @allure.story("Conversation history append")
     @allure.title("handle_dialogue persists the bare player utterance, not the dice-wrapped action_text")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_persists_bare_player_action_when_aggressive(self):
         """Pins the design choice from KER-37 — the persisted history records what the
         player *said*, not the contest-decorated prompt the Actor LLM consumes. A

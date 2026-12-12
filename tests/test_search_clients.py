@@ -16,6 +16,9 @@ from config import Config
 from engine.factory import SearchSettings, create_engine, load_search_override
 from research import search as search_mod, wikipedia_client as wikipedia_client_mod
 
+
+pytestmark = [allure.epic("World Setup")]
+
 PROVIDER_SEARXNG = search_mod.PROVIDER_SEARXNG
 PROVIDER_TAVILY = search_mod.PROVIDER_TAVILY
 PROVIDER_WIKIPEDIA = search_mod.PROVIDER_WIKIPEDIA
@@ -72,7 +75,6 @@ def _patch_httpx(module: str, response: _FakeResponse, recorder: dict | None = N
     return patch("{0}.httpx.AsyncClient".format(module), return_value=_FakeAsyncClient(response, recorder))
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Wikipedia adapter")
 @allure.title("WikipediaSearchClient exposes the underlying client and its get_summary for ensure_fact")
@@ -83,7 +85,6 @@ def test_wikipedia_adapter_exposes_underlying_client() -> None:
     assert hasattr(adapter, "wikipedia")
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Wikipedia adapter")
 @allure.title("WikipediaSearchClient.search wraps the article extract into a single SearchResult")
@@ -98,7 +99,6 @@ async def test_wikipedia_adapter_search_wraps_extract() -> None:
     stub.get_summary.assert_awaited_once_with("Rome")
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Wikipedia adapter")
 @allure.title("WikipediaSearchClient.search returns an empty list when the article has no extract")
@@ -109,7 +109,6 @@ async def test_wikipedia_adapter_search_empty_extract() -> None:
     assert await WikipediaSearchClient(stub).search("X") == []
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Tavily adapter")
 @allure.title("TavilySearchClient maps a 200 response into SearchResult objects, capped at max_results")
@@ -133,7 +132,6 @@ async def test_tavily_search_maps_results() -> None:
     assert recorder["json"]["api_key"] == "tvly-x"
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Tavily adapter")
 @allure.title("TavilySearchClient returns an empty list on a non-200 response without raising")
@@ -143,7 +141,6 @@ async def test_tavily_search_non_200_returns_empty() -> None:
         assert await TavilySearchClient("tvly-x").search("Florence") == []
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Tavily adapter")
 @allure.title("TavilySearchClient with no API key raises ValueError at construction")
@@ -152,7 +149,6 @@ def test_tavily_missing_key_raises() -> None:
         TavilySearchClient(None)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("SearXNG adapter")
 @allure.title("SearXNGSearchClient maps a 200 JSON response into SearchResult objects via the /search endpoint")
@@ -167,7 +163,6 @@ async def test_searxng_search_maps_results() -> None:
     assert recorder["params"] == {"q": "Florence", "format": "json"}
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("SearXNG adapter")
 @allure.title("SearXNGSearchClient returns an empty list on a non-200 response without raising")
@@ -177,7 +172,6 @@ async def test_searxng_search_non_200_returns_empty() -> None:
         assert await SearXNGSearchClient("http://localhost:8888").search("Florence") == []
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("SearXNG adapter")
 @allure.title("SearXNGSearchClient with no base URL raises ValueError at construction")
@@ -224,7 +218,6 @@ def _patch_session(resp: _FakeResp):
     ), session
 
 
-@allure.epic("World Setup")
 @allure.feature("Wikipedia research")
 @allure.story("Constructor")
 @allure.title("WikipediaClient defaults to English Wikipedia URLs when language is not specified")
@@ -234,7 +227,6 @@ def test_default_language_urls() -> None:
     assert "en.wikipedia.org" in client._rest_base
 
 
-@allure.epic("World Setup")
 @allure.feature("Wikipedia research")
 @allure.story("Constructor")
 @allure.title("WikipediaClient swaps the subdomain to match a non-English language code")
@@ -244,7 +236,6 @@ def test_non_default_language_urls() -> None:
     assert client._rest_base.startswith("https://ru.wikipedia.org/")
 
 
-@allure.epic("World Setup")
 @allure.feature("Wikipedia research")
 @allure.story("get_summary")
 @allure.title("get_summary returns title, extract, and description on a 200 response")
@@ -259,7 +250,6 @@ async def test_get_summary_returns_dict_on_200() -> None:
     assert result == payload
 
 
-@allure.epic("World Setup")
 @allure.feature("Wikipedia research")
 @allure.story("get_summary")
 @allure.title("get_summary returns a fallback dict with an 'Article not found' description on 404")
@@ -277,7 +267,6 @@ async def test_get_summary_returns_fallback_on_404() -> None:
     }
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("SearchResult contract")
 @allure.title("SearchResult is a frozen three-field dataclass (title, url, snippet)")
@@ -288,7 +277,6 @@ def test_search_result_fields() -> None:
     assert (result.title, result.url, result.snippet) == ("T", "u", "s")
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("SearchResult contract")
 @allure.title("BaseSearchClient cannot be instantiated directly (search is abstract)")
@@ -297,7 +285,6 @@ def test_base_search_client_is_abstract() -> None:
         BaseSearchClient()  # type: ignore[abstract]
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Provider routing")
 @allure.title("create_search_client routes wikipedia to the zero-config Wikipedia adapter")
@@ -305,7 +292,6 @@ def test_factory_routes_wikipedia() -> None:
     assert isinstance(create_search_client(PROVIDER_WIKIPEDIA), WikipediaSearchClient)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Provider routing")
 @allure.title("create_search_client routes tavily to TavilySearchClient when a key is present")
@@ -314,7 +300,6 @@ def test_factory_routes_tavily() -> None:
     assert isinstance(client, TavilySearchClient)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Provider routing")
 @allure.title("create_search_client routes searxng to SearXNGSearchClient when a base URL is present")
@@ -323,7 +308,6 @@ def test_factory_routes_searxng() -> None:
     assert isinstance(client, SearXNGSearchClient)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Provider routing")
 @allure.title("create_search_client raises ValueError for an unknown provider")
@@ -332,7 +316,6 @@ def test_factory_unknown_provider_raises() -> None:
         create_search_client("bing")
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Fail-fast configuration")
 @allure.title("Selecting tavily without TAVILY_API_KEY raises at construction (no silent Wikipedia fallback)")
@@ -341,7 +324,6 @@ def test_factory_tavily_missing_key_raises() -> None:
         create_search_client(PROVIDER_TAVILY, tavily_api_key=None)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Fail-fast configuration")
 @allure.title("Selecting searxng without SEARXNG_BASE_URL raises at construction (no silent Wikipedia fallback)")
@@ -350,7 +332,6 @@ def test_factory_searxng_missing_url_raises() -> None:
         create_search_client(PROVIDER_SEARXNG, searxng_base_url=None)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Search override loading")
 @allure.title("load_search_override maps stored rows into a SearchSettings")
@@ -367,7 +348,6 @@ async def test_load_search_override_maps_rows() -> None:
     assert result.searxng_base_url is None
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Search override loading")
 @allure.title("load_search_override leaves every field None when nothing is stored")
@@ -379,7 +359,6 @@ async def test_load_search_override_empty() -> None:
     assert result == SearchSettings()
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Factory override")
 @allure.title("create_engine uses the env default search client when no override is given")
@@ -388,7 +367,6 @@ def test_create_engine_default_search_client() -> None:
     assert isinstance(create_engine(cfg)._search_client, WikipediaSearchClient)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Factory override")
 @allure.title("A DB search override flips the engine's search client to the chosen provider")
@@ -398,7 +376,6 @@ def test_create_engine_search_override_flips_provider() -> None:
     assert isinstance(create_engine(cfg, search_override=override)._search_client, SearXNGSearchClient)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Factory override")
 @allure.title("An empty SearchSettings override falls back to the env default provider")
@@ -407,7 +384,6 @@ def test_create_engine_empty_override_falls_back() -> None:
     assert isinstance(create_engine(cfg, search_override=SearchSettings())._search_client, WikipediaSearchClient)
 
 
-@allure.epic("World Setup")
 @allure.feature("Search providers")
 @allure.story("Factory override")
 @allure.title("An override provider without its own credential reuses the env credential")

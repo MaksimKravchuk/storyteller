@@ -79,10 +79,10 @@ class _ConcurrencyTrackingActor:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
+@pytest.mark.asyncio
 class TestAggressiveTurnSerialization:
     @allure.story("Parallel on aggression")
     @allure.title("Aggressive turns resolve NPC reactions concurrently, like routine turns")
-    @pytest.mark.asyncio
     async def test_aggressive_turn_runs_npcs_concurrently(self):
         gs = _make_gs()
         _build_three_npc_scene(gs)
@@ -104,7 +104,6 @@ class TestAggressiveTurnSerialization:
 
     @allure.story("Parallel on routine turns")
     @allure.title("Non-aggressive turns keep using asyncio.gather so multiple NPCs act concurrently")
-    @pytest.mark.asyncio
     async def test_non_aggressive_keeps_parallel(self):
         gs = _make_gs()
         _build_three_npc_scene(gs)

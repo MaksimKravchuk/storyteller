@@ -14,6 +14,9 @@ from llm.message import Tool
 from llm.openai_client import OpenAIClient, _sanitize, _StrictSchemaNormalizer
 
 
+pytestmark = [allure.epic("Engine & LLM Infrastructure")]
+
+
 def _to_strict_schema(schema: dict, name: str) -> dict:
     """Thin shim so tests can keep using a function-level call."""
     return _StrictSchemaNormalizer.wrap(schema, name)
@@ -52,7 +55,6 @@ def _user_msg(body: str = "hi") -> msg.Message:
     return msg.Message(role=msg.Role.USER, body=body)
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("OpenAI client")
 class TestOpenAIClient:
     @allure.story("Constructor")
@@ -345,7 +347,6 @@ class TestOpenAIClient:
         assert any("json_object" in entry for entry in captured)
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("OpenAI client — strict schema normalizer")
 class TestToStrictSchema:
     @allure.story("Object normalization")
@@ -430,7 +431,6 @@ class TestToStrictSchema:
         assert property_a["default"] == "x"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("OpenAI client sanitization")
 @allure.story("Control character stripping")
 @allure.title(
@@ -463,7 +463,6 @@ def test_sanitize(input_text: str, expected: str) -> None:
     assert _sanitize(input_text) == expected
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("OpenAI client sanitization")
 @allure.story("Control character stripping")
 @allure.title("_sanitize replaces a lone UTF-16 surrogate with three U+FFFD replacement characters")

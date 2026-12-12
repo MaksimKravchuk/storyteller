@@ -28,6 +28,9 @@ from tests._uuid_helpers import make_uuid
 from tests.actor_helpers import BASE_ACTOR_PROMPT_VARS, render_actor_system
 
 
+pytestmark = [allure.epic("NPC Interaction")]
+
+
 def _section_template(template, name: str) -> str:
     return next(section.template for section in template._sections if section.name == name)
 
@@ -36,7 +39,6 @@ def _section_required_vars(template, name: str) -> list[str]:
     return next(section.required_vars for section in template._sections if section.name == name)
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor prompt template")
 class TestActorPromptPhysicalStatus:
     @allure.story("Physical status tag")
@@ -63,16 +65,14 @@ class TestActorPromptPhysicalStatus:
         assert "unconscious" in rendered.lower()
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor prompt template")
+@allure.story("Memory section")
 class TestActorPromptMemorySection:
-    @allure.story("Memory section")
     @allure.title("Actor memory section keeps the same required var in English and Russian")
     def test_memory_section_required_vars_remain_past_memories(self):
         assert _section_required_vars(ACTOR_SYSTEM_DIALOGUE, "memory") == ["past_memories"]
         assert _section_required_vars(ACTOR_SYSTEM_DIALOGUE_RU, "memory") == ["past_memories"]
 
-    @allure.story("Memory section")
     @allure.title("Actor memory section describes memories as relevant recall, not only past interaction")
     def test_memory_section_wording_mentions_relevant_memories(self):
         english = _section_template(ACTOR_SYSTEM_DIALOGUE, "memory")
@@ -84,8 +84,8 @@ class TestActorPromptMemorySection:
         assert "прошлом общении с этим человеком" not in russian
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor prompt template")
+@allure.story("Role-scoped combat reactions")
 class TestActorPromptRoleScopedReactions:
     """Regression guard for KER-21: the stimulus-response menu must not enumerate occupations.
 
@@ -95,7 +95,6 @@ class TestActorPromptRoleScopedReactions:
     prompt refers to the NPC's own ``{npc_occupation}`` instead.
     """
 
-    @allure.story("Role-scoped combat reactions")
     @allure.title("Actor constraints no longer enumerate guard / merchant / warrior reactions")
     def test_constraints_no_enumerated_role_menu(self):
         rendered = render_actor_system(npc_occupation="cook")
@@ -104,14 +103,12 @@ class TestActorPromptRoleScopedReactions:
         assert "merchant flees" not in lowered
         assert "warrior draws steel" not in lowered
 
-    @allure.story("Role-scoped combat reactions")
     @allure.title("Actor constraints reference the NPC's own occupation so reactions stay in character")
     def test_constraints_reference_own_occupation(self):
         rendered = render_actor_system(npc_occupation="cook")
         # The constraints section should bind the combat reaction to THIS NPC's occupation.
         assert "cook" in rendered
 
-    @allure.story("Role-scoped combat reactions")
     @allure.title("Actor constraints still instruct NPCs to act physically when attacked")
     def test_constraints_preserve_physical_action_rule(self):
         rendered = render_actor_system()
@@ -119,7 +116,6 @@ class TestActorPromptRoleScopedReactions:
         assert "attack" in lowered
         assert "actions, not just words" in lowered
 
-    @allure.story("Role-scoped combat reactions")
     @allure.title("Actor constraints still emit DICE ROLL instruction and describe the mood/status JSON fields")
     def test_constraints_preserve_dice_mood_status_rules(self):
         rendered = render_actor_system()
@@ -128,7 +124,6 @@ class TestActorPromptRoleScopedReactions:
         assert '"status"' in rendered
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor prompt template")
 class TestActorPromptSituationalRegister:
     """Regression guard for KER-22: the Actor must not clamp every reply to 1-3
@@ -166,7 +161,6 @@ class TestActorPromptSituationalRegister:
         assert "catchphrase" in lowered
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor prompt template")
 class TestActorPromptOutputModes:
     """The Actor system prompt uses two distinct templates for two output modes.
@@ -249,8 +243,8 @@ class TestActorPromptOutputModes:
         assert goal_vars.issubset(set(ACTOR_SYSTEM_DIALOGUE_RU.required_vars))
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor prompt template")
+@allure.story("Off-scene outcome")
 class TestActorPromptOffSceneOutcome:
     """Consumer seam: an off-scene ``last_outcome`` must reach the Actor prompt body.
 
@@ -261,7 +255,6 @@ class TestActorPromptOffSceneOutcome:
     stays byte-for-byte unchanged.
     """
 
-    @allure.story("Off-scene outcome")
     @allure.title("A non-KILL goal's last_outcome is interpolated into the rendered Actor prompt")
     def test_non_kill_outcome_reaches_prompt(self):
         npc = NPCCard(
@@ -279,7 +272,6 @@ class TestActorPromptOffSceneOutcome:
         assert "While you were away" in rendered
         assert "secured the senator's ledger" in rendered
 
-    @allure.story("Off-scene outcome")
     @allure.title("Russian sessions render the outcome in Russian, not mixed-language English")
     def test_outcome_localized_in_russian(self):
         npc = NPCCard(
@@ -295,7 +287,6 @@ class TestActorPromptOffSceneOutcome:
         assert "добыл(а) желаемое: реликвия" in rendered
         assert "secured" not in rendered
 
-    @allure.story("Off-scene outcome")
     @allure.title("A KILL goal renders no off-scene outcome section (combat prompt unchanged)")
     def test_kill_goal_omits_outcome_section(self):
         npc = NPCCard(
@@ -341,7 +332,6 @@ _SOCIAL_KINDS: tuple[GoalKind, ...] = (
 )
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor goal coaching")
 class TestGoalCoachingSelection:
     """``_goal_coaching`` maps every kind to exactly one non-empty locale bank."""
@@ -391,7 +381,6 @@ class TestGoalCoachingSelection:
         assert "STEALTH" in GOAL_COACHING_HOSTILE
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor goal coaching")
 class TestGoalCoachingLocaleAware:
     """Coaching is locale-aware — an RU Actor must not receive English coaching."""
@@ -414,12 +403,11 @@ def _npc_with_goal(kind: GoalKind) -> NPCCard:
     return npc
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("Actor goal coaching")
+@allure.story("Consumer seam")
 class TestGoalCoachingReachesPromptBody:
     """Consumer seam: the selected coaching renders into the goal section body."""
 
-    @allure.story("Consumer seam")
     @allure.title("A social-kind goal renders social coaching, not combat coaching (EN + RU)")
     @pytest.mark.parametrize("language", ["English", "Russian"])
     def test_social_goal_renders_social_coaching(self, language: str) -> None:
@@ -433,7 +421,6 @@ class TestGoalCoachingReachesPromptBody:
             assert _SOCIAL_DISTINCTIVE in rendered
             assert _HOSTILE_DISTINCTIVE not in rendered
 
-    @allure.story("Consumer seam")
     @allure.title("A combat-kind goal still renders the unchanged combat coaching")
     def test_combat_goal_renders_combat_coaching(self) -> None:
         npc = _npc_with_goal(GoalKind.KILL)
@@ -458,7 +445,6 @@ def _kill_marcus(npc_name: str = "Brutus") -> NPCCard:
     )
 
 
-@allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous goals")
 class TestGoalPromptVars:
     """``goal_prompt_vars`` gates the optional Actor goal section by NPC state."""

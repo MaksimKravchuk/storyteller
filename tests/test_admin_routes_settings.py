@@ -13,6 +13,7 @@ from tests.admin_app import admin_client, make_admin_app
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Admin settings routes"),
+    pytest.mark.asyncio,
 ]
 
 _HTTP_OK = 200
@@ -52,7 +53,6 @@ def _prime_get_db(mock_get_db) -> None:
 
 @allure.story("API key status")
 @allure.title("GET /api/settings/keys reports per-provider configured/missing booleans")
-@pytest.mark.asyncio
 async def test_keys_route_reports_booleans() -> None:
     cfg = _make_cfg(openai="sk-o", anthropic=None, openrouter="or-key", deepseek=None)
     async with admin_client(_make_app_with_cfg(cfg)) as client:
@@ -70,7 +70,6 @@ async def test_keys_route_reports_booleans() -> None:
 
 @allure.story("Model overrides")
 @allure.title("GET /api/settings/models returns env source when no DB override exists")
-@pytest.mark.asyncio
 async def test_get_models_env_fallback() -> None:
     cfg = _make_cfg()
     mock_repo = AsyncMock()
@@ -95,7 +94,6 @@ async def test_get_models_env_fallback() -> None:
 
 @allure.story("Model overrides")
 @allure.title("GET /api/settings/models reports DB source when an override row exists")
-@pytest.mark.asyncio
 async def test_get_models_db_override() -> None:
     cfg = _make_cfg()
     mock_repo = AsyncMock()
@@ -133,7 +131,6 @@ async def _post_set(cfg: MagicMock, mock_repo: AsyncMock, payload) -> tuple[int,
 
 @allure.story("Model overrides")
 @allure.title("POST /api/settings/models persists a valid override and echoes the payload")
-@pytest.mark.asyncio
 async def test_post_set_model_happy_path() -> None:
     cfg = _make_cfg()
     mock_repo = AsyncMock()
@@ -152,7 +149,6 @@ async def test_post_set_model_happy_path() -> None:
 
 @allure.story("Model overrides")
 @allure.title("POST rejects an unknown role with 400")
-@pytest.mark.asyncio
 async def test_post_set_model_unknown_role() -> None:
     cfg = _make_cfg()
     mock_repo = AsyncMock()
@@ -163,7 +159,6 @@ async def test_post_set_model_unknown_role() -> None:
 
 @allure.story("Model overrides")
 @allure.title("POST rejects an unknown provider with 400")
-@pytest.mark.asyncio
 async def test_post_set_model_unknown_provider() -> None:
     cfg = _make_cfg()
     mock_repo = AsyncMock()
@@ -174,7 +169,6 @@ async def test_post_set_model_unknown_provider() -> None:
 
 @allure.story("Model overrides")
 @allure.title("POST rejects an empty model_id with 400")
-@pytest.mark.asyncio
 async def test_post_set_model_empty_model_id() -> None:
     cfg = _make_cfg()
     mock_repo = AsyncMock()
@@ -184,7 +178,6 @@ async def test_post_set_model_empty_model_id() -> None:
 
 @allure.story("Model overrides")
 @allure.title("POST returns 409 when the chosen provider has no API key configured")
-@pytest.mark.asyncio
 async def test_post_set_model_provider_key_missing() -> None:
     cfg = _make_cfg(openrouter=None)
     mock_repo = AsyncMock()
@@ -199,7 +192,6 @@ async def test_post_set_model_provider_key_missing() -> None:
 
 @allure.story("Model overrides")
 @allure.title("POST returns 400 when the body is not valid JSON")
-@pytest.mark.asyncio
 async def test_post_set_model_invalid_json() -> None:
     cfg = _make_cfg()
     async with admin_client(_make_app_with_cfg(cfg)) as client:
@@ -210,7 +202,6 @@ async def test_post_set_model_invalid_json() -> None:
 
 @allure.story("Model overrides")
 @allure.title("POST surfaces a repo-level ValueError as a 400 response")
-@pytest.mark.asyncio
 async def test_post_set_model_repo_value_error_becomes_400() -> None:
     cfg = _make_cfg()
     mock_repo = AsyncMock()

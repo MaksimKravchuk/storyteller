@@ -30,6 +30,9 @@ from tests._uuid_helpers import make_uuid
 from tests.director_helpers import make_director, make_game_state, make_mock_agent, setup_npc
 from timeline.event import GameEvent
 
+
+pytestmark = [pytest.mark.asyncio, allure.story("Rich ambient context")]
+
 _FORUM = make_uuid("forum")
 _HARBOUR = make_uuid("harbour")
 _NPC_MERCHANT = make_uuid("npc-1")
@@ -101,12 +104,10 @@ def _last_narrator_input(director) -> TurnOutputs:
 
 @allure.epic("Game Timeline")
 @allure.feature("Wait action")
-@allure.story("Rich ambient context")
 class TestWaitContextPopulation:
     @allure.title(
         "WAIT turn populates raw_outputs.wait_context with threads, on-shift NPCs, and imminent events",
     )
-    @pytest.mark.asyncio
     async def test_wait_context_is_populated(self):
         gs = _seed_forum_state()
         setup_npc(gs, _NPC_MERCHANT, name="Marcus", occupation="merchant")
@@ -143,7 +144,6 @@ class TestWaitContextPopulation:
         assert ctx.hours_waited > 0
 
     @allure.title("WAIT turn hides the name of on-shift NPCs the player has not been introduced to (KER-28)")
-    @pytest.mark.asyncio
     async def test_unknown_on_shift_npc_renders_as_descriptor(self):
         gs = _seed_forum_state()
         setup_npc(
@@ -166,7 +166,6 @@ class TestWaitContextPopulation:
         assert all("Marcus" not in label for label in ctx.on_shift_npcs)
 
     @allure.title("WAIT turn re-invokes the World Chronicler so threads and mood can advance")
-    @pytest.mark.asyncio
     async def test_wait_invokes_world_chronicler(self):
         gs = _seed_forum_state()
         setup_npc(gs, _NPC_MERCHANT, name="Marcus", occupation="merchant")
@@ -180,7 +179,6 @@ class TestWaitContextPopulation:
         chronicler.execute.assert_called_once()
 
     @allure.title("WAIT turn filters off-shift NPCs out of wait_context.on_shift_npcs")
-    @pytest.mark.asyncio
     async def test_off_shift_npcs_are_excluded(self):
         gs = _seed_forum_state()
         # Push the clock into evening (hour 22) — merchants go home at
@@ -201,7 +199,6 @@ class TestWaitContextPopulation:
     @allure.title(
         "WAIT turn filters world threads by player location so unrelated threads stay out of the ambient context",
     )
-    @pytest.mark.asyncio
     async def test_threads_filtered_by_player_location(self):
         gs = _seed_forum_state()
         setup_npc(gs, _NPC_MERCHANT, name="Marcus", occupation="merchant")
@@ -235,12 +232,10 @@ class TestWaitContextPopulation:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
-@allure.story("Rich ambient context")
 class TestNarratorRendersWaitContext:
     @allure.title(
         "Narrator prompt surfaces wait_context_lines and hours_waited when TurnOutputs carries a WaitContext",
     )
-    @pytest.mark.asyncio
     async def test_narrator_prompt_includes_wait_context(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -272,7 +267,6 @@ class TestNarratorRendersWaitContext:
         assert "Do not write 'nothing happens'" in user_msg
 
     @allure.title("Narrator still produces the stub wait line when wait_context is None")
-    @pytest.mark.asyncio
     async def test_narrator_falls_back_to_stub_without_wait_context(self):
         narrator = _make_narrator()
         gs = make_game_state()

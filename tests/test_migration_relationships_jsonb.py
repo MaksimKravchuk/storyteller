@@ -35,14 +35,13 @@ UPDATE_NPC_RELATIONSHIPS_SQL = _load_migration_module().UPDATE_NPC_RELATIONSHIPS
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Database engine")
+@allure.story("Migration parameter binding")
 class TestRelationshipsJsonbCast:
-    @allure.story("Migration parameter binding")
     @allure.title("The relationships UPDATE binds both :rels and :id, not a backtracked :rel")
     def test_update_sql_binds_both_named_parameters(self):
         stmt = sa.text(UPDATE_NPC_RELATIONSHIPS_SQL)
         assert set(stmt._bindparams.keys()) == {"rels", "id"}
 
-    @allure.story("Migration parameter binding")
     @allure.title("The relationships UPDATE does not contain the `:rels::jsonb` cast pattern")
     def test_update_sql_avoids_double_colon_after_bind(self):
         assert ":rels::" not in UPDATE_NPC_RELATIONSHIPS_SQL

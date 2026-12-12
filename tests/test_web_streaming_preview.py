@@ -23,6 +23,7 @@ pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
     pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed"),
+    allure.story("Streamed turn"),
 ]
 
 _APP_JS = Path(__file__).resolve().parents[1] / "interfaces" / "web" / "static" / "app.js"
@@ -48,14 +49,12 @@ def _streaming_html(texts: list[str]) -> list[str]:
     return json.loads(node.stdout)
 
 
-@allure.story("Streamed turn")
 @allure.title("A fully streamed passage previews exactly as the server renders it")
 def test_complete_text_matches_server_renderer() -> None:
     expected = [to_html(text).removeprefix("<p>").removesuffix("</p>") for text in _COMPLETE]
     assert _streaming_html(list(_COMPLETE)) == expected
 
 
-@allure.story("Streamed turn")
 @allure.title("No prefix of a streamed passage shows a half-typed marker outside code spans")
 def test_prefixes_hide_unpaired_markers() -> None:
     previews = _streaming_html([_PASSAGE[:end] for end in range(1, len(_PASSAGE) + 1)])

@@ -15,6 +15,9 @@ from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_
 from models import game_state as game_state_mod, scene as scene_mod, setting as setting_mod
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("Engine & LLM Infrastructure")]
+
 agent_stack = call_logger_mod.agent_stack
 current_session_id = call_logger_mod.current_session_id
 get_and_clear_events = turn_event_logger_mod.get_and_clear_events
@@ -29,7 +32,6 @@ SceneNPC = scene_mod.SceneNPC
 Setting = setting_mod.Setting
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Counter reset")
 @allure.title("reset_counters initialises an empty counter map")
@@ -41,7 +43,6 @@ def test_reset_initialises_empty_map():
     assert reliability_metrics.snapshot_counters() == {}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Counter reset")
 @allure.title("reset_counters clears prior counts")
@@ -54,7 +55,6 @@ def test_reset_clears_prior_counts():
     assert reliability_metrics.snapshot_counters() == {}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Record fallback")
 @allure.title("record_fallback is a no-op when counters were never reset")
@@ -66,7 +66,6 @@ def test_record_fallback_noop_without_reset():
     assert reliability_metrics.snapshot_counters() == {}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Record fallback")
 @allure.title("record_fallback increments the matching agent+event_type cell")
@@ -81,7 +80,6 @@ def test_record_fallback_increments_cell():
     assert snapshot == {("dramaturge", "silent_fallback"): 3}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Record retry")
 @allure.title("record_retry increments the validation_retry cell once per call")
@@ -95,7 +93,6 @@ def test_record_retry_increments_per_attempt():
     assert snapshot == {("Director", "validation_retry"): 2}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Snapshot")
 @allure.title("snapshot_counters returns a copy independent of further mutations")
@@ -110,7 +107,6 @@ def test_snapshot_is_independent_copy():
     assert reliability_metrics.snapshot_counters() == {("narrator", "silent_fallback"): 2}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Snapshot")
 @allure.title("snapshot_counters returns {} when counters were never initialised")
@@ -120,7 +116,6 @@ def test_snapshot_returns_empty_when_uninitialised():
     assert reliability_metrics.snapshot_counters() == {}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Multi-agent")
 @allure.title("counters segregate by agent name")
@@ -189,7 +184,6 @@ async def _run_once() -> str:
     )
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Metering inertia")
 @allure.title("Narrator output is byte-identical with metering buffer initialised vs torn down")
@@ -209,7 +203,6 @@ def _raise_collect_failure(*_args, **_kwargs) -> None:
     raise RuntimeError("forced visible_entities failure")
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Reliability metering")
 @allure.story("Metering inertia")
 @allure.title("Narrator output is byte-identical when a fallback site fires under metering")
@@ -236,7 +229,6 @@ async def test_narration_byte_identical_when_fallback_fires(monkeypatch: pytest.
 _SESSION_ID = "sess-abc"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Turn event logger")
 @allure.story("Buffer reset")
 @allure.title("reset_events clears the turn_event_buffer back to an empty list")
@@ -248,7 +240,6 @@ def test_reset_clears_buffer():
     assert turn_event_buffer.get(None) == []
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Turn event logger")
 @allure.story("Buffer reset")
 @allure.title("reset_events resets the sequence counter back to zero")
@@ -260,7 +251,6 @@ def test_reset_clears_sequence_counter():
     assert turn_event_sequence_counter.get([0])[0] == 0
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Turn event logger")
 @allure.story("Record event")
 @allure.title("record_turn_event is a no-op when current_session_id is unset")
@@ -273,7 +263,6 @@ def test_record_noop_without_session_id():
     assert turn_event_buffer.get(None) == []
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Turn event logger")
 @allure.story("Record event")
 @allure.title("record_turn_event appends payload, auto-incrementing sequence")
@@ -293,7 +282,6 @@ def test_record_appends_entries_with_sequence():
     assert snapshot[1]["sequence"] == 1
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Turn event logger")
 @allure.story("Record event")
 @allure.title("record_turn_event picks up agent_name from the agent_stack top")
@@ -308,7 +296,6 @@ def test_record_inherits_agent_from_stack():
     assert events[0]["agent_name"] == "Director"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Turn event logger")
 @allure.story("Buffer flush")
 @allure.title("get_and_clear_events returns entries and empties the buffer")
@@ -324,7 +311,6 @@ def test_flush_empties_buffer():
     assert second == []
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Turn event logger")
 @allure.story("Buffer flush")
 @allure.title("get_and_clear_events returns [] when buffer was never initialised")

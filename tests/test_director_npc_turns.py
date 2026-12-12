@@ -13,7 +13,7 @@ from tests._uuid_helpers import make_uuid
 from tests.director_helpers import actor_reply, make_director, make_game_state
 
 
-pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC turn integration")]
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC turn integration"), pytest.mark.asyncio]
 
 _NPC_A = make_uuid("npc-1")
 _GUARD = "Guard"
@@ -79,7 +79,6 @@ def _idle_reply():
 class TestDirectorCallsNPCTurns:
     @allure.story("NPC turn after talk")
     @allure.title("After a TALK action a routine addressee answers once and sits its autonomous turn out")
-    @pytest.mark.asyncio
     async def test_npc_turns_skip_routine_addressee_after_talk(self):
         gs = make_game_state()
         _setup_guard(gs)
@@ -96,7 +95,6 @@ class TestDirectorCallsNPCTurns:
 
     @allure.story("NPC turn after talk")
     @allure.title("After a TALK action a hostile addressee still takes its autonomous turn")
-    @pytest.mark.asyncio
     async def test_npc_turns_called_after_talk_for_hostile_addressee(self):
         gs = make_game_state()
         _setup_guard(gs)
@@ -113,7 +111,6 @@ class TestDirectorCallsNPCTurns:
 
     @allure.story("NPC turn after wait")
     @allure.title("A /wait action runs a single NPC turn per scene actor with no dialogue call")
-    @pytest.mark.asyncio
     async def test_npc_turns_called_after_wait(self):
         gs = make_game_state()
         _setup_guard(gs)
@@ -130,7 +127,6 @@ class TestDirectorCallsNPCTurns:
 
     @allure.story("NPC turn after examine")
     @allure.title("An EXAMINE action is not a turn-counting action and does not trigger any NPC turns")
-    @pytest.mark.asyncio
     async def test_npc_turns_not_called_on_examine(self):
         gs = make_game_state()
         _setup_guard(gs)
@@ -147,7 +143,6 @@ class TestDirectorCallsNPCTurns:
 
     @allure.story("Aggressive override")
     @allure.title("An aggressive OTHER-typed action still triggers bystander NPC turns (KER-33)")
-    @pytest.mark.asyncio
     async def test_aggressive_other_triggers_npc_turns(self):
         """Regression for KER-33: the router sometimes classifies a punch as
         ``action_type=OTHER`` while keeping ``is_aggressive=True``. The
@@ -179,15 +174,14 @@ class TestDirectorCallsNPCTurns:
         assert resolve_mock.await_args.kwargs.get("is_aggressive") is True
 
 
+@allure.story("Aggressive flag propagation")
 class TestDirectorThreadsIsAggressive:
     """Aggressive plans must propagate the flag to NPCTurnResolver.
 
     The resolver uses ``is_aggressive`` so routine NPCs never sit out visible violence.
     """
 
-    @allure.story("Aggressive flag propagation")
     @allure.title("An aggressive routing plan threads is_aggressive=True into the NPC-turn resolver")
-    @pytest.mark.asyncio
     async def test_aggressive_plan_threads_is_aggressive_to_resolver(self):
         gs = make_game_state()
         _setup_guard(gs)
@@ -205,9 +199,7 @@ class TestDirectorThreadsIsAggressive:
         resolve_mock.assert_awaited()
         assert resolve_mock.await_args.kwargs.get("is_aggressive") is True
 
-    @allure.story("Aggressive flag propagation")
     @allure.title("A routine TALK plan passes is_aggressive=False to the NPC-turn resolver")
-    @pytest.mark.asyncio
     async def test_non_aggressive_plan_passes_false_to_resolver(self):
         gs = make_game_state()
         _setup_guard(gs)
@@ -229,7 +221,6 @@ class TestDirectorThreadsIsAggressive:
 class TestNPCTurnsPassedToNarrator:
     @allure.story("NPC turns in narrator input")
     @allure.title("Resolved NPC turns are passed to the narrator under the 'npc_turns' field with NPC names")
-    @pytest.mark.asyncio
     async def test_npc_turns_in_narrator_input(self):
         gs = make_game_state()
         _setup_guard(gs)

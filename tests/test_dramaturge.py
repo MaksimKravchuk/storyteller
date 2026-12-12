@@ -94,10 +94,10 @@ def _make_dramaturge(
     return dram
 
 
+@pytest.mark.asyncio
 class TestDramaturgeRewrites:
     @allure.story("Historical canon")
     @allure.title("Dramaturge rewrites a sentence that contradicts a historical fact")
-    @pytest.mark.asyncio
     async def test_rewrites_anachronism_against_historical_canon(self):
         gs = _make_game_state()
         _add_historical_fact(
@@ -128,7 +128,6 @@ class TestDramaturgeRewrites:
 
     @allure.story("Session canon")
     @allure.title("Dramaturge rewrites a sentence that contradicts an earlier in-scene NPC statement")
-    @pytest.mark.asyncio
     async def test_rewrites_contradicting_scene_dialogue(self):
         gs = _make_game_state()
         gs.scene_conversation_log = [
@@ -156,7 +155,6 @@ class TestDramaturgeRewrites:
 
     @allure.story("Passthrough")
     @allure.title("Dramaturge passes clean narration through verbatim when no contradictions are reported")
-    @pytest.mark.asyncio
     async def test_clean_narration_passes_through(self):
         gs = _make_game_state()
         clean = "The forum bustles with merchants and senators, the air thick with incense."
@@ -172,10 +170,10 @@ class TestDramaturgeRewrites:
         assert result == clean
 
 
+@pytest.mark.asyncio
 class TestDramaturgePromptAssembly:
     @allure.story("Historical canon")
     @allure.title("System prompt includes historical-canon facts but omits session-canon facts")
-    @pytest.mark.asyncio
     async def test_prompt_includes_historical_not_session_canon(self):
         gs = _make_game_state()
         _add_historical_fact(gs, "Rome is the capital of the empire and seat of the Senate.")
@@ -196,7 +194,6 @@ class TestDramaturgePromptAssembly:
 
     @allure.story("Scene history")
     @allure.title("System prompt includes the tail of scene_conversation_log under the session-canon heading")
-    @pytest.mark.asyncio
     async def test_prompt_includes_scene_conversation_log(self):
         gs = _make_game_state()
         gs.scene_conversation_log = [
@@ -220,7 +217,6 @@ class TestDramaturgePromptAssembly:
 
     @allure.story("Empty narration")
     @allure.title("Dramaturge short-circuits on empty narration without calling the LLM")
-    @pytest.mark.asyncio
     async def test_empty_narration_short_circuits(self):
         gs = _make_game_state()
         dram = _make_dramaturge(
@@ -237,7 +233,6 @@ class TestDramaturgePromptAssembly:
 
     @allure.story("Empty correction")
     @allure.title("Dramaturge falls back and skips escalation when corrected_narration is empty")
-    @pytest.mark.asyncio
     async def test_empty_corrected_narration_falls_back_and_skips_escalation(self):
         gs = _make_game_state()
         data_miner = AsyncMock()
@@ -260,10 +255,10 @@ class TestDramaturgePromptAssembly:
         data_miner.ensure_fact.assert_not_awaited()
 
 
+@pytest.mark.asyncio
 class TestDramaturgeEscalation:
     @allure.story("ensure_fact escalation")
     @allure.title("Dramaturge calls DataMiner.ensure_fact once per unknown_entities hint")
-    @pytest.mark.asyncio
     async def test_escalates_unknowns_to_data_miner(self):
         gs = _make_game_state()
         data_miner = AsyncMock()
@@ -292,7 +287,6 @@ class TestDramaturgeEscalation:
 
     @allure.story("ensure_fact escalation")
     @allure.title("ensure_fact receives the game_state's own KnowledgeGraph instance")
-    @pytest.mark.asyncio
     async def test_ensure_fact_called_with_game_state_graph(self):
         gs = _make_game_state()
         data_miner = AsyncMock()
@@ -315,7 +309,6 @@ class TestDramaturgeEscalation:
 
     @allure.story("ensure_fact escalation")
     @allure.title("Empty and whitespace-only entries are filtered before ensure_fact is called")
-    @pytest.mark.asyncio
     async def test_clean_entity_hints_filters_whitespace(self):
         gs = _make_game_state()
         data_miner = AsyncMock()
@@ -339,7 +332,6 @@ class TestDramaturgeEscalation:
 
     @allure.story("ensure_fact escalation")
     @allure.title("A failing ensure_fact lookup does not prevent other lookups from running")
-    @pytest.mark.asyncio
     async def test_partial_failure_does_not_break_other_lookups(self):
         gs = _make_game_state()
         data_miner = AsyncMock()
@@ -366,7 +358,6 @@ class TestDramaturgeEscalation:
 
     @allure.story("ensure_fact escalation")
     @allure.title("Dramaturge still returns corrected narration when every ensure_fact call raises")
-    @pytest.mark.asyncio
     async def test_escalation_failure_does_not_break_rewrite(self):
         gs = _make_game_state()
         data_miner = AsyncMock()
@@ -402,7 +393,6 @@ class TestDramaturgeEscalation:
             TypeError("nope"),
         ],
     )
-    @pytest.mark.asyncio
     async def test_any_exception_type_falls_back_to_original(self, exc):
         gs = _make_game_state()
         original = "The sun glints off the marble columns."
@@ -416,8 +406,8 @@ class TestDramaturgeEscalation:
         assert result == original
 
 
+@allure.story("Prompt helpers")
 class TestDramaturgeHelpers:
-    @allure.story("Prompt helpers")
     @allure.title("_format_historical_facts returns a placeholder when the graph has no historical nodes")
     def test_format_historical_facts_empty(self):
         graph = KnowledgeGraph()
@@ -429,7 +419,6 @@ class TestDramaturgeHelpers:
         )
         assert _format_historical_facts(graph) == _EMPTY_FACTS_PLACEHOLDER
 
-    @allure.story("Prompt helpers")
     @allure.title("_format_historical_facts bullet-formats historical canon")
     def test_format_historical_facts_bullets(self):
         graph = KnowledgeGraph()
@@ -444,7 +433,6 @@ class TestDramaturgeHelpers:
         assert rendered.startswith("- ")
         assert "753 BC" in rendered
 
-    @allure.story("Prompt helpers")
     @allure.title("_format_historical_facts caps output at _MAX_HISTORICAL_FACTS to bound prompt size")
     def test_format_historical_facts_caps_at_twenty(self):
         graph = KnowledgeGraph()
@@ -462,12 +450,10 @@ class TestDramaturgeHelpers:
         assert "Fact number 0." in rendered
         assert "Fact number 24." not in rendered
 
-    @allure.story("Prompt helpers")
     @allure.title("_format_scene_history returns a placeholder on an empty log")
     def test_format_scene_history_empty(self):
         assert _format_scene_history([]) == _EMPTY_HISTORY_PLACEHOLDER
 
-    @allure.story("Prompt helpers")
     @allure.title("_format_scene_history renders player action and response summary as bullets")
     def test_format_scene_history_bullets(self):
         entries = [
@@ -481,7 +467,6 @@ class TestDramaturgeHelpers:
         assert "greet guard" in rendered
         assert "The guard nods." in rendered
 
-    @allure.story("Prompt helpers")
     @allure.title("_format_scene_history caps at _MAX_SCENE_HISTORY most recent entries")
     def test_format_scene_history_caps_at_eight(self):
         entries = [

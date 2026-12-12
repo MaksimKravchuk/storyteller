@@ -23,6 +23,7 @@ _FACT_TEXT = "You smashed the clay amphora on the tavern floor."
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
+    allure.story(_STORY_BUILDER),
 ]
 
 
@@ -45,7 +46,6 @@ def _add_learned_fact(game_state: GameState, text: str) -> UUID:
     return fact_uuid
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info projects the player identity and inventory fields")
 def test_builder_projects_identity(game_state: GameState) -> None:
     game_state.player.name = "Aurelia"
@@ -60,7 +60,6 @@ def test_builder_projects_identity(game_state: GameState) -> None:
     assert sidebar.inventory == ["waterskin", "letter of passage"]
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info projects known NPCs as name/occupation/descriptor rows")
 def test_builder_projects_known_npcs(game_state: GameState) -> None:
     _add_known_npc(game_state)
@@ -73,7 +72,6 @@ def test_builder_projects_known_npcs(game_state: GameState) -> None:
     assert known[0].descriptor == "a stern soldier"
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info projects player_event_log verbatim into recent_events")
 def test_builder_projects_recent_events(game_state: GameState) -> None:
     game_state.player.player_event_log.append("Met Marcus (legionary)")
@@ -83,7 +81,6 @@ def test_builder_projects_recent_events(game_state: GameState) -> None:
     assert sidebar.recent_events == ["Met Marcus (legionary)"]
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info projects learned_facts UUIDs into RememberedFact rows")
 def test_builder_projects_learned_facts(game_state: GameState) -> None:
     _add_learned_fact(game_state, _FACT_TEXT)
@@ -95,7 +92,6 @@ def test_builder_projects_learned_facts(game_state: GameState) -> None:
     assert facts[0].source == "PERSONAL_EXPERIENCE"
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info skips known_npcs UUIDs that no longer resolve to a card")
 def test_builder_skips_evicted_npcs(game_state: GameState) -> None:
     game_state.player.known_npcs.add(make_uuid("ghost-uuid-not-in-npcs"))
@@ -103,7 +99,6 @@ def test_builder_skips_evicted_npcs(game_state: GameState) -> None:
     assert build_character_info(game_state).known_npcs == []
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info skips learned_facts UUIDs that no longer resolve to a graph node")
 def test_builder_skips_missing_facts(game_state: GameState) -> None:
     game_state.player.learned_facts.add(make_uuid("ghost-uuid-not-in-graph"))
@@ -111,7 +106,6 @@ def test_builder_skips_missing_facts(game_state: GameState) -> None:
     assert build_character_info(game_state).learned_facts == []
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info sorts known_npcs and learned_facts by UUID for a stable payload")
 def test_builder_sorts_set_backed_fields_by_uuid(game_state: GameState) -> None:
     first = NPCCard(name="Aulus", occupation="baker", short_descriptor="a flour-dusted baker")
@@ -142,13 +136,11 @@ def test_builder_sorts_set_backed_fields_by_uuid(game_state: GameState) -> None:
     assert [fact.text for fact in sidebar.learned_facts] == expected_fact_texts
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("_SOURCE_WIRE covers every KnowledgeSource member so new enum values fail fast")
 def test_source_wire_is_exhaustive_over_knowledge_source() -> None:
     assert set(_SOURCE_WIRE) == set(KnowledgeSource)
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_character_info returns an empty payload for a fresh GameState")
 def test_builder_handles_empty_state(game_state: GameState) -> None:
     sidebar = build_character_info(game_state)

@@ -52,10 +52,10 @@ def _move_actor_offscene(state, actor: NPCCard, target: NPCCard) -> Location:
     return other
 
 
+@pytest.mark.asyncio
 class TestNPCBackgroundTicker:
     """``NPCBackgroundTicker`` advances goals when the player isn't watching."""
 
-    @pytest.mark.asyncio
     @allure.story("Threshold gating")
     @allure.title("Tick is a no-op when the clock barely moved")
     async def test_short_advance_no_op(self) -> None:
@@ -69,7 +69,6 @@ class TestNPCBackgroundTicker:
         assert actor.life_goal.turns_pursued == 0
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Eligibility")
     @allure.title("Tick skips a dead goal-holder so corpses don't keep stalking off-scene")
     async def test_dead_actor_skipped(self) -> None:
@@ -86,7 +85,6 @@ class TestNPCBackgroundTicker:
         assert actor.life_goal.turns_pursued == 0
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Eligibility")
     @allure.title("Tick skips on-scene NPCs — they get their normal NPC turn instead")
     async def test_on_scene_npcs_skipped(self) -> None:
@@ -100,7 +98,6 @@ class TestNPCBackgroundTicker:
         assert actor.life_goal.turns_pursued == 0
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Co-located target")
     @allure.title("Off-scene actor with co-located target rolls a contest and persists the outcome")
     async def test_co_located_off_scene_pair_resolves(self) -> None:
@@ -129,7 +126,6 @@ class TestNPCBackgroundTicker:
         assert memory.calls[0]["location_id"] == backroom.uuid
         assert memory.calls[0]["salience"] == pytest.approx(0.85)  # salience_presets.COMBAT
 
-    @pytest.mark.asyncio
     @allure.story("Lone actor")
     @allure.title("Off-scene actor without target nearby just records progress and ticks turns")
     async def test_no_target_nearby_records_progress(self) -> None:

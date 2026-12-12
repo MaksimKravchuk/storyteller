@@ -56,6 +56,7 @@ _NEW_LOC = make_uuid("loc-new")
 pytestmark = [
     allure.epic("NPC short-term memory"),
     allure.feature("Scene action log ordering"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -148,7 +149,6 @@ def _plan(action_type: str, *, is_aggressive: bool = False) -> SimpleNamespace:
 
 @allure.story("Ordering")
 @allure.title("C1 — player action is logged before the same turn's NPC reactions")
-@pytest.mark.asyncio
 async def test_player_action_logged_before_npc_turns(monkeypatch) -> None:
     gs = _make_gs(with_scene=True)
     executor = _make_executor(gs, monkeypatch)
@@ -165,7 +165,6 @@ async def test_player_action_logged_before_npc_turns(monkeypatch) -> None:
 
 @allure.story("Significance")
 @allure.title("C3 — aggressive player action reaches the log flagged significant")
-@pytest.mark.asyncio
 async def test_aggressive_player_action_is_significant(monkeypatch) -> None:
     gs = _make_gs(with_scene=True)
     executor = _make_executor(gs, monkeypatch)
@@ -181,7 +180,6 @@ async def test_aggressive_player_action_is_significant(monkeypatch) -> None:
 
 @allure.story("Scene swap")
 @allure.title("C2 — scene-change trigger action is consolidated with the outgoing scene, not leaked")
-@pytest.mark.asyncio
 async def test_scene_change_consolidates_player_trigger_action(monkeypatch) -> None:
     gs = _make_gs(with_scene=True)
     executor = _make_executor(gs, monkeypatch)
@@ -203,7 +201,6 @@ async def test_scene_change_consolidates_player_trigger_action(monkeypatch) -> N
 
 @allure.story("First turn")
 @allure.title("First turn — player action survives the initial scene build (no outgoing scene)")
-@pytest.mark.asyncio
 async def test_first_turn_player_action_survives_scene_build(monkeypatch) -> None:
     gs = _make_gs(with_scene=False)
     executor = _make_executor(gs, monkeypatch)
@@ -218,7 +215,6 @@ async def test_first_turn_player_action_survives_scene_build(monkeypatch) -> Non
 
 @allure.story("Resilience")
 @allure.title("C4 — consolidation failure does not lose the turn and still clears the log")
-@pytest.mark.asyncio
 async def test_consolidation_failure_does_not_lose_turn(monkeypatch, loguru_sink) -> None:
     gs = _make_gs(with_scene=True)
     executor = _make_executor(gs, monkeypatch)

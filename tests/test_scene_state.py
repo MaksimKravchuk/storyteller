@@ -46,8 +46,8 @@ _FORUM = make_uuid("forum")
 
 @allure.epic("Scene & Exploration")
 @allure.feature("Scene state persistence")
+@allure.story("Node attributes")
 class TestRecordSceneDelta:
-    @allure.story("Node attributes")
     @allure.title("record_scene_delta writes a LOCAL/FACT/SESSION node carrying the location_id and scene_state tag")
     def test_record_delta_node_attributes(self):
         graph = KnowledgeGraph()
@@ -68,7 +68,6 @@ class TestRecordSceneDelta:
         assert SCENE_STATE_TAG in node.tags
         assert str(_TAVERN) in node.tags
 
-    @allure.story("Node attributes")
     @allure.title("record_scene_delta accepts the default game_time when no timestamp is provided")
     def test_record_delta_default_timestamp(self):
         graph = KnowledgeGraph()
@@ -119,8 +118,8 @@ class TestAllSceneDeltasLocationFilter:
 
 @allure.epic("Scene & Exploration")
 @allure.feature("Scene state persistence")
+@allure.story("Grouping")
 class TestAllSceneDeltas:
-    @allure.story("Grouping")
     @allure.title("all_scene_deltas groups every scene_state delta by its location_id")
     def test_groups_by_location(self):
         graph = KnowledgeGraph()
@@ -132,7 +131,6 @@ class TestAllSceneDeltas:
         assert sorted(grouped[_TAVERN]) == ["Door splintered.", "Window broken."]
         assert grouped[_FORUM] == ["Statue toppled."]
 
-    @allure.story("Grouping")
     @allure.title("all_scene_deltas skips scene_state nodes that are missing a location_id")
     def test_skips_unlocated_nodes(self):
         graph = KnowledgeGraph()
@@ -240,12 +238,12 @@ def _route(action_type, *, delegate=(_NARRATOR,)):
 
 @allure.epic("Scene & Exploration")
 @allure.feature("Scene tracking")
+@allure.story("Conversation log scene number")
+@pytest.mark.asyncio
 class TestSceneNumberInConversationLog:
     """conversation_log entries must include scene_number."""
 
-    @allure.story("Conversation log scene number")
     @allure.title("Every conversation_log entry includes a scene_number field starting at 0")
-    @pytest.mark.asyncio
     async def test_scene_number_in_log_entry(self):
         director = make_director(route_response=_route(_TALK))
         await director.act("hello")
@@ -254,9 +252,7 @@ class TestSceneNumberInConversationLog:
         assert _SCENE_NUM in log[0]
         assert log[0][_SCENE_NUM] == 0
 
-    @allure.story("Conversation log scene number")
     @allure.title("A MOVE action increments the scene_number stored on the resulting log entry")
-    @pytest.mark.asyncio
     async def test_scene_number_increments_on_move(self):
         gs = make_game_state()
         director = make_director(game_state=gs, route_response=_route(_MOVE))
@@ -265,9 +261,7 @@ class TestSceneNumberInConversationLog:
         assert len(log) == 1
         assert log[0][_SCENE_NUM] == 1
 
-    @allure.story("Conversation log scene number")
     @allure.title("Multiple TALK turns without a MOVE all share the same scene_number in the log")
-    @pytest.mark.asyncio
     async def test_multiple_turns_same_scene(self):
         gs = make_game_state()
         director = make_director(game_state=gs, route_response=_route(_TALK))
@@ -276,9 +270,7 @@ class TestSceneNumberInConversationLog:
         assert gs.conversation_log[0][_SCENE_NUM] == 0
         assert gs.conversation_log[1][_SCENE_NUM] == 0
 
-    @allure.story("Conversation log scene number")
     @allure.title("TALK then MOVE then TALK produces scene_numbers 0, 1, 1 across successive log entries")
-    @pytest.mark.asyncio
     async def test_scene_number_across_scenes(self):
         gs = make_game_state()
 
@@ -297,17 +289,16 @@ class TestSceneNumberInConversationLog:
 
 @allure.epic("Scene & Exploration")
 @allure.feature("Scene tracking")
+@allure.story("Scene converter")
 class TestSceneToRowConverter:
     """scene_to_row must include scene_number."""
 
-    @allure.story("Scene converter")
     @allure.title("scene_to_row defaults scene_number to 0 when it is not explicitly provided")
     def test_default_scene_number_zero(self):
         scene = Scene(location_id=make_uuid("market"), description="A market.")
         row = scene_to_row(scene, "gs-1")
         assert row[_SCENE_NUM] == 0
 
-    @allure.story("Scene converter")
     @allure.title("scene_to_row forwards an explicit scene_number and is_current flag onto the ORM row")
     def test_explicit_scene_number(self):
         scene = Scene(location_id=make_uuid("docks"), description="The docks.")
@@ -315,7 +306,6 @@ class TestSceneToRowConverter:
         assert row[_SCENE_NUM] == 3
         assert row["is_current"] is True
 
-    @allure.story("Scene converter")
     @allure.title(
         "A scene_to_row conversion result includes id, game_state_id, scene_number, location_id, and npcs_present"
     )

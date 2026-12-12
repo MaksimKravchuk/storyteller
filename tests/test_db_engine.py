@@ -39,8 +39,8 @@ if _stashed_stub is not None:
 _SSL_KEY = "ssl"
 
 
+@allure.story("URL sslmode strip")
 class TestStripSslmode:
-    @allure.story("URL sslmode strip")
     @allure.title("_strip_sslmode removes the sslmode query parameter and returns the extracted mode")
     def test_removes_sslmode_param(self):
         url = "postgresql://u:p@host:5432/db?sslmode=require"
@@ -48,7 +48,6 @@ class TestStripSslmode:
         assert "sslmode" not in clean
         assert mode == "require"
 
-    @allure.story("URL sslmode strip")
     @allure.title("_strip_sslmode leaves other query parameters like connect_timeout untouched")
     def test_preserves_other_params(self):
         url = "postgresql://u:p@host/db?sslmode=require&connect_timeout=10"
@@ -57,7 +56,6 @@ class TestStripSslmode:
         assert "sslmode" not in clean
         assert mode == "require"
 
-    @allure.story("URL sslmode strip")
     @allure.title("_strip_sslmode returns the original URL unchanged and None mode when no sslmode is present")
     def test_no_sslmode_returns_none(self):
         url = "postgresql://u:p@host/db"
@@ -66,8 +64,8 @@ class TestStripSslmode:
         assert mode is None
 
 
+@allure.story("Engine creation")
 class TestAdaptUrlForAsyncpg:
-    @allure.story("Engine creation")
     @allure.title("Fly postgres attachment URLs use the asyncpg SQLAlchemy dialect")
     @pytest.mark.parametrize("scheme", ["postgres", "postgresql"])
     def test_fly_postgres_url_uses_asyncpg(self, scheme):
@@ -75,7 +73,6 @@ class TestAdaptUrlForAsyncpg:
         assert clean == "postgresql+asyncpg://u:p@host/db"
         assert args == {"ssl": False}
 
-    @allure.story("Engine creation")
     @allure.title("sslmode=require yields an SSLContext in the asyncpg connect args")
     def test_require_produces_ssl_context(self):
         url = "postgresql://u:p@host/db?sslmode=require"
@@ -83,14 +80,12 @@ class TestAdaptUrlForAsyncpg:
         assert "sslmode" not in clean
         assert isinstance(args[_SSL_KEY], ssl.SSLContext)
 
-    @allure.story("Engine creation")
     @allure.title("sslmode=prefer yields an SSLContext in the asyncpg connect args")
     def test_prefer_produces_ssl_context(self):
         url = "postgresql://u:p@host/db?sslmode=prefer"
         _, args = _real_engine._adapt_url_for_asyncpg(url)
         assert isinstance(args[_SSL_KEY], ssl.SSLContext)
 
-    @allure.story("Engine creation")
     @allure.title("sslmode=disable explicitly sets ssl=False so asyncpg does not attempt SSL negotiation")
     def test_disable_produces_ssl_false(self):
         """sslmode=disable must explicitly pass ssl=False to asyncpg.
@@ -102,14 +97,12 @@ class TestAdaptUrlForAsyncpg:
         _, args = _real_engine._adapt_url_for_asyncpg(url)
         assert args[_SSL_KEY] is False
 
-    @allure.story("Engine creation")
     @allure.title("A URL without sslmode produces an empty connect args dict")
     def test_no_sslmode_returns_empty_args(self):
         url = "postgresql://u:p@host/db"
         _, args = _real_engine._adapt_url_for_asyncpg(url)
         assert args == {}
 
-    @allure.story("Engine creation")
     @allure.title("sslmode=allow is treated like disable and passes ssl=False to asyncpg")
     def test_allow_produces_ssl_false(self):
         """sslmode=allow means prefer no SSL — treat like disable."""

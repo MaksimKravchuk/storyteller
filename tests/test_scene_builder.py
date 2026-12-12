@@ -22,7 +22,7 @@ Scene = scene_mod.Scene
 SceneNPC = scene_mod.SceneNPC
 
 
-pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Scene Builder")]
+pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Scene Builder"), pytest.mark.asyncio]
 
 _SEND_JSON = "_send_json"
 _EXPECTED_SUMMARY_CAP = 1500
@@ -42,7 +42,6 @@ def _full_scene_payload() -> SceneResponse:
 class TestSceneBuilder:
     @allure.story("Scene construction")
     @allure.title("SceneBuilder converts a full LLM response into a Scene with typed SceneNPC entries")
-    @pytest.mark.asyncio
     async def test_full_response_produces_scene(self, game_state) -> None:
         builder = SceneBuilder(llm_client=MagicMock())
         with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=_full_scene_payload())):
@@ -63,7 +62,6 @@ class TestSceneBuilder:
 
     @allure.story("Scene construction")
     @allure.title("SceneBuilder accepts dict-form POIs so head-noun aliases flow through to PointOfInterest.names")
-    @pytest.mark.asyncio
     async def test_poi_dict_form_preserves_head_aliases(self, game_state) -> None:
         builder = SceneBuilder(llm_client=MagicMock())
         payload = SceneResponse(
@@ -83,7 +81,6 @@ class TestSceneBuilder:
 
     @allure.story("Scene construction")
     @allure.title("SceneBuilder defaults every optional scene field when the LLM response is empty")
-    @pytest.mark.asyncio
     async def test_empty_response_defaults(self, game_state) -> None:
         builder = SceneBuilder(llm_client=MagicMock())
         with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=SceneResponse())):
@@ -99,7 +96,6 @@ class TestSceneBuilder:
 
     @allure.story("Context truncation")
     @allure.title("SceneBuilder truncates the setting summary to 1500 characters before injecting it into the prompt")
-    @pytest.mark.asyncio
     async def test_setting_summary_truncation(self, game_state) -> None:
         game_state.setting.summary = "x" * 2000
         builder = SceneBuilder(llm_client=MagicMock())
@@ -110,7 +106,6 @@ class TestSceneBuilder:
 
     @allure.story("Current location")
     @allure.title("SceneBuilder uses the 'Starting area' placeholder when no current scene is set on game state")
-    @pytest.mark.asyncio
     async def test_starting_area_fallback(self, game_state) -> None:
         game_state.current_scene = None
         builder = SceneBuilder(llm_client=MagicMock())
@@ -120,7 +115,6 @@ class TestSceneBuilder:
 
     @allure.story("Current location")
     @allure.title("SceneBuilder uses the current scene's description as the current_location context variable")
-    @pytest.mark.asyncio
     async def test_uses_current_scene_description(self, game_state) -> None:
         game_state.current_scene = Scene(location_id=make_uuid("home"), description="A warm hearth.")
         builder = SceneBuilder(llm_client=MagicMock())
@@ -130,7 +124,6 @@ class TestSceneBuilder:
 
     @allure.story("NPC construction")
     @allure.title("SceneBuilder asks social-investigation openings for an actionable contact")
-    @pytest.mark.asyncio
     async def test_social_investigation_opening_prompt_requests_actionable_contact(self, game_state) -> None:
         builder = SceneBuilder(llm_client=MagicMock())
         send_json = AsyncMock(return_value=SceneResponse())
@@ -148,7 +141,6 @@ class TestSceneBuilder:
 
     @allure.story("NPC construction")
     @allure.title("Social-investigation openings surface an actionable contact even when the LLM omits one")
-    @pytest.mark.asyncio
     async def test_social_investigation_opening_adds_visible_contact_from_premise(self, game_state) -> None:
         game_state.setting.summary = (
             "A citywide murder investigation where the player must gather rumors, "
@@ -168,7 +160,6 @@ class TestSceneBuilder:
 
     @allure.story("NPC construction")
     @allure.title("Generic NPC lists do not suppress the social-investigation opening contact fallback")
-    @pytest.mark.asyncio
     async def test_social_investigation_opening_adds_contact_when_only_generic_npcs_exist(self, game_state) -> None:
         game_state.setting.summary = (
             "A citywide murder investigation where the player must gather rumors, "
@@ -199,7 +190,6 @@ class TestSceneBuilder:
 
     @allure.story("NPC construction")
     @allure.title("Russian social-investigation openings use localized deterministic fallback contact text")
-    @pytest.mark.asyncio
     async def test_russian_social_investigation_opening_adds_localized_contact(self, game_state) -> None:
         game_state.setting.summary = (
             "Городское расследование убийства, где игрок собирает слухи, ищет свидетелей и показания на шумном рынке."
@@ -215,7 +205,6 @@ class TestSceneBuilder:
 
     @allure.story("NPC construction")
     @allure.title("Social affordance fallback is keyed to the premise, not synthetic opening prompt wording")
-    @pytest.mark.asyncio
     async def test_social_investigation_prompt_text_alone_does_not_add_contact(self, game_state) -> None:
         game_state.setting.summary = "A solitary wilderness survival trek across an empty glacier."
         builder = SceneBuilder(llm_client=MagicMock())
@@ -228,7 +217,6 @@ class TestSceneBuilder:
 
     @allure.story("NPC construction")
     @allure.title("SceneBuilder turns each npcs_present string into a SceneNPC whose uuid starts as None")
-    @pytest.mark.asyncio
     async def test_npcs_present_uuid_none(self, game_state) -> None:
         builder = SceneBuilder(llm_client=MagicMock())
         payload = SceneResponse(npcs_present=["guard"])
@@ -239,7 +227,6 @@ class TestSceneBuilder:
 
     @allure.story("Persistent world changes")
     @allure.title("SceneBuilder omits the persistent_world_changes section when no scene_state deltas exist")
-    @pytest.mark.asyncio
     async def test_no_deltas_section_omitted(self, game_state) -> None:
         builder = SceneBuilder(llm_client=MagicMock())
         with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=SceneResponse())):
@@ -249,7 +236,6 @@ class TestSceneBuilder:
 
     @allure.story("Persistent world changes")
     @allure.title("SceneBuilder injects scene_state deltas grouped by location_id into the system prompt")
-    @pytest.mark.asyncio
     async def test_deltas_injected_into_system_prompt(self, game_state) -> None:
         from knowledge.scene_state import record_scene_delta
 
@@ -274,10 +260,9 @@ class TestSceneBuilder:
         assert "{0}: The statue of Jupiter is toppled.".format(make_uuid("forum").hex[:8]) in rendered_system
 
 
+@allure.story("Known places")
 class TestSceneBuilderKnownPlaces:
-    @allure.story("Known places")
     @allure.title("A response naming a known place's short id lands the scene in that Location")
-    @pytest.mark.asyncio
     async def test_known_place_id_resolves(self, game_state) -> None:
         landing = Location(name="Landing")
         game_state.locations[landing.uuid] = landing
@@ -288,9 +273,7 @@ class TestSceneBuilderKnownPlaces:
         assert scene.location_id == landing.uuid
         assert scene.place_name == "the landing"
 
-    @allure.story("Known places")
     @allure.title("A response with a new snake_case id keeps the sentinel and carries the new place's name")
-    @pytest.mark.asyncio
     async def test_new_place_keeps_sentinel_and_name(self, game_state) -> None:
         builder = SceneBuilder(llm_client=MagicMock())
         payload = SceneResponse(location_id="upper_village_path", location_name="Upper village path")
@@ -299,9 +282,7 @@ class TestSceneBuilderKnownPlaces:
         assert scene.location_id == UNKNOWN_SCENE_LOCATION
         assert scene.place_name == "Upper village path"
 
-    @allure.story("Known places")
     @allure.title("The system prompt lists known places with the people there now, in both locales")
-    @pytest.mark.asyncio
     @pytest.mark.parametrize(("language", "header"), [("English", "Known places"), ("Russian", "Известные места")])
     async def test_known_places_reach_system_prompt(self, game_state, language: str, header: str) -> None:
         landing = Location(name="Landing")

@@ -97,10 +97,10 @@ class TestKnowledgeNodeSubjectIdField:
         assert restored.subject_id is None
 
 
+@allure.story("Subject stamping at creation")
+@pytest.mark.asyncio
 class TestMemoryManagerStampsSubjectId:
-    @allure.story("Subject stamping at creation")
     @allure.title("create_memory_from_event stamps subject_id on the shared LOCAL node every witness sees")
-    @pytest.mark.asyncio
     async def test_local_event_stamps_subject_id_on_every_witness(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
@@ -126,9 +126,7 @@ class TestMemoryManagerStampsSubjectId:
         for witness_id in (_HOLDER_A, _HOLDER_B):
             assert [mem.uuid for mem in graph.personal_memories_for(witness_id)] == [memory_result.canonical_id]
 
-    @allure.story("Subject stamping at creation")
     @allure.title("create_memory_from_event stamps subject_id on the broadcast node and per-witness copies for CITY")
-    @pytest.mark.asyncio
     async def test_broadcast_event_stamps_subject_id_on_every_node(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
@@ -150,9 +148,7 @@ class TestMemoryManagerStampsSubjectId:
             assert node is not None
             assert node.subject_id == _BOB
 
-    @allure.story("Subject stamping at creation")
     @allure.title("Omitting subject_id on the MemoryEvent leaves the resulting nodes anonymous")
-    @pytest.mark.asyncio
     async def test_omitting_subject_leaves_nodes_anonymous(self):
         graph = KnowledgeGraph()
         manager = MemoryManager(graph=graph, llm_client=AsyncMock())
@@ -172,9 +168,7 @@ class TestMemoryManagerStampsSubjectId:
         assert node is not None
         assert node.subject_id is None
 
-    @allure.story("Subject stamping at creation")
     @allure.title("summarize_interactions_batch stamps subject_id onto the summarised personal memory")
-    @pytest.mark.asyncio
     async def test_summarize_batch_stamps_subject_id(self):
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
@@ -195,8 +189,8 @@ class TestMemoryManagerStampsSubjectId:
         assert memories[0].subject_id == _BOB
 
 
+@allure.story("resolve_subject_identity")
 class TestResolveSubjectIdentity:
-    @allure.story("resolve_subject_identity")
     @allure.title("resolve_subject_identity backfills subject_id on holder's matching anonymous memories")
     def test_backfills_matching_anonymous_memories(self):
         graph = KnowledgeGraph()
@@ -214,7 +208,6 @@ class TestResolveSubjectIdentity:
         assert graph.get_node(stranger.uuid).subject_id == _BOB
         assert graph.get_node(unrelated.uuid).subject_id is None
 
-    @allure.story("resolve_subject_identity")
     @allure.title("resolve_subject_identity refuses to overwrite an existing subject_id")
     def test_refuses_to_overwrite_existing_subject(self):
         graph = KnowledgeGraph()
@@ -236,7 +229,6 @@ class TestResolveSubjectIdentity:
         assert updated == 0
         assert graph.get_node(already_named.uuid).subject_id == _OTHER
 
-    @allure.story("resolve_subject_identity")
     @allure.title("resolve_subject_identity does not touch a different holder's memories")
     def test_scoped_to_holder(self):
         graph = KnowledgeGraph()
@@ -255,7 +247,6 @@ class TestResolveSubjectIdentity:
         assert graph.get_node(marcus_memory.uuid).subject_id == _BOB
         assert graph.get_node(cassia_memory.uuid).subject_id is None
 
-    @allure.story("resolve_subject_identity")
     @allure.title("resolve_subject_identity returns 0 when the holder has no memories")
     def test_zero_when_holder_has_no_memories(self):
         graph = KnowledgeGraph()
@@ -270,8 +261,8 @@ class TestResolveSubjectIdentity:
         assert updated == 0
 
 
+@allure.story("get_memories_about_subject")
 class TestGetMemoriesAboutSubject:
-    @allure.story("get_memories_about_subject")
     @allure.title("get_memories_about_subject returns only the holder's memories tagged with the subject")
     def test_returns_only_subject_memories(self):
         graph = KnowledgeGraph()
@@ -285,7 +276,6 @@ class TestGetMemoriesAboutSubject:
 
         assert [memory.uuid for memory in memories] == [bob_memory.uuid]
 
-    @allure.story("get_memories_about_subject")
     @allure.title("get_memories_about_subject does not return another holder's memories about the same subject")
     def test_excludes_other_holders(self):
         graph = KnowledgeGraph()
@@ -296,7 +286,6 @@ class TestGetMemoriesAboutSubject:
         engine = KnowledgeQueryEngine(graph)
         assert engine.get_memories_about_subject(_HOLDER_A, _BOB) == []
 
-    @allure.story("get_memories_about_subject")
     @allure.title("After resolve_subject_identity backfills, get_memories_about_subject surfaces the new match")
     def test_resolution_then_query_finds_backfilled_memory(self):
         graph = KnowledgeGraph()
@@ -323,12 +312,12 @@ def _stub_item_generator(response: _item_resp.ObjectInteractionResponse) -> _ig_
     return gen
 
 
+@pytest.mark.asyncio
 class TestSubjectStampingConsumerSeams:
     """Reads the persisted node at each wiring site, not just the producer kwarg."""
 
     @allure.story("Dialogue consumer seam")
     @allure.title("handle_dialogue persists a personal memory whose subject_id is the player's UUID")
-    @pytest.mark.asyncio
     async def test_dialogue_summary_subject_is_player(self):
         gs = make_game_state()
         setup_npc(gs, _HOLDER_A, name="Marcus", occupation="legionary")
@@ -356,7 +345,6 @@ class TestSubjectStampingConsumerSeams:
 
     @allure.story("Co-witness consumer seam")
     @allure.title("Co-witness broadcast persists a memory whose subject_id is the player's UUID")
-    @pytest.mark.asyncio
     async def test_cowitness_memory_subject_is_player(self):
         gs = make_game_state()
         setup_npc(gs, _HOLDER_A, name="Marcus", occupation="legionary")
@@ -388,7 +376,6 @@ class TestSubjectStampingConsumerSeams:
 
     @allure.story("Retaliation consumer seam")
     @allure.title("summarize_retaliations persists a memory whose subject_id is the player's UUID")
-    @pytest.mark.asyncio
     async def test_retaliation_memory_subject_is_player(self):
         gs = make_game_state()
         setup_npc(gs, _HOLDER_A, name="Marcus", occupation="legionary")
@@ -412,7 +399,6 @@ class TestSubjectStampingConsumerSeams:
 
     @allure.story("Object-interaction consumer seam")
     @allure.title("apply_object_interactions persists a witness memory whose subject_id is the player's UUID")
-    @pytest.mark.asyncio
     async def test_object_interaction_witness_subject_is_player(self):
         gs = make_game_state()
         setup_npc(gs, _HOLDER_A, name="Livia", occupation="innkeeper")

@@ -18,6 +18,9 @@ from tests import (
 )
 from tests._factories import make_mock_llm_client
 
+
+pytestmark = [allure.epic("Engine & LLM Infrastructure")]
+
 _strip_markdown_fence = _performer_retry_mod._strip_markdown_fence
 BasePerformer = base_performer_class_mod.BasePerformer
 reset_buffer = call_logger_mod.reset_buffer
@@ -45,7 +48,6 @@ def _clean_stack():
     reset_buffer()
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("BasePerformer execution")
 class TestBasePerformerExecuteBasic:
     @allure.story("Execute wrapper")
@@ -94,12 +96,11 @@ class TestBasePerformerExecuteBasic:
         assert list(get_stack()) == before
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("BasePerformer execution")
+@pytest.mark.asyncio
 class TestBasePerformerExecuteNested:
     @allure.story("Nested execution")
     @allure.title("When an outer performer delegates to an inner one, both names appear on the agent stack in order")
-    @pytest.mark.asyncio
     async def test_nested_stack_is_correct(self):
         await OuterDelegator(target=_captured_stack).execute(_INPUT)
         assert "OuterDelegator" in _captured_stack
@@ -108,7 +109,6 @@ class TestBasePerformerExecuteNested:
 
     @allure.story("Exception safety")
     @allure.title("An outer execute()'s finally block restores the agent stack even if the inner execute() raises")
-    @pytest.mark.asyncio
     async def test_nested_stack_restored_after_inner_raises(self):
         """Outer execute's finally must fire correctly even if inner execute raises."""
         before = list(get_stack())
@@ -117,7 +117,6 @@ class TestBasePerformerExecuteNested:
 
     @allure.story("Context propagation")
     @allure.title("BasePerformer.execute forwards the caller-supplied context dict into act()")
-    @pytest.mark.asyncio
     async def test_context_passed_to_act(self):
         received = {}
         performer = ContextCapture(received=received)
@@ -126,51 +125,43 @@ class TestBasePerformerExecuteNested:
 
     @allure.story("Context propagation")
     @allure.title("BasePerformer.execute defaults the context passed to act() to an empty dict when none is provided")
-    @pytest.mark.asyncio
     async def test_empty_context_is_empty_dict(self):
         ctx_holder = {}
         await ContextRawCapture(holder=ctx_holder).execute("x")
         assert not ctx_holder["ctx"]
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("BasePerformer JSON send")
+@allure.story("Markdown fence stripping")
 class TestStripMarkdownFence:
-    @allure.story("Markdown fence stripping")
     @allure.title("_strip_markdown_fence returns bare JSON unchanged")
     def test_bare_json_unchanged(self):
         assert _strip_markdown_fence('{"key": "value"}') == '{"key": "value"}'
 
-    @allure.story("Markdown fence stripping")
     @allure.title("_strip_markdown_fence strips ```json fences")
     def test_strips_json_fenced(self):
         result = _strip_markdown_fence('```json\n{"key": "value"}\n```')
         assert result == '{"key": "value"}'
 
-    @allure.story("Markdown fence stripping")
     @allure.title("_strip_markdown_fence strips plain fences without language tag")
     def test_strips_plain_fence(self):
         result = _strip_markdown_fence('```\n{"key": "value"}\n```')
         assert result == '{"key": "value"}'
 
-    @allure.story("Markdown fence stripping")
     @allure.title("_strip_markdown_fence strips leading and trailing whitespace")
     def test_strips_whitespace(self):
         result = _strip_markdown_fence('  {"key": "value"}  ')
         assert result == '{"key": "value"}'
 
-    @allure.story("Markdown fence stripping")
     @allure.title("_strip_markdown_fence returns prose as-is when no fence is present")
     def test_prose_returned_as_is(self):
         assert _strip_markdown_fence("not json at all") == "not json at all"
 
-    @allure.story("Markdown fence stripping")
     @allure.title("_strip_markdown_fence strips uppercase ```JSON fences without including the tag in the content")
     def test_strips_uppercase_json_tag(self):
         result = _strip_markdown_fence('```JSON\n{"key": "value"}\n```')
         assert result == '{"key": "value"}'
 
-    @allure.story("Markdown fence stripping")
     @allure.title("_strip_markdown_fence strips fences even with trailing text after closing ```")
     def test_strips_fence_with_trailing_text(self):
         raw = '```json\n{"key": "value"}\n```\nNote: here you go.'
@@ -210,14 +201,13 @@ def _clean_logging():
     reset_buffer()
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("BasePerformer logging")
+@pytest.mark.asyncio
 class TestExecuteLogging:
     @allure.story("Start/done records")
     @allure.title(
         "BasePerformer.execute emits a 'start' log record and a 'done' record with duration_ms on the happy path"
     )
-    @pytest.mark.asyncio
     async def test_emits_start_and_done_logs(self, loguru_sink):
         await _OKLogging(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT).execute("input")
         messages = [rec[_MESSAGE_KEY] for rec in loguru_sink]
@@ -229,7 +219,6 @@ class TestExecuteLogging:
 
     @allure.story("Error records")
     @allure.title("BasePerformer.execute emits an ERROR log that captures the exception type, duration, and traceback")
-    @pytest.mark.asyncio
     async def test_error_log_has_exc_type(self, loguru_sink):
         with pytest.raises(ValueError):
             await _RaiserLogging(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT).execute("input")
@@ -246,7 +235,6 @@ class TestExecuteLogging:
         "BasePerformer._send_json no longer logs warnings on the fallback path when the LLM "
         "returns non-JSON; the call raises ValueError immediately",
     )
-    @pytest.mark.asyncio
     async def test_send_json_decode_failure_raises_without_warnings(self, loguru_sink):
         performer = _JsonLogging(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT)
         strict_unavailable = AsyncMock(side_effect=NotImplementedError)
@@ -285,14 +273,13 @@ class _AgentAWithChild(BasePerformer):
         return "done A"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Call chain logging")
+@pytest.mark.asyncio
 class TestCallChainLogging:
     @allure.story("Structured LLM log")
     @allure.title(
         "BasePerformer._send emits a 'LLM |' structured log line tagged with agent, model, and prompt token count"
     )
-    @pytest.mark.asyncio
     async def test_send_emits_llm_structured_log(self, loguru_sink):
         reset_buffer()
         agent = _AgentB(llm_client=make_mock_llm_client())
@@ -306,7 +293,6 @@ class TestCallChainLogging:
 
     @allure.story("Structured LLM log")
     @allure.title("BasePerformer._send's LLM log line includes completion_tokens and a duration_ms measurement")
-    @pytest.mark.asyncio
     async def test_send_log_has_completion_tokens(self, loguru_sink):
         reset_buffer()
         agent = _AgentB(llm_client=make_mock_llm_client())
@@ -318,7 +304,6 @@ class TestCallChainLogging:
 
     @allure.story("Parent agent in nested calls")
     @allure.title("A child agent's 'start' log record names the parent agent it was delegated from")
-    @pytest.mark.asyncio
     async def test_execute_log_parent_in_nested_call(self, loguru_sink):
         reset_buffer()
 

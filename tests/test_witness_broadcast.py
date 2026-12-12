@@ -178,10 +178,10 @@ class TestDirectorWitnessHelpers:
         assert roll_aggression(WITNESS_MOOD_THREATENED) is not None
 
 
+@pytest.mark.asyncio
 class TestInteractWithObjectsWitnessPublication:
     @allure.story("Witness publication")
     @allure.title("_interact_with_objects with is_aggressive=True publishes a WitnessedAggression to raw_outputs")
-    @pytest.mark.asyncio
     async def test_aggressive_interact_publishes_witnessed_event(self):
         gs = make_game_state()
         _seed_guard(gs)
@@ -209,7 +209,6 @@ class TestInteractWithObjectsWitnessPublication:
 
     @allure.story("Mood bump")
     @allure.title("_interact_with_objects with is_aggressive=True flips a neutral guard to threatened")
-    @pytest.mark.asyncio
     async def test_aggressive_interact_bumps_guard_mood(self):
         gs = make_game_state()
         _seed_guard(gs)
@@ -234,7 +233,6 @@ class TestInteractWithObjectsWitnessPublication:
 
     @allure.story("Non-aggressive interact")
     @allure.title("_interact_with_objects with is_aggressive=False does not publish events nor bump moods")
-    @pytest.mark.asyncio
     async def test_non_aggressive_does_not_publish_or_bump(self):
         gs = make_game_state()
         _seed_guard(gs)
@@ -258,7 +256,6 @@ class TestInteractWithObjectsWitnessPublication:
 
     @allure.story("Empty delta")
     @allure.title("_interact_with_objects with an empty delta skips the witness broadcast even when aggressive")
-    @pytest.mark.asyncio
     async def test_empty_delta_skips_witness_broadcast(self):
         gs = make_game_state()
         _seed_guard(gs)
@@ -281,8 +278,8 @@ class TestInteractWithObjectsWitnessPublication:
         assert gs.npcs[_GUARD_UUID].current_mood == _NEUTRAL
 
 
+@allure.story("Incident clause")
 class TestBuildTurnPromptIncidentClause:
-    @allure.story("Incident clause")
     @allure.title("_build_turn_prompt appends the INCIDENT clause for a guard in the witnessed location")
     def test_build_turn_prompt_includes_incident_for_guard(self):
         gs = make_game_state()
@@ -306,7 +303,6 @@ class TestBuildTurnPromptIncidentClause:
         assert "shutter" in prompt
         assert "city guard" in prompt
 
-    @allure.story("Incident clause")
     @allure.title("_build_turn_prompt omits the INCIDENT clause for a tailor in the same location")
     def test_build_turn_prompt_skips_incident_for_non_guard(self):
         gs = make_game_state()
@@ -328,7 +324,6 @@ class TestBuildTurnPromptIncidentClause:
 
         assert "INCIDENT:" not in prompt
 
-    @allure.story("Incident clause")
     @allure.title("_build_turn_prompt omits the INCIDENT clause when the event is pinned to a different location")
     def test_build_turn_prompt_skips_incident_for_other_location(self):
         gs = make_game_state()
@@ -350,7 +345,6 @@ class TestBuildTurnPromptIncidentClause:
 
         assert "INCIDENT:" not in prompt
 
-    @allure.story("Incident clause")
     @allure.title("_build_turn_prompt with no witnessed events produces the vanilla prompt")
     def test_build_turn_prompt_without_witnessed_events(self):
         gs = make_game_state()

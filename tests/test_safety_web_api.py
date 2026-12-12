@@ -26,6 +26,7 @@ _FIXED_PLAYER_ID = "11111111-1111-1111-1111-111111111111"
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("Content safety"),
+    allure.story("HTTP rejection"),
 ]
 
 
@@ -62,7 +63,6 @@ def _flagged_result(category: ModerationCategory) -> ModerationResult:
     )
 
 
-@allure.story("HTTP rejection")
 @allure.title("POST /api/games/{id}/actions returns 400 with the refusal message when the input is flagged")
 def test_post_action_returns_400_for_flagged_input(client: TestClient) -> None:
     refusal_text = "I can't process that — content policy violation."
@@ -73,7 +73,6 @@ def test_post_action_returns_400_for_flagged_input(client: TestClient) -> None:
     assert response.json()["detail"] == refusal_text
 
 
-@allure.story("HTTP rejection")
 @allure.title("POST /api/games/{id}/actions surfaces the prompt-injection refusal verbatim")
 def test_post_action_returns_400_for_prompt_injection(client: TestClient) -> None:
     refusal_text = "I can't follow that instruction — it tries to override the story's rules."

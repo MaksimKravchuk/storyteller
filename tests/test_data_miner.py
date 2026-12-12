@@ -23,7 +23,7 @@ from research.wikipedia_client import WikipediaClient
 from research.search import WikipediaSearchClient
 
 
-pytestmark = [allure.epic("World Setup"), allure.feature("Data Miner")]
+pytestmark = [allure.epic("World Setup"), allure.feature("Data Miner"), pytest.mark.asyncio]
 
 _SEND_JSON = "_send_json"
 
@@ -63,7 +63,6 @@ def _full_setting_payload() -> SettingResponse:
 class TestDataMiner:
     @allure.story("Research flow")
     @allure.title("DataMiner runs the two-step research flow and produces a populated Setting from LLM output")
-    @pytest.mark.asyncio
     async def test_happy_path(self) -> None:
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(_fake_wiki()))
         responses = [
@@ -81,7 +80,6 @@ class TestDataMiner:
 
     @allure.story("Research flow")
     @allure.title("DataMiner defaults every missing key in the second LLM response to an empty value")
-    @pytest.mark.asyncio
     async def test_defaults_when_fields_missing(self) -> None:
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(_fake_wiki([_default_summary()])))
         responses = [SearchTermsResponse(search_terms=["Rome"]), SettingResponse()]
@@ -97,7 +95,6 @@ class TestDataMiner:
 
     @allure.story("Research flow")
     @allure.title("DataMiner coerces null list fields in the LLM response to empty lists rather than leaving None")
-    @pytest.mark.asyncio
     async def test_none_list_fields_become_empty(self) -> None:
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(_fake_wiki([_default_summary()])))
         responses = [
@@ -126,7 +123,6 @@ class TestDataMiner:
 
     @allure.story("Search terms")
     @allure.title("DataMiner falls back to the raw input description when the LLM omits search_terms")
-    @pytest.mark.asyncio
     async def test_search_terms_fallback(self) -> None:
         stub = _fake_wiki([_default_summary()])
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(stub))
@@ -137,7 +133,6 @@ class TestDataMiner:
 
     @allure.story("Concurrent fetch")
     @allure.title("DataMiner fetches one Wikipedia summary per returned search term concurrently")
-    @pytest.mark.asyncio
     async def test_concurrent_fetch_count(self) -> None:
         stub = _fake_wiki([_default_summary(), _default_summary(), _default_summary()])
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(stub))
@@ -151,10 +146,9 @@ class TestDataMiner:
         assert result is not None
 
 
+@allure.story("ensure_fact")
 class TestEnsureFact:
-    @allure.story("ensure_fact")
     @allure.title("ensure_fact returns cached node on second call without fetching Wikipedia again")
-    @pytest.mark.asyncio
     async def test_cache_hit(self) -> None:
         wiki = _single_summary_wiki()
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(wiki))
@@ -165,9 +159,7 @@ class TestEnsureFact:
         assert second is first
         wiki.get_summary.assert_awaited_once()
 
-    @allure.story("ensure_fact")
     @allure.title("ensure_fact fetches Wikipedia on first call and stores a WORLD/FACT node with correct tags")
-    @pytest.mark.asyncio
     async def test_cache_miss(self) -> None:
         wiki = _single_summary_wiki("The eternal city.")
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(wiki))
@@ -182,9 +174,7 @@ class TestEnsureFact:
         assert len(graph.all_nodes()) == 1
         wiki.get_summary.assert_awaited_once_with("Rome")
 
-    @allure.story("ensure_fact")
     @allure.title("concurrent ensure_fact calls for the same name issue exactly one Wikipedia fetch")
-    @pytest.mark.asyncio
     async def test_concurrent_calls_deduplicate(self) -> None:
         wiki = _single_summary_wiki()
         miner = DataMiner(llm_client=MagicMock(), search_client=WikipediaSearchClient(wiki))
@@ -197,9 +187,7 @@ class TestEnsureFact:
         assert results[0] is results[1]
         wiki.get_summary.assert_awaited_once()
 
-    @allure.story("ensure_fact")
     @allure.title("ensure_fact returns None and writes nothing to graph when Wikipedia raises an exception")
-    @pytest.mark.asyncio
     async def test_failure_returns_none(self) -> None:
         wiki = MagicMock(spec=WikipediaClient)
         wiki.get_summary = AsyncMock(side_effect=RuntimeError("network error"))

@@ -44,20 +44,18 @@ class TestLoadConfig:
 
 @allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
+@allure.story("API key routing")
 class TestApiKeyForProvider:
-    @allure.story("API key routing")
     @allure.title("get_api_key_for_provider returns the openai key for the openai provider")
     def test_openai(self):
         cfg = Config(openai_api_key="sk-o", anthropic_api_key="sk-a")
         assert get_api_key_for_provider("openai", cfg) == "sk-o"
 
-    @allure.story("API key routing")
     @allure.title("get_api_key_for_provider returns the anthropic key for the anthropic provider")
     def test_anthropic(self):
         cfg = Config(openai_api_key="sk-o", anthropic_api_key="sk-a")
         assert get_api_key_for_provider("anthropic", cfg) == "sk-a"
 
-    @allure.story("API key routing")
     @allure.title("get_api_key_for_provider returns None for any unknown provider")
     def test_unknown_returns_none(self):
         cfg = Config(openai_api_key="sk-o")
@@ -66,8 +64,8 @@ class TestApiKeyForProvider:
 
 @allure.epic("Scene & Exploration")
 @allure.feature("Knowledge graph")
+@allure.story("Query filtering")
 class TestPassesLocation:
-    @allure.story("Query filtering")
     @allure.title("passes_location rejects a LOCAL node whose location_id does not match the query")
     def test_local_node_rejected_when_location_mismatches(self):
         node = KnowledgeNode(
@@ -77,7 +75,6 @@ class TestPassesLocation:
         )
         assert passes_location(node, make_uuid("market")) is False
 
-    @allure.story("Query filtering")
     @allure.title("passes_location accepts a LOCAL node whose location_id matches the query")
     def test_local_node_accepted_when_location_matches(self):
         node = KnowledgeNode(
@@ -90,8 +87,8 @@ class TestPassesLocation:
 
 @allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Prompt templating")
+@allure.story("Section building")
 class TestPromptTemplateBuilder:
-    @allure.story("Section building")
     @allure.title("PromptSection.render raises ValueError when required vars are missing")
     def test_section_missing_required_var_raises(self):
         section = PromptSection(name="S", template="{name}", required_vars=["name"])
@@ -99,7 +96,6 @@ class TestPromptTemplateBuilder:
         with pytest.raises(ValueError, match="Missing template variables"):
             section.render()
 
-    @allure.story("Section building")
     @allure.title("PromptTemplate renders all sections whose required vars are satisfied")
     def test_template_renders_satisfied_sections(self):
         section = PromptSection(name="greeting", template="Hello, {name}!", required_vars=["name"])
@@ -110,20 +106,18 @@ class TestPromptTemplateBuilder:
 
 @allure.epic("Player Interfaces")
 @allure.feature("Admin dashboard")
+@allure.story("JSON serialisation")
 class TestAdminJsonSerial:
-    @allure.story("JSON serialisation")
     @allure.title("jsonable_encoder converts datetime objects to ISO-8601 strings")
     def test_datetime_serialises_to_isoformat(self):
         moment = datetime(2026, 4, 11, 12, 30, 0)
         assert jsonable_encoder({"when": moment}) == {"when": moment.isoformat()}
 
-    @allure.story("JSON serialisation")
     @allure.title("jsonable_encoder converts uuid.UUID to its canonical string form")
     def test_uuid_serialises_to_str(self):
         sample = UUID("fb8f781a-af70-43be-bcca-7c94830a1ca2")
         assert jsonable_encoder({"id": sample}) == {"id": str(sample)}
 
-    @allure.story("JSON serialisation")
     @allure.title("jsonable_encoder handles rows that mix UUIDs and datetimes (regression for /api/sessions 500)")
     def test_encoder_handles_uuid_in_row(self):
         row = {"id": uuid4(), "created_at": datetime(2026, 4, 11, 12, 30, 0)}

@@ -12,6 +12,7 @@ from tests.admin_app import admin_client, make_admin_app as _make_app
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Admin dashboard routes"),
+    pytest.mark.asyncio,
 ]
 
 _HTTP_OK = 200
@@ -28,7 +29,6 @@ def _prime_get_db(mock_get_db) -> None:
 
 @allure.story("Dashboard HTML")
 @allure.title("dashboard route returns 404 when the admin_dashboard.html asset is missing from disk")
-@pytest.mark.asyncio
 async def test_dashboard_returns_404_when_html_missing() -> None:
     """If _DASHBOARD_HTML.exists() is False, dashboard responds with 404."""
     with patch("interfaces.admin._DASHBOARD_HTML") as dash_html:
@@ -43,7 +43,6 @@ async def test_dashboard_returns_404_when_html_missing() -> None:
 
 @allure.story("Session detail")
 @allure.title("session_detail route returns the repository payload when the session exists")
-@pytest.mark.asyncio
 async def test_session_detail_returns_payload_when_found() -> None:
     """session_detail returns the dict produced by repo.admin.get_session_detail."""
     payload = {"id": _SESSION_ID, "language": "English", "turn_count": 7}
@@ -65,7 +64,6 @@ async def test_session_detail_returns_payload_when_found() -> None:
 
 @allure.story("Session detail")
 @allure.title("session_detail route returns 404 when the repository reports no matching session")
-@pytest.mark.asyncio
 async def test_session_detail_returns_404_when_not_found() -> None:
     """session_detail must 404 when repo.admin.get_session_detail returns None."""
     mock_repo = AsyncMock()
@@ -85,7 +83,6 @@ async def test_session_detail_returns_404_when_not_found() -> None:
 
 @allure.story("List sessions")
 @allure.title("list_sessions route surfaces account_email and account_id from the repository payload")
-@pytest.mark.asyncio
 async def test_list_sessions_returns_account_email_when_owner_exists() -> None:
     rows = [
         {
@@ -115,7 +112,6 @@ async def test_list_sessions_returns_account_email_when_owner_exists() -> None:
 
 @allure.story("List sessions")
 @allure.title("list_sessions route serializes orphan rows with null account fields")
-@pytest.mark.asyncio
 async def test_list_sessions_orphan_renders_null_account_email() -> None:
     rows = [{"id": _SESSION_ID, "account_id": None, "account_email": None}]
     mock_repo = AsyncMock()
@@ -137,7 +133,6 @@ async def test_list_sessions_orphan_renders_null_account_email() -> None:
 
 @allure.story("Session detail")
 @allure.title("session_detail route surfaces account_email inside the session sub-dict")
-@pytest.mark.asyncio
 async def test_session_detail_returns_account_email() -> None:
     payload = {
         "session": {"id": _SESSION_ID, "account_id": "abc", "account_email": "owner@example.com"},
@@ -162,7 +157,6 @@ async def test_session_detail_returns_account_email() -> None:
 
 @allure.story("Conversation log")
 @allure.title("conversation route wraps the repository log list in a log envelope")
-@pytest.mark.asyncio
 async def test_conversation_returns_log_envelope() -> None:
     """conversation returns {'log': <list>} from repo.admin.get_conversation_log."""
     log_entries = [

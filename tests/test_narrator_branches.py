@@ -34,10 +34,10 @@ def _last_user_body(narrator: Narrator) -> str:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
+@pytest.mark.asyncio
 class TestNarratorInputBranches:
     @allure.story("Item examination")
     @allure.title("Narrator prompt includes item examination lines under 'Item examined:'")
-    @pytest.mark.asyncio
     async def test_item_examination_rendered(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -54,7 +54,6 @@ class TestNarratorInputBranches:
     @allure.title(
         "Narrator describes a voluntary wait (outputs {wait_fields}) as the player observing the surroundings"
     )
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("wait_fields", [{"wait": True}, {"wait": True, "wait_reason": "voluntary"}])
     async def test_wait_voluntary(self, wait_fields):
         narrator = _make_narrator()
@@ -70,7 +69,6 @@ class TestNarratorInputBranches:
 
     @allure.story("Wait action")
     @allure.title("Narrator surfaces the wait reason when the player is incapacitated and cannot act")
-    @pytest.mark.asyncio
     async def test_wait_involuntary_surfaces_reason(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -86,7 +84,6 @@ class TestNarratorInputBranches:
 
     @allure.story("NPC turns")
     @allure.title("Narrator prompt surfaces simultaneous NPC turns under a 'Meanwhile' heading")
-    @pytest.mark.asyncio
     async def test_npc_turns_rendered(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -128,7 +125,6 @@ class TestNarratorInputBranches:
 
     @allure.story("Completed events")
     @allure.title("Narrator forwards completed_events into the prompt as a bulleted list")
-    @pytest.mark.asyncio
     async def test_completed_events_forwarded(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -165,10 +161,10 @@ class TestNarratorSceneFallback:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
+@allure.story("NPC departures")
+@pytest.mark.asyncio
 class TestNarratorNpcDepartures:
-    @allure.story("NPC departures")
     @allure.title("Narrator silently skips npc_departures when the list is empty (dormant path)")
-    @pytest.mark.asyncio
     async def test_empty_departures_is_no_op(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -181,9 +177,7 @@ class TestNarratorNpcDepartures:
         body = _last_user_body(narrator)
         assert "Someone departs" not in body
 
-    @allure.story("NPC departures")
     @allure.title("Narrator renders npc_departures lines under a 'Someone departs:' prefix")
-    @pytest.mark.asyncio
     async def test_populated_departures_rendered(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -205,10 +199,10 @@ class TestNarratorNpcDepartures:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
+@allure.story("World mood")
+@pytest.mark.asyncio
 class TestNarratorWorldMood:
-    @allure.story("World mood")
     @allure.title("Narrator system prompt omits world_mood on non-scene turns when it is {mood!r}")
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("mood", [None, "tense and restless"])
     async def test_world_mood_omitted_without_new_scene(self, mood):
         """Weaving mood into every small action produces cliché padding."""
@@ -226,9 +220,7 @@ class TestNarratorWorldMood:
         system_prompt = call_args.kwargs["system_prompt"]
         assert "Current world mood" not in system_prompt
 
-    @allure.story("World mood")
     @allure.title("Narrator system prompt includes world_mood on NEW_SCENE turns when world_state.world_mood is set")
-    @pytest.mark.asyncio
     async def test_world_mood_rendered_on_new_scene(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -247,10 +239,10 @@ class TestNarratorWorldMood:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
+@allure.story("NPC label formatting")
+@pytest.mark.asyncio
 class TestFormatNpcLabel:
-    @allure.story("NPC label formatting")
     @allure.title("Narrator labels introduced NPCs (uuid in known_npcs) as 'Name (Occupation)'")
-    @pytest.mark.asyncio
     async def test_known_npc_uses_name_and_occupation(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -273,9 +265,7 @@ class TestFormatNpcLabel:
         assert "Marcus (centurion)" in body
         assert "a tall man in a red cloak" not in body
 
-    @allure.story("NPC label formatting")
     @allure.title("Narrator renders introduced NPC aliases as 'Name (Occupation) (aka: Name, the occupation)'")
-    @pytest.mark.asyncio
     async def test_known_npc_emits_aka_synonyms(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -297,9 +287,7 @@ class TestFormatNpcLabel:
         body = _last_user_body(narrator)
         assert "Marcus (centurion) (aka: Marcus, the centurion)" in body
 
-    @allure.story("NPC label formatting")
     @allure.title("Narrator omits the '(aka: …)' suffix for unknown NPCs that only have a single descriptor")
-    @pytest.mark.asyncio
     async def test_unknown_npc_has_no_aka_suffix(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -321,9 +309,7 @@ class TestFormatNpcLabel:
         assert "a tall man in a red cloak" in body
         assert "(aka:" not in body
 
-    @allure.story("NPC label formatting")
     @allure.title("Narrator hides the name of NPCs not yet in known_npcs and uses short_descriptor instead")
-    @pytest.mark.asyncio
     async def test_unknown_npc_with_descriptor_hides_name(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -346,9 +332,7 @@ class TestFormatNpcLabel:
         assert "Marcus" not in body
         assert "centurion" not in body
 
-    @allure.story("NPC label formatting")
     @allure.title("Narrator falls back to SceneNPC.role when the card has no short_descriptor and is not known")
-    @pytest.mark.asyncio
     async def test_unknown_npc_without_descriptor_falls_back_to_role(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -370,9 +354,7 @@ class TestFormatNpcLabel:
         assert "soldier" in body
         assert "Marcus" not in body
 
-    @allure.story("NPC label formatting")
     @allure.title("Narrator falls back to SceneNPC.role and warns when a scene uuid is missing from game_state.npcs")
-    @pytest.mark.asyncio
     async def test_orphaned_scene_uuid_falls_back_and_warns(self, loguru_sink):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -397,6 +379,8 @@ class TestFormatNpcLabel:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
+@allure.story("Name gating")
+@pytest.mark.asyncio
 class TestDialogueAndTurnNameGating:
     """Dialogue and NPC-turn raw lines must run through the same
     ``known_npcs`` gate the scene's ``people visible`` list does. The
@@ -408,9 +392,7 @@ class TestDialogueAndTurnNameGating:
     points.
     """
 
-    @allure.story("Name gating")
     @allure.title("Dialogue from an unmet NPC renders as the descriptor, not the proper name")
-    @pytest.mark.asyncio
     async def test_dialogue_unknown_npc_hides_name(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -432,9 +414,7 @@ class TestDialogueAndTurnNameGating:
         assert "a tall man in a red cloak says: Halt!" in body
         assert "Marcus" not in body
 
-    @allure.story("Name gating")
     @allure.title("Dialogue from an introduced NPC renders the proper name plus the aka aliases")
-    @pytest.mark.asyncio
     async def test_dialogue_known_npc_renders_name_with_aka(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -456,9 +436,7 @@ class TestDialogueAndTurnNameGating:
         body = _last_user_body(narrator)
         assert "Marcus (centurion) (aka: Marcus, the centurion) says: Halt!" in body
 
-    @allure.story("Name gating")
     @allure.title("NPC-turn 'Meanwhile' line for an introduced NPC renders the proper name plus aka aliases")
-    @pytest.mark.asyncio
     async def test_npc_turn_known_npc_renders_name_with_aka(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -487,9 +465,7 @@ class TestDialogueAndTurnNameGating:
         body = _last_user_body(narrator)
         assert "Meanwhile, Marcus (centurion) (aka: Marcus, the centurion): watches the player closely" in body
 
-    @allure.story("Name gating")
     @allure.title("Dialogue with a stale uuid renders the gate-safe descriptor, not the canonical name, and warns")
-    @pytest.mark.asyncio
     async def test_dialogue_stale_uuid_does_not_leak_name(self, loguru_sink):
         # Production producer bug surrogate: the entry carries a uuid
         # that is not registered in ``game_state.npcs``. Without the
@@ -513,9 +489,7 @@ class TestDialogueAndTurnNameGating:
         stale_uuid = make_uuid("stale-uuid")
         assert any(str(stale_uuid) in msg for msg in warning_messages)
 
-    @allure.story("Name gating")
     @allure.title("NPC-turn 'Meanwhile' line for an unmet NPC renders as the descriptor, not the proper name")
-    @pytest.mark.asyncio
     async def test_npc_turn_unknown_npc_hides_name(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -547,6 +521,8 @@ class TestDialogueAndTurnNameGating:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
+@allure.story("Dedup")
+@pytest.mark.asyncio
 class TestNarratorDedup:
     """Two Director paths can emit dialogue for the same NPC on one turn
     (primary response + retaliation summary), and the same is possible
@@ -555,9 +531,7 @@ class TestNarratorDedup:
     cadence.
     """
 
-    @allure.story("Dedup")
     @allure.title("Exact-duplicate dialogue entries collapse to a single 'Name says:' bullet")
-    @pytest.mark.asyncio
     async def test_exact_duplicate_dialogue_collapses(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -575,9 +549,7 @@ class TestNarratorDedup:
         body = _last_user_body(narrator)
         assert body.count("Ivan says: Halt!") == 1
 
-    @allure.story("Dedup")
     @allure.title("Multiple distinct dialogue entries for one NPC merge into a single bullet")
-    @pytest.mark.asyncio
     async def test_same_npc_distinct_responses_merge(self):
         narrator = _make_narrator()
         gs = make_game_state()
@@ -596,9 +568,7 @@ class TestNarratorDedup:
         assert body.count("Ivan says:") == 1
         assert "Ivan says: Halt! / Who goes there?" in body
 
-    @allure.story("Dedup")
     @allure.title("Duplicate NPC-turn actions collapse to a single 'Meanwhile' bullet")
-    @pytest.mark.asyncio
     async def test_duplicate_npc_turn_actions_collapse(self):
         narrator = _make_narrator()
         gs = make_game_state()

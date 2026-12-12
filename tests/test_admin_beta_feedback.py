@@ -16,6 +16,8 @@ _FEEDBACK_CSV_ROUTE = "/api/admin/beta/feedback.csv"
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Admin dashboard"),
+    pytest.mark.asyncio,
+    allure.story("Beta feedback"),
 ]
 
 
@@ -39,9 +41,7 @@ def feedback_repo() -> AsyncMock:
     return repo
 
 
-@allure.story("Beta feedback")
 @allure.title("Admin API lists recent beta feedback for review")
-@pytest.mark.asyncio
 async def test_admin_lists_beta_feedback(feedback_repo: AsyncMock) -> None:
     app = make_admin_app(MagicMock())
     async with admin_client(app) as client:
@@ -60,9 +60,7 @@ async def test_admin_lists_beta_feedback(feedback_repo: AsyncMock) -> None:
     feedback_repo.feedback.list_recent.assert_awaited_once()
 
 
-@allure.story("Beta feedback")
 @allure.title("Admin API surfaces the JOIN-resolved account_email on each feedback row")
-@pytest.mark.asyncio
 async def test_admin_lists_feedback_includes_account_email() -> None:
     repo = AsyncMock()
     repo.feedback.list_recent.return_value = [
@@ -96,9 +94,7 @@ async def test_admin_lists_feedback_includes_account_email() -> None:
     assert payload["feedback"][0]["user_email"] == "cached@old.example.com"
 
 
-@allure.story("Beta feedback")
 @allure.title("Admin API exports beta feedback as CSV")
-@pytest.mark.asyncio
 async def test_admin_exports_beta_feedback_csv(feedback_repo: AsyncMock) -> None:
     app = make_admin_app(MagicMock())
     async with admin_client(app) as client:
@@ -117,9 +113,7 @@ async def test_admin_exports_beta_feedback_csv(feedback_repo: AsyncMock) -> None
     assert "The scene repeated." in body
 
 
-@allure.story("Beta feedback")
 @allure.title("Admin CSV export neutralises spreadsheet formulas")
-@pytest.mark.asyncio
 async def test_admin_feedback_csv_neutralises_formulas(feedback_repo: AsyncMock) -> None:
     feedback_row = feedback_repo.feedback.list_recent.return_value[0]
     feedback_row["message"] = '=HYPERLINK("https://bad.example")'

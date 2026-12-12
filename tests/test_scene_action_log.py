@@ -81,8 +81,8 @@ class TestSceneActionEntryRoundTrip:
         assert restored.metadata == original.metadata
 
 
+@allure.story("Append helpers")
 class TestAppendPlayerAction:
-    @allure.story("Append helpers")
     @allure.title("append_player_action records action_type and routine TALK is not significant")
     def test_routine_player_talk_not_significant(self):
         gs = _make_gs()
@@ -98,7 +98,6 @@ class TestAppendPlayerAction:
         assert entry.game_clock == pytest.approx(3.0)
         assert entry.significant is False
 
-    @allure.story("Append helpers")
     @allure.title("Player aggressive action is flagged significant for scene-end consolidation")
     def test_aggressive_player_action_is_significant(self):
         gs = _make_gs()
@@ -107,8 +106,8 @@ class TestAppendPlayerAction:
         assert gs.scene_action_log[0].metadata.get("player_is_aggressive") is True
 
 
+@allure.story("Append helpers")
 class TestAppendNPCAction:
-    @allure.story("Append helpers")
     @allure.title("Routine NPC IDLE is not significant; ATTACK is significant")
     def test_idle_not_significant_attack_is(self):
         gs = _make_gs()
@@ -136,7 +135,6 @@ class TestAppendNPCAction:
         assert gs.scene_action_log[1].metadata["contest_outcome"] == "actor_succeeds"
         assert gs.scene_action_log[1].target_name == "Merchant"
 
-    @allure.story("Append helpers")
     @allure.title("Successful INTIMIDATE is significant; resisted INTIMIDATE is not")
     def test_intimidation_outcome_drives_significance(self):
         gs = _make_gs()
@@ -199,6 +197,7 @@ class TestAppendEvent:
         assert str(_NPC_UUID) in entry.metadata["witness_ids"]
 
 
+@allure.story("Type invariants")
 class TestActorKindInvariant:
     """The ``actor_kind`` ↔ ``actor_uuid``/``actor_name`` matrix is enforced.
 
@@ -207,7 +206,6 @@ class TestActorKindInvariant:
     rather than only being maintained by producer convention.
     """
 
-    @allure.story("Type invariants")
     @allure.title("PLAYER entry without an actor_uuid is rejected")
     def test_player_requires_actor_uuid(self):
         with pytest.raises(ValidationError):
@@ -220,7 +218,6 @@ class TestActorKindInvariant:
                 game_clock=1.0,
             )
 
-    @allure.story("Type invariants")
     @allure.title("NPC entry with an empty actor_name is accepted (name is not invariant-bearing)")
     def test_npc_empty_actor_name_allowed(self):
         # actor_name is derived from npc.name/player.name (defaulted
@@ -237,7 +234,6 @@ class TestActorKindInvariant:
         )
         assert entry.actor_kind == ActorKind.NPC
 
-    @allure.story("Type invariants")
     @allure.title("EVENT entry carrying an actor_uuid or actor_name is rejected")
     def test_event_must_be_anonymous(self):
         with pytest.raises(ValidationError):
@@ -259,7 +255,6 @@ class TestActorKindInvariant:
                 game_clock=1.0,
             )
 
-    @allure.story("Type invariants")
     @allure.title("Producer-shaped entries for every actor_kind still construct")
     def test_legal_entries_round_trip(self):
         player = SceneActionEntry(
@@ -283,8 +278,8 @@ class TestActorKindInvariant:
         assert SceneActionEntry(**event.model_dump()).actor_kind == ActorKind.EVENT
 
 
+@allure.story("Anti-echo")
 class TestThisTurnNPCReplies:
-    @allure.story("Anti-echo")
     @allure.title("Only NPC TALK entries after the latest player action are returned, in log order")
     def test_returns_this_turns_replies_in_order(self):
         gs = _make_gs()
@@ -301,7 +296,6 @@ class TestThisTurnNPCReplies:
 
         assert [entry.description for entry in replies] == ["First reply.", "Second reply."]
 
-    @allure.story("Anti-echo")
     @allure.title("A log ending with the player's action has no replies yet")
     def test_no_replies_after_fresh_player_action(self):
         gs = _make_gs()

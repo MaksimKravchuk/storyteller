@@ -28,6 +28,7 @@ from safety.result import ModerationThresholds
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("Content safety"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -56,7 +57,6 @@ def _engine_with_moderator(moderator: Moderator, narration: str = "A clean narra
 
 @allure.story("Engine wiring")
 @allure.title("process_action raises SafetyRejectedError when the inbound check flags the player input")
-@pytest.mark.asyncio
 async def test_process_action_rejects_flagged_input() -> None:
     provider = _ScriptedProvider(
         plan={
@@ -78,7 +78,6 @@ async def test_process_action_rejects_flagged_input() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("process_action substitutes a safe fallback when the outbound check flags narrator output")
-@pytest.mark.asyncio
 async def test_process_action_replaces_flagged_output() -> None:
     flagged_narration = "Some over-the-top hateful slur"
     provider = _ScriptedProvider(
@@ -95,7 +94,6 @@ async def test_process_action_replaces_flagged_output() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("process_action passes both player text and narrator output to the moderator in order")
-@pytest.mark.asyncio
 async def test_process_action_checks_input_then_output() -> None:
     provider = _ScriptedProvider()
     moderator = Moderator(providers=[provider])
@@ -107,7 +105,6 @@ async def test_process_action_checks_input_then_output() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("process_action with moderator=None is a no-op pass-through")
-@pytest.mark.asyncio
 async def test_process_action_without_moderator_is_passthrough() -> None:
     engine = GameEngine(moderator=None)
     director_mock = MagicMock()
@@ -120,7 +117,6 @@ async def test_process_action_without_moderator_is_passthrough() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("Medium-severity violence passes the default threshold so historical settings narrate")
-@pytest.mark.asyncio
 async def test_medium_violence_passes_default_threshold() -> None:
     """KER-49 acceptance: 'historical violence passes threshold'.
 
@@ -142,7 +138,6 @@ async def test_medium_violence_passes_default_threshold() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("HIGH-severity violence with the default threshold trips a SafetyRejectedError")
-@pytest.mark.asyncio
 async def test_high_violence_trips_default_threshold() -> None:
     provider = _ScriptedProvider(
         plan={"explicit gore narration": {ModerationCategory.VIOLENCE: ModerationSeverity.HIGH}},
@@ -156,7 +151,6 @@ async def test_high_violence_trips_default_threshold() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("process_action raises RuntimeError before start_game even when a moderator is wired")
-@pytest.mark.asyncio
 async def test_process_action_unstarted_engine_raises_runtime_error() -> None:
     moderator = Moderator(providers=[_ScriptedProvider()])
     engine = GameEngine(moderator=moderator)
@@ -166,7 +160,6 @@ async def test_process_action_unstarted_engine_raises_runtime_error() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("ModerationDirection labels the inbound vs outbound provider call for log attribution")
-@pytest.mark.asyncio
 async def test_check_records_direction_in_logs(loguru_sink) -> None:
     provider = _ScriptedProvider(default={ModerationCategory.HATE: ModerationSeverity.HIGH})
     moderator = Moderator(providers=[provider])
@@ -195,7 +188,6 @@ class _RaisingProvider:
 
 @allure.story("Provider isolation")
 @allure.title("Moderator.check preserves heuristic hits even when another provider raises")
-@pytest.mark.asyncio
 async def test_check_isolates_failing_provider(loguru_sink) -> None:
     """A flaky OpenAI provider must not silently drop a heuristic HIGH hit.
 

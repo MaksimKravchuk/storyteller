@@ -22,6 +22,13 @@ from knowledge.graph import KnowledgeGraph
 from models import game_state as gs_mod, goal as goal_mod, npc_card as npc_card_mod, scene as scene_mod, setting
 from tests import _factories as _factories_mod, _uuid_helpers as _uuid_helpers_mod
 
+
+pytestmark = [
+    pytest.mark.asyncio,
+    allure.epic("NPC Interaction"),
+    allure.feature("NPC autonomous turn — addressed-speech gate"),
+]
+
 make_npc = _factories_mod.make_npc
 make_uuid = _uuid_helpers_mod.make_uuid
 
@@ -68,12 +75,9 @@ async def _resolve(gs: GameState, actors: dict[UUID, AsyncMock], **kwargs) -> li
     return await resolver.resolve_npc_turns("Where am I?", player_action_type="TALK", **kwargs)
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomous turn — addressed-speech gate")
 class TestAddressedSpeechGate:
     @allure.story("Routine NPCs sit out")
     @allure.title("Player addressed an NPC ⇒ neither the addressee nor routine bystanders take a turn")
-    @pytest.mark.asyncio
     async def test_routine_npcs_skip_when_player_addressed_someone(self):
         gs, _, _, actors = _setup()
 
@@ -84,7 +88,6 @@ class TestAddressedSpeechGate:
 
     @allure.story("Routine NPCs sit out")
     @allure.title("Nobody answered this turn ⇒ every NPC still takes a turn")
-    @pytest.mark.asyncio
     async def test_everyone_acts_without_a_reply(self):
         gs, _, _, actors = _setup(replied=False)
 
@@ -94,7 +97,6 @@ class TestAddressedSpeechGate:
 
     @allure.story("Fights wake everyone")
     @allure.title("Aggressive turn ⇒ every NPC acts even though the target replied")
-    @pytest.mark.asyncio
     async def test_aggressive_turn_wakes_everyone(self):
         gs, _, _, actors = _setup()
 
@@ -104,7 +106,6 @@ class TestAddressedSpeechGate:
 
     @allure.story("Reasons to act")
     @allure.title("A bystander hostile to the player still acts")
-    @pytest.mark.asyncio
     async def test_hostile_bystander_acts(self):
         gs, _, scribe, actors = _setup()
         scribe.hostility_level = 1
@@ -116,7 +117,6 @@ class TestAddressedSpeechGate:
 
     @allure.story("Reasons to act")
     @allure.title("A bystander with an active tactical goal (fight in progress) still acts")
-    @pytest.mark.asyncio
     async def test_tactical_goal_bystander_acts(self):
         gs, _, scribe, actors = _setup()
         scribe.tactical_goal = goal_mod.Goal(
@@ -129,7 +129,6 @@ class TestAddressedSpeechGate:
 
     @allure.story("Reasons to act")
     @allure.title("A guard who witnessed an incident here still acts")
-    @pytest.mark.asyncio
     async def test_guard_witnessing_incident_acts(self):
         gs, _, scribe, actors = _setup()
         scribe.occupation = "guard"
@@ -143,7 +142,6 @@ class TestAddressedSpeechGate:
 
     @allure.story("Reasons to act")
     @allure.title("Skipped NPCs still get their emotional state derived (ADR-0012)")
-    @pytest.mark.asyncio
     async def test_skipped_npcs_still_derive_emotional_state(self, monkeypatch):
         gs, _, _, actors = _setup()
         spy = MagicMock()

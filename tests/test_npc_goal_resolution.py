@@ -127,10 +127,10 @@ class TestGoalProgress:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Autonomous combat memory")
+@pytest.mark.asyncio
 class TestResolveActionsAftermath:
     """End-to-end aftermath: outcome → memory → goal → thread."""
 
-    @pytest.mark.asyncio
     @allure.story("Lethal aftermath")
     @allure.title("Lethal ATTACK kills target, persists memory, completes goal, closes thread")
     async def test_lethal_attack_full_pipeline(self) -> None:
@@ -167,7 +167,6 @@ class TestResolveActionsAftermath:
         assert recorded["location_id"] == location.uuid
         assert set(recorded["witness_ids"]) == {actor.uuid, target.uuid}
 
-    @pytest.mark.asyncio
     @allure.story("Non-lethal aftermath")
     @allure.title("Non-lethal ATTACK wounds target and the wound shape reaches the persisted memory")
     async def test_non_lethal_attack_persists_wounded_resolution(self) -> None:
@@ -196,7 +195,6 @@ class TestResolveActionsAftermath:
         assert "non-lethal" in recorded
         assert "killed" not in recorded
 
-    @pytest.mark.asyncio
     @allure.story("Intimidation aftermath")
     @allure.title("Successful INTIMIDATE cows the target and the submission shape reaches the persisted memory")
     async def test_intimidation_persists_submission_resolution(self) -> None:
@@ -235,7 +233,6 @@ class TestResolveActionsAftermath:
         assert "killed" not in recorded
         assert "wounded" not in recorded
 
-    @pytest.mark.asyncio
     @allure.story("Stealth aftermath")
     @allure.title("STEALTH does not wound the target but still records goal progress")
     async def test_stealth_records_progress_only(self) -> None:
@@ -272,7 +269,6 @@ class TestResolveActionsAftermath:
         assert actor.life_goal.last_attempted_action == "STEALTH"
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Social aftermath")
     @allure.title("Warm TALK aftermath completes a BEFRIEND goal without combat memory")
     async def test_talk_completes_befriend_goal_without_combat_memory(self) -> None:
@@ -302,7 +298,6 @@ class TestResolveActionsAftermath:
         assert actor.life_goal.last_attempted_action == "TALK"
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Social aftermath")
     @allure.title("Satisfied BEFRIEND goal completes even when this turn's action names no target")
     async def test_untargeted_action_completes_satisfied_befriend_goal(self) -> None:
@@ -330,7 +325,6 @@ class TestResolveActionsAftermath:
         assert actor.life_goal.status is GoalStatus.COMPLETED
         assert any(target.name in note for note in actor.life_goal.progress_notes)
 
-    @pytest.mark.asyncio
     @allure.story("Social aftermath")
     @allure.title("BEFRIEND goal never completes toward a dead target")
     async def test_befriend_goal_stays_active_when_target_is_dead(self) -> None:
@@ -358,7 +352,6 @@ class TestResolveActionsAftermath:
 
         assert actor.life_goal.status is GoalStatus.ACTIVE
 
-    @pytest.mark.asyncio
     @allure.story("Aftermath wiring")
     @allure.title("ActionAftermath bundles all fields and an empty-target run still ticks goal progress")
     async def test_aftermath_dataclass_fields_round_trip(self) -> None:

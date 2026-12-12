@@ -24,6 +24,8 @@ _PLAYER_UUID = make_uuid("player")
 pytestmark = [
     allure.epic("NPC short-term memory"),
     allure.feature("Scene-end consolidation"),
+    pytest.mark.asyncio,
+    allure.story("consolidate_scene"),
 ]
 
 
@@ -97,9 +99,7 @@ def _already_persisted_event() -> SceneActionEntry:
     )
 
 
-@allure.story("consolidate_scene")
 @allure.title("Empty log is a no-op — no LLM calls and no nodes are created")
-@pytest.mark.asyncio
 async def test_empty_log_no_op() -> None:
     manager, graph, llm = _make_manager()
     await consolidate_scene(
@@ -116,9 +116,7 @@ async def test_empty_log_no_op() -> None:
     assert not graph.all_nodes()
 
 
-@allure.story("consolidate_scene")
 @allure.title("No-present-NPCs short-circuits the call without creating nodes")
-@pytest.mark.asyncio
 async def test_no_present_npcs_no_op() -> None:
     manager, graph, llm = _make_manager()
     await consolidate_scene(
@@ -135,9 +133,7 @@ async def test_no_present_npcs_no_op() -> None:
     assert not graph.all_nodes()
 
 
-@allure.story("consolidate_scene")
 @allure.title("Phase 1 produces one summary memory per present NPC; Phase 2 fires per significant entry")
-@pytest.mark.asyncio
 async def test_summary_per_npc_plus_significant_node() -> None:
     manager, graph, llm = _make_manager()
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
@@ -169,9 +165,7 @@ async def test_summary_per_npc_plus_significant_node() -> None:
     assert len(significant) == 1
 
 
-@allure.story("consolidate_scene")
 @allure.title("Player appearance, when supplied, renders player entries literarily in the summariser transcript")
-@pytest.mark.asyncio
 async def test_player_appearance_renders_literary_in_summariser_prompt() -> None:
     manager, graph, llm = _make_manager()
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
@@ -199,9 +193,7 @@ async def test_player_appearance_renders_literary_in_summariser_prompt() -> None
     assert "Player: I demand the silver." not in user_message
 
 
-@allure.story("consolidate_scene")
 @allure.title("With no player_appearance, player entries fall back to the bare 'Player: ...' form")
-@pytest.mark.asyncio
 async def test_no_player_appearance_falls_back_to_bare_form() -> None:
     manager, graph, llm = _make_manager()
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
@@ -225,9 +217,7 @@ async def test_no_player_appearance_falls_back_to_bare_form() -> None:
     assert "A " not in user_message.split("\n")[0]  # no literary descriptor
 
 
-@allure.story("consolidate_scene")
 @allure.title("Significant entries flagged already_persisted are NOT duplicated by Phase 2")
-@pytest.mark.asyncio
 async def test_already_persisted_skipped_in_phase_two() -> None:
     manager, graph, llm = _make_manager()
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
@@ -256,9 +246,7 @@ async def test_already_persisted_skipped_in_phase_two() -> None:
     assert "A clash already persisted" not in personal_nodes[0].text
 
 
-@allure.story("consolidate_scene")
 @allure.title("Attribution — an NPC that joins on a later turn gets no earlier-turn events in its summary")
-@pytest.mark.asyncio
 async def test_late_joining_npc_summary_excludes_earlier_turns() -> None:
     manager = AsyncMock(spec=MemoryManager)
     entries = [
@@ -291,9 +279,7 @@ async def test_late_joining_npc_summary_excludes_earlier_turns() -> None:
     assert "TURN2: Livia arrives" in rendered[_NPC_BETA]
 
 
-@allure.story("consolidate_scene")
 @allure.title("Phase 2 stamps salience, structured slots, and subject_id on each significant node")
-@pytest.mark.asyncio
 async def test_significant_node_attributes_by_action_type() -> None:
     manager, graph, _ = _make_manager()
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")

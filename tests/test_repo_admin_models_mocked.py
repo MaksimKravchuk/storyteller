@@ -12,10 +12,10 @@ from db.repo_admin import fetch_session_models
 pytestmark = [
     allure.epic("Admin panel"),
     allure.feature("Session models"),
+    allure.story("fetch_session_models"),
 ]
 
 
-@allure.story("fetch_session_models")
 @allure.title("fetch_session_models returns each (agent, model) row with its call count")
 @pytest.mark.asyncio
 async def test_fetch_session_models_maps_rows() -> None:
@@ -34,7 +34,6 @@ async def test_fetch_session_models_maps_rows() -> None:
     session.execute.assert_awaited_once()
 
 
-@allure.story("fetch_session_models")
 @allure.title("fetch_session_models returns an empty list when the session has no AI calls")
 @pytest.mark.asyncio
 async def test_fetch_session_models_empty() -> None:

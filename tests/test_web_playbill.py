@@ -13,9 +13,12 @@ from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 
+_STORY = "Story posters"
+
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
+    allure.story(_STORY),
 ]
 
 
@@ -26,7 +29,6 @@ def _beta_policy_open(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(service.beta_policy.BetaPolicy, gate, AsyncMock())
 
 
-_STORY = "Story posters"
 _TAGLINE_LIMIT = 161  # 160 chars of text plus the ellipsis
 _OPENING = "Morning *fog* clings to the columns of the **Forum** as you step out. A merchant waves."
 
@@ -51,13 +53,11 @@ def _staged_state(game_state: GameState) -> GameState:
     return game_state
 
 
-@allure.story(_STORY)
 @allure.title("tagline_from_opening keeps the first sentence as plain text")
 def test_tagline_is_first_sentence_without_markdown() -> None:
     assert playbill.tagline_from_opening(_OPENING) == "Morning fog clings to the columns of the Forum as you step out."
 
 
-@allure.story(_STORY)
 @allure.title("tagline_from_opening ends a Japanese first sentence at its full-width terminator")
 def test_tagline_japanese_first_sentence() -> None:
     opening = "朝霧がフォルムの柱にまとわりつく。商人が手を振る！誰かが見ている？"
@@ -65,7 +65,6 @@ def test_tagline_japanese_first_sentence() -> None:
     assert playbill.tagline_from_opening(opening) == "朝霧がフォルムの柱にまとわりつく。"
 
 
-@allure.story(_STORY)
 @allure.title("tagline_from_opening clips a long first sentence at a word boundary")
 def test_tagline_clips_long_sentence() -> None:
     tagline = playbill.tagline_from_opening("word " * 60)
@@ -74,13 +73,11 @@ def test_tagline_clips_long_sentence() -> None:
     assert len(tagline) <= _TAGLINE_LIMIT
 
 
-@allure.story(_STORY)
 @allure.title("tagline_from_opening returns an empty tagline when there is no opening")
 def test_tagline_empty_opening() -> None:
     assert not playbill.tagline_from_opening("")
 
 
-@allure.story(_STORY)
 @allure.title("build_playbill projects hero, era, place and time from the post-prologue state")
 def test_build_playbill_projects_state(game_state: GameState) -> None:
     bill = playbill.build_playbill(_staged_state(game_state))
@@ -93,7 +90,6 @@ def test_build_playbill_projects_state(game_state: GameState) -> None:
     assert bill.tagline.startswith("Morning fog")
 
 
-@allure.story(_STORY)
 @allure.title("build_playbill bills strangers by descriptor, never by an unlearned name")
 def test_build_playbill_cast_is_name_gated(game_state: GameState) -> None:
     bill = playbill.build_playbill(_staged_state(game_state))
@@ -105,7 +101,6 @@ def test_build_playbill_cast_is_name_gated(game_state: GameState) -> None:
     assert "Lucia" not in bill.model_dump_json()
 
 
-@allure.story(_STORY)
 @allure.title("build_playbill bills at most four cast members")
 def test_build_playbill_caps_cast(game_state: GameState) -> None:
     staged = _staged_state(game_state)
@@ -115,7 +110,6 @@ def test_build_playbill_caps_cast(game_state: GameState) -> None:
     assert len(playbill.build_playbill(staged).cast) == 4
 
 
-@allure.story(_STORY)
 @allure.title("build_playbill falls back to a generic place when the player has no location")
 def test_build_playbill_without_location(game_state: GameState) -> None:
     bill = playbill.build_playbill(game_state)
@@ -124,7 +118,6 @@ def test_build_playbill_without_location(game_state: GameState) -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("save_playbill stores the built playbill for the session")
 async def test_save_playbill_writes_poster_row(game_state: GameState) -> None:
     repo = MagicMock()
@@ -139,7 +132,6 @@ async def test_save_playbill_writes_poster_row(game_state: GameState) -> None:
     assert stored["cast"][1] == {"label": "a hooded augur", "known": False}
 
 
-@allure.story(_STORY)
 @allure.title("build_playbill leaves the hero unbilled for a player who kept the default name")
 def test_build_playbill_unnamed_hero(game_state: GameState) -> None:
     staged = _staged_state(game_state)
@@ -149,7 +141,6 @@ def test_build_playbill_unnamed_hero(game_state: GameState) -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("start_game_for_player stores the new story's playbill before committing")
 async def test_start_game_saves_playbill_before_commit(game_state: GameState) -> None:
     staged = _staged_state(game_state)
@@ -178,7 +169,6 @@ async def test_start_game_saves_playbill_before_commit(game_state: GameState) ->
     assert calls == ["commit", "playbill", "commit"]
 
 
-@allure.story(_STORY)
 @allure.title("playbill.game_summary_from_row carries a stored playbill and illustration flag to the card")
 def test_summary_row_carries_playbill(game_state: GameState) -> None:
     stored = playbill.build_playbill(_staged_state(game_state)).model_dump()
@@ -198,7 +188,6 @@ def test_summary_row_carries_playbill(game_state: GameState) -> None:
     assert summary.has_poster_image is True
 
 
-@allure.story(_STORY)
 @allure.title("playbill.game_summary_from_row shows the plain card for a missing or unreadable playbill")
 def test_summary_row_tolerates_bad_playbill() -> None:
     base = {"game_id": "g1", "title": "Ides", "setting": "Rome", "turn_count": 3}

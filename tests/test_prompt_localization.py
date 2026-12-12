@@ -42,6 +42,9 @@ from prompts import (
 from prompts import locales as _locales, scene_builder_prompts
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("Narrative Delivery")]
+
 DialogueEntry = _cast_schemas.turn_outputs.DialogueEntry
 TurnOutputs = _cast_schemas.turn_outputs.TurnOutputs
 DEFAULT_LOCALE = _locales.DEFAULT_LOCALE
@@ -104,16 +107,14 @@ def _last_user_message(narrator: narrator_mod.Narrator) -> str:
     return call_kwargs[_MESSAGES][-1].body
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Locale normalisation")
 class TestResolveLocale:
-    @allure.story("Locale normalisation")
     @allure.title("resolve_locale maps common English aliases onto Locale.ENGLISH")
     @pytest.mark.parametrize("alias", ["English", "english", "EN", " eng ", "en"])
     def test_resolve_english_aliases(self, alias: str) -> None:
         assert resolve_locale(alias) is Locale.ENGLISH
 
-    @allure.story("Locale normalisation")
     @allure.title("resolve_locale maps common Russian aliases onto Locale.RUSSIAN")
     @pytest.mark.parametrize(
         "alias",
@@ -122,17 +123,15 @@ class TestResolveLocale:
     def test_resolve_russian_aliases(self, alias: str) -> None:
         assert resolve_locale(alias) is Locale.RUSSIAN
 
-    @allure.story("Locale normalisation")
     @allure.title("resolve_locale falls back to DEFAULT_LOCALE for unknown or empty values")
     @pytest.mark.parametrize("value", ["", None, "Klingon", "français"])
     def test_resolve_fallback(self, value) -> None:
         assert resolve_locale(value) is DEFAULT_LOCALE
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestNarratorPromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_narrator_prompts returns distinct bundles for English vs. Russian")
     def test_english_and_russian_bundles_differ(self) -> None:
         english = get_narrator_prompts("English")
@@ -141,7 +140,6 @@ class TestNarratorPromptCatalog:
         assert english.system is not russian.system
         assert english.narrate is not russian.narrate
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Narrator system prompt renders in Russian")
     def test_russian_system_prompt_is_russian(self) -> None:
         rendered = get_narrator_prompts("Russian").system.render(
@@ -159,7 +157,6 @@ class TestNarratorPromptCatalog:
         assert "Narrator" not in rendered
         assert "Write all your output in" not in rendered
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Narrator narrate prompt renders in Russian")
     def test_russian_narrate_prompt_is_russian(self) -> None:
         rendered = get_narrator_prompts("Russian").narrate.render(
@@ -172,10 +169,9 @@ class TestNarratorPromptCatalog:
         assert "Player action" not in rendered
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Connector strings")
 class TestNarratorLabels:
-    @allure.story("Connector strings")
     @allure.title("Russian and English narrator labels are distinct")
     def test_labels_differ_per_locale(self) -> None:
         english = narrator_labels_mod.get_narrator_labels("English")
@@ -185,7 +181,6 @@ class TestNarratorLabels:
         assert english.atmosphere != russian.atmosphere
         assert russian.atmosphere.startswith("Атмосфера:")
 
-    @allure.story("Connector strings")
     @allure.title("Unknown language falls back to English labels")
     def test_unknown_language_falls_back(self) -> None:
         fallback = narrator_labels_mod.get_narrator_labels("Esperanto")
@@ -193,10 +188,9 @@ class TestNarratorLabels:
         assert fallback is english
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Localization")
+@allure.story("Gesture phrases")
 class TestGesturePhrases:
-    @allure.story("Gesture phrases")
     @allure.title("Russian and English gesture phrases are distinct and localized")
     def test_phrases_differ_per_locale(self) -> None:
         english = gesture_phrases_mod.get_gesture_phrases("English")
@@ -206,7 +200,6 @@ class TestGesturePhrases:
         assert english.move != russian.move
         assert russian.examine.startswith("осмотреть")
 
-    @allure.story("Gesture phrases")
     @allure.title("Every gesture phrase carries the {0} target slot in both locales")
     def test_phrases_carry_target_slot(self) -> None:
         for language in ("English", "Russian"):
@@ -214,7 +207,6 @@ class TestGesturePhrases:
             for template in (phrases.examine, phrases.talk, phrases.move):
                 assert "{0}" in template
 
-    @allure.story("Gesture phrases")
     @allure.title("Unknown language falls back to English gesture phrases")
     def test_unknown_language_falls_back(self) -> None:
         fallback = gesture_phrases_mod.get_gesture_phrases("Esperanto")
@@ -222,12 +214,11 @@ class TestGesturePhrases:
         assert fallback is english
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("End-to-end")
+@pytest.mark.asyncio
 class TestNarratorEndToEndRussian:
-    @allure.story("End-to-end")
     @allure.title("Narrator(language='Russian') sends a Russian system prompt to the LLM")
-    @pytest.mark.asyncio
     async def test_system_prompt_is_russian(self) -> None:
         narrator = _make_narrator("Russian")
         gs = _make_game_state()
@@ -242,9 +233,7 @@ class TestNarratorEndToEndRussian:
         assert "Весь текст пиши на языке: Russian." in system_prompt
         assert "You are the Narrator" not in system_prompt
 
-    @allure.story("End-to-end")
     @allure.title("Russian Narrator renders scene raw-material with Russian connector labels")
-    @pytest.mark.asyncio
     async def test_russian_raw_material_uses_russian_labels(self) -> None:
         narrator = _make_narrator("Russian")
         gs = _make_game_state()
@@ -261,9 +250,7 @@ class TestNarratorEndToEndRussian:
         assert "Scene:" not in user_msg
         assert "Atmosphere:" not in user_msg
 
-    @allure.story("End-to-end")
     @allure.title("Russian Narrator renders dialogue bullets with the Russian 'говорит:' connector")
-    @pytest.mark.asyncio
     async def test_russian_dialogue_uses_russian_connector(self) -> None:
         narrator = _make_narrator("Russian")
         gs = _make_game_state()
@@ -308,10 +295,9 @@ def _assert_section_parity(english_bundle, russian_bundle, template_attrs: list[
             assert english_section.required_vars == russian_section.required_vars
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestNPCGeneratorPromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_npc_generator_prompts returns distinct bundles per locale and falls back on unknown")
     def test_bundles_distinct_and_fallback(self) -> None:
         english = get_npc_generator_prompts("English")
@@ -320,7 +306,6 @@ class TestNPCGeneratorPromptCatalog:
         _assert_section_parity(english, russian, ["system", "create"])
         assert get_npc_generator_prompts("Esperanto") is english
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian NPCGenerator prompts render Cyrillic while preserving English enum literals")
     def test_russian_prompts_are_russian_but_enums_english(self) -> None:
         russian = get_npc_generator_prompts("Russian")
@@ -355,8 +340,8 @@ _CHRONICLER_COMMA_LITERAL = (
 )
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Vocabulary parity")
 class TestGoalVocabularyLocaleParity:
     """The GoalKind literals match content between EN and RU per producer.
 
@@ -365,7 +350,6 @@ class TestGoalVocabularyLocaleParity:
     kinds an EN-locale vs RU-locale LLM can ever emit.
     """
 
-    @allure.story("Vocabulary parity")
     @allure.title("Generator kind literal lists 11 creation kinds (no AVOID) identically in EN and RU")
     def test_generator_kind_literal_matches_across_locales(self) -> None:
         english = get_npc_generator_prompts("English").create.render(npc_request="smith")
@@ -377,7 +361,6 @@ class TestGoalVocabularyLocaleParity:
         assert "|avoid" not in english
         assert "|avoid" not in russian
 
-    @allure.story("Vocabulary parity")
     @allure.title("Chronicler kind literals list 13 kinds (with ACQUIRE, REST, AVOID) identically in EN and RU")
     def test_chronicler_kind_literals_match_across_locales(self) -> None:
         english = get_chronicler_prompts("English")
@@ -390,10 +373,9 @@ class TestGoalVocabularyLocaleParity:
             assert literal in ru_text
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestActorPromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_actor_prompts returns distinct bundles per locale and falls back on unknown")
     def test_bundles_distinct_and_fallback(self) -> None:
         english = get_actor_prompts("English")
@@ -402,7 +384,6 @@ class TestActorPromptCatalog:
         _assert_section_parity(english, russian, ["system_dialogue", "system_action"])
         assert get_actor_prompts("Klingon") is english
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Actor system prompt keeps JSON envelope field names in English")
     def test_machine_parsed_tags_stay_english(self) -> None:
         rendered = get_actor_prompts("Russian").system_dialogue.render(
@@ -432,10 +413,9 @@ class TestActorPromptCatalog:
         assert "Отвечай на языке: русском." in rendered
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestDramaturgePromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_dramaturge_prompts returns distinct bundles per locale and falls back on unknown")
     def test_bundles_distinct_and_fallback(self) -> None:
         english = get_dramaturge_prompts("English")
@@ -444,7 +424,6 @@ class TestDramaturgePromptCatalog:
         _assert_section_parity(english, russian, ["system", "review"])
         assert get_dramaturge_prompts(None) is english
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Dramaturge review prompt is Russian and keeps JSON keys English")
     def test_review_prompt_is_russian(self) -> None:
         rendered = get_dramaturge_prompts("Russian").review.format(narration="Туман над Невой.")
@@ -453,10 +432,9 @@ class TestDramaturgePromptCatalog:
         assert '"unknown_entities"' in rendered
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestSceneBuilderPromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_scene_builder_prompts returns distinct bundles per locale and falls back on unknown")
     def test_bundles_distinct_and_fallback(self) -> None:
         english = get_scene_builder_prompts("English")
@@ -465,7 +443,6 @@ class TestSceneBuilderPromptCatalog:
         _assert_section_parity(english, russian, ["system", "generate"])
         assert get_scene_builder_prompts("Klingon") is english
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Scene Builder prompt renders Cyrillic with English JSON keys")
     def test_prompt_is_russian(self) -> None:
         rendered = get_scene_builder_prompts("Russian").generate.format(
@@ -477,10 +454,9 @@ class TestSceneBuilderPromptCatalog:
         assert '"points_of_interest"' in rendered
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestItemGeneratorPromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_item_generator_prompts returns distinct bundles per locale and falls back on unknown")
     def test_bundles_distinct_and_fallback(self) -> None:
         english = get_item_generator_prompts("English")
@@ -490,7 +466,6 @@ class TestItemGeneratorPromptCatalog:
         _assert_section_parity(english, russian, attrs)
         assert get_item_generator_prompts("Esperanto") is english
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Item Generator examine prompt is Russian with English JSON keys")
     def test_examine_prompt_is_russian(self) -> None:
         rendered = get_item_generator_prompts("Russian").examine.format(
@@ -501,10 +476,9 @@ class TestItemGeneratorPromptCatalog:
         assert '"description"' in rendered
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestWorldChroniclerPromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_chronicler_prompts returns distinct bundles per locale and falls back on unknown")
     def test_bundles_distinct_and_fallback(self) -> None:
         english = get_chronicler_prompts("English")
@@ -513,7 +487,6 @@ class TestWorldChroniclerPromptCatalog:
         _assert_section_parity(english, russian, ["system", "advance"])
         assert get_chronicler_prompts("Klingon") is english
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Chronicler advance prompt preserves category / status / scope enum values in English")
     def test_enum_values_stay_english(self) -> None:
         rendered = get_chronicler_prompts("Russian").advance.format(
@@ -527,10 +500,9 @@ class TestWorldChroniclerPromptCatalog:
         assert "Двигай живой мир" in rendered
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
+@allure.story("Catalog lookup")
 class TestDataMinerPromptCatalog:
-    @allure.story("Catalog lookup")
     @allure.title("get_data_miner_prompts returns distinct bundles per locale and falls back on unknown")
     def test_bundles_distinct_and_fallback(self) -> None:
         english = get_data_miner_prompts("English")
@@ -540,7 +512,6 @@ class TestDataMinerPromptCatalog:
         _assert_section_parity(english, russian, attrs)
         assert get_data_miner_prompts("Klingon") is english
 
-    @allure.story("Catalog lookup")
     @allure.title("Russian Data Miner search-terms prompt keeps JSON key 'search_terms' in English")
     def test_search_terms_key_english(self) -> None:
         rendered = get_data_miner_prompts("Russian").search_terms.format(
@@ -550,7 +521,6 @@ class TestDataMinerPromptCatalog:
         assert "Игрок хочет игровой сеттинг" in rendered
 
 
-@allure.epic("Narrative Delivery")
 @allure.feature("Prompt localization")
 class TestDirectorPromptCatalog:
     @allure.story("Catalog lookup")

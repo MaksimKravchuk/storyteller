@@ -30,8 +30,8 @@ pytestmark = [
 # seed time while the KnowledgeGraph holds both facts via WITNESSED edges.
 
 
+@allure.story("Graph-only scenario seed")
 class TestMemoryGraphOnlyState:
-    @allure.story("Graph-only scenario seed")
     @allure.title("Marcus's conversation_history is empty — no pre-seeded recall cues in the Actor prompt")
     def test_marcus_has_empty_conversation_history(self):
         marcus = memory_follow_up_marcus_graph_only.build_state().game_state.npcs.get(
@@ -41,7 +41,6 @@ class TestMemoryGraphOnlyState:
         assert marcus is not None
         assert marcus.conversation_history == []
 
-    @allure.story("Graph-only scenario seed")
     @allure.title("KnowledgeGraph contains at least two WITNESSED edges from Marcus's actor node")
     def test_graph_has_marcus_witnessed_edges(self):
         state = memory_follow_up_marcus_graph_only.build_state().game_state
@@ -53,7 +52,6 @@ class TestMemoryGraphOnlyState:
 
         assert len(witnessed) >= 2
 
-    @allure.story("Graph-only scenario seed")
     @allure.title("Two independent build_state calls produce separate objects — no shared mutable state")
     def test_build_state_independence(self):
         first = memory_follow_up_marcus_graph_only.build_state()
@@ -120,8 +118,8 @@ class TestReturnVisitRubric:
         assert "2 NPCs" in result.reason
 
 
+@allure.story("Memory scenario rubric")
 class TestMemoryScenarioPredicates:
-    @allure.story("Memory scenario rubric")
     @allure.title("marcus_speaks_turn1 awards one point when Marcus appears in the turn's dialogue entries")
     def test_marcus_speaks_awards_point_when_marcus_replies(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "marcus_speaks_turn1")
@@ -140,7 +138,6 @@ class TestMemoryScenarioPredicates:
         assert result.awarded == 1
         assert "turn 1" in result.reason
 
-    @allure.story("Memory scenario rubric")
     @allure.title("marcus_speaks_turn1 awards zero when no Marcus dialogue entry is present on that turn")
     def test_marcus_silent_awards_zero(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "marcus_speaks_turn1")
@@ -157,7 +154,6 @@ class TestMemoryScenarioPredicates:
 
         assert result.awarded == 0
 
-    @allure.story("Memory scenario rubric")
     @allure.title("marcus_speaks_turn1 awards zero and records a clear reason when the scripted turn was not captured")
     def test_missing_turn_awards_zero(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "marcus_speaks_turn1")
@@ -167,7 +163,6 @@ class TestMemoryScenarioPredicates:
         assert result.awarded == 0
         assert "was not captured" in result.reason
 
-    @allure.story("Memory scenario rubric")
     @allure.title("game_clock_advanced awards one point when the final snapshot's clock is ahead of the baseline")
     def test_game_clock_advanced_rewards_progress(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "game_clock_advanced")
@@ -181,7 +176,6 @@ class TestMemoryScenarioPredicates:
         assert result.awarded == 1
         assert "advanced" in result.reason
 
-    @allure.story("Memory scenario rubric")
     @allure.title("game_clock_advanced awards zero when the game clock did not move across the session")
     def test_game_clock_unchanged_awards_zero(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "game_clock_advanced")
@@ -194,7 +188,6 @@ class TestMemoryScenarioPredicates:
         assert result.awarded == 0
         assert "did not advance" in result.reason
 
-    @allure.story("Memory scenario rubric")
     @allure.title("marcus_history_grew awards full credit when at least three new entries appended to Marcus's log")
     def test_marcus_history_grew_full_credit(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "marcus_history_grew")
@@ -214,7 +207,6 @@ class TestMemoryScenarioPredicates:
         assert result.awarded == 2
         assert "3" in result.reason
 
-    @allure.story("Memory scenario rubric")
     @allure.title("marcus_history_grew awards partial credit when only one or two new entries were appended")
     def test_marcus_history_grew_partial_credit(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "marcus_history_grew")
@@ -227,7 +219,6 @@ class TestMemoryScenarioPredicates:
 
         assert result.awarded == 1
 
-    @allure.story("Memory scenario rubric")
     @allure.title("marcus_history_grew awards zero when Marcus's conversation history did not grow")
     def test_marcus_history_unchanged(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "marcus_history_grew")
@@ -238,7 +229,6 @@ class TestMemoryScenarioPredicates:
 
         assert result.awarded == 0
 
-    @allure.story("Memory scenario rubric")
     @allure.title("marcus_history_grew reports zero when Marcus is absent from the snapshot NPC map")
     def test_marcus_missing_from_state(self):
         check = _predicate_for(memory_follow_up_marcus.ELEMENTS, "marcus_history_grew")

@@ -39,8 +39,8 @@ def _seed_scene(gs: GameState, *npcs: NPCCard) -> None:
     )
 
 
+@allure.story("Prompt rendering")
 class TestPromptContainsSceneLog:
-    @allure.story("Prompt rendering")
     @allure.title("Each scene_action_log entry's description and actor name appear verbatim in the NPC prompt")
     def test_entries_appear_in_prompt_body(self):
         gs = _make_gs()
@@ -77,7 +77,6 @@ class TestPromptContainsSceneLog:
         assert "A bystander shouts for the guards." in prompt
         assert "Livia" in prompt
 
-    @allure.story("Prompt rendering")
     @allure.title("Empty scene_action_log omits the SCENE SO FAR clause entirely")
     def test_empty_log_omits_clause(self):
         gs = _make_gs()
@@ -88,8 +87,8 @@ class TestPromptContainsSceneLog:
         assert "THIS SCENE SO FAR:" not in prompt
 
 
+@allure.story("Literary phrasing")
 class TestPromptLiteraryPlayerEntries:
-    @allure.story("Literary phrasing")
     @allure.title("Player scene-log entries render via PlayerUtterance when player.appearance is set")
     def test_player_entries_render_literarily(self):
         gs = _make_gs()
@@ -123,7 +122,6 @@ class TestPromptLiteraryPlayerEntries:
         # Per-turn cue uses PlayerUtterance with the current action_type.
         assert "Recent events: The 190 cm Slav in dark furs attacks: I draw my sword." in prompt
 
-    @allure.story("Literary phrasing")
     @allure.title("Without an appearance, player entries fall back to the bare 'Player: ...' form")
     def test_unremarkable_appearance_falls_back_to_bare_form(self):
         gs = _make_gs()
@@ -142,8 +140,8 @@ class TestPromptLiteraryPlayerEntries:
         assert "Recent events: Player looks around, doing: I look around." in prompt
 
 
+@allure.story("Prompt rendering")
 class TestPromptCapsLogSize:
-    @allure.story("Prompt rendering")
     @allure.title("Long scene logs are capped to the most recent N entries; earliest are dropped")
     def test_long_log_keeps_only_recent_tail(self):
         gs = _make_gs()
@@ -169,7 +167,6 @@ class TestPromptCapsLogSize:
         # The first ~75 entries must have been dropped from the render.
         assert "player utterance number 50" not in prompt
 
-    @allure.story("Prompt rendering")
     @allure.title("Per-entry description is truncated so a runaway entry cannot blow up the prompt")
     def test_long_description_is_truncated(self):
         gs = _make_gs()

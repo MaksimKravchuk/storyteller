@@ -16,6 +16,9 @@ from llm.anthropic_client import AnthropicClient, _call_with_retry
 from llm.base_client import OutputFormat
 from llm.message import Tool
 
+
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Anthropic client")]
+
 _ANTHROPIC_CTOR = "anthropic.AsyncAnthropic"
 _MODEL = "claude-sonnet-4-20250514"
 
@@ -84,8 +87,6 @@ def _user_msg(body: str = "hi") -> msg.Message:
     return msg.Message(role=msg.Role.USER, body=body)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Anthropic client")
 class TestAnthropicClient:
     @allure.story("Constructor")
     @allure.title("AnthropicClient instantiates AsyncAnthropic with the supplied api_key on construction")

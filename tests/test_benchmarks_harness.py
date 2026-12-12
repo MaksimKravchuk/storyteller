@@ -44,22 +44,21 @@ def _good_elements() -> tuple[Element, ...]:
     )
 
 
+@allure.story("Type invariants")
 class TestDeterministicResult:
-    @allure.story("Type invariants")
     @allure.title("DeterministicResult rejects negative awarded values at construction")
     def test_negative_awarded_raises(self):
         with pytest.raises(ValueError, match="non-negative"):
             DeterministicResult(awarded=-1, reason="bad")
 
-    @allure.story("Type invariants")
     @allure.title("DeterministicResult accepts zero and positive awarded values")
     def test_zero_and_positive_allowed(self):
         DeterministicResult(awarded=0, reason="none")
         DeterministicResult(awarded=3, reason="full")
 
 
+@allure.story("Type invariants")
 class TestElementValidation:
-    @allure.story("Type invariants")
     @allure.title("Element rejects a non-positive base_value at construction")
     def test_zero_base_value_raises(self):
         with pytest.raises(ValueError, match="base_value must be positive"):
@@ -71,7 +70,6 @@ class TestElementValidation:
                 check=lambda _c, _s: DeterministicResult(awarded=0, reason=""),
             )
 
-    @allure.story("Type invariants")
     @allure.title("Element rejects a deterministic kind paired with an EvidencePromptSpec check")
     def test_deterministic_kind_with_spec_check_raises(self):
         with pytest.raises(TypeError, match="callable check"):
@@ -83,7 +81,6 @@ class TestElementValidation:
                 check=EvidencePromptSpec(scenario_brief="", question=""),
             )
 
-    @allure.story("Type invariants")
     @allure.title("Element rejects an evidence_llm kind paired with a callable check")
     def test_evidence_kind_with_callable_check_raises(self):
         with pytest.raises(TypeError, match="EvidencePromptSpec"):
@@ -96,8 +93,8 @@ class TestElementValidation:
             )
 
 
+@allure.story("Type invariants")
 class TestScenarioValidation:
-    @allure.story("Type invariants")
     @allure.title("Scenario rejects an empty script at construction")
     def test_empty_script_raises(self):
         with pytest.raises(ValueError, match="at least one script turn"):
@@ -109,7 +106,6 @@ class TestScenarioValidation:
                 elements=_good_elements(),
             )
 
-    @allure.story("Type invariants")
     @allure.title("Scenario rejects an empty elements tuple at construction")
     def test_empty_elements_raises(self):
         with pytest.raises(ValueError, match="at least one element"):
@@ -121,7 +117,6 @@ class TestScenarioValidation:
                 elements=(),
             )
 
-    @allure.story("Type invariants")
     @allure.title("Scenario rejects duplicate element ids that would corrupt report aggregation")
     def test_duplicate_element_ids_raise(self):
         duplicate = Element(
@@ -172,8 +167,8 @@ def _outputs() -> TurnOutputs:
     return TurnOutputs(dialogue=[DialogueEntry(npc_name="Marcus", response="Hi")])
 
 
+@allure.story("Narrator capture")
 class TestNarratorCaptureAttach:
-    @allure.story("Narrator capture")
     @allure.title("attach raises RuntimeError when the engine has no restored director to wrap")
     def test_attach_without_director_raises(self):
         engine = _StubEngine(director=None)
@@ -182,7 +177,6 @@ class TestNarratorCaptureAttach:
         with pytest.raises(RuntimeError, match="running engine"):
             capture.attach(engine)
 
-    @allure.story("Narrator capture")
     @allure.title("attach swaps the narrator's execute with a wrapper that records TurnOutputs payloads")
     @pytest.mark.asyncio
     async def test_attach_wraps_execute_and_records_payloads(self):
@@ -197,7 +191,6 @@ class TestNarratorCaptureAttach:
         assert result == "narration-1"
         assert capture.outputs == [payload]
 
-    @allure.story("Narrator capture")
     @allure.title("attach ignores non-TurnOutputs inputs but still forwards them to the real narrator")
     @pytest.mark.asyncio
     async def test_non_turn_outputs_input_forwarded_but_not_buffered(self):
@@ -212,8 +205,8 @@ class TestNarratorCaptureAttach:
         assert capture.outputs == []
 
 
+@allure.story("Narrator capture")
 class TestNarratorCapturePopNext:
-    @allure.story("Narrator capture")
     @allure.title("pop_next returns buffered payloads in FIFO order")
     @pytest.mark.asyncio
     async def test_pop_next_fifo(self):
@@ -229,7 +222,6 @@ class TestNarratorCapturePopNext:
         assert capture.pop_next() is first_payload
         assert capture.pop_next() is second_payload
 
-    @allure.story("Narrator capture")
     @allure.title("pop_next raises IndexError when the buffer is empty so short-circuit turns fail loudly")
     def test_pop_next_empty_raises(self):
         capture = NarratorCapture()

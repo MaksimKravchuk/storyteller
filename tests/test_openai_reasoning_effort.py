@@ -22,6 +22,7 @@ pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("OpenAI client — reasoning effort"),
     allure.story("Reasoning effort"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -29,7 +30,6 @@ pytestmark = [
     "gpt-6-luna tool-call requests pin reasoning_effort to none so temperature and Chat Completions "
     "function calling stay valid",
 )
-@pytest.mark.asyncio
 async def test_gpt6_luna_pins_reasoning_effort_none() -> None:
     sdk_class, create_mock = _install_sdk_mock()
     tool = Tool(name="move", description="Player moves.", parameters_schema={"type": "object", "properties": {}})
@@ -48,7 +48,6 @@ async def test_gpt6_luna_pins_reasoning_effort_none() -> None:
 
 @allure.title("Models that already default to no reasoning are sent without a reasoning_effort field")
 @pytest.mark.parametrize("model", ["gpt-5.4-mini", "gpt-4", "deepseek-chat"])
-@pytest.mark.asyncio
 async def test_other_models_omit_reasoning_effort(model: str) -> None:
     sdk_class, create_mock = _install_sdk_mock()
     with patch(_OPENAI_CTOR, sdk_class):
@@ -59,7 +58,6 @@ async def test_other_models_omit_reasoning_effort(model: str) -> None:
 
 @allure.title("Every default role model reaches the OpenAI wire with reasoning_effort pinned to none")
 @pytest.mark.parametrize("role_field", _ROLE_MODEL_FIELDS)
-@pytest.mark.asyncio
 async def test_default_role_model_pins_reasoning_none_on_wire(role_field: str) -> None:
     sdk_class, create_mock = _install_sdk_mock()
     model_config = resolve_model_config(Config.model_fields[role_field].default)
@@ -71,7 +69,6 @@ async def test_default_role_model_pins_reasoning_none_on_wire(role_field: str) -
 
 @allure.title("Reasoning-only GPT-6 models get reasoning_effort=low and no temperature, which they reject")
 @pytest.mark.parametrize("model", ["gpt-6-astra", "gpt-6.1-sol"])
-@pytest.mark.asyncio
 async def test_reasoning_only_models_send_low_effort_without_temperature(model: str) -> None:
     sdk_class, create_mock = _install_sdk_mock()
     with patch(_OPENAI_CTOR, sdk_class):

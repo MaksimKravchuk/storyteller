@@ -19,6 +19,7 @@ from db.repo_settings import AdminSettingsStore
 pytestmark = [
     allure.epic("Admin panel"),
     allure.feature("Model overrides"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -35,7 +36,6 @@ def _make_store_with_rows(rows: list[dict]) -> AdminSettingsStore:
 
 @allure.story("get_model_overrides")
 @allure.title("get_model_overrides returns empty dict when no rows are stored")
-@pytest.mark.asyncio
 async def test_empty_returns_empty_dict() -> None:
     store = _make_store_with_rows([])
     assert await store.get_model_overrides() == {}
@@ -43,7 +43,6 @@ async def test_empty_returns_empty_dict() -> None:
 
 @allure.story("get_model_overrides")
 @allure.title("get_model_overrides strips the 'model.' prefix from the key and maps rows to tuples")
-@pytest.mark.asyncio
 async def test_rows_are_mapped_to_role_tuples() -> None:
     store = _make_store_with_rows(
         [
@@ -60,7 +59,6 @@ async def test_rows_are_mapped_to_role_tuples() -> None:
 
 @allure.story("set_model")
 @allure.title("set_model runs an UPSERT-shaped statement through the session")
-@pytest.mark.asyncio
 async def test_set_model_issues_statement() -> None:
     session = AsyncMock()
     store = AdminSettingsStore(session)
@@ -84,7 +82,6 @@ _INVALID_PAYLOADS = (
 
 @allure.story("set_model")
 @allure.title("set_model rejects invalid inputs with ValueError before touching the session")
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("role", "provider", "model_id", "expected_match"),
     [(args[0], args[1], args[2], err) for _label, args, err in _INVALID_PAYLOADS],

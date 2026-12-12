@@ -12,6 +12,9 @@ from models import game_state as _gs, location as _loc, npc_card as _npc, scene 
 from tests._log_helpers import capture_warnings
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("Narrator & UI"), allure.feature("Visible entities collector")]
+
 _NPC_1 = make_uuid("npc-1")
 _NPC_2 = make_uuid("npc-2")
 _NPC_MISSING = make_uuid("npc-missing")
@@ -44,8 +47,6 @@ def _register_npc(
     return npc
 
 
-@allure.epic("Narrator & UI")
-@allure.feature("Visible entities collector")
 class TestCollectVisibleEntities:
     @allure.story("Unknown NPC")
     @allure.title("Unknown NPCs render under their short_descriptor, not the canonical name")

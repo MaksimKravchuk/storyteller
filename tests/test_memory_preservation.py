@@ -34,6 +34,7 @@ from tests._uuid_helpers import make_uuid
 pytestmark = [
     allure.epic("Knowledge Graph"),
     allure.feature("Departure memory preservation"),
+    allure.story("preserve_departing_npc_memories"),
 ]
 
 _CITY_ID = make_uuid("loc-city-rome")
@@ -157,7 +158,6 @@ def _hearsay_nodes_at(graph: KnowledgeGraph, location_id: UUID) -> list[Knowledg
     ]
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("NPC with no WITNESSED memories: preservation is a no-op")
 def test_no_memories_returns_empty() -> None:
     game_state = _build_city_state()
@@ -170,7 +170,6 @@ def test_no_memories_returns_empty() -> None:
     assert _hearsay_nodes_at(graph, _FORUM_ID) == []
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Single session memory propagates as HEARSAY to same-city non-witnesses with TOLD_BY")
 def test_single_session_memory_propagates_to_same_city_non_witnesses() -> None:
     game_state = _build_city_state()
@@ -209,7 +208,6 @@ def test_single_session_memory_propagates_to_same_city_non_witnesses() -> None:
     assert memory.uuid in bartender_targets
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Historical-canon memories are never propagated on departure")
 def test_historical_canon_memories_not_propagated() -> None:
     game_state = _build_city_state()
@@ -230,7 +228,6 @@ def test_historical_canon_memories_not_propagated() -> None:
     assert not _was_propagated(graph, _BARTENDER_ID, historical.uuid)
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Hearsay-source memories linked via WITNESSED are skipped (only personal experience propagates)")
 def test_hearsay_source_memories_skipped() -> None:
     game_state = _build_city_state()
@@ -250,7 +247,6 @@ def test_hearsay_source_memories_skipped() -> None:
     assert created_ids == []
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Witness edges already tagged propagated_on_departure are skipped")
 def test_pre_tagged_witness_edge_is_skipped() -> None:
     game_state = _build_city_state()
@@ -262,7 +258,6 @@ def test_pre_tagged_witness_edge_is_skipped() -> None:
     assert created_ids == []
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Calling preserve twice is idempotent — the tag blocks the second pass")
 def test_second_call_is_idempotent() -> None:
     game_state = _build_city_state()
@@ -279,7 +274,6 @@ def test_second_call_is_idempotent() -> None:
     assert len(_hearsay_nodes_at(graph, _FORUM_ID)) == 1
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Memories with empty or whitespace-only text are skipped")
 def test_empty_text_memory_is_skipped() -> None:
     game_state = _build_city_state()
@@ -291,7 +285,6 @@ def test_empty_text_memory_is_skipped() -> None:
     assert created_ids == []
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("A memory with literally empty text is skipped (empty-string fallback must stay empty)")
 def test_zero_length_text_memory_is_skipped() -> None:
     game_state = _build_city_state()
@@ -306,7 +299,6 @@ def test_zero_length_text_memory_is_skipped() -> None:
     assert created_ids == []
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Propagated hearsay nodes carry the departure game_clock as their timestamp")
 def test_hearsay_timestamp_is_game_clock() -> None:
     game_state = _build_city_state()
@@ -326,7 +318,6 @@ def test_hearsay_timestamp_is_game_clock() -> None:
         assert hearsay.timestamp == departure_clock
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("A propagatable memory with no timestamp sorts as oldest without raising")
 def test_untimestamped_memory_sorts_as_oldest() -> None:
     game_state = _build_city_state()
@@ -348,7 +339,6 @@ def test_untimestamped_memory_sorts_as_oldest() -> None:
     assert dated.text in propagated_texts
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Isolated scene with no recipients still tags memories to avoid re-scanning")
 def test_no_recipients_still_tags_memories() -> None:
     game_state = make_game_state()
@@ -379,7 +369,6 @@ def test_no_recipients_still_tags_memories() -> None:
     assert _was_propagated(graph, _BARTENDER_ID, memory.uuid)
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Unknown scene_location_id is handled gracefully (no recipients, no crash)")
 def test_scene_location_not_in_locations_map() -> None:
     game_state = _build_city_state()
@@ -393,7 +382,6 @@ def test_scene_location_not_in_locations_map() -> None:
     assert _was_propagated(graph, _BARTENDER_ID, memory.uuid)
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Memory count is capped at _MAX_MEMORIES_PER_DEPARTURE (newest first)")
 def test_memory_count_capped_newest_first() -> None:
     game_state = _build_city_state()
@@ -418,7 +406,6 @@ def test_memory_count_capped_newest_first() -> None:
     assert "memory #{0}".format(over_cap - 1) in propagated_texts
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Non-WITNESSED outgoing edges on the NPC are ignored")
 def test_non_witnessed_edges_ignored() -> None:
     game_state = _build_city_state()
@@ -443,7 +430,6 @@ def test_non_witnessed_edges_ignored() -> None:
         assert hearsay.text == session_memory.text
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Propagated hearsay surfaces via KnowledgeQueryEngine.get_context_for_npc on the recipient")
 def test_propagated_hearsay_surfaces_in_recipient_context() -> None:
     """KER-9 acceptance criterion: evicted NPC's memory must be findable via the rumor channel."""
@@ -463,7 +449,6 @@ def test_propagated_hearsay_surfaces_in_recipient_context() -> None:
     assert _MEMORY_TEXT in merchant_context
 
 
-@allure.story("preserve_departing_npc_memories")
 @allure.title("Co-witnesses sharing one canonical memory each propagate hearsay independently on departure")
 def test_cowitnesses_propagate_independently_on_their_own_departure() -> None:
     """Per-edge idempotency: a shared canonical node must not let the

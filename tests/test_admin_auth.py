@@ -19,7 +19,7 @@ _HTTP_FORBIDDEN = 403
 _BEARER_TOKEN = "Bearer valid.jwt"
 _CLAIMS = SupabaseClaims(sub="user-1", email="max@example.com")
 
-pytestmark = [allure.epic("Player Interfaces"), allure.feature("Admin authentication")]
+pytestmark = [allure.epic("Player Interfaces"), allure.feature("Admin authentication"), pytest.mark.asyncio]
 
 
 @pytest.fixture
@@ -54,7 +54,6 @@ async def _get_sessions(cfg: Config, verify: AsyncMock | None = None) -> int:
 
 @allure.story("Admin role required")
 @allure.title("Admin API returns 401 when no session token is sent")
-@pytest.mark.asyncio
 async def test_rejects_missing_auth(auth_cfg: Config) -> None:
     async with admin_client(_make_app(auth_cfg)) as client:
         resp = await client.get(_API_SESSIONS)
@@ -64,14 +63,12 @@ async def test_rejects_missing_auth(auth_cfg: Config) -> None:
 
 @allure.story("Admin role required")
 @allure.title("Admin API returns 401 when the Supabase token fails verification")
-@pytest.mark.asyncio
 async def test_rejects_invalid_token(auth_cfg: Config) -> None:
     assert await _get_sessions(auth_cfg, AsyncMock(side_effect=ValueError("bad"))) == _HTTP_UNAUTHORIZED
 
 
 @allure.story("Admin role required")
 @allure.title("Admin API returns 403 for a signed-in account without the admin role, or with no account yet")
-@pytest.mark.asyncio
 @pytest.mark.parametrize("account", [{"is_admin": False}, None])
 async def test_rejects_non_admin(auth_cfg: Config, mock_repo: AsyncMock, account: dict[str, Any] | None) -> None:
     mock_repo.accounts.get_by_supabase_user_id.return_value = account
@@ -81,7 +78,6 @@ async def test_rejects_non_admin(auth_cfg: Config, mock_repo: AsyncMock, account
 
 @allure.story("Admin role accepted")
 @allure.title("Admin API lets an account with the admin role through")
-@pytest.mark.asyncio
 async def test_allows_admin(auth_cfg: Config, mock_repo: AsyncMock) -> None:
     mock_repo.accounts.get_by_supabase_user_id.return_value = {"is_admin": True}
     assert await _get_sessions(auth_cfg) == _HTTP_OK

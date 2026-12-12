@@ -64,10 +64,10 @@ def _make_narrator() -> Narrator:
     return Narrator(llm_client=llm_client, language="English")
 
 
+@pytest.mark.asyncio
 class TestNarratorSceneType:
     @allure.story("Scene type selection")
     @allure.title("Narrator receives NEW_SCENE marker when the turn introduces a fresh location")
-    @pytest.mark.asyncio
     async def test_new_scene_passes_scene_type_new(self):
         narrator = _make_narrator()
         gs = _make_game_state()
@@ -83,7 +83,6 @@ class TestNarratorSceneType:
 
     @allure.story("Scene type selection")
     @allure.title("Narrator receives CONTINUATION marker when the turn extends the current scene")
-    @pytest.mark.asyncio
     async def test_continuation_passes_scene_type(self):
         narrator = _make_narrator()
         gs = _make_game_state()
@@ -98,7 +97,6 @@ class TestNarratorSceneType:
 
     @allure.story("Scene type selection")
     @allure.title("New-scene prompt includes the scene's ambient atmosphere description")
-    @pytest.mark.asyncio
     async def test_new_scene_includes_ambient_description(self):
         narrator = _make_narrator()
         gs = _make_game_state()
@@ -114,7 +112,6 @@ class TestNarratorSceneType:
 
     @allure.story("Scene type selection")
     @allure.title("Continuation prompt omits scene description and atmosphere to avoid re-describing the setting")
-    @pytest.mark.asyncio
     async def test_continuation_excludes_scene_description(self):
         narrator = _make_narrator()
         gs = _make_game_state()
@@ -134,7 +131,6 @@ class TestNarratorSceneType:
 
     @allure.story("Dialogue rendering")
     @allure.title("Continuation prompt surfaces NPC dialogue lines in 'Name says: text' format")
-    @pytest.mark.asyncio
     async def test_continuation_with_dialogue_only(self):
         narrator = _make_narrator()
         gs = _make_game_state()
@@ -151,10 +147,10 @@ class TestNarratorSceneType:
         assert "Atmosphere:" not in user_msg
 
 
+@allure.story("Scene history")
+@pytest.mark.asyncio
 class TestNarratorSceneHistory:
-    @allure.story("Scene history")
     @allure.title("Continuation prompt injects prior in-scene actions under a 'What happened earlier' heading")
-    @pytest.mark.asyncio
     async def test_continuation_includes_scene_history(self):
         """On CONTINUATION turns, scene history should appear in the prompt."""
         narrator = _make_narrator()
@@ -180,9 +176,7 @@ class TestNarratorSceneHistory:
         assert "punch guard" in user_msg
         assert "Guard blocks" in user_msg
 
-    @allure.story("Scene history")
     @allure.title("New-scene prompt ignores scene history because the prior scene is no longer relevant")
-    @pytest.mark.asyncio
     async def test_new_scene_ignores_scene_history(self):
         """On NEW_SCENE turns, scene history should NOT appear."""
         narrator = _make_narrator()
@@ -202,9 +196,7 @@ class TestNarratorSceneHistory:
         user_msg = _last_user_message(narrator)
         assert "What happened earlier" not in user_msg
 
-    @allure.story("Scene history")
     @allure.title("Continuation still renders dialogue even when there is no scene history to attach")
-    @pytest.mark.asyncio
     async def test_continuation_without_scene_history(self):
         """CONTINUATION with no scene_history should still work."""
         narrator = _make_narrator()
@@ -225,8 +217,8 @@ class TestNarratorSceneHistory:
         assert "Guard says: Hello." in user_msg
 
 
+@allure.story("System prompt")
 class TestNarratorSystemPrompt:
-    @allure.story("System prompt")
     @allure.title("Narrator system prompt documents both NEW SCENE and CONTINUATION narration modes")
     def test_system_prompt_has_scene_modes(self):
         """Verify the system prompt contains guidance for both modes."""
@@ -241,7 +233,6 @@ class TestNarratorSystemPrompt:
         assert "NEW SCENE" in rendered
         assert "CONTINUATION" in rendered
 
-    @allure.story("System prompt")
     @allure.title("Narrator system prompt renders player appearance and inventory when both are present")
     def test_system_prompt_renders_player_character_section(self):
         rendered = NARRATOR_SYSTEM.render(
@@ -256,8 +247,8 @@ class TestNarratorSystemPrompt:
         assert "phone, keys" in rendered
 
 
+@allure.story("Player character context")
 class TestNarratorContextKwargs:
-    @allure.story("Player character context")
     @allure.title("_build_narrator_context_kwargs always supplies player_appearance and player_inventory")
     def test_context_kwargs_include_player_vars(self):
         gs = _make_game_state()
@@ -269,7 +260,6 @@ class TestNarratorContextKwargs:
         assert kwargs["player_appearance"] == "grey hoodie"
         assert kwargs["player_inventory"] == "phone, keys"
 
-    @allure.story("Player character context")
     @allure.title("_build_narrator_context_kwargs falls back to neutral defaults when the player is anonymous")
     def test_context_kwargs_player_vars_default(self):
         gs = _make_game_state()
@@ -318,10 +308,10 @@ def _make_narrator_m() -> Narrator:
     return Narrator(llm_client=llm_client, language="English")
 
 
+@allure.story("Turn intent")
+@pytest.mark.asyncio
 class TestNarratorHonorsIntent:
-    @allure.story("Turn intent")
     @allure.title("Narrator prompt surfaces the player's stated intent alongside 'Honor this intent' guidance")
-    @pytest.mark.asyncio
     async def test_intent_renders_in_prompt(self):
         narrator = _make_narrator_m()
         gs = _make_game_state_m()
@@ -338,9 +328,7 @@ class TestNarratorHonorsIntent:
         assert _INTENT in user_msg
         assert "Honor this intent" in user_msg
 
-    @allure.story("Turn intent")
     @allure.title("Narrator prompt omits the turn-intent section when TurnOutputs.intent is None")
-    @pytest.mark.asyncio
     async def test_intent_section_skipped_when_absent(self):
         narrator = _make_narrator_m()
         gs = _make_game_state_m()

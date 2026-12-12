@@ -19,6 +19,7 @@ from tests.test_web_api import _empty_character, _sample_world
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
+    allure.story("Streamed turn"),
 ]
 
 _URL = "/api/games/game-1/actions/stream"
@@ -70,7 +71,6 @@ def client():
         app.dependency_overrides.clear()
 
 
-@allure.story("Streamed turn")
 @allure.title("Streamed turn emits stage and delta events, then done with the full ActionResponse")
 def test_stream_happy_path(client) -> None:
     with patch.object(service, "process_turn_for_player", new=AsyncMock(side_effect=_fake_turn)):
@@ -86,7 +86,6 @@ def test_stream_happy_path(client) -> None:
     ]
 
 
-@allure.story("Streamed turn")
 @allure.title("A service error becomes one error event carrying the status the plain route would return")
 def test_stream_maps_service_error(client) -> None:
     failing = AsyncMock(side_effect=service.GameNotFoundError("p"))
@@ -96,7 +95,6 @@ def test_stream_maps_service_error(client) -> None:
     assert _events(response.text) == [("error", {"status": 404, "detail": "No active game"})]
 
 
-@allure.story("Streamed turn")
 @allure.title("An unexpected failure becomes a generic 500 error event without leaking internals")
 def test_stream_maps_unexpected_error(client) -> None:
     failing = AsyncMock(side_effect=RuntimeError("db exploded"))
@@ -111,7 +109,6 @@ def test_stream_maps_unexpected_error(client) -> None:
     assert "exploded" not in payload["detail"]
 
 
-@allure.story("Streamed turn")
 @allure.title("A disconnect mid-frame still waits for the turn before the response (and its DB session) ends")
 @pytest.mark.asyncio
 async def test_stream_disconnect_waits_for_turn() -> None:

@@ -24,7 +24,7 @@ from models import location as location_mod, scene as scene_mod
 from tests.director_helpers import make_game_state, make_uuid, setup_npc
 
 
-pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Object interaction persistence")]
+pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Object interaction persistence"), pytest.mark.asyncio]
 
 MemoryManager = _km.MemoryManager
 KnowledgeQueryEngine = _kq.KnowledgeQueryEngine
@@ -60,7 +60,6 @@ def _memory_manager_with_stub_llm(graph) -> MemoryManager:
 class TestApplyObjectInteractions:
     @allure.story("Narration + delta")
     @allure.title("apply_object_interactions returns narration strings and writes a scene_state delta to the graph")
-    @pytest.mark.asyncio
     async def test_persists_delta_and_returns_narration(self):
         gs = make_game_state()
         gs.current_scene = scene_mod.Scene(
@@ -91,7 +90,6 @@ class TestApplyObjectInteractions:
 
     @allure.story("Witness memories")
     @allure.title("apply_object_interactions emits a personal memory for every initialised scene NPC")
-    @pytest.mark.asyncio
     async def test_emits_witness_memories_for_scene_npcs(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_UUID, name="Livia", occupation="innkeeper")
@@ -124,7 +122,6 @@ class TestApplyObjectInteractions:
 
     @allure.story("Empty delta")
     @allure.title("apply_object_interactions skips the graph write when the LLM returns an empty delta")
-    @pytest.mark.asyncio
     async def test_empty_delta_skips_graph_write(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_UUID, name="Livia", occupation="innkeeper")
@@ -159,7 +156,6 @@ class TestApplyObjectInteractions:
 
     @allure.story("Witness memories")
     @allure.title("apply_object_interactions adds the witness-memory node UUID to player.learned_facts")
-    @pytest.mark.asyncio
     async def test_records_learned_fact_for_player(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_UUID, name="Livia", occupation="innkeeper")
@@ -193,7 +189,6 @@ class TestApplyObjectInteractions:
 
     @allure.story("No item generator wired")
     @allure.title("apply_object_interactions returns early when the cast has no item_generator")
-    @pytest.mark.asyncio
     async def test_no_item_generator_returns_empty(self):
         gs = make_game_state()
         memory_manager = _memory_manager_with_stub_llm(gs.knowledge_graph)
@@ -203,7 +198,6 @@ class TestApplyObjectInteractions:
 
     @allure.story("Empty target list")
     @allure.title("apply_object_interactions returns early when the target list is empty")
-    @pytest.mark.asyncio
     async def test_empty_targets_returns_empty(self):
         gs = make_game_state()
         item_gen = _stub_item_generator(item_resp.ObjectInteractionResponse())
@@ -215,7 +209,6 @@ class TestApplyObjectInteractions:
 
     @allure.story("Uninitialised scene stubs")
     @allure.title("apply_object_interactions does not emit witness memories for uninitialised scene NPC stubs")
-    @pytest.mark.asyncio
     async def test_uninitialised_scene_stub_skipped(self):
         gs = make_game_state()
         gs.current_scene = scene_mod.Scene(
@@ -246,7 +239,6 @@ class TestSceneBuilderDeltaInjection:
         "A scene_state delta written at location A reaches the Scene Builder prompt "
         "when the player later returns to A (KER-13 regression)",
     )
-    @pytest.mark.asyncio
     async def test_delta_survives_move_away_and_return(self):
         """KER-13 primary regression.
 
@@ -323,6 +315,7 @@ class TestSceneBuilderDeltaInjection:
         assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == 1
 
 
+@allure.story("Dual-sink persistence")
 class TestApplyObjectInteractionsDualSink:
     """KER-16 — ``_persist_delta`` must write the knowledge-graph delta
     and the typed ``Location.object_states`` entry in lockstep so the
@@ -330,9 +323,7 @@ class TestApplyObjectInteractionsDualSink:
     ``known_object_states`` block never disagree.
     """
 
-    @allure.story("Dual-sink persistence")
     @allure.title("apply_object_interactions writes the delta into Location.object_states alongside the graph delta")
-    @pytest.mark.asyncio
     async def test_writes_typed_channel_and_graph(self):
         gs = make_game_state()
         gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor")
@@ -356,9 +347,7 @@ class TestApplyObjectInteractionsDualSink:
         assert gs.locations[_TAVERN].object_states == {"window": "The front window is broken."}
         assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == 1
 
-    @allure.story("Dual-sink persistence")
     @allure.title("apply_object_interactions normalizes paraphrased object keys to a single object_states slot")
-    @pytest.mark.asyncio
     async def test_normalizes_paraphrased_keys(self):
         gs = make_game_state()
         gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor")
@@ -381,9 +370,7 @@ class TestApplyObjectInteractionsDualSink:
 
         assert gs.locations[_TAVERN].object_states == {"wooden shutter": "The wooden shutter is splintered."}
 
-    @allure.story("Dual-sink persistence")
     @allure.title("apply_object_interactions pairs multi-target deltas with their object keys in order")
-    @pytest.mark.asyncio
     async def test_multi_target_pairing(self):
         gs = make_game_state()
         gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor")
@@ -415,9 +402,7 @@ class TestApplyObjectInteractionsDualSink:
             "door": "The door is splintered.",
         }
 
-    @allure.story("Dual-sink persistence")
     @allure.title("apply_object_interactions skips both sinks when the resolved object_key is empty")
-    @pytest.mark.asyncio
     async def test_empty_object_key_skips_both_sinks(self):
         gs = make_game_state()
         gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor")
@@ -438,9 +423,7 @@ class TestApplyObjectInteractionsDualSink:
         assert gs.locations[_TAVERN].object_states == {}
         assert _deltas_at(gs.knowledge_graph, _TAVERN) == []
 
-    @allure.story("Dual-sink persistence")
     @allure.title("apply_object_interactions keeps the graph write loud when the scene's location is unregistered")
-    @pytest.mark.asyncio
     async def test_missing_location_logs_but_writes_graph(self):
         gs = make_game_state()
         gs.current_scene = scene_mod.Scene(location_id=_GHOST, description="Nowhere.")

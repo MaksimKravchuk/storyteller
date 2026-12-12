@@ -25,15 +25,15 @@ from tests._poster_helpers import (
     stored_playbill,
 )
 
+_STORY = "Story posters"
+
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
+    allure.story(_STORY),
 ]
 
-_STORY = "Story posters"
 
-
-@allure.story(_STORY)
 @allure.title("poster_prompt paints the hero and place but never names the cast")
 def test_prompt_uses_hero_and_place_not_cast() -> None:
     prompt = service_poster.poster_prompt(playbill())
@@ -45,7 +45,6 @@ def test_prompt_uses_hero_and_place_not_cast() -> None:
     assert "No text" in prompt
 
 
-@allure.story(_STORY)
 @allure.title("posters_available needs both the operator flag and an OpenAI key")
 @pytest.mark.parametrize(
     ("enabled", "api_key", "expected"),
@@ -56,7 +55,6 @@ def test_posters_available(enabled: bool, api_key: str | None, expected: bool) -
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster stores the image, logs its cost as a PosterIllustrator call, and commits")
 async def test_illustrate_stores_logs_and_commits() -> None:
     repo, client = fake_repo(), fake_painter()
@@ -76,7 +74,6 @@ async def test_illustrate_stores_logs_and_commits() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster counts this player's paintings over the last day")
 async def test_illustrate_counts_recent_paintings() -> None:
     repo = fake_repo()
@@ -90,7 +87,6 @@ async def test_illustrate_counts_recent_paintings() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster paints under a poster-only lock so turns never wait on it")
 async def test_illustrate_uses_poster_lock() -> None:
     lock = MagicMock()
@@ -102,7 +98,6 @@ async def test_illustrate_uses_poster_lock() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster refuses before any paid call when illustrations are unavailable")
 @pytest.mark.parametrize(("enabled", "api_key"), [(False, "sk-test"), (True, None)])
 async def test_illustrate_unavailable(enabled: bool, api_key: str | None) -> None:
@@ -115,7 +110,6 @@ async def test_illustrate_unavailable(enabled: bool, api_key: str | None) -> Non
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster hides stories the player does not own")
 async def test_illustrate_not_owned() -> None:
     client = fake_painter()
@@ -127,7 +121,6 @@ async def test_illustrate_not_owned() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster refuses stories without a playbill or with an illustration already")
 @pytest.mark.parametrize(
     ("stored", "error"),
@@ -143,7 +136,6 @@ async def test_illustrate_needs_bare_playbill(stored: tuple[dict, bool] | None, 
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster stops at the daily quota before paying for an image")
 async def test_illustrate_quota_reached() -> None:
     client = fake_painter()
@@ -155,7 +147,6 @@ async def test_illustrate_quota_reached() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster refuses a flagged prompt through the shared moderation path")
 async def test_illustrate_moderation_flagged() -> None:
     client = fake_painter()
@@ -170,7 +161,6 @@ async def test_illustrate_moderation_flagged() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster reports a provider failure without storing, logging, or committing")
 async def test_illustrate_provider_failure() -> None:
     repo = fake_repo()
@@ -185,7 +175,6 @@ async def test_illustrate_provider_failure() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster keeps the first illustration but still logs the cost of an unstored one")
 async def test_illustrate_unstored_image_is_still_cost_logged() -> None:
     repo = fake_repo()
@@ -200,7 +189,6 @@ async def test_illustrate_unstored_image_is_still_cost_logged() -> None:
 
 
 @pytest.mark.asyncio
-@allure.story(_STORY)
 @allure.title("illustrate_poster commits the paid image's cost before a storage failure can lose it")
 async def test_illustrate_commits_cost_before_storing() -> None:
     repo = fake_repo()
@@ -225,7 +213,6 @@ def poster_client() -> Iterator[TestClient]:
         app.dependency_overrides.clear()
 
 
-@allure.story(_STORY)
 @allure.title("POST /api/games/{id}/poster returns 201 once the illustration is stored")
 def test_route_paint_created(poster_client: TestClient) -> None:
     with patch.object(service_poster, "illustrate_poster", new=AsyncMock()):
@@ -235,7 +222,6 @@ def test_route_paint_created(poster_client: TestClient) -> None:
     assert response.json() == {"has_poster_image": True}
 
 
-@allure.story(_STORY)
 @allure.title("POST /api/games/{id}/poster maps each refusal to a player-safe status")
 @pytest.mark.parametrize(
     ("error", "status_code"),
@@ -259,7 +245,6 @@ def test_route_paint_errors(poster_client: TestClient, error: Exception, status_
     assert "Traceback" not in response.text
 
 
-@allure.story(_STORY)
 @allure.title("GET /api/games/{id}/poster serves the stored image as an immutable private resource")
 def test_route_get_image(poster_client: TestClient) -> None:
     response = poster_client.get("/api/games/game-1/poster")
@@ -270,7 +255,6 @@ def test_route_get_image(poster_client: TestClient) -> None:
     assert response.headers["cache-control"] == "private, max-age=31536000, immutable"
 
 
-@allure.story(_STORY)
 @allure.title("GET /api/games/{id}/poster is 404 when the player's story has no illustration")
 def test_route_get_image_missing(poster_client: TestClient) -> None:
     repo = app.dependency_overrides[deps.get_repo]()

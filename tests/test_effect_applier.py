@@ -84,8 +84,8 @@ class TestChangeStatusEffect:
         assert npc.physical_status == "wounded left arm"
 
 
+@allure.story("Move NPC")
 class TestMoveNpcEffect:
-    @allure.story("Move NPC")
     @allure.title("MOVE_NPC removes the NPC from the old location and adds them to the new one")
     def test_moves_between_locations(self):
         npc = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
@@ -105,7 +105,6 @@ class TestMoveNpcEffect:
         assert npc.uuid not in gs.locations[_LOC_1].npcs_present
         assert npc.uuid in gs.locations[_LOC_2].npcs_present
 
-    @allure.story("Move NPC")
     @allure.title("MOVE_NPC into the current scene's location adds the NPC to scene.npcs_present")
     def test_adds_npc_to_current_scene_on_arrival(self):
         npc = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
@@ -124,7 +123,6 @@ class TestMoveNpcEffect:
 
         assert any(snpc.uuid == npc.uuid for snpc in gs.current_scene.npcs_present)
 
-    @allure.story("Move NPC")
     @allure.title("MOVE_NPC does not duplicate a scene NPC entry when the NPC is already present")
     def test_does_not_duplicate_scene_npc(self):
         npc = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
@@ -146,7 +144,6 @@ class TestMoveNpcEffect:
 
         assert sum(1 for snpc in gs.current_scene.npcs_present if snpc.uuid == npc.uuid) == 1
 
-    @allure.story("Move NPC")
     @allure.title("MOVE_NPC is silently ignored when the target NPC does not exist")
     def test_noop_on_missing_npc(self):
         gs = make_game_state()
@@ -223,8 +220,8 @@ class TestItemEffects:
         assert npc.inventory == ["shield"]
 
 
+@allure.story("Add knowledge")
 class TestAddKnowledgeEffect:
-    @allure.story("Add knowledge")
     @allure.title("ADD_KNOWLEDGE inserts a FACT KnowledgeNode into the graph with scope/tags/location")
     def test_adds_node_with_scope_and_tags(self):
         gs = make_game_state()
@@ -252,7 +249,6 @@ class TestAddKnowledgeEffect:
         assert nodes[0].tags == ["news"]
         assert nodes[0].location_id == _LOC_1
 
-    @allure.story("Add knowledge")
     @allure.title("ADD_KNOWLEDGE defaults to LOCAL scope when 'scope' is omitted")
     def test_defaults_to_local_scope(self):
         graph = KnowledgeGraph()
@@ -265,7 +261,6 @@ class TestAddKnowledgeEffect:
         )
         assert graph.all_nodes()[0].scope == KnowledgeScope.LOCAL
 
-    @allure.story("Add knowledge")
     @allure.title("ADD_KNOWLEDGE is a no-op when content is empty")
     def test_empty_content_is_noop(self):
         graph = KnowledgeGraph()
@@ -278,7 +273,6 @@ class TestAddKnowledgeEffect:
         )
         assert graph.all_nodes() == []
 
-    @allure.story("Add knowledge")
     @allure.title("ADD_KNOWLEDGE writes nothing when the content key is absent entirely")
     def test_missing_content_key_is_noop(self):
         graph = KnowledgeGraph()
@@ -288,8 +282,8 @@ class TestAddKnowledgeEffect:
         assert graph.all_nodes() == []
 
 
+@allure.story("Change attribute")
 class TestChangeAttributeEffect:
-    @allure.story("Change attribute")
     @allure.title("CHANGE_ATTRIBUTE updates an NPC's attribute dict in place")
     def test_updates_attribute(self):
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
@@ -304,7 +298,6 @@ class TestChangeAttributeEffect:
         )
         assert npc.attributes["strength"] == 8
 
-    @allure.story("Change attribute")
     @allure.title("CHANGE_ATTRIBUTE is a no-op when attribute name is empty")
     def test_empty_attribute_is_noop(self):
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
@@ -320,8 +313,8 @@ class TestChangeAttributeEffect:
         assert npc.attributes == {"strength": 5}
 
 
+@allure.story("Remove NPC")
 class TestRemoveNpcEffect:
-    @allure.story("Remove NPC")
     @allure.title("REMOVE_NPC drops the NPC from game_state, its location, and the current scene")
     def test_removes_npc_fully(self):
         npc = NPCCard(name="Marcus", occupation="guard", location_id=_LOC_1)
@@ -341,7 +334,6 @@ class TestRemoveNpcEffect:
         assert npc.uuid not in gs.locations[_LOC_1].npcs_present
         assert all(snpc.uuid != npc.uuid for snpc in gs.current_scene.npcs_present)
 
-    @allure.story("Remove NPC")
     @allure.title("REMOVE_NPC targeting an unknown NPC is a silent no-op")
     def test_noop_on_missing_npc(self):
         gs = make_game_state()
@@ -383,6 +375,7 @@ _NPC_ID_CASES = (
 )
 
 
+@allure.story("npc_id resolution")
 class TestNpcIdResolution:
     """The npc_id effect_data key takes priority; target_id is only the fallback.
 
@@ -390,7 +383,6 @@ class TestNpcIdResolution:
     the resolution by making them differ, and by omitting npc_id entirely.
     """
 
-    @allure.story("npc_id resolution")
     @allure.title("{effect_type} applies to the npc_id NPC even when target_id points elsewhere")
     @pytest.mark.parametrize(("effect_type", "npc_fields", "data", "attr", "expected"), _NPC_ID_CASES)
     def test_prefers_npc_id_over_target_id(self, effect_type, npc_fields, data, attr, expected):
@@ -408,7 +400,6 @@ class TestNpcIdResolution:
         )
         assert getattr(npc, attr) == expected
 
-    @allure.story("npc_id resolution")
     @allure.title("{effect_type} falls back to target_id when no npc_id key is present")
     @pytest.mark.parametrize(("effect_type", "npc_fields", "data", "attr", "expected"), _NPC_ID_CASES)
     def test_falls_back_to_target_id(self, effect_type, npc_fields, data, attr, expected):
@@ -422,7 +413,6 @@ class TestNpcIdResolution:
         )
         assert getattr(npc, attr) == expected
 
-    @allure.story("npc_id resolution")
     @allure.title("{effect_type} with no payload key leaves the NPC's {attr} untouched")
     @pytest.mark.parametrize(
         ("effect_type", "npc_fields", "attr", "expected"),
@@ -444,8 +434,8 @@ class TestNpcIdResolution:
         assert getattr(npc, attr) == expected
 
 
+@allure.story("Attribute defaults")
 class TestChangeAttributeDefaults:
-    @allure.story("Attribute defaults")
     @allure.title("CHANGE_ATTRIBUTE with no value key writes the numeric default of 0")
     def test_missing_value_defaults_to_zero(self):
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
@@ -456,7 +446,6 @@ class TestChangeAttributeDefaults:
         )
         assert npc.attributes["strength"] == 0
 
-    @allure.story("Attribute defaults")
     @allure.title("CHANGE_ATTRIBUTE with no attribute key is a no-op")
     def test_missing_attribute_key_is_noop(self):
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
@@ -526,8 +515,8 @@ def _state_with_location(loc_id) -> GameState:
     return gs
 
 
+@allure.story("Object damage")
 class TestObjectDamageResolution:
-    @allure.story("Object damage")
     @allure.title("APPLY_OBJECT_DAMAGE uses the location_id key over target_id when both are present")
     def test_prefers_location_id_key_over_target_id(self):
         gs = _state_with_location(_LOC_1)
@@ -541,7 +530,6 @@ class TestObjectDamageResolution:
         )
         assert gs.locations[_LOC_1].object_states == {"window": "shattered"}
 
-    @allure.story("Object damage")
     @allure.title("APPLY_OBJECT_DAMAGE with no object_key records nothing")
     def test_missing_object_key_records_nothing(self):
         gs = _state_with_location(_LOC_1)
@@ -555,7 +543,6 @@ class TestObjectDamageResolution:
         )
         assert gs.locations[_LOC_1].object_states == {}
 
-    @allure.story("Object damage")
     @allure.title("APPLY_OBJECT_DAMAGE with no state_description records nothing")
     def test_missing_state_description_records_nothing(self):
         gs = _state_with_location(_LOC_1)

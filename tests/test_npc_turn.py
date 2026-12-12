@@ -107,10 +107,10 @@ class TestNPCTurnResolverInit:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
+@allure.story("Empty scene")
+@pytest.mark.asyncio
 class TestNPCTurnResolverEmptyScene:
-    @allure.story("Empty scene")
     @allure.title("With no current_scene at all, NPC turn resolution returns an empty action list")
-    @pytest.mark.asyncio
     async def test_no_scene_returns_empty(self):
         gs = make_game_state()
         gs.current_scene = None
@@ -118,9 +118,7 @@ class TestNPCTurnResolverEmptyScene:
         actions = await resolver.resolve_npc_turns("Player looked around.")
         assert actions == []
 
-    @allure.story("Empty scene")
     @allure.title("A scene with no NPCs present yields no NPC turn actions")
-    @pytest.mark.asyncio
     async def test_no_npcs_returns_empty(self):
         gs = make_game_state()
         gs.current_scene = Scene(location_id=make_uuid("empty"), description="Empty room.", npcs_present=[])
@@ -131,10 +129,10 @@ class TestNPCTurnResolverEmptyScene:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
+@allure.story("Action parsing")
+@pytest.mark.asyncio
 class TestNPCTurnResolverSingleNPC:
-    @allure.story("Action parsing")
     @allure.title("A single NPC returning an IDLE JSON turn yields one action with no contest roll")
-    @pytest.mark.asyncio
     async def test_single_npc_idle_action(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _GUARD)
@@ -152,9 +150,7 @@ class TestNPCTurnResolverSingleNPC:
         assert actions[0].action_type == "IDLE"
         assert actions[0].contest_roll is None
 
-    @allure.story("Action parsing")
     @allure.title("Every resolved NPC turn populates a non-empty action_description string")
-    @pytest.mark.asyncio
     async def test_npc_action_has_description(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _GUARD)
@@ -170,10 +166,10 @@ class TestNPCTurnResolverSingleNPC:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
+@allure.story("Incapacitation")
+@pytest.mark.asyncio
 class TestNPCTurnResolverSkipsIncapacitated:
-    @allure.story("Incapacitation")
     @allure.title("An unconscious NPC is skipped entirely and its actor is never called")
-    @pytest.mark.asyncio
     async def test_unconscious_npc_skipped(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _GUARD, status="unconscious")
@@ -187,9 +183,7 @@ class TestNPCTurnResolverSkipsIncapacitated:
         assert actions == []
         actor.execute.assert_not_called()
 
-    @allure.story("Incapacitation")
     @allure.title("An NPC with physical_status 'dead' produces no turn action")
-    @pytest.mark.asyncio
     async def test_dead_npc_skipped(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _GUARD, status="dead")
@@ -340,10 +334,10 @@ class TestNPCTurnContestNPCvsNPC:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
+@allure.story("Scene mutation")
+@pytest.mark.asyncio
 class TestNPCTurnSceneMutation:
-    @allure.story("Scene mutation")
     @allure.title("An NPC MOVE turn removes the NPC from the current scene's npcs_present list")
-    @pytest.mark.asyncio
     async def test_move_action_removes_npc_from_scene(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _MERCHANT)
@@ -360,9 +354,7 @@ class TestNPCTurnSceneMutation:
         scene_uuids = [snpc.uuid for snpc in gs.current_scene.npcs_present]
         assert _NPC_UUID_A not in scene_uuids
 
-    @allure.story("Scene mutation")
     @allure.title("A MOVE targeting a co-located NPC name is repositioning, not departure — NPC stays in scene")
-    @pytest.mark.asyncio
     async def test_move_targeting_scene_npc_keeps_npc_in_scene(self):
         gs = make_game_state()
         guard = _make_npc(_NPC_UUID_A, _GUARD)
@@ -383,9 +375,7 @@ class TestNPCTurnSceneMutation:
         scene_uuids = [snpc.uuid for snpc in gs.current_scene.npcs_present]
         assert _NPC_UUID_A in scene_uuids
 
-    @allure.story("Scene mutation")
     @allure.title("MOVE targeting co-located NPC with different case still treats it as repositioning")
-    @pytest.mark.asyncio
     async def test_move_targeting_scene_npc_case_insensitive(self):
         gs = make_game_state()
         guard = _make_npc(_NPC_UUID_A, _GUARD)
@@ -406,9 +396,7 @@ class TestNPCTurnSceneMutation:
         scene_uuids = [snpc.uuid for snpc in gs.current_scene.npcs_present]
         assert _NPC_UUID_A in scene_uuids
 
-    @allure.story("Scene mutation")
     @allure.title("MOVE targeting a registered NPC not present in this scene is treated as departure")
-    @pytest.mark.asyncio
     async def test_move_targeting_absent_registered_npc_evicts(self):
         gs = make_game_state()
         guard = _make_npc(_NPC_UUID_A, _GUARD)
@@ -425,9 +413,7 @@ class TestNPCTurnSceneMutation:
         scene_uuids = [snpc.uuid for snpc in gs.current_scene.npcs_present]
         assert _NPC_UUID_A not in scene_uuids
 
-    @allure.story("Scene mutation")
     @allure.title("MOVE targeting the player sentinel is treated as repositioning, not departure")
-    @pytest.mark.asyncio
     async def test_move_targeting_player_keeps_npc_in_scene(self):
         gs = make_game_state()
         guard = _make_npc(_NPC_UUID_A, _GUARD)
@@ -561,6 +547,7 @@ _OPPORTUNITY_CASES = (
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous turn — opportunity window")
+@allure.story("Opportunity window")
 class TestBuildTurnPromptOpportunityWindow:
     """``_build_turn_prompt`` surfaces an OPPORTUNITY clause when the scene
     puts a hostile-labelled target (via relationship) or a violence-flavoured
@@ -568,7 +555,6 @@ class TestBuildTurnPromptOpportunityWindow:
     "most turns are routine" nudge so the two do not contradict each other.
     """
 
-    @allure.story("Opportunity window")
     @allure.title("Opportunity clause: {scenario}")
     @pytest.mark.parametrize(("scenario", "setup", "present", "absent"), _OPPORTUNITY_CASES)
     def test_opportunity_clause(self, scenario, setup, present, absent):
@@ -590,7 +576,6 @@ class TestBuildTurnPromptOpportunityWindow:
         for marker in absent:
             assert marker not in prompt
 
-    @allure.story("Opportunity window")
     @allure.title("Violent knowledge naming an absent NPC does not fire the clause")
     def test_knowledge_about_absent_npc_does_not_fire(self):
         gs = make_game_state()
@@ -616,6 +601,7 @@ _ROUTINE_NUDGE = "Most turns are routine"
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous turn — positive opportunity window")
+@allure.story("Positive opportunity")
 class TestNPCOpportunityClausePositiveRelationships:
     """Direct unit coverage for ``npc_opportunity.get_opportunity_clause``.
 
@@ -624,7 +610,6 @@ class TestNPCOpportunityClausePositiveRelationships:
     back to the older hostile-only path.
     """
 
-    @allure.story("Positive opportunity")
     @allure.title("FRIEND, ALLY, and KIN relationships each produce a non-combat agenda clause")
     @pytest.mark.parametrize("kind", [_RK.FRIEND, _RK.ALLY, _RK.KIN])
     def test_positive_relationship_kinds_return_actionable_non_combat_clause(self, kind):
@@ -646,7 +631,6 @@ class TestNPCOpportunityClausePositiveRelationships:
         assert "ATTACK" not in clause.text
         assert "STEALTH" not in clause.text
 
-    @allure.story("Positive opportunity")
     @allure.title("ENEMY relationship still returns the hostile combat agenda")
     def test_enemy_relationship_keeps_hostile_combat_clause(self):
         gs = make_game_state()
@@ -663,7 +647,6 @@ class TestNPCOpportunityClausePositiveRelationships:
         assert "Marcus" in clause.text
         assert "ATTACK directly" in clause.text
 
-    @allure.story("Positive opportunity")
     @allure.title("Routine nudge is suppressed for every active situated relationship agenda")
     @pytest.mark.parametrize(
         ("kind", "intensity", "marker"),
@@ -689,6 +672,7 @@ class TestNPCOpportunityClausePositiveRelationships:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous turn — positive opportunity window")
+@allure.story("Positive opportunity")
 class TestBuildTurnPromptPositiveOpportunity:
     """``_build_turn_prompt`` surfaces a non-violent OPPORTUNITY clause when a
     co-located NPC is a FRIEND/ALLY/KIN (intensity >= +2) or named in a
@@ -696,7 +680,6 @@ class TestBuildTurnPromptPositiveOpportunity:
     TACTICAL CHOICE follow-up. Hostile gates keep strict precedence.
     """
 
-    @allure.story("Positive opportunity")
     @allure.title("Co-located FRIEND/ALLY/KIN at intensity +2 fires the positive clause")
     @pytest.mark.parametrize("kind", [_RK.FRIEND, _RK.ALLY, _RK.KIN])
     def test_positive_relationship_fires(self, kind):
@@ -713,7 +696,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert "Most turns are routine" not in prompt
         assert "Livia" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Positive-intent knowledge fact naming a co-located NPC fires the clause")
     @pytest.mark.parametrize(
         "knowledge_text",
@@ -737,7 +719,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _TACTICAL_CHOICE not in prompt
         assert "Livia" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Russian positive keyword naming a co-located NPC fires the positive clause")
     def test_russian_positive_keyword_fires(self):
         gs = make_game_state()
@@ -752,7 +733,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _TACTICAL_CHOICE not in prompt
         assert "Livia" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Positive keyword and co-located NPC name must share a fact")
     def test_positive_knowledge_keyword_and_name_must_share_fact(self):
         gs = make_game_state()
@@ -768,7 +748,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert "OPPORTUNITY:" not in prompt
         assert "Most turns are routine" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("FRIEND below the +2 threshold does not fire (mirror of the hostile -2 boundary)")
     def test_friend_below_threshold_does_not_fire(self):
         gs = make_game_state()
@@ -782,7 +761,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _POSITIVE_MARKER not in prompt
         assert "Most turns are routine" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Hostile gate wins when both a hostile and a positive target are co-located")
     def test_both_present_hostile_wins(self):
         gs = make_game_state()
@@ -805,7 +783,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _POSITIVE_MARKER not in prompt
         assert "Marcus" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("A positive keyword does not suppress a co-located hostile relationship")
     def test_positive_keyword_does_not_suppress_hostile(self):
         gs = make_game_state()
@@ -820,7 +797,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _TACTICAL_CHOICE in prompt
         assert _POSITIVE_MARKER not in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Routine NPC with no hostile or positive trigger sees the baseline nudge")
     def test_routine_npc_returns_none(self):
         gs = make_game_state()
@@ -836,7 +812,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert "OPPORTUNITY:" not in prompt
         assert "Most turns are routine" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Positive keyword as a substring of a longer word does not fire")
     @pytest.mark.parametrize(
         "knowledge_text",
@@ -860,7 +835,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _POSITIVE_MARKER not in prompt
         assert "Most turns are routine" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Positive keyword naming an absent NPC does not fire")
     def test_positive_keyword_about_absent_npc_does_not_fire(self):
         gs = make_game_state()
@@ -876,7 +850,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _POSITIVE_MARKER not in prompt
         assert "Most turns are routine" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("FRIEND relationship to a non-co-located NPC does not fire")
     def test_friend_not_co_located_does_not_fire(self):
         gs = make_game_state()
@@ -892,7 +865,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _POSITIVE_MARKER not in prompt
         assert "Most turns are routine" in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("An adversarial ally name does not inject combat coaching into the prompt")
     def test_positive_clause_resists_name_injection(self):
         gs = make_game_state()
@@ -910,7 +882,6 @@ class TestBuildTurnPromptPositiveOpportunity:
         assert _TACTICAL_CHOICE not in prompt
         assert "STEALTH" not in prompt
 
-    @allure.story("Positive opportunity")
     @allure.title("Positive resolver tolerates a malformed relationship target UUID without crashing")
     def test_positive_resolver_handles_malformed_uuid(self):
         gs = make_game_state()
@@ -925,6 +896,7 @@ class TestBuildTurnPromptPositiveOpportunity:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous turn — opportunity window")
+@pytest.mark.asyncio
 class TestBuildTurnPromptOpportunityWindowIntegration:
     """End-to-end check that the OPPORTUNITY clause actually reaches the
     Actor's LLM call. ``_build_turn_prompt`` output becomes the Actor's
@@ -935,7 +907,6 @@ class TestBuildTurnPromptOpportunityWindowIntegration:
 
     @allure.story("Opportunity window")
     @allure.title("Opportunity clause reaches Actor.execute input_data via the resolver path")
-    @pytest.mark.asyncio
     async def test_opportunity_clause_flows_into_actor_input(self):
         gs = make_game_state()
         brutus = _make_npc(_NPC_UUID_A, "Brutus")
@@ -963,7 +934,6 @@ class TestBuildTurnPromptOpportunityWindowIntegration:
 
     @allure.story("Positive opportunity")
     @allure.title("Positive FRIEND/ALLY/KIN agenda reaches Actor.execute input_data via the resolver path")
-    @pytest.mark.asyncio
     @pytest.mark.parametrize("kind", [_RK.FRIEND, _RK.ALLY, _RK.KIN])
     async def test_positive_relationship_agenda_flows_into_actor_input(self, kind):
         """Consumer seam for positive situated agendas.
@@ -1002,6 +972,8 @@ class TestBuildTurnPromptOpportunityWindowIntegration:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous turn — player utterance")
+@allure.story("Player utterance")
+@pytest.mark.asyncio
 class TestPlayerActionTypeFlowsIntoActorInput:
     """End-to-end check that ``player_action_type`` threaded into
     ``resolve_npc_turns`` reaches the ``Recent events:`` line of the
@@ -1011,9 +983,7 @@ class TestPlayerActionTypeFlowsIntoActorInput:
     test — the supplier-tested / consumer-untested gap CLAUDE.md flags.
     """
 
-    @allure.story("Player utterance")
     @allure.title("ATTACK action_type renders the verb-mapped sentence into Actor.execute input_data")
-    @pytest.mark.asyncio
     async def test_attack_action_type_reaches_actor_input(self):
         gs = make_game_state()
         gs.player.appearance = "190 cm Slav in dark furs"
@@ -1028,9 +998,7 @@ class TestPlayerActionTypeFlowsIntoActorInput:
         actor_input = actor.execute.await_args.kwargs["input_data"]
         assert "Recent events: The 190 cm Slav in dark furs attacks: I lunge with my dagger." in actor_input
 
-    @allure.story("Player utterance")
     @allure.title("TALK action_type renders quoted speech into Actor.execute input_data")
-    @pytest.mark.asyncio
     async def test_talk_action_type_renders_quoted_speech(self):
         gs = make_game_state()
         gs.player.appearance = "190 cm Slav in dark furs"
@@ -1113,10 +1081,10 @@ class TestNPCActionDataclass:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
+@allure.story("Scene mutation")
+@pytest.mark.asyncio
 class TestNPCTurnSceneMutationLocation:
-    @allure.story("Scene mutation")
     @allure.title("An NPC MOVE leaves the scene but keeps the NPC's home place (ADR-0023)")
-    @pytest.mark.asyncio
     async def test_move_action_keeps_npc_residency(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _MERCHANT)
@@ -1141,9 +1109,7 @@ class TestNPCTurnSceneMutationLocation:
         assert _NPC_UUID_A not in {snpc.uuid for snpc in scene.npcs_present}
         assert _NPC_UUID_A in gs.locations[_FORUM].npcs_present
 
-    @allure.story("Scene mutation")
     @allure.title("An NPC IDLE action does not remove the NPC from location.npcs_present")
-    @pytest.mark.asyncio
     async def test_idle_action_does_not_remove_npc_from_location(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _GUARD)
@@ -1167,9 +1133,7 @@ class TestNPCTurnSceneMutationLocation:
 
         assert _NPC_UUID_A in gs.locations[_FORUM].npcs_present
 
-    @allure.story("Scene mutation")
     @allure.title("MOVE with an unregistered location_id removes NPC from scene and does not raise")
-    @pytest.mark.asyncio
     async def test_move_with_missing_location_does_not_raise(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _MERCHANT)
@@ -1193,8 +1157,8 @@ class TestNPCTurnSceneMutationLocation:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC autonomous turn — hostile tactical choice")
+@allure.story("Tactical hostile clause")
 class TestBuildTurnPromptTacticalClause:
-    @allure.story("Tactical hostile clause")
     @allure.title("Hostile opportunity fires both OPPORTUNITY and TACTICAL CHOICE clauses")
     def test_tactical_clause_present_when_opportunity_fires(self):
         gs = make_game_state()
@@ -1209,7 +1173,6 @@ class TestBuildTurnPromptTacticalClause:
         assert "STEALTH" in prompt
         assert "ATTACK" in prompt
 
-    @allure.story("Tactical hostile clause")
     @allure.title("Peaceful peer sees no TACTICAL CHOICE clause")
     def test_tactical_clause_absent_on_peaceful_peer(self):
         gs = make_game_state()
@@ -1225,6 +1188,8 @@ class TestBuildTurnPromptTacticalClause:
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
+@allure.story("Scene-log wiring")
+@pytest.mark.asyncio
 class TestResolveNPCTurnsSceneLogWiring:
     """G2 — the resolve_npc_turns consumer seam, not just the append helper.
 
@@ -1236,9 +1201,7 @@ class TestResolveNPCTurnsSceneLogWiring:
     — the supplier-tested / consumer-untested gap CLAUDE.md flags.
     """
 
-    @allure.story("Scene-log wiring")
     @allure.title("A resolved NPC ATTACK lands in scene_action_log, attributed and flagged significant")
-    @pytest.mark.asyncio
     async def test_resolved_attack_reaches_scene_log(self):
         gs = make_game_state()
         npc = _make_npc(_NPC_UUID_A, _GUARD)
@@ -1254,9 +1217,7 @@ class TestResolveNPCTurnsSceneLogWiring:
         assert npc_entries[0].action_type == "ATTACK"
         assert npc_entries[0].significant is True
 
-    @allure.story("Scene-log wiring")
     @allure.title("No eligible NPCs ⇒ resolve_npc_turns appends nothing")
-    @pytest.mark.asyncio
     async def test_empty_scene_appends_nothing(self):
         gs = make_game_state()
         gs.current_scene = make_scene()
