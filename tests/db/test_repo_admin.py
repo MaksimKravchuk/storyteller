@@ -7,34 +7,25 @@ from datetime import datetime, timezone
 
 import allure
 import pytest
-from sqlalchemy import insert, select
+from sqlalchemy import insert
 
 from db import tables as tbl
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
-from tests.db.conftest import GameRepository
+from tests.db.conftest import GameRepository, create_account, game_id_for_session
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("Admin queries"),
+    pytest.mark.asyncio,
+]
 
 
 def _player_id() -> str:
     return str(_uuid.uuid4())
-
-
-async def _create_account(async_session, email: str) -> dict:
-    account_rows = await async_session.execute(
-        insert(tbl.accounts).values(supabase_user_id=str(_uuid.uuid4()), email=email).returning(tbl.accounts),
-    )
-    return dict(account_rows.mappings().one())
-
-
-async def _game_id_for_session(async_session, session_id: str) -> str:
-    """Return the game_states.id row created by save_game_state for a session."""
-    result = await async_session.execute(
-        select(tbl.game_states.c.id).where(tbl.game_states.c.session_id == session_id),
-    )
-    return str(result.scalar_one())
 
 
 async def _insert_feedback(async_session, *, fields: dict) -> None:
@@ -62,8 +53,8 @@ async def _log_ai_call(repo: GameRepository, session_id: str, user_id: str, prom
 
 
 async def _create_account_pair(async_session) -> tuple[dict, dict]:
-    account = await _create_account(async_session, "player@example.com")
-    other_account = await _create_account(async_session, "other@example.com")
+    account = await create_account(async_session, "player@example.com")
+    other_account = await create_account(async_session, "other@example.com")
     return account, other_account
 
 
@@ -107,20 +98,17 @@ async def _seed_account_with_saved_game(
     email: str,
 ) -> tuple[dict, str]:
     """Seed an account, web session, and saved game state; return (account, game_id)."""
-    account = await _create_account(async_session, email)
+    account = await create_account(async_session, email)
     session_row = await repo.sessions.create_web(str(account["id"]))
     game_state, kg, events = populated_game_state
     await repo.save_game_state(session_row["id"], game_state, kg, events)
-    game_id = await _game_id_for_session(async_session, session_row["id"])
+    game_id = await game_id_for_session(async_session, session_row["id"])
     return account, game_id
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Admin queries")
+@allure.story("List sessions")
 class TestListSessionsFiltering:
-    @allure.story("List sessions")
     @allure.title("list_sessions(web_player_id=...) returns rows ordered newest-first for that player")
-    @pytest.mark.asyncio
     async def test_filters_to_web_player(self, repo: GameRepository) -> None:
         player_id = _player_id()
         other_player_id = _player_id()
@@ -135,9 +123,7 @@ class TestListSessionsFiltering:
         # game history expect the most recent game to appear on top.
         assert [row["id"] for row in rows] == [second["id"], first["id"]]
 
-    @allure.story("List sessions")
     @allure.title("list_sessions(search=<uuid prefix>) matches on sessions.id substring")
-    @pytest.mark.asyncio
     async def test_search_matches_session_id_prefix(self, repo: GameRepository) -> None:
         row = await repo.sessions.create_web(_player_id())
         await repo.sessions.create_web(_player_id())
@@ -146,9 +132,7 @@ class TestListSessionsFiltering:
         rows = await repo.admin.list_sessions(search=prefix)
         assert row["id"] in {item["id"] for item in rows}
 
-    @allure.story("List sessions")
     @allure.title("list_sessions(search=<web_player_id substring>) matches on web_player_id")
-    @pytest.mark.asyncio
     async def test_search_matches_web_player_id(self, repo: GameRepository) -> None:
         player_id = _player_id()
         created = await repo.sessions.create_web(player_id)
@@ -157,24 +141,20 @@ class TestListSessionsFiltering:
         rows = await repo.admin.list_sessions(search=player_id[:12])
         assert created["id"] in {item["id"] for item in rows}
 
-    @allure.story("List sessions")
     @allure.title("list_sessions(search=%) treats LIKE wildcards literally instead of matching everything")
-    @pytest.mark.asyncio
     async def test_search_escapes_like_wildcards(self, repo: GameRepository) -> None:
         await repo.sessions.create_web(_player_id())
 
         rows = await repo.admin.list_sessions(search="%")
         assert rows == []
 
-    @allure.story("List sessions")
     @allure.title("list_sessions joins the owning account's email and id when web_player_id matches")
-    @pytest.mark.asyncio
     async def test_list_sessions_joins_account_email(
         self,
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "owner@example.com")
+        account = await create_account(async_session, "owner@example.com")
         created = await repo.sessions.create_web(str(account["id"]))
 
         rows = await repo.admin.list_sessions(web_player_id=str(account["id"]))
@@ -182,9 +162,7 @@ class TestListSessionsFiltering:
         assert match["account_email"] == "owner@example.com"
         assert str(match["account_id"]) == str(account["id"])
 
-    @allure.story("List sessions")
     @allure.title("list_sessions includes the setting name so the admin list can label each game")
-    @pytest.mark.asyncio
     async def test_list_sessions_includes_setting_name(
         self,
         repo: GameRepository,
@@ -199,9 +177,7 @@ class TestListSessionsFiltering:
         assert rows[0]["setting"] == populated_game_state[0].setting.name
         assert "title" in rows[0]
 
-    @allure.story("List sessions")
     @allure.title("list_sessions returns null account fields for sessions whose web_player_id has no matching account")
-    @pytest.mark.asyncio
     async def test_list_sessions_account_email_null_for_orphan_session(
         self,
         repo: GameRepository,
@@ -215,12 +191,9 @@ class TestListSessionsFiltering:
         assert match["account_email"] is None
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Admin queries")
 class TestUserManagement:
     @allure.story("User list")
     @allure.title("list_users returns accounts with session counts and aggregate AI usage")
-    @pytest.mark.asyncio
     async def test_list_users_includes_session_and_usage_totals(self, repo: GameRepository, async_session) -> None:
         account, other_account = await _create_account_pair(async_session)
         first, second = await _create_list_user_sessions(repo, account, other_account)
@@ -238,7 +211,6 @@ class TestUserManagement:
 
     @allure.story("User detail")
     @allure.title("get_user_detail returns account, usage totals, and sessions for only that account")
-    @pytest.mark.asyncio
     async def test_get_user_detail_includes_only_that_accounts_sessions(
         self,
         repo: GameRepository,
@@ -266,17 +238,15 @@ class TestUserManagement:
 
     @allure.story("User detail")
     @allure.title("get_user_detail returns None for an unknown account id")
-    @pytest.mark.asyncio
     async def test_get_user_detail_unknown_user_returns_none(self, repo: GameRepository) -> None:
         detail = await repo.admin.get_user_detail("00000000-0000-0000-0000-000000000000")
         assert detail is None
 
     @allure.story("User list")
     @allure.title("list_users(email_query=...) returns only accounts whose email matches the substring")
-    @pytest.mark.asyncio
     async def test_list_users_email_query_filters_substring(self, repo: GameRepository, async_session) -> None:
-        alice = await _create_account(async_session, "alice@example.com")
-        await _create_account(async_session, "bob@example.com")
+        alice = await create_account(async_session, "alice@example.com")
+        await create_account(async_session, "bob@example.com")
 
         rows = await repo.admin.list_users(email_query="ali")
         emails = {row["email"] for row in rows}
@@ -285,22 +255,20 @@ class TestUserManagement:
 
     @allure.story("User list")
     @allure.title("list_users(email_query=%) escapes LIKE wildcards literally instead of matching everything")
-    @pytest.mark.asyncio
     async def test_list_users_email_query_escapes_like_wildcards(self, repo: GameRepository, async_session) -> None:
-        await _create_account(async_session, "alice@example.com")
+        await create_account(async_session, "alice@example.com")
 
         rows = await repo.admin.list_users(email_query="%")
         assert rows == []
 
     @allure.story("User detail")
     @allure.title("get_user_detail includes invites matching the account's email")
-    @pytest.mark.asyncio
     async def test_get_user_detail_includes_invites_for_email(
         self,
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "invitee@example.com")
+        account = await create_account(async_session, "invitee@example.com")
         await async_session.execute(
             insert(tbl.beta_invites).values(email="invitee@example.com", status="invited"),
         )
@@ -315,13 +283,12 @@ class TestUserManagement:
 
     @allure.story("User detail")
     @allure.title("get_user_detail returns empty invites list when no invite exists for the email")
-    @pytest.mark.asyncio
     async def test_get_user_detail_invites_empty_when_no_match(
         self,
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "no-invite@example.com")
+        account = await create_account(async_session, "no-invite@example.com")
 
         detail = await repo.admin.get_user_detail(str(account["id"]))
 
@@ -330,7 +297,6 @@ class TestUserManagement:
 
     @allure.story("User detail")
     @allure.title("get_user_detail includes feedback rows submitted by this account, newest first")
-    @pytest.mark.asyncio
     async def test_get_user_detail_includes_feedback_for_user_id(
         self,
         repo: GameRepository,
@@ -364,12 +330,9 @@ class TestUserManagement:
         assert detail["feedback"][0]["category"] == "praise"
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Admin queries")
+@allure.story("NPC detail")
 class TestNPCDetail:
-    @allure.story("NPC detail")
     @allure.title("get_npc_detail returns None when the NPC belongs to a different session")
-    @pytest.mark.asyncio
     async def test_wrong_session_returns_none(
         self,
         repo: GameRepository,
@@ -385,9 +348,7 @@ class TestNPCDetail:
         detail = await repo.admin.get_npc_detail(other_session["id"], some_npc_id)
         assert detail is None
 
-    @allure.story("NPC detail")
     @allure.title("get_npc_detail returns the NPC row plus empty memory when no edges are registered")
-    @pytest.mark.asyncio
     async def test_returns_npc_row_and_empty_memory(
         self,
         repo: GameRepository,
@@ -404,9 +365,7 @@ class TestNPCDetail:
         assert detail["memory_nodes"] == []
         assert detail["memory_edges"] == []
 
-    @allure.story("NPC detail")
     @allure.title("get_npc_detail returns persisted memory edges rooted at the NPC UUID")
-    @pytest.mark.asyncio
     async def test_returns_persisted_root_memory_edges(
         self,
         repo: GameRepository,
@@ -417,14 +376,7 @@ class TestNPCDetail:
         npc_id = next(iter(game_state.npcs))
         kg = KnowledgeGraph()
         kg.register_actor_node(npc_id, label="Guard")
-        memory = KnowledgeNode(
-            text="The guard saw the player hide a blade.",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-        )
-        kg.add_node(memory)
-        kg.add_edge(npc_id, memory.uuid, EdgeType.WITNESSED)
+        memory = attach_memory(kg, npc_id, "The guard saw the player hide a blade.", canon=CanonSource.SESSION)
 
         await repo.save_game_state(test_session_id, game_state, kg, events)
 
@@ -435,9 +387,7 @@ class TestNPCDetail:
         assert detail["memory_edges"][0]["from_node_id"] == npc_id
         assert detail["memory_edges"][0]["to_node_id"] == memory.uuid
 
-    @allure.story("NPC detail")
     @allure.title("Admin knowledge graph keeps recipient-owned HEARSAY metadata unfiltered")
-    @pytest.mark.asyncio
     async def test_admin_knowledge_graph_keeps_recipient_metadata_unfiltered(
         self,
         repo: GameRepository,
@@ -469,19 +419,14 @@ class TestNPCDetail:
         assert graph["edges"][0]["metadata_"] == {"recipient_id": str(recipient_id)}
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Admin queries")
+@allure.story("Session detail")
 class TestSessionDetail:
-    @allure.story("Session detail")
     @allure.title("get_session_detail returns None for an unknown session id")
-    @pytest.mark.asyncio
     async def test_unknown_id_returns_none(self, repo: GameRepository) -> None:
         detail = await repo.admin.get_session_detail("00000000-0000-0000-0000-000000000000")
         assert detail is None
 
-    @allure.story("Session detail")
     @allure.title("get_session_detail returns a dict with game_state=None when no game exists yet")
-    @pytest.mark.asyncio
     async def test_session_without_game_returns_stub(
         self,
         repo: GameRepository,
@@ -491,9 +436,7 @@ class TestSessionDetail:
         assert detail is not None
         assert detail["game_state"] is None
 
-    @allure.story("Session detail")
     @allure.title("get_session_detail returns populated counts when a full game state has been saved")
-    @pytest.mark.asyncio
     async def test_session_with_game_populates_counts(
         self,
         repo: GameRepository,
@@ -513,15 +456,13 @@ class TestSessionDetail:
         assert detail["setting"] is not None
         assert detail["player"] is not None
 
-    @allure.story("Session detail")
     @allure.title("get_session_detail surfaces the owning account's email when web_player_id matches")
-    @pytest.mark.asyncio
     async def test_get_session_detail_joins_account_email(
         self,
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "owner@example.com")
+        account = await create_account(async_session, "owner@example.com")
         created = await repo.sessions.create_web(str(account["id"]))
 
         detail = await repo.admin.get_session_detail(created["id"])
@@ -531,19 +472,14 @@ class TestSessionDetail:
         assert str(detail["session"]["account_id"]) == str(account["id"])
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Admin queries")
+@allure.story("Conversation log")
 class TestConversationLog:
-    @allure.story("Conversation log")
     @allure.title("get_conversation_log returns an empty list when no game_state exists")
-    @pytest.mark.asyncio
     async def test_empty_when_missing(self, repo: GameRepository, test_session_id: str) -> None:
         log = await repo.admin.get_conversation_log(test_session_id)
         assert log == []
 
-    @allure.story("Conversation log")
     @allure.title("get_conversation_log returns the stored log for a saved game state")
-    @pytest.mark.asyncio
     async def test_returns_stored_log(
         self,
         repo: GameRepository,
@@ -557,19 +493,14 @@ class TestConversationLog:
         assert log == game_state.conversation_log
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Admin queries")
+@allure.story("Knowledge graph")
 class TestKnowledgeGraph:
-    @allure.story("Knowledge graph")
     @allure.title("get_knowledge_graph returns an empty skeleton when no game_state exists")
-    @pytest.mark.asyncio
     async def test_empty_skeleton(self, repo: GameRepository, test_session_id: str) -> None:
         graph_payload = await repo.admin.get_knowledge_graph(test_session_id)
         assert graph_payload == {"nodes": [], "edges": []}
 
-    @allure.story("Knowledge graph")
     @allure.title("get_knowledge_graph returns populated nodes and edges after a save")
-    @pytest.mark.asyncio
     async def test_populated_graph(
         self,
         repo: GameRepository,
@@ -584,12 +515,9 @@ class TestKnowledgeGraph:
         assert len(graph_payload["edges"]) >= 3
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Admin queries")
+@allure.story("World reads")
 class TestWorldReads:
-    @allure.story("World reads")
     @allure.title("get_npcs returns rows joined to the correct session")
-    @pytest.mark.asyncio
     async def test_get_npcs(
         self,
         repo: GameRepository,
@@ -603,9 +531,7 @@ class TestWorldReads:
         assert len(rows) == len(game_state.npcs)
         assert {row["name"] for row in rows} == {npc.name for npc in game_state.npcs.values()}
 
-    @allure.story("World reads")
     @allure.title("get_locations returns rows joined to the correct session")
-    @pytest.mark.asyncio
     async def test_get_locations(
         self,
         repo: GameRepository,

@@ -8,17 +8,19 @@ import allure
 import pytest
 
 from models.scene_action_log import ActorKind, SceneActionEntry
-from tests.db.conftest import GameRepository
+from tests.db.conftest import GameRepository, save_and_load
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("Round trip"),
+    pytest.mark.asyncio,
+]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Save and load")
 class TestSaveLoadRoundTrip:
-    @allure.story("Save and load")
     @allure.title("Full save then load reconstructs deep GameState equality on key fields")
-    @pytest.mark.asyncio
     async def test_full_round_trip(
         self,
         repo: GameRepository,
@@ -26,11 +28,7 @@ class TestSaveLoadRoundTrip:
         test_session_id: str,
     ) -> None:
         game_state, kg, events = populated_game_state
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, loaded_kg, loaded_events = loaded
+        loaded_state, loaded_kg, loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
 
         assert loaded_state.turn_count == game_state.turn_count
         assert loaded_state.round_number == game_state.round_number
@@ -53,17 +51,15 @@ class TestSaveLoadRoundTrip:
         assert loaded_state.current_scene is not None
         assert loaded_state.current_scene.uuid == game_state.current_scene.uuid
         assert loaded_state.current_scene.location_id == game_state.current_scene.location_id
+        assert loaded_state.current_scene.description == game_state.current_scene.description
 
         assert {ev.name for ev in loaded_events} == {ev.name for ev in events}
         assert len(loaded_kg.all_nodes()) == len(kg.all_nodes())
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Idempotent mutation")
 class TestMutationIdempotence:
-    @allure.story("Idempotent mutation")
     @allure.title("Save → mutate → save → load persists the mutation without leaving stale rows")
-    @pytest.mark.asyncio
     async def test_mutation_idempotence(
         self,
         repo: GameRepository,
@@ -79,25 +75,18 @@ class TestMutationIdempotence:
         drop_uuid = next(iter(game_state.npcs))
         game_state.npcs.pop(drop_uuid)
 
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, _loaded_kg, _loaded_events = loaded
+        loaded_state, _loaded_kg, _loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
         assert loaded_state.turn_count == 99
         assert loaded_state.game_time == "night"
         assert len(loaded_state.npcs) == original_npc_count - 1
         assert drop_uuid not in loaded_state.npcs
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Native UUID")
 class TestNativeUuidRoundTrip:
     """Pin that, after save/load, uuid-keyed dicts hold native ``uuid.UUID`` objects."""
 
-    @allure.story("Native UUID")
     @allure.title("Loaded GameState carries uuid.UUID instances on every uuid field and dict key")
-    @pytest.mark.asyncio
     async def test_uuid_round_trip_is_native(
         self,
         repo: GameRepository,
@@ -105,11 +94,7 @@ class TestNativeUuidRoundTrip:
         test_session_id: str,
     ) -> None:
         game_state, kg, events = populated_game_state
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, _kg, _events = loaded
+        loaded_state, _kg, _events = await save_and_load(repo, test_session_id, game_state, kg, events)
 
         assert isinstance(loaded_state.uuid, uuid_mod.UUID)
         for npc_uuid, npc in loaded_state.npcs.items():
@@ -122,8 +107,7 @@ class TestNativeUuidRoundTrip:
             assert isinstance(known, uuid_mod.UUID)
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Scene action log")
 class TestSceneActionLogRoundTrip:
     """Pin that the new ``scene_action_log`` JSONB column survives save/load.
 
@@ -134,9 +118,7 @@ class TestSceneActionLogRoundTrip:
     through actual asyncpg JSONB.
     """
 
-    @allure.story("Scene action log")
     @allure.title("scene_action_log survives save/load with native UUID fields and ActorKind enum intact")
-    @pytest.mark.asyncio
     async def test_scene_action_log_round_trip(
         self,
         repo: GameRepository,
@@ -170,10 +152,7 @@ class TestSceneActionLogRoundTrip:
             ),
         ]
 
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, _kg, _events = loaded
+        loaded_state, _kg, _events = await save_and_load(repo, test_session_id, game_state, kg, events)
 
         npc_entry, event_entry = loaded_state.scene_action_log
         assert isinstance(npc_entry.actor_kind, ActorKind)
@@ -192,12 +171,9 @@ class TestSceneActionLogRoundTrip:
         assert event_entry.metadata["witness_ids"] == [str(actor_uuid)]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Round trip")
+@allure.story("Free-text LLM fields")
 class TestLongLLMFields:
-    @allure.story("Free-text LLM fields")
     @allure.title("Long LLM-written mood, status, scope and time-of-day survive save → load untruncated")
-    @pytest.mark.asyncio
     async def test_long_llm_fields_round_trip(
         self,
         repo: GameRepository,
@@ -211,11 +187,7 @@ class TestLongLLMFields:
         npc.knowledge_scope = "the whole eastern quarter"
         game_state.player.physical_status = "bruised, " * 20
         game_state.current_scene.time_of_day = "late afternoon, just before vespers"
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state = loaded[0]
+        loaded_state = (await save_and_load(repo, test_session_id, game_state, kg, events))[0]
         loaded_npc = loaded_state.npcs[npc.uuid]
         assert loaded_npc.current_mood == npc.current_mood
         assert loaded_npc.physical_status == npc.physical_status

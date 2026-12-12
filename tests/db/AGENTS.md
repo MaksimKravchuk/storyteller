@@ -16,7 +16,7 @@ context for `tests/db/`.
 `tests/db/` owns tests that need a real Postgres: repository queries, save /
 load round trips, and migrations applied by Alembic. Pure converter or mocked
 repository tests stay in `tests/` (e.g. `tests/test_db_converters.py`,
-`tests/test_repo_settings_mocked.py`).
+`tests/test_repo_mocked.py`).
 
 # Contents
 

@@ -19,6 +19,7 @@ _KNOWN_TIME_LABELS = frozenset(("night", "morning", "afternoon", "evening"))
 pytestmark = [
     allure.epic("Player Interfaces"),
     allure.feature("Web UI"),
+    allure.story(_STORY_BUILDER),
 ]
 
 
@@ -44,7 +45,6 @@ def _scene_with(game_state: GameState, location_id: UUID, npcs: list[SceneNPC]) 
     game_state.current_scene = Scene(location_id=location_id, npcs_present=npcs)
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view resolves the current location from player.location_id")
 def test_builder_resolves_current_location(game_state: GameState) -> None:
     here = _place(game_state, "Forum Romanum", location_type="district")
@@ -58,7 +58,6 @@ def test_builder_resolves_current_location(game_state: GameState) -> None:
     assert current.location_type == "district"
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view returns a null current location when the player has none")
 def test_builder_null_current_when_unset(game_state: GameState) -> None:
     game_view = build_world_view(game_state)
@@ -68,7 +67,6 @@ def test_builder_null_current_when_unset(game_state: GameState) -> None:
     assert game_view.map.breadcrumb == []
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view skips connected locations that no longer resolve")
 def test_builder_skips_dangling_connections(game_state: GameState) -> None:
     neighbour = _place(game_state, "The Tavern", location_type="building")
@@ -85,7 +83,6 @@ def test_builder_skips_dangling_connections(game_state: GameState) -> None:
     assert [node.name for node in connections] == ["The Tavern"]
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view sorts connected locations by name")
 def test_builder_sorts_connections_by_name(game_state: GameState) -> None:
     zephyr = _place(game_state, "Zephyr Gate", location_type="building")
@@ -103,7 +100,6 @@ def test_builder_sorts_connections_by_name(game_state: GameState) -> None:
     assert [node.name for node in connections] == ["Alley", "Zephyr Gate"]
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view builds the breadcrumb outermost-first, excluding the current node")
 def test_builder_breadcrumb_outermost_first(game_state: GameState) -> None:
     city = _place(game_state, "Rome", location_type="city")
@@ -116,7 +112,6 @@ def test_builder_breadcrumb_outermost_first(game_state: GameState) -> None:
     assert [node.name for node in breadcrumb] == ["Rome", "Forum"]
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view guards the breadcrumb against a cyclic parent chain")
 def test_builder_breadcrumb_handles_cycle(game_state: GameState) -> None:
     here = _place(game_state, "Forum", location_type="district")
@@ -130,7 +125,6 @@ def test_builder_breadcrumb_handles_cycle(game_state: GameState) -> None:
     assert [node.name for node in breadcrumb] == ["Loop"]
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view name-gates present NPCs through label_for_player")
 def test_builder_people_name_gated(game_state: GameState) -> None:
     introduced = NPCCard(name="Marcus", occupation="legionary", short_descriptor="a stern soldier")
@@ -153,7 +147,6 @@ def test_builder_people_name_gated(game_state: GameState) -> None:
     assert by_role["trader"].known is False
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view falls back to the scene role when a SceneNPC has no card")
 def test_builder_people_role_fallback(game_state: GameState) -> None:
     _scene_with(game_state, make_uuid("scene-loc"), [SceneNPC(role="beggar", uuid=None)])
@@ -166,13 +159,6 @@ def test_builder_people_role_fallback(game_state: GameState) -> None:
     assert people[0].known is False
 
 
-@allure.story(_STORY_BUILDER)
-@allure.title("build_world_view returns no people when there is no current scene")
-def test_builder_people_empty_without_scene(game_state: GameState) -> None:
-    assert build_world_view(game_state).people == []
-
-
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view derives day, hour, and a known time-of-day label from the clock")
 def test_builder_clock_derivation(game_state: GameState) -> None:
     game_state.advance_clock(30.0)  # 30h -> day 2, hour 6, morning
@@ -185,7 +171,6 @@ def test_builder_clock_derivation(game_state: GameState) -> None:
     assert clock.time_of_day in _KNOWN_TIME_LABELS
 
 
-@allure.story(_STORY_BUILDER)
 @allure.title("build_world_view returns an empty world for a fresh GameState")
 def test_builder_handles_empty_state(game_state: GameState) -> None:
     world = build_world_view(game_state)

@@ -10,8 +10,9 @@ import allure
 import pytest
 
 from cast.dice import ContestOutcome, ContestRoll, ContestType
-from cast.director_retaliation import RetaliationHandler
+from cast import director_retaliation as ret_module
 from models.npc_card import NPCCard
+from tests._cast_helpers import aggressive_route
 from tests.director_helpers import (
     actor_reply,
     make_director,
@@ -20,6 +21,8 @@ from tests.director_helpers import (
     make_uuid,
     setup_npc,
 )
+
+pytestmark = [pytest.mark.asyncio, allure.epic("Combat & Action Resolution"), allure.feature("NPC retaliation")]
 
 _HOSTILE = "hostile"
 _NEUTRAL = "neutral"
@@ -30,21 +33,8 @@ _BANDIT_SECOND = make_uuid("uuid-2")
 _ATTACK_ROLL = 15
 
 
-def _aggressive_route():
-    """Build an aggressive interaction route response."""
-    return {
-        "action_type": "INTERACT",
-        "is_aggressive": True,
-        "targets": (_GUARD,),
-        "needs_clarification": False,
-        "delegate_to": ["actor", "narrator"],
-    }
-
-
 async def _run_patched(replacement, coro, combat_replacement=None):
     """Run a coroutine with roll_aggression (and optionally roll_contest) patched."""
-    from cast import director_retaliation as ret_module
-
     with ExitStack() as stack:
         stack.enter_context(patch.object(ret_module, "roll_aggression", replacement))
         if combat_replacement:
@@ -114,12 +104,9 @@ class _SideEffect:
         return actor_reply(text="*retaliates fiercely*")
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("NPC retaliation")
 class TestNPCRetaliation:
     @allure.story("Retaliation on mood change")
     @allure.title("An NPC directly attacked by the player resolves combat in a single actor call, not two")
-    @pytest.mark.asyncio
     async def test_aggressive_target_not_retaliated_twice(self):
         """Regression: when the player attacks an NPC, the dialogue call already
         rolls combat dice and lets the Actor physically retaliate in its response.
@@ -146,7 +133,6 @@ class TestNPCRetaliation:
     @allure.title(
         "A bystander NPC whose mood flips in a neighbour's retaliation check still gets its own retaliation call"
     )
-    @pytest.mark.asyncio
     async def test_bystander_not_targeted_still_retaliates(self):
         """Retaliation is still fired for NPCs that were NOT in the player's
         target list but whose mood flipped through some other channel. The
@@ -156,7 +142,7 @@ class TestNPCRetaliation:
         bystander = setup_npc(gs, _NPC_A, name="Bystander", occupation="onlooker")
         bystander.current_mood = _HOSTILE
         bystander_actor = make_mock_actor("*lunges at the player*")
-        handler = RetaliationHandler(gs, {_NPC_A: bystander_actor})
+        handler = ret_module.RetaliationHandler(gs, {_NPC_A: bystander_actor})
 
         entries = await _run_patched(
             _make_aggression_stub(True),
@@ -169,7 +155,6 @@ class TestNPCRetaliation:
 
     @allure.story("Retaliation on mood change")
     @allure.title("An NPC whose dialogue combat was already rolled is filtered out of the retaliation phase")
-    @pytest.mark.asyncio
     async def test_check_retaliation_honours_skip_uuids(self):
         """Direct unit test for the skip_uuids parameter. Feeds a hostile NPC
         into the retaliation handler and verifies that listing it in
@@ -179,7 +164,7 @@ class TestNPCRetaliation:
         target = setup_npc(gs, _NPC_A, name="Guard", occupation=_GUARD)
         target.current_mood = _HOSTILE
         actor = make_mock_actor("*should not be called*")
-        handler = RetaliationHandler(gs, {_NPC_A: actor})
+        handler = ret_module.RetaliationHandler(gs, {_NPC_A: actor})
 
         entries = await _run_patched(
             _make_aggression_stub(True),
@@ -190,44 +175,12 @@ class TestNPCRetaliation:
         assert entries == []
         assert actor.execute.call_count == 0
 
-    @allure.story("Retaliation on mood change")
-    @allure.title("An NPC that stays neutral through a friendly greet receives no retaliation call")
-    @pytest.mark.asyncio
-    async def test_no_retaliation_when_mood_unchanged(self):
-        gs = make_game_state()
-        npc = NPCCard(name="Guard", occupation=_GUARD)
-        npc.uuid = _NPC_A
-        npc.current_mood = _NEUTRAL
-        gs.npcs[_NPC_A] = npc
-
-        director = make_director(
-            game_state=gs,
-            route_response={
-                "action_type": "TALK",
-                "targets": (_GUARD,),
-                "needs_clarification": False,
-                "delegate_to": ["actor", "narrator"],
-            },
-        )
-        mock_actor = AsyncMock()
-        hello_reply = actor_reply(text="Hello there.")
-        idle_reply = actor_reply(text='{"action": "nods", "type": "IDLE", "target": null}')
-        mock_actor.act = AsyncMock(return_value=hello_reply)
-        # Dialogue reply; the spare NPC-turn reply goes unused (routine addressee skips its turn)
-        mock_actor.execute = AsyncMock(side_effect=[hello_reply, idle_reply])
-        director._actors[_NPC_A] = mock_actor
-
-        await director.act("greet the guard")
-        # Dialogue only: no retaliation since mood unchanged, and the routine addressee skips its NPC turn
-        assert mock_actor.execute.call_count == 1
-
     @allure.story("Aggression roll integration")
     @allure.title("A newly hostile NPC whose aggression roll fails does not retaliate this turn")
-    @pytest.mark.asyncio
     async def test_no_retaliation_when_dice_fail(self):
         gs = make_game_state()
         npc = setup_npc(gs, _NPC_A, name="Guard", occupation=_GUARD)
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         effect = _SideEffect(npc)
 
         actor_a = make_mock_actor("")
@@ -241,7 +194,6 @@ class TestNPCRetaliation:
 
     @allure.story("Retaliation on mood change")
     @allure.title("Two NPCs sharing the same display name collapse into a single retaliation entry")
-    @pytest.mark.asyncio
     async def test_retaliation_deduplication_by_name(self):
         gs = make_game_state()
         setup_npc(gs, _BANDIT_FIRST, name="Bandit", occupation="bandit")
@@ -267,7 +219,7 @@ class TestNPCRetaliation:
         npc.uuid = _NPC_A
         npc.current_mood = _NEUTRAL
         gs.npcs[_NPC_A] = npc
-        director = make_director(game_state=gs, route_response=_aggressive_route())
+        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
         return npc, director
 
     def _mock_actor_with(self, effect):

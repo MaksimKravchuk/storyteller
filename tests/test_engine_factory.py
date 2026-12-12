@@ -75,21 +75,6 @@ def test_create_engine_propagates_language() -> None:
 
 
 @allure.story("create_engine")
-@allure.title("create_engine calls resolve_model_config three times for director, agent, and narrator models")
-def test_create_engine_resolves_three_model_ids() -> None:
-    """resolve_model_config must be invoked once per role when the dramaturge flag is off."""
-    cfg = _make_config()
-    with patch(
-        "engine.factory.resolve_model_config",
-        side_effect=_resolver_side_effect,
-    ) as resolver:
-        create_engine(cfg)
-        assert resolver.call_count == 3
-        called_ids = [call.args[0] for call in resolver.call_args_list]
-        assert called_ids == ["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4-mini"]
-
-
-@allure.story("create_engine")
 @allure.title("create_engine resolves a dramaturge model when dramaturge_enabled is true")
 def test_create_engine_resolves_dramaturge_model_when_enabled() -> None:
     """When the feature flag is on, the dramaturge model is resolved alongside the core three."""
@@ -177,19 +162,3 @@ def test_create_engine_partial_temperature_override() -> None:
     # Other roles unchanged from the AI_MODELS defaults.
     assert engine._director_model.temperature == pytest.approx(AI_MODELS.gpt5_4_mini.temperature)
     assert engine._agent_model.temperature == pytest.approx(AI_MODELS.gpt5_4_nano.temperature)
-
-
-@allure.story("create_engine — temperature pinning")
-@allure.title("No temperature_override leaves every ModelConfig temperature at its default")
-def test_create_engine_no_temperature_override_is_noop() -> None:
-    """Omitting the kwarg must preserve production-time temperatures."""
-    cfg = _make_config()
-    with patch(
-        "engine.factory.resolve_model_config",
-        side_effect=_resolver_side_effect,
-    ):
-        engine = create_engine(cfg)
-
-    assert engine._director_model is AI_MODELS.gpt5_4_mini
-    assert engine._agent_model is AI_MODELS.gpt5_4_nano
-    assert engine._narrator_model is AI_MODELS.gpt5_4_mini

@@ -1,25 +1,8 @@
 """Goal bookkeeping after NPC actions and Chronicler goal write-back.
 
-When an NPC's autonomous action lands a contest, three things must
-happen so the world stays coherent:
-
-1. The target's physical status (or mood, for non-combat outcomes) must
-   reflect the dice (:mod:`cast.npc_combat`).
-2. The clash must persist as a knowledge-graph node so co-located NPCs
-   carry it as personal memory and downstream queries find it.
-3. The actor's :class:`~models.goal.Goal` must advance — turns_pursued
-   bumps, last_attempted_action records the choice, and on a kill the
-   matching :class:`~models.world_state.WorldThread` flips to resolved.
-   When both tactical and life KILL goals target the same victim they
-   both flip together so neither tier keeps ticking.
-
-The per-action chain is sequential rather than ``asyncio.gather``-based
-so two NPCs targeting the same victim cannot race on ``physical_status``
-mutation across an ``await`` point.
-
-:func:`apply_goal_drafts` / :func:`apply_goal_updates` stamp
-Chronicler-emitted life goals; both skip drafts that reference unknown
-UUIDs (the chronicler must never invent NPCs out of thin air).
+After an NPC action: apply the contest outcome, advance the active goal, and
+resolve KILL goals + their world thread on a death. Chronicler goal drafts and
+updates referencing unknown UUIDs are skipped.
 """
 
 from __future__ import annotations
@@ -38,7 +21,6 @@ from models.game_state import GameState
 from models.goal import Goal, GoalScope, GoalStatus
 from models.npc_card import NPCCard
 
-_STATUS_DEAD = "dead"
 _THREAD_OPEN: Final = "open"
 _THREAD_RESOLVED: Final = "resolved"
 
@@ -55,12 +37,7 @@ class ActionAftermath:
 
 
 def update_goal_progress(actor: NPCCard, action_type: str, action_description: str) -> None:
-    """Advance the actor's active-tier goal counter and record this turn's choice.
-
-    Operates on whichever tier :func:`select_active_goal` returns —
-    tactical preferred over life — so a tactical DEFEND doesn't
-    accidentally bump a long-running KILL's ``turns_pursued``.
-    """
+    """Advance the actor's active-tier goal (tactical over life) and record this turn's choice."""
     goal = npc_goals.select_active_goal(actor)
     if goal is None:
         return
@@ -70,13 +47,8 @@ def update_goal_progress(actor: NPCCard, action_type: str, action_description: s
 
 
 def maybe_complete_kill_goal(actor: NPCCard, target: NPCCard, game_state: GameState) -> None:
-    """Flip every matching KILL goal + open thread when ``target`` ends up dead.
-
-    Both tiers are inspected via :func:`kill_goals_targeting`: a
-    co-targeting tactical and life KILL flip together so the off-scene
-    ticker and the Actor prompt agree that the vendetta is over.
-    """
-    if (target.physical_status or "").lower() != _STATUS_DEAD:
+    """Complete every matching KILL goal (both tiers) and resolve the open thread when ``target`` is dead."""
+    if not npc_common.is_dead(target):
         return
     matched = npc_goals.kill_goals_targeting(actor, target.uuid)
     if not matched:
@@ -90,13 +62,7 @@ def maybe_complete_kill_goal(actor: NPCCard, target: NPCCard, game_state: GameSt
 
 
 def resolve_goal_target_name(npc: Any, game_state: GameState) -> str | None:
-    """Resolve an NPC's active-goal target UUID to its display name.
-
-    Returned name flows into the Actor's context so the prompt can
-    address the target by name (the goal stores only a UUID). Tactical
-    preferred over life via :func:`select_active_goal`, so the resolved
-    name and the rendered goal block always reference the same tier.
-    """
+    """Resolve an NPC's active-goal target UUID to its display name for the Actor prompt."""
     goal = npc_goals.select_active_goal(npc)
     if goal is None or not goal.target_uuid:
         return None
@@ -123,12 +89,9 @@ async def resolve_one_aftermath(
     game_state: GameState,
     memory_manager: Any,
 ) -> None:
-    """Predict outcome, persist memory, commit outcome, advance goal.
+    """Apply the contest outcome, then advance the goal.
 
-    Order matters and is atomic (see :func:`cast.npc_combat.apply_contest_aftermath`):
-    a memory-write failure leaves the target untouched and the goal
-    unadvanced — the player sees the engine error and the world stays
-    consistent.
+    A memory-write failure leaves the target untouched and the goal unadvanced.
     """
     target = npc_common.find_npc_by_name(aftermath.target_name, game_state)
     if target is not None:
@@ -149,12 +112,9 @@ async def resolve_actions_aftermath(
     game_state: GameState,
     memory_manager: Any,
 ) -> None:
-    """Run the aftermath pipeline once per action, sequentially.
+    """Run the aftermath pipeline once per action.
 
-    Sequential execution avoids a race where two NPCs targeting the
-    same victim concurrently mutate that victim's ``physical_status``
-    across an ``await`` point — the second resumed coroutine could
-    stomp the first's lethal outcome with a non-lethal one.
+    Sequential so a second attacker can't overwrite a lethal ``physical_status`` across an await.
     """
     optional_aftermaths = [build_aftermath(action, game_state) for action in actions]
     aftermaths = [aftermath for aftermath in optional_aftermaths if aftermath is not None]
@@ -164,8 +124,7 @@ async def resolve_actions_aftermath(
     )
 
 
-# Status names the Chronicler may emit. ``MappingProxyType`` keeps it
-# immutable, satisfying WPS407 without a private wrapper.
+# Status names the Chronicler may emit.
 _STATUS_BY_NAME: MappingProxyType[str, GoalStatus] = MappingProxyType(
     {
         "abandoned": GoalStatus.ABANDONED,
@@ -175,12 +134,7 @@ _STATUS_BY_NAME: MappingProxyType[str, GoalStatus] = MappingProxyType(
 
 
 def _draft_skip_reason(draft: GoalDraft, npcs: dict[UUID, NPCCard]) -> str | None:
-    """Return a one-line reason if ``draft`` must be skipped, else ``None``.
-
-    Three skip causes: unknown ``npc_uuid``, unknown ``target_uuid``,
-    or the named NPC already carries an ACTIVE life goal. Combining
-    them into one validator keeps :func:`apply_goal_drafts` linear.
-    """
+    """Return why ``draft`` must be skipped (unknown UUIDs or an ACTIVE life goal), else ``None``."""
     npc = npcs.get(draft.npc_uuid)
     if npc is None:
         return "unknown npc_uuid '{0}'".format(draft.npc_uuid)
@@ -192,13 +146,7 @@ def _draft_skip_reason(draft: GoalDraft, npcs: dict[UUID, NPCCard]) -> str | Non
 
 
 def apply_goal_drafts(npcs: dict[UUID, NPCCard], drafts: list[GoalDraft]) -> None:
-    """Stamp each valid :class:`GoalDraft` onto its named NPC's life slot.
-
-    Validation lives in :func:`_draft_skip_reason`; on any reason the
-    draft is logged and dropped. Refuses to overwrite an NPC's ACTIVE
-    life goal so a Chronicler hallucination cannot derail a vendetta
-    in flight.
-    """
+    """Stamp each valid :class:`GoalDraft` onto its NPC's life slot; never overwrite an ACTIVE goal."""
     for draft in drafts:
         skip_reason = _draft_skip_reason(draft, npcs)
         if skip_reason is not None:

@@ -24,14 +24,10 @@ _SYSTEM_PROMPT_LOG_CHARS = 200
 
 # SDK default is 600 s; retries live only in ``llm.retry.call_with_retry`` so they don't multiply.
 _REQUEST_TIMEOUT_S = 120
-# Models whose API default is ``reasoning_effort: medium`` but which accept
-# ``none``. Pinning ``none`` keeps the GPT-5.4-era wire contract: Chat
-# Completions rejects ``temperature`` and function calling once reasoning is
-# on, and every performer relies on both.
+# Pinned to ``reasoning_effort: none``: with reasoning on, Chat Completions rejects ``temperature`` and
+# function calling, which every performer relies on (ADR-0018).
 _REASONING_NONE_MODEL_PREFIXES = ("gpt-6-luna",)
-# Models that reject ``none`` and, with reasoning on, reject ``temperature``.
-# ``low`` is the closest they get to the no-reasoning calls performers and
-# judges were written for (ADR-0019).
+# Models that reject ``none``; ``low`` is the closest to no reasoning (ADR-0019).
 _REASONING_LOW_MODEL_PREFIXES = ("gpt-6-astra", "gpt-6.1-sol")
 
 
@@ -48,11 +44,7 @@ def _is_printable(ch: str) -> bool:
 
 
 def _build_response_format(output_format: OutputFormat | None) -> dict[str, Any] | None:
-    """Translate an ``OutputFormat`` into the OpenAI ``response_format`` payload.
-
-    Returns ``None`` when the caller did not request any specific format.
-    Strict mode (``output_format.schema is not None``) wins over the legacy dict.
-    """
+    """Translate an ``OutputFormat`` into the OpenAI ``response_format`` payload (strict schema wins)."""
     if output_format is None:
         return None
     if output_format.schema is not None:
@@ -63,22 +55,21 @@ def _build_response_format(output_format: OutputFormat | None) -> dict[str, Any]
     return output_format.response_format
 
 
+def _usage_dict(usage: Any) -> dict[str, int]:
+    """Token counts from an OpenAI ``usage`` object (zeros when the API omitted it)."""
+    if not usage:
+        return {"prompt_tokens": 0, "completion_tokens": 0}
+    return {"prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens}
+
+
 def _extract_error_body(exc: Any) -> Any:
     """Return the structured body from an OpenAI ``APIStatusError``, or str(exc)."""
     return getattr(exc, "body", None) or str(exc)
 
 
 def _sanitize(text: str) -> str:
-    """Strip characters that break JSON serialization or OpenAI's HTTP parser.
-
-    Handles lone surrogates, null bytes, and other control characters
-    (below 0x20 or 0x7F) that are illegal in JSON strings. Tab, newline,
-    and carriage-return are preserved.
-    """
-    # Replace lone surrogates first
+    """Replace lone surrogates and strip JSON-illegal control characters (keeping tab/newline/CR)."""
     cleaned = text.encode("utf-8", "surrogatepass").decode("utf-8", "replace")
-    # Strip null bytes and other control characters illegal in JSON strings
-    # Keep \t (0x09), \n (0x0A), \r (0x0D); remove everything else below 0x20 and 0x7F
     return "".join(ch for ch in cleaned if _is_printable(ch))
 
 
@@ -94,7 +85,6 @@ class OpenAIClient(BaseLLMClient):
         **kwargs: Any,
     ):
         super().__init__(model=model, api_key=api_key, **kwargs)
-        # Lazy import so openai is not required when using another provider
         from openai import APIStatusError, AsyncOpenAI
 
         client_kwargs: dict[str, Any] = {"api_key": self.api_key, "timeout": _REQUEST_TIMEOUT_S, "max_retries": 0}
@@ -103,8 +93,7 @@ class OpenAIClient(BaseLLMClient):
         if extra_headers:
             client_kwargs["default_headers"] = extra_headers
         self._client = AsyncOpenAI(**client_kwargs)
-        # Stored as an instance attribute so ``except self._api_status_error``
-        # works without a top-level import of ``openai``.
+        # Lets ``except self._api_status_error`` work without a top-level ``openai`` import.
         self._api_status_error: type[APIStatusError] = APIStatusError
 
     async def send_message(
@@ -131,10 +120,7 @@ class OpenAIClient(BaseLLMClient):
 
         return LLMResponse(
             body=choice.message.content or "",
-            usage={
-                "prompt_tokens": response.usage.prompt_tokens if response.usage else 0,
-                "completion_tokens": response.usage.completion_tokens if response.usage else 0,
-            },
+            usage=_usage_dict(response.usage),
             model=response.model,
             tool_calls=_parse_response_tool_calls(choice),
         )
@@ -170,10 +156,7 @@ class OpenAIClient(BaseLLMClient):
                 await on_delta(text)
         return LLMResponse(
             body="".join(parts),
-            usage={
-                "prompt_tokens": usage.prompt_tokens if usage else 0,
-                "completion_tokens": usage.completion_tokens if usage else 0,
-            },
+            usage=_usage_dict(usage),
             model=model,
         )
 
@@ -185,11 +168,7 @@ class OpenAIClient(BaseLLMClient):
         max_tokens: int | None,
         output_format: OutputFormat | None,
     ) -> dict[str, Any]:
-        """Build the kwargs dict handed to ``chat.completions.create``.
-
-        Kept separate so :meth:`send_message` stays within the flake8
-        local-variable budget; the translation logic lives here.
-        """
+        """Build the kwargs dict handed to ``chat.completions.create``."""
         kwargs: dict[str, Any] = {
             "model": self.model,
             "messages": self._format_messages(messages, system_prompt),

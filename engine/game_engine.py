@@ -95,36 +95,17 @@ class GameEngine:
         self._knowledge_graph: KnowledgeGraph | None = None
         self._event_manager: event_manager_mod.EventManager | None = None
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
     async def start_game(
         self,
         setting_description: str,
         character: PlayerCharacterInput | None = None,
     ) -> str:
-        """Initialise a new game session.
+        """Research the setting, seed the world, wire the cast, and return the opening narration.
 
-        1. Data Miner researches the setting via Wikipedia.
-        2. Knowledge graph is populated with setting data.
-        3. Event manager is created.
-        4. All agents are wired together.
-        5. An opening scene is generated.
-
-        ``character`` populates the player's name, appearance, and
-        starting inventory; omitting it keeps anonymous defaults so
-        callers that don't yet collect onboarding info still work.
-
-        Returns the opening narration.
+        ``character`` is optional; omitting it keeps the anonymous player defaults.
         """
         clients = self._make_clients()
-
-        data_miner = DataMiner(
-            llm_client=clients.agent,
-            language=self._language,
-            search_client=self._search_client,
-        )
+        data_miner = self._make_data_miner(clients)
         setting = await data_miner.execute(setting_description)
 
         self._knowledge_graph = KnowledgeGraph()
@@ -138,14 +119,7 @@ class GameEngine:
             knowledge_graph=self._knowledge_graph,
         )
 
-        self._director = wire_director(
-            clients,
-            self._game_state,
-            self._event_manager,
-            self._knowledge_graph,
-            self._language,
-            data_miner,
-        )
+        self._director = wire_director(clients, self._game_state, self._event_manager, self._language, data_miner)
         opening_narration = await self._director.execute(_OPENING_SCENE_PROMPT, context={"opening": True})
         _hide_opening_prompt_from_player_history(self._game_state)
         return opening_narration
@@ -153,13 +127,9 @@ class GameEngine:
     async def process_action(self, player_action: str) -> str:
         """Process a player action and return the narrated response.
 
-        When a :class:`Moderator` is wired, ``player_action`` is checked
-        before it reaches the Director — a flagged action raises
-        :class:`safety.moderator.SafetyRejectedError`. The narrator's prose
-        is then checked on the way back out; if that response is flagged,
-        the original is suppressed and a safe-fallback string is returned.
-        Inside a bound :mod:`llm.turn_stream` the prose also streams live,
-        moderated sentence by sentence; the returned string stays final.
+        With a :class:`Moderator` wired, a flagged action raises
+        :class:`safety.moderator.SafetyRejectedError` and flagged prose is replaced by a safe fallback.
+        Inside a bound :mod:`llm.turn_stream` the prose also streams live, moderated per sentence.
         """
         director = self._director
         if not director:
@@ -179,11 +149,7 @@ class GameEngine:
         knowledge_graph: KnowledgeGraph,
         events: list[event_mod.GameEvent],
     ) -> None:
-        """Restore a game session from previously saved state.
-
-        Wires up all agents using the provided state objects instead of
-        calling ``start_game()``.
-        """
+        """Rewire all agents around previously saved state (instead of ``start_game()``)."""
         self._game_state = game_state
         self._knowledge_graph = knowledge_graph
         self._event_manager = event_manager_mod.EventManager(
@@ -197,15 +163,10 @@ class GameEngine:
             clients,
             self._game_state,
             self._event_manager,
-            self._knowledge_graph,
             self._language,
-            search_client=self._search_client,
+            self._make_data_miner(clients),
         )
-        restore_actors(self._director, self._game_state, self._knowledge_graph, clients.agent, self._language)
-
-    # ------------------------------------------------------------------
-    # Internal
-    # ------------------------------------------------------------------
+        restore_actors(self._director, self._game_state, clients.agent, self._language)
 
     def _make_clients(self) -> LLMClients:
         """Build LLM clients from stored model configs."""
@@ -216,3 +177,7 @@ class GameEngine:
             self._api_keys,
             dramaturge_model=self._dramaturge_model,
         )
+
+    def _make_data_miner(self, clients: LLMClients) -> DataMiner:
+        """Build the DataMiner with the configured search client (same on new and restored games)."""
+        return DataMiner(llm_client=clients.agent, language=self._language, search_client=self._search_client)

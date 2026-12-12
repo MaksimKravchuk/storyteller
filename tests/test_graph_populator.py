@@ -14,6 +14,9 @@ from knowledge.node import CanonSource, KnowledgeScope, KnowledgeSource
 from models.setting import Setting
 
 
+pytestmark = [allure.epic("Game World"), allure.feature("Knowledge graph population")]
+
+
 def _nodes_by_scope(graph: KnowledgeGraph, scope: KnowledgeScope):
     return [node for node in graph.all_nodes() if node.scope == scope]
 
@@ -22,8 +25,6 @@ def _texts(nodes) -> list[str]:
     return [node.text for node in nodes]
 
 
-@allure.epic("Game World")
-@allure.feature("Knowledge graph population")
 class TestPopulateGraphFromSetting:
     @allure.story("Setting summary")
     @allure.title("Setting summary is added as a WORLD-scope FACT node tagged setting/overview")

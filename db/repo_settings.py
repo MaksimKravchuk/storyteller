@@ -1,16 +1,7 @@
-"""Admin-settings store — operator-mutable key-value overrides.
+"""Admin-settings store — operator-mutable key-value overrides (model and search provider).
 
-Holds per-role model overrides and the operator-managed search-provider
-settings. Kept outside ``repo_admin`` because that module is read-only;
-writes live here.
-
-The search provider selection and its credentials are persisted in the same
-generic ``admin_settings`` key/value table as the model overrides, under the
-``search.`` key prefix (no migration): the value lives in the ``model_id``
-column and the ``provider`` column carries a namespace sentinel to satisfy its
-NOT NULL constraint. Unlike model API keys (which stay in env), the operator
-chose to keep the Tavily key / SearXNG URL here so they are fully manageable —
-including deletion — from the admin dashboard.
+Search settings reuse the ``admin_settings`` table under the ``search.`` key prefix: the value lives in
+``model_id`` and ``provider`` holds a namespace sentinel for its NOT NULL constraint.
 """
 
 from __future__ import annotations

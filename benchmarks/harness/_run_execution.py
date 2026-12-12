@@ -1,13 +1,8 @@
 """Scenario execution internals: engine prep, turn driving, scoring.
 
-Also owns the benchmark-mode engine temperature overrides read from environment variables, and the
-per-scenario reliability-counter reset + snapshot. The engine itself resets counters at every turn boundary inside
-``engine.session_ops``; scenarios drive the engine directly, so the counters are reset once at the start of each
-scenario and snapshotted once at the end into ``{agent: {event_type: count}}``.
-
-Two env-var shapes override temperature: ``BENCHMARK_TEMPERATURE_OVERRIDE`` (every engine role) and
-``BENCHMARK_<ROLE>_TEMPERATURE`` (per role, wins over the global value). With neither set the engine uses the
-temperature each ``ModelConfig`` carries, preserving production behaviour.
+Scenarios bypass ``engine.session_ops``, so reliability counters are reset once per scenario and snapshotted
+at its end. Temperatures can be pinned via ``BENCHMARK_TEMPERATURE_OVERRIDE`` (all roles) or
+``BENCHMARK_<ROLE>_TEMPERATURE`` (per role, wins).
 """
 
 from __future__ import annotations
@@ -18,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from benchmarks.harness import scoring, snapshots as snapshots_module
+from benchmarks.harness import scoring
 from benchmarks.harness.transcript import NarratorCapture
 from benchmarks.harness.types import CapturedTurn
 from cast import _reliability_metrics as reliability_metrics
@@ -51,11 +46,7 @@ def _resolve_role_temp(role: str, global_temp: float | None) -> float | None:
 
 
 def load_temperature_overrides() -> dict[str, float] | None:
-    """Return a ``{role: temperature}`` dict when any override env var is set.
-
-    Returns ``None`` when neither global nor per-role variables are present,
-    so callers can cheaply check ``if overrides is None`` before branching.
-    """
+    """Return a ``{role: temperature}`` dict, or ``None`` when no override env var is set."""
     global_temp = _parse_float(os.environ.get(_GLOBAL_VAR))
 
     role_temps: dict[str, float] = {}
@@ -96,16 +87,8 @@ async def _prepare_engine(
     cfg: Any,
     scenario_state: ScenarioState,
 ) -> tuple[Any, NarratorCapture]:
-    """Restore the engine from the seeded state and install the capture hook.
-
-    Reads ``BENCHMARK_TEMPERATURE_OVERRIDE`` / ``BENCHMARK_<ROLE>_TEMPERATURE``
-    env vars and pins engine LLM temperatures when set. Production callers never
-    set these vars, so the override is harness-scoped.
-    """
-    # Benchmarks score narration on curated, deterministic scenarios. The
-    # content-safety moderator would reject some scripted player actions (e.g.
-    # combat premises) and is irrelevant to narration scoring, so it is disabled
-    # for the harness — measure narration, not moderation.
+    """Restore the engine from the seeded state (with any temperature overrides) and install the capture hook."""
+    # Moderation is disabled: it would reject scripted combat premises and is irrelevant to narration scoring.
     cfg = cfg.model_copy(update={"safety_enabled": False})
     engine = create_engine(
         cfg,
@@ -149,14 +132,14 @@ async def _drive_turns(
     scenario_state: ScenarioState,
 ) -> tuple[list[CapturedTurn], list[Any]]:
     """Walk the script turn-by-turn, capturing narration + snapshots."""
-    snapshots: list[Any] = [snapshots_module.snapshot(scenario_state.game_state)]
+    snapshots: list[Any] = [scenario_state.game_state.model_copy(deep=True)]
     captured_turns: list[CapturedTurn] = []
     # while+pop avoids await inside a for-header (WPS476).
     pending: list[tuple[int, Any]] = list(enumerate(scenario.script))
     while pending:
         turn_index, script_turn = pending.pop(0)
         captured_turns.append(await _capture_single_turn(engine, capture, turn_index, script_turn))
-        snapshots.append(snapshots_module.snapshot(scenario_state.game_state))
+        snapshots.append(scenario_state.game_state.model_copy(deep=True))
     return captured_turns, snapshots
 
 
@@ -181,12 +164,7 @@ async def _run_script(
     scenario: Scenario,
     cfg: Any,
 ) -> tuple[list[CapturedTurn], list[Any]]:
-    """Build the engine, restore state, drive every scripted turn.
-
-    Resets the reliability counters before the script runs so the
-    snapshot captured by :func:`execute_scenario` reflects only this
-    scenario's silent fallbacks and validation retries.
-    """
+    """Build the engine, restore state, reset reliability counters, and drive every scripted turn."""
     reset_for_scenario()
     scenario_state = scenario.build_state()
     engine, capture = await _prepare_engine(cfg, scenario_state)

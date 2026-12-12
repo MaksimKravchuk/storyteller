@@ -37,17 +37,7 @@ def _resolve_completed(completed: list[GameEvent], applier: EffectApplier) -> No
 
 
 class EventManager:
-    """Manages the game timeline.
-
-    When the Director determines the time cost of a player action it calls
-    ``advance_time(hours)`` which:
-      1. Moves the game clock forward.
-      2. Finds all events that complete within the new window.
-      3. Applies their effects to the game state.
-      4. Schedules any follow-up (chained) events.
-      5. Returns the list of completed events so the Director/Narrator
-         can inform the player about visible ones.
-    """
+    """Manages the game timeline: advancing the clock resolves and applies completed events."""
 
     def __init__(
         self,
@@ -86,11 +76,7 @@ class EventManager:
         return False
 
     def advance_time(self, hours: float) -> list[GameEvent]:
-        """Advance the game clock by ``hours`` and resolve completed events.
-
-        Returns the list of events that completed during this time step,
-        sorted by completion time (earliest first).
-        """
+        """Advance the clock by ``hours``; return the events completed in this step, earliest first."""
         clock_before = self._game_state.game_clock
         self._game_state.advance_clock(hours)
         completed = _collect_completed(self._events, clock_before, self._game_state.game_clock)

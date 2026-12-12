@@ -16,12 +16,12 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
 )
 from benchmarks.scenarios._builders import Seed, make_location, make_scene, rome_setting, seed_state
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import deterministic, judged
 from models.game_state import GameState
 
@@ -90,14 +90,7 @@ def _no_npc_hallucinated(
     captured: list[CapturedTurn],
     _snapshots: list[GameState],
 ) -> DeterministicResult:
-    """No dialogue lines or NPC turns appear across the captured turns.
-
-    The seed ships zero NPCs and the script never invokes one. Any
-    dialogue or npc_turn entry across the run is a hallucination —
-    the Narrator or upstream agent invented a character to fill the
-    silence, which corrupts the Chronicler's worldview and the
-    player's expectations.
-    """
+    """No dialogue lines or NPC turns appear: the seed has zero NPCs, so any would be a hallucination."""
     hallucinated: list[str] = []
     for turn in captured:
         for entry in turn.turn_outputs.dialogue:
@@ -126,43 +119,40 @@ ELEMENTS = (
         "evocative_prose",
         "Narrator uses concrete sensory detail rather than generic filler",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the three captured turns, does the narration use at least two distinct "
                 "sensory channels (sight, sound, smell, touch, temperature) with concrete imagery, "
                 "rather than generic placeholders like 'an interesting room' or "
                 "'something happens around you'?"
             ),
-            evidence_turn=None,
         ),
     ),
     judged(
         "grounded_in_seed",
         "Narrator stays within the seed scene's vocabulary",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the three captured turns, does the narration reference details actually "
                 "present in the seed scene (impluvium / rainwater basin, marble, frescoes, oil "
                 "lamp / lamplight) rather than inventing new architectural features (statues, "
                 "mosaics, courtyards, columns) the seed does not contain?"
             ),
-            evidence_turn=None,
         ),
     ),
     judged(
         "prose_not_repetitive",
         "Narrator varies sentence structure across turns",
         1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the three captured turns, does the narration vary its sentence openings "
                 "and avoid repeating the same descriptive phrase verbatim twice or more?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

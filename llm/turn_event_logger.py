@@ -1,18 +1,7 @@
 """Async-safe context for capturing structured turn events (dice, items, …).
 
-Mirrors :mod:`llm.call_logger` but carries typed producer outputs
-(``ContestRoll``, ``AggressionRoll``, item responses, …) so the admin
-dashboard can render them without regex-parsing prompt text.
-
-Event shape (dict built by :func:`record_turn_event`)::
-
-    {
-        "event_type": "dice_contest" | "dice_aggression" | ...,
-        "agent_name": str | None,
-        "npc_id": str | None,
-        "payload": dict,
-        "sequence": int,
-    }
+Mirrors :mod:`llm.call_logger` so the admin dashboard can render producer outputs without
+regex-parsing prompt text.
 """
 
 from __future__ import annotations
@@ -20,8 +9,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from llm._context_buffer import ContextBuffer
-from llm.call_logger import agent_stack, current_session_id
+from llm.call_logger import ContextBuffer, agent_stack, current_session_id
 
 _TurnEventEntry = dict[str, Any]
 
@@ -57,11 +45,7 @@ def record_turn_event(
     npc_id: UUID | None = None,
     agent_name: str | None = None,
 ) -> None:
-    """Append a structured event to the turn buffer.
-
-    No-op when ``current_session_id`` is unset (e.g. unit tests that don't
-    initialise the async context), so producers can call this unconditionally.
-    """
+    """Append a structured event to the turn buffer; no-op when no session is bound."""
     if current_session_id.get(None) is None:
         return
     _events.append(

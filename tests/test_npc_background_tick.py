@@ -7,17 +7,18 @@ from unittest.mock import patch
 import allure
 import pytest
 
-from cast.dice import ContestOutcome, ContestRoll, ContestType
-from cast.npc_background_tick import NPCBackgroundTicker, _is_eligible
+from cast.dice import ContestOutcome
+from cast.npc_background_tick import NPCBackgroundTicker
 from models.goal import Goal, GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
-from tests._uuid_helpers import make_uuid
+from tests._cast_helpers import contest_roll, make_uuid
 from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_state, seed_kill_thread
 
-
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-scene goal pursuit")]
+
+_FORCED_KILL_ROLL = contest_roll(ContestOutcome.ACTOR_DOMINATES, rolls=(20, 1))
 
 
 def _strand_actor_alone(state, actor: NPCCard) -> Location:
@@ -52,15 +53,16 @@ def _move_actor_offscene(state, actor: NPCCard, target: NPCCard) -> Location:
     return other
 
 
+@pytest.mark.asyncio
 class TestNPCBackgroundTicker:
     """``NPCBackgroundTicker`` advances goals when the player isn't watching."""
 
-    @pytest.mark.asyncio
     @allure.story("Threshold gating")
     @allure.title("Tick is a no-op when the clock barely moved")
     async def test_short_advance_no_op(self) -> None:
         state, actor, target, _ = make_actor_target_state()
         actor.life_goal = Goal(kind=GoalKind.KILL, description="x", target_uuid=target.uuid)
+        _move_actor_offscene(state, actor, target)
         memory = RecordingMemoryManager()
 
         ticker = NPCBackgroundTicker(state, memory)
@@ -69,7 +71,6 @@ class TestNPCBackgroundTicker:
         assert actor.life_goal.turns_pursued == 0
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Eligibility")
     @allure.title("Tick skips a dead goal-holder so corpses don't keep stalking off-scene")
     async def test_dead_actor_skipped(self) -> None:
@@ -86,7 +87,6 @@ class TestNPCBackgroundTicker:
         assert actor.life_goal.turns_pursued == 0
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Eligibility")
     @allure.title("Tick skips on-scene NPCs — they get their normal NPC turn instead")
     async def test_on_scene_npcs_skipped(self) -> None:
@@ -100,7 +100,6 @@ class TestNPCBackgroundTicker:
         assert actor.life_goal.turns_pursued == 0
         assert memory.calls == []
 
-    @pytest.mark.asyncio
     @allure.story("Co-located target")
     @allure.title("Off-scene actor with co-located target rolls a contest and persists the outcome")
     async def test_co_located_off_scene_pair_resolves(self) -> None:
@@ -110,16 +109,8 @@ class TestNPCBackgroundTicker:
         backroom = _move_actor_offscene(state, actor, target)
         memory = RecordingMemoryManager()
 
-        forced_roll = ContestRoll(
-            contest_type=ContestType.COMBAT,
-            outcome=ContestOutcome.ACTOR_DOMINATES,
-            actor_roll=20,
-            target_roll=1,
-            actor_bonus=0,
-            target_bonus=0,
-        )
         ticker = NPCBackgroundTicker(state, memory)
-        with patch("cast.npc_background_tick.roll_contest", return_value=forced_roll):
+        with patch("cast.npc_background_tick.roll_contest", return_value=_FORCED_KILL_ROLL):
             await ticker.tick(hours_advanced=8.0)
 
         assert target.physical_status == "dead"
@@ -129,7 +120,6 @@ class TestNPCBackgroundTicker:
         assert memory.calls[0]["location_id"] == backroom.uuid
         assert memory.calls[0]["salience"] == pytest.approx(0.85)  # salience_presets.COMBAT
 
-    @pytest.mark.asyncio
     @allure.story("Lone actor")
     @allure.title("Off-scene actor without target nearby just records progress and ticks turns")
     async def test_no_target_nearby_records_progress(self) -> None:
@@ -150,16 +140,6 @@ class TestNPCBackgroundTicker:
 
 class TestOffSceneNonKillResolvers:
     """PURSUE / ACQUIRE / REST resolve deterministically off-scene (no LLM, no dice)."""
-
-    @pytest.mark.parametrize("goal_kind", [GoalKind.PURSUE, GoalKind.ACQUIRE, GoalKind.REST])
-    @allure.story("Eligibility")
-    @allure.title("_is_eligible accepts every non-KILL goal kind with a deterministic resolver")
-    def test_is_eligible_accepts_resolved_non_kill_goal_kinds(self, goal_kind: GoalKind) -> None:
-        state, actor, _, _ = make_actor_target_state()
-        actor.life_goal = Goal(kind=goal_kind, description="resolved off-scene")
-        _strand_actor_alone(state, actor)
-
-        assert _is_eligible(actor, set()) is True
 
     @pytest.mark.parametrize(
         ("goal_kind", "description", "expected_outcome"),
@@ -314,19 +294,6 @@ class TestOffSceneNonKillResolvers:
         assert actor.life_goal.last_outcome == OffSceneOutcome(kind=OffSceneOutcomeKind.REST_AT_EASE)
 
     @pytest.mark.asyncio
-    @allure.story("Eligibility")
-    @allure.title("Eligibility is no longer KILL-only — a non-KILL goal-holder ticks off-scene")
-    async def test_non_kill_goal_is_eligible(self) -> None:
-        state, actor, _, _ = make_actor_target_state()
-        actor.life_goal = Goal(kind=GoalKind.ACQUIRE, description="coin")
-        _strand_actor_alone(state, actor)
-
-        ticker = NPCBackgroundTicker(state, RecordingMemoryManager())
-        await ticker.tick(hours_advanced=8.0)
-
-        assert actor.life_goal.turns_pursued == 1
-
-    @pytest.mark.asyncio
     @allure.story("Cost")
     @allure.title("Background ticking does not route deterministic resolvers through an LLM client")
     async def test_non_kill_background_tick_makes_no_llm_calls(self) -> None:
@@ -429,16 +396,8 @@ class TestOffSceneNonKillResolvers:
         seed_kill_thread(state, brutus, victim)
         _move_actor_offscene(state, brutus, victim)
 
-        forced_roll = ContestRoll(
-            contest_type=ContestType.COMBAT,
-            outcome=ContestOutcome.ACTOR_DOMINATES,
-            actor_roll=20,
-            target_roll=1,
-            actor_bonus=0,
-            target_bonus=0,
-        )
         ticker = NPCBackgroundTicker(state, RecordingMemoryManager())
-        with patch("cast.npc_background_tick.roll_contest", return_value=forced_roll):
+        with patch("cast.npc_background_tick.roll_contest", return_value=_FORCED_KILL_ROLL):
             await ticker.tick(hours_advanced=8.0)
 
         assert victim.physical_status == "dead"

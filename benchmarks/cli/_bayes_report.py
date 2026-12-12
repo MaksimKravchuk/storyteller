@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
-from benchmarks.cli._result_files import latest_aggregates
+from benchmarks.cli._result_files import latest_aggregates, write_line
 from benchmarks.harness import baselines
 from benchmarks.harness.bayes._posterior import ElementInferiority, PortfolioVerdict, ScenarioVerdict
 from benchmarks.harness.bayes._report import DEFAULT_ROPE, portfolio_verdict, verdict_for_scenario
@@ -91,22 +92,18 @@ def bayes_verdict_for(current: dict, rope: float) -> ScenarioVerdict | None:
     if baseline is None:
         return None
     return verdict_for_scenario(
-        baselines.aggregate_to_dict(baseline.aggregate),
+        asdict(baseline.aggregate),
         current,
         noise_floor_stdev=baseline.noise_floor_stdev,
         rope=rope,
     )
 
 
-def _write(line: str) -> None:
-    sys.stdout.write("{0}\n".format(line))
-
-
 def _verdict_for(current: dict, rope: float) -> ScenarioVerdict | None:
     """Scenario verdict against the pinned baseline, printing a skip line when unpinned."""
     verdict = bayes_verdict_for(current, rope)
     if verdict is None:
-        _write("[bayes] {0}: no pinned baseline — skipped".format(current["scenario_id"]))
+        write_line("[bayes] {0}: no pinned baseline — skipped".format(current["scenario_id"]))
     return verdict
 
 
@@ -119,7 +116,7 @@ def _collect_verdicts(results_dir: Path, rope: float) -> list[ScenarioVerdict]:
             continue
         verdicts.append(verdict)
         for line in format_scenario_block(verdict):
-            _write(line)
+            write_line(line)
     return verdicts
 
 
@@ -132,6 +129,6 @@ def bayes_report_command(args: argparse.Namespace) -> int:
         return 1
     verdicts = _collect_verdicts(results_dir, rope)
     if verdicts:
-        _write("")
-        _write(format_portfolio_line(portfolio_verdict(verdicts, rope=rope)))
+        write_line("")
+        write_line(format_portfolio_line(portfolio_verdict(verdicts, rope=rope)))
     return 0

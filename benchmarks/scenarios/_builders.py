@@ -1,9 +1,6 @@
-"""Seed-state builders shared by every benchmark scenario.
+"""Seed-state builders shared by every benchmark scenario (setting, locations, scene, pinned NPCs, state).
 
-Each scenario used to hand-assemble the same pieces — an Ancient-Rome ``Setting``, a ``Location``, a
-``Scene`` whose points of interest mirror it, pinned-UUID ``NPCCard`` objects and a ``GameState`` with
-the player standing in the first location. They live here once so a scenario module only states what
-is *different* about its stage: the prose, the cast and the clock.
+A scenario module states only what is *different* about its stage: the prose, the cast and the clock.
 """
 
 from __future__ import annotations
@@ -13,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from benchmarks.harness.types import ScenarioState
+from benchmarks.harness.types import EvidencePromptSpec, ScenarioState
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models import location as location_mod, setting as setting_mod, world_state as world_state_mod
@@ -41,6 +38,11 @@ class Seed:
     player: PlayerState | None = None
 
 
+def ask(scenario_brief: str, question: str, evidence_turn: int | None = None) -> EvidencePromptSpec:
+    """Build the yes/no judge prompt for a ``judged`` element (``evidence_turn=None`` = whole run)."""
+    return EvidencePromptSpec(scenario_brief=scenario_brief, question=question, evidence_turn=evidence_turn)
+
+
 def rome_setting(summary: str) -> setting_mod.Setting:
     """Return the 1st-century-AD Rome setting every Roman scenario shares, with its own ``summary``."""
     return setting_mod.Setting(name="Ancient Rome", time_period="1st century AD", region="Italy", summary=summary)
@@ -53,10 +55,7 @@ def make_location(
     pois: Iterable[str] = (),
     **fields: Any,
 ) -> location_mod.Location:
-    """Build a ``Location`` with one single-name POI per entry of ``pois`` (extra ``fields`` pass through).
-
-    The UUID is pinned when ``location_uuid`` is given.
-    """
+    """Build a ``Location`` with one single-name POI per ``pois`` entry; UUID pinned when given."""
     if pois:
         fields["points_of_interest"] = [PointOfInterest(names=[poi]) for poi in pois]
     location = location_mod.Location(name=name, description=description, **fields)

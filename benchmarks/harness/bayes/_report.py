@@ -1,11 +1,7 @@
 """Assemble Bayesian verdicts from aggregate dicts (baseline vs current).
 
-Per-element drill-down compares two Beta posteriors by ``P(theta_current < theta_baseline)`` — a graded regression
-probability that sharpens as the judge panel widens, with no extra engine iteration. Judge votes are preferred;
-iteration pass-counts are the fallback for baselines pinned before tallies were retained. The probability is a
-deterministic trapezoid quadrature of ``f_baseline * F_current`` over a uniform grid — pure stdlib, no
-special-function library. ``alpha`` and ``beta`` are always ``>= 1`` (uniform prior plus non-negative counts), so the
-density is finite on the closed interval.
+Per-element drill-down compares two Beta posteriors by ``P(theta_current < theta_baseline)``, computed by
+trapezoid quadrature of ``f_baseline * F_current`` (pure stdlib). ``alpha, beta >= 1`` keeps the density finite.
 """
 
 from __future__ import annotations

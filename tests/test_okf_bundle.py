@@ -10,6 +10,9 @@ from urllib.parse import urldefrag, urlparse
 
 import allure
 
+
+pytestmark = [allure.epic("Documentation"), allure.feature("Open Knowledge Format")]
+
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _OKF_AGENT_ROOTS = (
     "alembic",
@@ -37,8 +40,6 @@ _FILE_TOKEN_RE = re.compile(r"`([A-Za-z0-9_.*/-]+\.(?:py|js|css|html|toml|yml|ya
 _LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
-@allure.epic("Documentation")
-@allure.feature("Open Knowledge Format")
 @allure.story("Scoped AGENTS conformance")
 class TestStorytellerOkfAgents:
     @allure.title("Every colocated AGENTS file has parseable OKF frontmatter with type")
@@ -88,8 +89,6 @@ class TestStorytellerOkfAgents:
                 assert resolved_target.exists(), _message(source_path, "broken link to {0}".format(link_target))
 
 
-@allure.epic("Documentation")
-@allure.feature("Open Knowledge Format")
 @allure.story("Decision records conformance")
 class TestStorytellerOkfDecisions:
     @allure.title("Every ADR is an OKF Decision concept with a valid lifecycle status")

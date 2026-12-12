@@ -27,11 +27,11 @@ _WOUNDING_ROLL = ContestRoll(
 
 @allure.epic("Benchmarks")
 @allure.feature("Grudge-formed scenario")
+@allure.story("Off-scene grudge")
 class TestGrudgeFormedScenario:
     """One off-scene wounding round satisfies every deterministic element."""
 
     @pytest.mark.asyncio
-    @allure.story("Off-scene grudge")
     @allure.title("A wounding off-scene contest awards full marks on the grudge rubric")
     async def test_offscene_wound_scores_full_rubric(self) -> None:
         game_state = build_state().game_state
@@ -46,7 +46,6 @@ class TestGrudgeFormedScenario:
             element.id: element.base_value for element in ELEMENTS
         }
 
-    @allure.story("Off-scene grudge")
     @allure.title("The untouched seed state scores zero on the grudge rubric")
     def test_seed_state_scores_zero(self) -> None:
         game_state = build_state().game_state

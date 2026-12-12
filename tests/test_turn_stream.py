@@ -19,6 +19,7 @@ from tests._turn_stream_helpers import HeldProvider, RecordingSink, bounded, set
 pytestmark = [
     allure.epic("Narrative Delivery"),
     allure.feature("Live turn stream"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -60,7 +61,6 @@ async def _director_execute(_: str) -> str:
 
 @allure.story("Event channel")
 @allure.title("Stage and delta emits are no-ops when no sink is bound")
-@pytest.mark.asyncio
 async def test_emits_without_sink_are_noops() -> None:
     await turn_stream.emit_stage("acting")
     assert turn_stream.delta_handler() is None
@@ -69,7 +69,6 @@ async def test_emits_without_sink_are_noops() -> None:
 
 @allure.story("Event channel")
 @allure.title("A bound sink receives stages; muted(True) hides it and muted(False) keeps it")
-@pytest.mark.asyncio
 async def test_bound_and_muted_sink() -> None:
     sink = RecordingSink()
     with turn_stream.bound(sink):
@@ -84,7 +83,6 @@ async def test_bound_and_muted_sink() -> None:
 
 @allure.story("Sentence gate")
 @allure.title("Without a moderator the gate forwards deltas unchanged and immediately")
-@pytest.mark.asyncio
 async def test_gate_passthrough_without_moderator() -> None:
     sink = RecordingSink()
     gate = SentenceGate(None, sink)
@@ -96,7 +94,6 @@ async def test_gate_passthrough_without_moderator() -> None:
 
 @allure.story("Sentence gate")
 @allure.title("With a moderator the gate releases only checked, completed sentences, then the tail on flush")
-@pytest.mark.asyncio
 async def test_gate_releases_checked_sentences() -> None:
     provider = _FlagSubstringProvider()
     sink = RecordingSink()
@@ -110,7 +107,6 @@ async def test_gate_releases_checked_sentences() -> None:
 
 @allure.story("Sentence gate")
 @allure.title("Sentence checks run while the Narrator keeps streaming; release still waits for each check, in order")
-@pytest.mark.asyncio
 async def test_gate_pipelines_checks() -> None:
     provider = HeldProvider()
     sink = RecordingSink()
@@ -127,7 +123,6 @@ async def test_gate_pipelines_checks() -> None:
 
 @allure.story("Sentence gate")
 @allure.title("A flagged sentence is never released and stops everything after it")
-@pytest.mark.asyncio
 async def test_gate_blocks_after_flagged_sentence() -> None:
     sink = RecordingSink()
     gate = SentenceGate(Moderator(providers=[_FlagSubstringProvider(needle="slur")]), sink)
@@ -140,7 +135,6 @@ async def test_gate_blocks_after_flagged_sentence() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("moderate_narration drops queued sentences when the Narrator fails mid-stream")
-@pytest.mark.asyncio
 async def test_moderate_narration_cancels_gate_on_failure() -> None:
     sink = RecordingSink()
     with turn_stream.bound(sink), pytest.raises(RuntimeError):
@@ -151,7 +145,6 @@ async def test_moderate_narration_cancels_gate_on_failure() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("moderate_narration replaces the whole passage when a streamed sentence is flagged")
-@pytest.mark.asyncio
 async def test_moderate_narration_falls_back_on_streamed_hit() -> None:
     moderator = Moderator(providers=[_FlagSubstringProvider(needle="slur")])
     sink = RecordingSink()
@@ -165,7 +158,6 @@ async def test_moderate_narration_falls_back_on_streamed_hit() -> None:
 
 @allure.story("Engine wiring")
 @allure.title("process_action inside a bound stream forwards stage events through the moderation gate")
-@pytest.mark.asyncio
 async def test_process_action_streams_through_gate() -> None:
     engine = GameEngine(moderator=None)
     director = MagicMock()

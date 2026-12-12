@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from cast.schemas.item_response import ObjectInteractionResponse
+from cast.schemas.responses import ObjectInteractionResponse
 
 
 async def default_item_generator_execute(input_data: Any, context: dict | None = None) -> Any:

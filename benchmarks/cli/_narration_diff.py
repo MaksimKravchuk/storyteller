@@ -1,12 +1,8 @@
 """Implementation of the ``benchmarks narration-diff`` subcommand.
 
-Pairs per-iteration result archives from a previous and a current run by
-``scenario_id`` and turn ``index``, then renders a markdown narration diff.
-Aggregate ``*_aggregate.json`` files are skipped — they carry no narration.
-When the previous directory is absent (e.g. no baseline artifact downloaded
-yet), the report degrades gracefully to a current-only listing. The renderer is deterministic and side-effect free;
-for prose narration a labelled ``previous`` / ``current`` blockquote pair reads more clearly than a line-based
-unified diff, so that is what it emits for changed turns.
+Pairs per-iteration archives from a previous and a current run by ``scenario_id`` and turn ``index`` and renders
+changed turns as labelled ``previous`` / ``current`` blockquotes (clearer than a line diff for prose). Without a
+previous directory it degrades to a current-only listing.
 """
 
 from __future__ import annotations
@@ -44,10 +40,7 @@ _REMOVED_TURN = "_turn {0} present in previous version only_"
 def _blockquote(label: str, narration: str) -> list[str]:
     """Render a labelled markdown blockquote for one narration body.
 
-    Emits a blank line before the label and between the label and the
-    quote. Without the separators, GitHub-flavoured markdown folds the
-    ``_current:_`` label and its quote into the *previous* blockquote as a
-    lazy continuation, so the two narrations render merged into one quote.
+    The blank-line separators stop GitHub markdown from lazily folding this quote into the previous one.
     """
     narration_lines = narration.splitlines() or [""]
     quoted = "\n".join("> {0}".format(line) for line in narration_lines)

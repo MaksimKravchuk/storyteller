@@ -7,7 +7,7 @@ import json
 from uuid import UUID
 
 from cast import _reliability_metrics as reliability_metrics, base_performer_class as _bpc
-from cast.schemas.setting_response import SearchTermsResponse, SettingResponse
+from cast.schemas.responses import SearchTermsResponse, SettingResponse
 from knowledge import graph as knowledge_graph, node as knowledge_node
 from llm.base_client import BaseLLMClient
 from loguru import logger
@@ -15,10 +15,7 @@ from models.setting import Setting
 from prompts import data_miner_prompts
 from research import search
 
-# The synthesised ``Setting`` JSON (key persons, events, locations, traditions,
-# technologies, plus prose summary) routinely exceeds the global 2048 default
-# and gets truncated mid-stream, breaking JSON parsing. 8000 leaves headroom
-# for non-trivial real-world settings without paying for unbounded output.
+# The full ``Setting`` JSON routinely overflows the 2048 default and truncates mid-stream.
 _RESEARCH_MAX_TOKENS = 8000
 # Number of search hits folded into a single FACT node by ``ensure_fact``.
 _FACT_RESULT_LIMIT = 3
@@ -30,9 +27,7 @@ def _result_to_dict(hit: search.SearchResult) -> dict[str, str]:
 
 
 class DataMiner(_bpc.BasePerformer):
-    """Researches historical / geographical data via Wikipedia and synthesises
-    it into a structured ``Setting`` for the game.
-    """
+    """Researches real-world data via the search backend and synthesises a structured ``Setting``."""
 
     def __init__(
         self,
@@ -54,18 +49,9 @@ class DataMiner(_bpc.BasePerformer):
         self.set_context(language=language)
 
     async def act(self, input_data: str, context: dict | None = None) -> Setting:
-        """Research a topic and produce a structured Setting.
-
-        ``input_data``: Natural language description of the desired setting,
-        e.g. "Medieval Florence, 1480s, during the reign of Lorenzo de Medici".
-        """
-        # Step 1: Ask the LLM what to search for
+        """Research a natural-language setting description (e.g. "Medieval Florence, 1480s") into a ``Setting``."""
         search_terms = await self._extract_search_terms(input_data)
-
-        # Step 2: Fetch research results for every term concurrently
         raw_articles = await self._gather_research(search_terms)
-
-        # Step 3: Synthesise into a Setting via LLM
         research_prompt = self._research_template.format(
             setting_request=input_data,
             raw_research=json.dumps(raw_articles, indent=2, ensure_ascii=False),
@@ -76,7 +62,6 @@ class DataMiner(_bpc.BasePerformer):
             max_tokens=_RESEARCH_MAX_TOKENS,
         )
 
-        # Build the Setting model
         return Setting(
             name=setting_data.name or "Unknown",
             time_period=setting_data.time_period,
@@ -97,16 +82,10 @@ class DataMiner(_bpc.BasePerformer):
         *,
         graph: knowledge_graph.KnowledgeGraph,
     ) -> knowledge_node.KnowledgeNode | None:
-        """Look up or create a world-scoped FACT node for ``name``.
+        """Look up or create a world-scoped FACT node for ``name``; ``None`` on any failure.
 
-        On a cache miss, searches the configured backend for ``name`` and
-        writes a new ``KnowledgeNode`` to ``graph`` with ``scope=WORLD`` and
-        ``source=FACT``. The node text is the top result's snippet on the
-        Wikipedia backend (a single encyclopedic extract) or the top three
-        snippets concatenated on a multi-result backend (Tavily, SearXNG).
-        Uses a per-entity ``asyncio.Lock`` so concurrent callers for the same
-        name deduplicate to exactly one fetch. Returns ``None`` on any failure
-        without raising.
+        Text is the top search snippets joined. A per-entity lock dedupes
+        concurrent callers to exactly one fetch.
         """
         cached = self._fact_cache.get(name)
         if cached is not None:

@@ -14,6 +14,7 @@ from benchmarks.cli import _args, _calibrate, _calibrate_io, _golden_update, _ma
 from benchmarks.cli._run import RunContext
 from benchmarks.harness import baselines, golden
 from benchmarks.harness.types import Scenario, ScenarioAggregate, ScenarioReport
+from tests._benchmark_helpers import _scenario_report
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -30,20 +31,12 @@ pytestmark = [
 
 
 def _report(scenario_id: str, *, awarded: int) -> ScenarioReport:
-    return ScenarioReport(
-        scenario_id=scenario_id,
-        scenario_label=scenario_id,
-        iteration=0,
+    return _scenario_report(
+        scenario_id,
         total_base=10,
         total_awarded=awarded,
-        element_scores=[],
-        captured_turns=[],
-        panel=[],
-        skipped_panel_candidates=[],
         engine_git_sha="deadbee1",
         engine_models={"director_model": "gpt-5.4-mini"},
-        started_at="2026-04-20T00:00:00+00:00",
-        duration_seconds=1.0,
     )
 
 
@@ -86,8 +79,8 @@ class TestBuildCalibrationResults:
         assert by_id["memory"].engine_models == {"director_model": "gpt-5.4-mini"}
 
 
+@allure.story("Calibrate")
 class TestPersistCalibration:
-    @allure.story("Calibrate")
     @allure.title("persist_calibration writes a calibration JSON keyed by scenario id")
     def test_writes_calibration_json(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
@@ -122,7 +115,6 @@ class TestPersistCalibration:
         assert payload["memory"]["models"] == {"director_model": "gpt-5.4-mini"}
         assert "Wrote calibration" in capsys.readouterr().out
 
-    @allure.story("Calibrate")
     @allure.title("persist_calibration emits a high-noise warning when stdev > 0.15 * total_base")
     def test_high_noise_warning(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
@@ -152,7 +144,6 @@ class TestPersistCalibration:
         assert "high noise" in out
         assert "--iterations 10" in out
 
-    @allure.story("Calibrate")
     @allure.title("persist_calibration does not warn when stdev is within the noise threshold")
     def test_no_warning_when_quiet(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
@@ -182,13 +173,13 @@ class TestPersistCalibration:
         assert "high noise" not in out
 
 
+@allure.story("Calibrate")
+@pytest.mark.asyncio
 class TestRunScenariosMocked:
-    @pytest.mark.asyncio
-    @allure.story("Calibrate")
     @allure.title("_run_scenarios drains the job queue sequentially via the mocked runner")
     async def test_run_scenarios_invokes_runner_per_job(self, monkeypatch):
         captured: list[tuple[str, int]] = []
-        monkeypatch.setattr("benchmarks.cli._calibrate.run_scenario_once", _RecordingRunner(captured))
+        monkeypatch.setattr("benchmarks.cli._run.run_scenario_once", _RecordingRunner(captured))
 
         # Build two scenario sentinels by subclassing Scenario.__init__ via SimpleNamespace
         scenarios = [
@@ -205,13 +196,11 @@ class TestRunScenariosMocked:
         assert captured == [("memory", 0), ("memory", 1), ("narrator", 0)]
         assert [report.scenario_id for report in reports] == ["memory", "memory", "narrator"]
 
-    @pytest.mark.asyncio
-    @allure.story("Calibrate")
     @allure.title("calibrate_command runs the loop, builds results, writes calibration, returns 0")
     async def test_calibrate_command_end_to_end(self, tmp_path, monkeypatch):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
         captured: list[tuple[str, int]] = []
-        monkeypatch.setattr("benchmarks.cli._calibrate.run_scenario_once", _RecordingRunner(captured))
+        monkeypatch.setattr("benchmarks.cli._run.run_scenario_once", _RecordingRunner(captured))
         monkeypatch.setattr(
             "benchmarks.cli._calibrate.build_context",
             lambda args: _ctx(),
@@ -254,7 +243,7 @@ class TestCalibrateCommandDriftIntegration:
                 ),
             }
         )
-        monkeypatch.setattr("benchmarks.cli._calibrate.run_scenario_once", _RecordingRunner([]))
+        monkeypatch.setattr("benchmarks.cli._run.run_scenario_once", _RecordingRunner([]))
         monkeypatch.setattr("benchmarks.cli._calibrate.build_context", lambda args: _ctx())
         sentinel = type("Stub", (), {"id": "memory"})()
         monkeypatch.setattr(
@@ -276,15 +265,14 @@ class TestCalibrateCommandDriftIntegration:
         assert "YES" in capsys.readouterr().out
 
 
+@allure.story("Calibrate")
 class TestCalibrationIO:
-    @allure.story("Calibrate")
     @allure.title("read_calibration_for returns None when no calibration file exists")
     def test_read_missing(self, tmp_path, monkeypatch):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
 
         assert _calibrate_io.read_calibration_for("anything") is None
 
-    @allure.story("Calibrate")
     @allure.title("write_calibration + read_calibration round-trips every entry field")
     def test_round_trip(self, tmp_path, monkeypatch):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
@@ -331,8 +319,8 @@ def _turn(index: int, *, duration_ms: int = 123) -> SimpleNamespace:
     )
 
 
+@allure.story("Golden narration")
 class TestGoldenSnapshots:
-    @allure.story("Golden narration")
     @allure.title("write_golden_snapshot writes the canonical golden/<scenario>.json layout")
     def test_write_golden_snapshot_layout(self, tmp_path, monkeypatch):
         monkeypatch.setattr(golden, "golden_dir", lambda: tmp_path)
@@ -372,13 +360,6 @@ class TestGoldenSnapshots:
             ],
         }
         assert "duration_ms" not in path.read_text(encoding="utf-8")
-
-    @allure.story("Golden narration")
-    @allure.title("golden_path uses benchmarks/golden/<scenario>.json")
-    def test_golden_path_layout(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(golden, "golden_dir", lambda: tmp_path)
-
-        assert golden.golden_path("world_gen_vividness_florence") == tmp_path / "world_gen_vividness_florence.json"
 
 
 # --- golden_cli ------------------------------------------------------------
@@ -424,10 +405,10 @@ class TestGoldenUpdateArgs:
         assert "golden-update" in _main.ASYNC_COMMANDS
 
 
+@allure.story("Golden narration")
+@pytest.mark.asyncio
 class TestGoldenUpdateCommand:
-    @allure.story("Golden narration")
     @allure.title("golden-update captures one scenario and writes deterministic JSON")
-    @pytest.mark.asyncio
     async def test_writes_golden_snapshot(self, tmp_path, monkeypatch, capsys):
         scenario = SimpleNamespace(id="memory_follow_up_marcus", label="Memory follow-up")
         fake_cfg = _cfg()
@@ -465,9 +446,7 @@ class TestGoldenUpdateCommand:
             },
         ]
 
-    @allure.story("Golden narration")
     @allure.title("golden-update returns exit code 2 for an unknown scenario id")
-    @pytest.mark.asyncio
     async def test_unknown_scenario_exits_2(self, monkeypatch, capsys):
         monkeypatch.setattr(
             _golden_update,

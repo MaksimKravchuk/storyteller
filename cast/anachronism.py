@@ -7,13 +7,12 @@ are the Director-side handling: perceived rewrite + NPC encounter memory.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
 
 from cast import _reliability_metrics as reliability_metrics, director_witness
 from cast.base_performer_class import BasePerformer
-from cast.schemas.anachronism import AnachronismAssessment
+from cast.schemas.responses import AnachronismAssessment
 from knowledge import salience as salience_presets
 from models.game_state import GameState
 from prompts.anachronism_classifier import get_anachronism_classifier_prompts
@@ -74,12 +73,7 @@ class AnachronismClassifier(BasePerformer):
         self.set_context(seed_concepts=", ".join(SEED_CONCEPT_IDENTIFIERS))
 
     async def act(self, input_data: str, context: dict) -> AnachronismAssessment:
-        """Return a structured anachronism assessment for ``input_data``.
-
-        The substrate is opt-in. Without an ``origin_era`` in context, it
-        returns a neutral assessment and avoids an LLM call so existing game
-        flow remains unchanged until a caller deliberately supplies one.
-        """
+        """Return an anachronism assessment; with no ``origin_era`` it is neutral and skips the LLM."""
         origin_era = str(context.get("origin_era", "")).strip()
         player_action = str(input_data or context.get("player_action", "")).strip()
         if not origin_era or not player_action:
@@ -118,8 +112,6 @@ async def assess(classifier: Any | None, game_state: GameState, player_action: s
             player_action,
             {"game_state": game_state, "origin_era": game_state.player.origin_era},
         )
-    except asyncio.CancelledError:
-        raise
     except Exception:
         logger.exception("Anachronism classifier raised unexpectedly; treating the action as ordinary")
         reliability_metrics.record_fallback("director", "anachronism_classify")

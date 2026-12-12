@@ -234,10 +234,10 @@ async def _relationship_after(kind: str) -> relationship_mod.Relationship:
     return next(rel for rel in target.relationships if rel.target_uuid == str(actor.uuid))
 
 
+@pytest.mark.asyncio
 class TestOffScreenSocialRelationships:
     """Remote social events move the target's directed relationship toward the actor."""
 
-    @pytest.mark.asyncio
     @allure.story("Grudge event")
     @allure.title("Off-screen harm drops the target's relationship to ENEMY")
     async def test_harm_lowers_relationship(self) -> None:
@@ -245,7 +245,6 @@ class TestOffScreenSocialRelationships:
         assert rel.kind is relationship_mod.RelationshipKind.ENEMY
         assert rel.intensity == -2
 
-    @pytest.mark.asyncio
     @allure.story("Debt event")
     @allure.title("Off-screen kindness raises the target's relationship to ALLY")
     async def test_kindness_raises_relationship(self) -> None:

@@ -44,8 +44,8 @@ def _make_processor(gs: GameState, memory_mgr: AsyncMock | None = None) -> Event
     return EventProcessor(gs, event_mgr, memory_mgr)
 
 
+@allure.story("Time advance")
 class TestAdvanceAndResolve:
-    @allure.story("Time advance")
     @allure.title("advance_and_resolve() delegates to EventManager with the action's time cost")
     def test_advance_delegates_to_event_manager(self):
         gs = _make_state()
@@ -57,7 +57,6 @@ class TestAdvanceAndResolve:
         assert gs.game_clock > 0
         assert hours > 0
 
-    @allure.story("Time advance")
     @allure.title("advance_and_resolve() honors an explicit time override when provided")
     def test_advance_with_override(self):
         gs = _make_state()
@@ -69,8 +68,8 @@ class TestAdvanceAndResolve:
         assert hours == pytest.approx(4.5)
 
 
+@allure.story("Local/remote partition")
 class TestPartitionEvents:
-    @allure.story("Local/remote partition")
     @allure.title("partition_events() groups events by whether they share the player's location")
     def test_splits_local_and_remote(self):
         gs = _make_state()
@@ -83,7 +82,6 @@ class TestPartitionEvents:
         assert local == [here]
         assert remote == [there]
 
-    @allure.story("Local/remote partition")
     @allure.title("partition_events() treats events with no location as remote")
     def test_events_without_location_are_remote(self):
         gs = _make_state()
@@ -96,8 +94,8 @@ class TestPartitionEvents:
         assert remote == [floating]
 
 
+@allure.story("Memory event")
 class TestBuildMemoryEvent:
-    @allure.story("Memory event")
     @allure.title("build_memory_event() uses on_complete_description as the event summary when present")
     def test_uses_on_complete_description(self):
         gs = _make_state()
@@ -121,7 +119,6 @@ class TestBuildMemoryEvent:
         assert memory_event.slots.action == "Riot"
         assert memory_event.slots.outcome == "A riot breaks out."
 
-    @allure.story("Memory event")
     @allure.title("build_memory_event() falls back to the event name when no description is set")
     def test_falls_back_to_name(self):
         gs = _make_state()
@@ -134,7 +131,6 @@ class TestBuildMemoryEvent:
         assert memory_event.slots.action == "Parade"
         assert memory_event.slots.outcome is None
 
-    @allure.story("Memory event")
     @allure.title("build_memory_event() returns no witnesses when the location is unknown")
     def test_no_witnesses_when_location_unknown(self):
         gs = _make_state()
@@ -184,8 +180,8 @@ class TestProcessRemoteEvents:
             assert ev_arg.salience == pytest.approx(salience_presets.REMOTE_EVENT)
 
 
+@allure.story("Scope mapping")
 class TestScopeFromString:
-    @allure.story("Scope mapping")
     @allure.title("_scope_from_string maps known scope labels to KnowledgeScope enum values")
     @pytest.mark.parametrize(
         ("raw", "expected"),
@@ -200,7 +196,6 @@ class TestScopeFromString:
     def test_known_scopes(self, raw, expected):
         assert _scope_from_string(raw) == expected
 
-    @allure.story("Scope mapping")
     @allure.title("_scope_from_string defaults unknown scope labels to LOCAL")
     def test_unknown_scope_defaults_to_local(self):
         assert _scope_from_string("galactic") == KnowledgeScope.LOCAL

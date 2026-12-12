@@ -8,7 +8,10 @@ from pydantic import ValidationError
 
 from config import Config, get_api_key_for_provider, list_api_key_status, resolve_model_config
 from db.repo_settings import ALLOWED_ROLES
-from defaults.models import AI_MODELS, ModelConfig
+from defaults.models import AI_MODELS
+
+
+pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 
 _OPENAI = "openai"
 _GPT5_4_MINI = "gpt-5.4-mini"
@@ -16,43 +19,18 @@ _GPT5_4_NANO = "gpt-5.4-nano"
 _GPT6_LUNA = "gpt-6-luna"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
 class TestDefaultsExports:
     @allure.story("AI_MODELS registry")
-    @allure.title("The ModelConfig dataclass is importable from defaults.models")
-    def test_modelconfig_importable(self):
-        assert ModelConfig is not None
-
-    @allure.story("AI_MODELS registry")
-    @allure.title("The AI_MODELS registry is importable from defaults.models")
-    def test_ai_models_importable(self):
-        assert AI_MODELS is not None
-
-    @allure.story("ModelConfig dataclass")
-    @allure.title("ModelConfig constructs with explicit provider and model_id and exposes them as attributes")
-    def test_modelconfig_is_dataclass(self):
-        cfg = ModelConfig(provider=_OPENAI, model_id=_GPT5_4_MINI)
-        assert cfg.provider == _OPENAI
-        assert cfg.model_id == _GPT5_4_MINI
-
-    @allure.story("AI_MODELS registry")
-    @allure.title("AI_MODELS.gpt5_4_mini is preconfigured as the OpenAI gpt-5.4-mini model")
-    def test_ai_models_gpt5_4_mini(self):
-        assert AI_MODELS.gpt5_4_mini.provider == _OPENAI
-        assert AI_MODELS.gpt5_4_mini.model_id == _GPT5_4_MINI
-
-    @allure.story("AI_MODELS registry")
-    @allure.title("AI_MODELS.gpt5_4_nano is preconfigured as the OpenAI gpt-5.4-nano model")
-    def test_ai_models_gpt5_4_nano(self):
-        assert AI_MODELS.gpt5_4_nano.provider == _OPENAI
-        assert AI_MODELS.gpt5_4_nano.model_id == _GPT5_4_NANO
-
-    @allure.story("AI_MODELS registry")
-    @allure.title("AI_MODELS.gpt6_luna is preconfigured as the OpenAI gpt-6-luna model")
-    def test_ai_models_gpt6_luna(self):
-        assert AI_MODELS.gpt6_luna.provider == _OPENAI
-        assert AI_MODELS.gpt6_luna.model_id == _GPT6_LUNA
+    @allure.title("AI_MODELS.{attr} is preconfigured as the OpenAI {model_id} model")
+    @pytest.mark.parametrize(
+        ("attr", "model_id"),
+        [("gpt5_4_mini", _GPT5_4_MINI), ("gpt5_4_nano", _GPT5_4_NANO), ("gpt6_luna", _GPT6_LUNA)],
+    )
+    def test_ai_models_preset(self, attr, model_id):
+        preset = getattr(AI_MODELS, attr)
+        assert preset.provider == _OPENAI
+        assert preset.model_id == model_id
 
     @allure.story("Role model defaults")
     @allure.title("Every agent role defaults to gpt-6-luna when no *_MODEL env var is set")
@@ -62,39 +40,28 @@ class TestDefaultsExports:
             assert fields["{0}_model".format(role)].default == _GPT6_LUNA, role
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
+@allure.story("Provider auto-detection")
 class TestResolveModelConfig:
-    @allure.story("Provider auto-detection")
     @allure.title("resolve_model_config routes any gpt-* model id to the openai provider")
     def test_gpt_model_resolves_to_openai(self):
         cfg = resolve_model_config(_GPT5_4_MINI)
         assert cfg.provider == _OPENAI
         assert cfg.model_id == _GPT5_4_MINI
 
-    @allure.story("Provider auto-detection")
-    @allure.title("resolve_model_config routes any claude-* model id to the anthropic provider")
-    def test_claude_model_resolves_to_anthropic(self):
-        cfg = resolve_model_config("claude-sonnet-4-20250514")
-        assert cfg.provider == "anthropic"
+    @allure.title("resolve_model_config routes the claude model id {model_id} to the anthropic provider")
+    @pytest.mark.parametrize("model_id", ["claude-sonnet-4-20250514", "claude3"])
+    def test_claude_model_resolves_to_anthropic(self, model_id):
+        # "claude3" exercises the bare "claude" prefix element (not the "claude-" element):
+        # a dashless id must still detect anthropic, else it falls through to the openai default.
+        assert resolve_model_config(model_id).provider == "anthropic"
 
-    @allure.story("Provider auto-detection")
-    @allure.title("A hyphenless claude model id (no dash after 'claude') still resolves to anthropic")
-    def test_hyphenless_claude_model_resolves_to_anthropic(self):
-        # Exercises the bare "claude" prefix element (not the "claude-" element):
-        # a dashless id like "claude3" must still detect anthropic, else it
-        # falls through to the openai default.
-        cfg = resolve_model_config("claude3")
-        assert cfg.provider == "anthropic"
-
-    @allure.story("Provider auto-detection")
     @allure.title("resolve_model_config falls back to openai for unknown model id prefixes")
     def test_unknown_model_uses_openai_fallback(self):
         cfg = resolve_model_config("llama-3")
         assert cfg.provider == "openai"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("OpenRouter provider")
 class TestOpenRouterDetection:
     @allure.story("Provider auto-detection")
@@ -115,38 +82,17 @@ class TestOpenRouterDetection:
             assert resolved.model_id == model_id
 
     @allure.story("API-key status")
-    @allure.title("list_api_key_status reports all four providers based on Config values")
-    def test_list_api_key_status_reflects_config(self):
-        cfg = Config(
-            openai_api_key="sk-a",
-            anthropic_api_key=None,
-            openrouter_api_key="or-b",
-            deepseek_api_key=None,
-        )
-        status = list_api_key_status(cfg)
-        assert status == {
-            "openai": True,
-            "anthropic": False,
-            "openrouter": True,
-            "deepseek": False,
-        }
-
-    @allure.story("API-key status")
-    @allure.title("list_api_key_status reads the anthropic and deepseek keys (True when each is set)")
-    def test_list_api_key_status_anthropic_and_deepseek_true(self):
-        cfg = Config(
-            openai_api_key=None,
-            anthropic_api_key="an-key",
-            openrouter_api_key=None,
-            deepseek_api_key="ds-key",
-        )
-        status = list_api_key_status(cfg)
-        assert status == {
-            "openai": False,
-            "anthropic": True,
-            "openrouter": False,
-            "deepseek": True,
-        }
+    @allure.title("list_api_key_status reports all four providers from Config values: {keys}")
+    @pytest.mark.parametrize(
+        "keys",
+        [
+            {"openai": "sk-a", "anthropic": None, "openrouter": "or-b", "deepseek": None},
+            {"openai": None, "anthropic": "an-key", "openrouter": None, "deepseek": "ds-key"},
+        ],
+    )
+    def test_list_api_key_status_reflects_config(self, keys):
+        cfg = Config(**{"{0}_api_key".format(provider): key for provider, key in keys.items()})
+        assert list_api_key_status(cfg) == {provider: key is not None for provider, key in keys.items()}
 
     @allure.story("API-key status")
     @allure.title("get_api_key_for_provider returns the OpenRouter key when requested")
@@ -160,7 +106,6 @@ class TestOpenRouterDetection:
         assert get_api_key_for_provider("cohere", Config()) is None
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("DeepSeek provider")
 class TestDeepSeekDetection:
     @allure.story("Provider auto-detection")
@@ -184,10 +129,9 @@ class TestDeepSeekDetection:
         assert get_api_key_for_provider("deepseek", cfg) == "ds-key-123"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
+@allure.story("Search provider config")
 class TestSearchProviderConfig:
-    @allure.story("Search provider config")
     @allure.title("search_provider defaults to wikipedia with no Tavily key or SearXNG URL declared")
     def test_search_defaults(self):
         fields = Config.model_fields
@@ -195,7 +139,6 @@ class TestSearchProviderConfig:
         assert fields["tavily_api_key"].default is None
         assert fields["searxng_base_url"].default is None
 
-    @allure.story("Search provider config")
     @allure.title("search_provider and its credentials are overridable via constructor kwargs")
     def test_search_overrides(self):
         cfg = Config(search_provider="searxng", searxng_base_url="http://localhost:8888")
@@ -203,10 +146,9 @@ class TestSearchProviderConfig:
         assert cfg.searxng_base_url == "http://localhost:8888"
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Defaults & model config")
+@allure.story("Story poster config")
 class TestPosterConfig:
-    @allure.story("Story poster config")
     @allure.title(
         "Poster illustrations default off, on gpt-image-2.5-flare at medium quality, three per player per day"
     )
@@ -217,7 +159,6 @@ class TestPosterConfig:
         assert fields["poster_image_quality"].default == "medium"
         assert fields["poster_daily_image_quota"].default == 3
 
-    @allure.story("Story poster config")
     @allure.title("The poster daily quota accepts zero and rejects negatives")
     def test_poster_quota_bounds(self):
         assert Config(poster_daily_image_quota=0).poster_daily_image_quota == 0

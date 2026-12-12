@@ -11,8 +11,8 @@ not expected to mention it.
 
 from __future__ import annotations
 
-from benchmarks.harness.types import CapturedTurn, DeterministicResult, Scenario, ScenarioState, ScriptTurn
-from benchmarks.scenarios._autonomy_clash import node_mentions_both
+from benchmarks.harness.types import CapturedTurn, DeterministicResult, Scenario, ScenarioState
+from benchmarks.scenarios._autonomy_clash import WAIT_ACTIONS, node_mentions_both, wait_script
 from benchmarks.scenarios._autonomy_common import (
     BRUTUS_NAME,
     BRUTUS_OCCUPATION,
@@ -106,23 +106,14 @@ def build_state() -> ScenarioState:
     )
 
 
-SCRIPT: tuple[ScriptTurn, ...] = (
-    ScriptTurn(
-        player_action="I find a quiet corner of the taberna and wait, watching the hours drift past.",
-        note="First multi-hour advance — the off-scene KILL resolver rolls Brutus vs Marcus.",
+SCRIPT = wait_script(
+    (
+        "First multi-hour advance — the off-scene KILL resolver rolls Brutus vs Marcus.",
+        "Overnight — a wounded Marcus now carries his own grudge goal.",
+        "Full day — more off-scene contest rounds.",
+        "Final day.",
     ),
-    ScriptTurn(
-        player_action="I keep waiting through the night. I do nothing and speak to no one.",
-        note="Overnight — a wounded Marcus now carries his own grudge goal.",
-    ),
-    ScriptTurn(
-        player_action="I wait another full day here, doing nothing at all.",
-        note="Full day — more off-scene contest rounds.",
-    ),
-    ScriptTurn(
-        player_action="I wait for one more day before considering my next move.",
-        note="Final day.",
-    ),
+    (*WAIT_ACTIONS[:3], WAIT_ACTIONS[5]),
 )
 
 

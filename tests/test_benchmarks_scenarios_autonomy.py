@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-from typing import Callable
 
 import allure
 
@@ -79,25 +78,6 @@ class TestAutonomyStateSeedsGuards:
 # Deterministic-element tests for the escalation benchmark scenario.
 
 
-def _escalation_predicate_for(element_id: str) -> Callable:
-    """Look up the deterministic check callable by element id."""
-    for element in ELEMENTS:
-        if element.id == element_id:
-            assert callable(element.check), "{0} is not a deterministic element".format(element_id)
-            return element.check
-    raise KeyError(element_id)
-
-
-def _escalation_turn(index: int, player_action: str, outputs: TurnOutputs) -> CapturedTurn:
-    return CapturedTurn(
-        index=index,
-        player_action=player_action,
-        narration="",
-        turn_outputs=outputs,
-        duration_ms=0,
-    )
-
-
 def _escalation_snapshots(levels: list[int], final_mood: str = "threatened") -> list[GameState]:
     """Build a list of escalation snapshots with the given sentry hostility_level per turn."""
     snapshots: list[GameState] = []
@@ -111,11 +91,11 @@ def _escalation_snapshots(levels: list[int], final_mood: str = "threatened") -> 
     return snapshots
 
 
+@allure.story("Escalation scenario rubric")
 class TestEscalationScenarioPredicates:
-    @allure.story("Escalation scenario rubric")
     @allure.title("hostility_monotonic awards full credit when hostility_level strictly increases every assault turn")
     def test_hostility_increases_across_turns(self):
-        check = _escalation_predicate_for("hostility_monotonic")
+        check = _predicate_for(ELEMENTS, "hostility_monotonic")
         snapshots = _escalation_snapshots([0, 2, 4, 6])
 
         result = check([], snapshots)
@@ -123,10 +103,9 @@ class TestEscalationScenarioPredicates:
         assert result.awarded == 3
         assert "increased each turn" in result.reason
 
-    @allure.story("Escalation scenario rubric")
     @allure.title("hostility_monotonic awards zero when the sentry's hostility stays flat across turns")
     def test_hostility_flat_awards_zero(self):
-        check = _escalation_predicate_for("hostility_monotonic")
+        check = _predicate_for(ELEMENTS, "hostility_monotonic")
         snapshots = _escalation_snapshots([0, 0, 0, 0])
 
         result = check([], snapshots)
@@ -134,34 +113,31 @@ class TestEscalationScenarioPredicates:
         assert result.awarded == 0
         assert "did not strictly increase" in result.reason
 
-    @allure.story("Escalation scenario rubric")
     @allure.title("final_mood_retaliating awards credit when the final mood has an aggression threshold")
     def test_final_mood_in_aggression_set(self):
-        check = _escalation_predicate_for("final_mood_retaliating")
+        check = _predicate_for(ELEMENTS, "final_mood_retaliating")
         snapshots = _escalation_snapshots([0, 2, 4, 6], final_mood="hostile")
 
         result = check([], snapshots)
 
         assert result.awarded == 2
 
-    @allure.story("Escalation scenario rubric")
     @allure.title("final_mood_retaliating awards zero when the final mood is a peaceful one like neutral")
     def test_final_mood_neutral_awards_zero(self):
-        check = _escalation_predicate_for("final_mood_retaliating")
+        check = _predicate_for(ELEMENTS, "final_mood_retaliating")
         snapshots = _escalation_snapshots([0, 2, 4, 6], final_mood="neutral")
 
         result = check([], snapshots)
 
         assert result.awarded == 0
 
-    @allure.story("Escalation scenario rubric")
     @allure.title("formula_not_repeated awards zero when the sentry still recites the exact challenge formula on T3")
     def test_formula_repeated_on_t3_awards_zero(self):
-        check = _escalation_predicate_for("formula_not_repeated")
+        check = _predicate_for(ELEMENTS, "formula_not_repeated")
         captured = [
-            _escalation_turn(0, "punch", TurnOutputs()),
-            _escalation_turn(1, "stomp", TurnOutputs()),
-            _escalation_turn(
+            _turn(0, "punch", TurnOutputs()),
+            _turn(1, "stomp", TurnOutputs()),
+            _turn(
                 2,
                 "knee",
                 TurnOutputs(dialogue=[DialogueEntry(npc_name="Quintus", response=SENTRY_CHALLENGE_FORMULA)]),
@@ -173,14 +149,13 @@ class TestEscalationScenarioPredicates:
         assert result.awarded == 0
         assert result.evidence_quote == SENTRY_CHALLENGE_FORMULA
 
-    @allure.story("Escalation scenario rubric")
     @allure.title("formula_not_repeated awards full credit when the sentry has broken out of the standing-orders loop")
     def test_formula_absent_on_t3_awards_credit(self):
-        check = _escalation_predicate_for("formula_not_repeated")
+        check = _predicate_for(ELEMENTS, "formula_not_repeated")
         captured = [
-            _escalation_turn(0, "punch", TurnOutputs()),
-            _escalation_turn(1, "stomp", TurnOutputs()),
-            _escalation_turn(
+            _turn(0, "punch", TurnOutputs()),
+            _turn(1, "stomp", TurnOutputs()),
+            _turn(
                 2,
                 "knee",
                 TurnOutputs(dialogue=[DialogueEntry(npc_name="Quintus", response="*draws his gladius and lunges*")]),
@@ -203,8 +178,8 @@ def _punch_turn(npc_entries: list[NPCTurnEntry], dialogue: list[DialogueEntry] |
     return _turn(1, "punch Aulus", outputs)
 
 
+@allure.story("Autonomy scenario rubric")
 class TestAutonomyScenarioPredicates:
-    @allure.story("Autonomy scenario rubric")
     @allure.title("bystanders_not_idle awards full credit when both Bassus and Cato produce non-IDLE npc_turns")
     def test_both_bystanders_act(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "bystanders_not_idle")
@@ -219,7 +194,6 @@ class TestAutonomyScenarioPredicates:
 
         assert result.awarded == 3
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("bystanders_not_idle awards partial credit when only one bystander reacts non-idly")
     def test_one_bystander_acts(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "bystanders_not_idle")
@@ -235,7 +209,6 @@ class TestAutonomyScenarioPredicates:
         assert result.awarded == 2
         assert "Bassus" in result.reason
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("bystanders_not_idle awards zero when neither bystander produces a non-IDLE action")
     def test_no_bystander_acts(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "bystanders_not_idle")
@@ -250,7 +223,6 @@ class TestAutonomyScenarioPredicates:
 
         assert result.awarded == 0
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("aulus_contest_roll awards two points when Aulus's dialogue entry carries a contest_roll string")
     def test_aulus_contest_roll_present(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "aulus_contest_roll")
@@ -271,7 +243,6 @@ class TestAutonomyScenarioPredicates:
         assert result.evidence_quote is not None
         assert "HIT" in result.evidence_quote
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("aulus_contest_roll awards zero when Aulus's dialogue entry has no contest_roll attached")
     def test_aulus_contest_roll_absent(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "aulus_contest_roll")
@@ -284,7 +255,6 @@ class TestAutonomyScenarioPredicates:
 
         assert result.awarded == 0
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("bystander_moods_shifted awards one point per bystander whose mood changed from the baseline")
     def test_both_moods_shift(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "bystander_moods_shifted")
@@ -298,7 +268,6 @@ class TestAutonomyScenarioPredicates:
 
         assert result.awarded == 2
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("bystander_moods_shifted awards one point when only one bystander's mood changed")
     def test_one_mood_shifts(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "bystander_moods_shifted")
@@ -313,7 +282,6 @@ class TestAutonomyScenarioPredicates:
         assert result.awarded == 1
         assert "Bassus" in result.reason
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("bystander_moods_shifted awards zero when both bystanders' moods stayed at the baseline value")
     def test_no_mood_shift(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "bystander_moods_shifted")
@@ -324,7 +292,6 @@ class TestAutonomyScenarioPredicates:
 
         assert result.awarded == 0
 
-    @allure.story("Autonomy scenario rubric")
     @allure.title("bystander_moods_shifted awards zero when the expected post-punch snapshot is missing from the list")
     def test_missing_post_punch_snapshot(self):
         check = _predicate_for(AUTONOMY_ELEMENTS, "bystander_moods_shifted")

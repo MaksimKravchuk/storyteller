@@ -1,24 +1,16 @@
-"""Who lives or works at a place, and who is there right now.
-
-Residency is ``Location.npcs_present`` — NPCs are added on registration
-and removed when they die or leave — and presence right now is the
-occupation schedule from :mod:`cast.npc_ticker`.
-
-:func:`seat_residents` puts the residents who are there now at the head of a
-freshly built scene, dropping Scene Builder roles that re-describe them.
-"""
+"""Who lives or works at a place (``Location.npcs_present``) and who is there now (occupation schedule)."""
 
 from __future__ import annotations
 
 import re
 from uuid import UUID
 
-from cast.npc_ticker import get_schedule_for
+from cast.npc_common import is_dead
+from cast.npc_ticker import is_on_shift
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 
-_STATUS_DEAD = "dead"
 _MAX_RESIDENTS_SEATED = 5
 
 
@@ -38,7 +30,7 @@ def resident_named(game_state: GameState, location_id: UUID | None, name: str) -
     """Return the living resident of *location_id* called *name*, schedule regardless."""
     wanted = name.strip().lower()
     for npc in _residents(game_state, location_id):
-        if npc.name.lower() == wanted and _is_alive(npc):
+        if npc.name.lower() == wanted and not is_dead(npc):
             return npc
     return None
 
@@ -63,14 +55,7 @@ def _residents(game_state: GameState, location_id: UUID | None) -> list[NPCCard]
 
 
 def _is_there_now(npc: NPCCard, time_of_day: str) -> bool:
-    if not _is_alive(npc):
-        return False
-    slot = get_schedule_for(npc.occupation).get(time_of_day)
-    return slot is None or slot.present
-
-
-def _is_alive(npc: NPCCard) -> bool:
-    return (npc.physical_status or "").lower() != _STATUS_DEAD
+    return not is_dead(npc) and is_on_shift(npc.occupation, time_of_day)
 
 
 def _player_has_met(game_state: GameState, npc: NPCCard) -> bool:

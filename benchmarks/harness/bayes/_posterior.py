@@ -13,9 +13,7 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
-# Resolution of the per-element Beta-Binomial: judge votes (k_yes / n_votes)
-# carry far more trials than iteration pass-counts, so a wider panel tightens
-# the posterior without any extra engine run.
+# Judge votes carry far more trials than iteration pass-counts, so a wider panel tightens the posterior.
 Resolution = Literal["judges", "iterations", "none"]
 
 
@@ -49,9 +47,7 @@ class VoteCounts:
 class DeltaPosterior:
     """Posterior over a score delta (current minus baseline).
 
-    ``p_regression`` / ``p_improvement`` are the posterior masses below
-    ``-rope`` and above ``+rope``; ``p_equivalent`` is the mass inside the
-    region of practical equivalence. The three sum to 1.
+    ``p_regression`` / ``p_equivalent`` / ``p_improvement`` are the masses below, inside and above ``±rope``.
     """
 
     delta_mean: float
@@ -66,12 +62,7 @@ class DeltaPosterior:
 
 @dataclass(frozen=True)
 class ElementInferiority:
-    """Per-element posterior that the current pass-probability moved.
-
-    ``p_regression`` is ``P(theta_current < theta_baseline)`` under independent
-    Beta posteriors; ``p_improvement`` is its complement. ``resolution`` records
-    whether judge votes or iteration pass-counts fed the Beta parameters.
-    """
+    """Per-element ``P(theta_current < theta_baseline)`` (and complement) under independent Beta posteriors."""
 
     element_id: str
     label: str
@@ -104,10 +95,7 @@ _CI_Z_SCORE = 1.959963984540054  # two-sided 95% normal quantile
 
 
 def normal_cdf(point: float, mean: float, stdev: float) -> float:
-    """Return ``P(X <= point)`` for ``X ~ Normal(mean, stdev**2)``.
-
-    A zero (or negative) ``stdev`` collapses to a step function at ``mean``.
-    """
+    """Return ``P(X <= point)`` for ``X ~ Normal(mean, stdev**2)``; ``stdev <= 0`` is a step at ``mean``."""
     if stdev <= 0:
         return float(point >= mean)
     z_score = (point - mean) / (stdev * _SQRT2)
@@ -155,12 +143,7 @@ def scenario_delta_posterior(
 
 
 def pool_deltas(deltas: list[DeltaPosterior], *, rope: float) -> DeltaPosterior:
-    """Sum independent scenario deltas into one portfolio posterior.
-
-    The summed delta is the expected total score change across the whole suite;
-    its mass below ``-rope`` is the probability the change systematically lowered
-    scores — the signal no single noisy scenario can show on its own.
-    """
+    """Sum independent scenario deltas into one portfolio posterior over the suite-wide score change."""
     delta_mean = math.fsum(delta.delta_mean for delta in deltas)
     delta_variance = math.fsum(delta.delta_stdev**2 for delta in deltas)
     return _posterior_from_moments(delta_mean, math.sqrt(delta_variance), rope)

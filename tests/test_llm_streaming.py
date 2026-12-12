@@ -8,16 +8,18 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
+from anthropic import InternalServerError
 
 from llm.anthropic_client import AnthropicClient
 from llm.message import Message, Role
 from llm.openai_client import OpenAIClient
+from tests._llm_stubs import api_error
 from tests._turn_stream_helpers import RecordingSink
-from tests.test_anthropic_client import _make_anthropic_5xx
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("LLM streaming"),
+    pytest.mark.asyncio,
 ]
 
 _USER = (Message(role=Role.USER, body="hi"),)
@@ -54,7 +56,7 @@ class _FailingAnthropicStream:
     """``messages.stream`` manager whose request fails before any text arrives."""
 
     async def __aenter__(self) -> None:
-        raise _make_anthropic_5xx()
+        raise api_error(InternalServerError, 503, "Grammar compilation is temporarily unavailable.")
 
     async def __aexit__(self, *exc: object) -> bool:
         return False
@@ -70,7 +72,6 @@ def _final_message(text: str) -> SimpleNamespace:
 
 @allure.story("OpenAI")
 @allure.title("OpenAI stream_message forwards each content delta and assembles body, usage and model")
-@pytest.mark.asyncio
 async def test_openai_stream_message() -> None:
     usage = SimpleNamespace(prompt_tokens=9, completion_tokens=4)
     chunks = [_openai_chunk("Dawn "), _openai_chunk(""), _openai_chunk("breaks."), _openai_chunk(None, usage)]
@@ -96,7 +97,6 @@ async def test_openai_stream_message() -> None:
 
 @allure.story("Anthropic")
 @allure.title("Anthropic stream_message forwards text deltas and builds the response from the final message")
-@pytest.mark.asyncio
 async def test_anthropic_stream_message() -> None:
     sdk_class = MagicMock()
     stream = MagicMock(return_value=_AnthropicStream(["Dusk ", "falls."], _final_message("Dusk falls.")))
@@ -115,7 +115,6 @@ async def test_anthropic_stream_message() -> None:
 
 @allure.story("Anthropic")
 @allure.title("Anthropic stream_message retries a 5xx raised while opening the stream, before any text")
-@pytest.mark.asyncio
 async def test_anthropic_stream_message_retries_opening() -> None:
     sdk_class = MagicMock()
     healthy = _AnthropicStream(["Dawn."], _final_message("Dawn."))

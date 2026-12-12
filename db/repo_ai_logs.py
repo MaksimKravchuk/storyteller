@@ -13,6 +13,7 @@ from sqlalchemy import Date, String, cast, distinct, func as sa_func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
+from db.repo_admin_users import with_total_tokens
 
 _COL_AGENT_NAME = "agent_name"
 _PROMPT_TOKENS_KEY = "prompt_tokens"
@@ -82,12 +83,7 @@ class AILogStore:
         """Aggregate token usage by user, session, game, UTC day, and model."""
         stmt = _usage_summary_stmt(start_at, end_at)
         rows = await self._session.execute(stmt)
-        summaries: list[dict[str, Any]] = []
-        for row in rows.mappings():
-            summary = dict(row)
-            summary["total_tokens"] = summary[_PROMPT_TOKENS_KEY] + summary[_COMPLETION_TOKENS_KEY]
-            summaries.append(summary)
-        return summaries
+        return [with_total_tokens(dict(row)) for row in rows.mappings()]
 
     async def usage_by_model(self) -> list[dict[str, Any]]:
         """Aggregate all-time token usage by model only (enough for budget checks, one row per model)."""

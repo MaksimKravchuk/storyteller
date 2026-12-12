@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from loguru import logger
 
-from safety.result import ModerationCategory, ModerationSeverity
+from safety.result import ModerationCategory, ModerationSeverity, max_severities
 
 if TYPE_CHECKING:
     from openai import AsyncOpenAI
@@ -19,8 +19,7 @@ _DEFAULT_OPENAI_MODEL = "omni-moderation-latest"
 # Moderation runs on every action and narration; it must not stall a turn.
 _REQUEST_TIMEOUT_S = 15
 
-# Buckets are open-on-the-right (``score >= bucket``); anything below the
-# LOW threshold is treated as ``NONE`` so we don't churn on noise.
+# ``score >= bucket``; anything below LOW is ``NONE``.
 _SCORE_BUCKETS: tuple[tuple[float, ModerationSeverity], ...] = (
     (0.8, ModerationSeverity.HIGH),
     (0.5, ModerationSeverity.MEDIUM),
@@ -48,18 +47,12 @@ _OPENAI_CATEGORY_MAP: Mapping[str, ModerationCategory] = types.MappingProxyType(
 
 
 def _resolve_openai_error_types() -> tuple[type[BaseException], ...]:
-    """Narrow tuple of OpenAI / transport errors to catch.
-
-    Resolved once at import time and cached on :data:`_OPENAI_ERROR_TYPES`.
-    Falls back to plain transport errors when ``openai`` isn't importable
-    so the moderator never accidentally swallows ``CancelledError`` or
-    SDK contract violations.
-    """
+    """Narrow tuple of OpenAI / transport errors to catch (never ``CancelledError`` or SDK bugs)."""
     try:
-        from openai import APIError, APIConnectionError, APIStatusError, APITimeoutError, RateLimitError
+        from openai import APIError  # connection, timeout, status and rate-limit errors all subclass it
     except ImportError:
         return (ConnectionError, OSError, TimeoutError)
-    return (APIError, APIConnectionError, APIStatusError, APITimeoutError, RateLimitError)
+    return (APIError,)
 
 
 _OPENAI_ERROR_TYPES: tuple[type[BaseException], ...] = _resolve_openai_error_types()
@@ -71,13 +64,7 @@ class ModerationProviderError(RuntimeError):
 
 @dataclass
 class OpenAIModerationProvider:
-    """Provider backed by OpenAI's ``omni-moderation-latest`` endpoint.
-
-    Lazily instantiates the ``AsyncOpenAI`` client so the ``openai``
-    package remains an optional dependency. Network and API errors
-    surface as :class:`ModerationProviderError` so callers can decide
-    whether to fail-open or fail-closed.
-    """
+    """Provider backed by OpenAI's moderation endpoint; API errors raise :class:`ModerationProviderError`."""
 
     api_key: str | None = None
     model: str = _DEFAULT_OPENAI_MODEL
@@ -96,8 +83,7 @@ class OpenAIModerationProvider:
                 type(exc).__name__,
                 exc,
             )
-            # Generic wrap so request URLs / payloads / headers from
-            # ``str(exc)`` never reach a FastAPI 500 detail or chat reply.
+            # Generic message so URLs / payloads in ``str(exc)`` never reach a 500 detail.
             raise ModerationProviderError("openai moderation request failed") from exc
         return severities_from_response(response)
 
@@ -121,33 +107,20 @@ def score_to_severity(score: float) -> ModerationSeverity:
 
 
 def severities_from_response(response: Any) -> Mapping[ModerationCategory, ModerationSeverity]:
-    """Translate an OpenAI moderation response into category→severity buckets.
+    """Translate an OpenAI moderation response (SDK model or dict) into category→severity buckets.
 
-    Robust to both pydantic models (``response.results[0].category_scores.violence``)
-    and plain-dict shapes (``response["results"][0]["category_scores"]``).
-    Unknown wire categories are ignored — additions to OpenAI's taxonomy
-    won't cause crashes, but they also won't be enforced until the local
-    map gains an entry.
+    Unknown wire categories are ignored until ``_OPENAI_CATEGORY_MAP`` gains an entry.
     """
-    severities: dict[ModerationCategory, ModerationSeverity] = {}
-    for wire_key, raw_score in _extract_category_scores(response).items():
-        category = _OPENAI_CATEGORY_MAP.get(wire_key)
-        if category is None:
-            continue
-        severity = score_to_severity(float(raw_score))
-        if severity > severities.get(category, ModerationSeverity.NONE):
-            severities[category] = severity
-    return severities
+    scores = _extract_category_scores(response)
+    return max_severities(
+        (_OPENAI_CATEGORY_MAP[wire_key], score_to_severity(float(raw_score)))
+        for wire_key, raw_score in scores.items()
+        if wire_key in _OPENAI_CATEGORY_MAP
+    )
 
 
 def _extract_category_scores(response: Any) -> Mapping[str, float]:
-    """Return ``response.results[0].category_scores`` across all wire shapes.
-
-    Handles both the pydantic-model shape returned by the OpenAI SDK and
-    the plain-dict shape used by tests / replayed fixtures. Returns an
-    empty mapping when ``results`` is missing/empty so the caller never
-    has to special-case the ``no results`` path.
-    """
+    """Return ``response.results[0].category_scores`` for SDK or dict shapes (``{}`` when absent)."""
     container = getattr(response, "results", None)
     if container is None and isinstance(response, dict):
         container = response.get("results")

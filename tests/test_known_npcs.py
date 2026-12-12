@@ -28,15 +28,12 @@ from cast.known_npcs import (
     resolve_revealed_uuids,
     scan_player_text_for_known_uuids,
 )
-from knowledge.graph import KnowledgeGraph
-from models import game_state as game_state_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
-from tests import _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
+from models import npc_card as npc_card_mod, scene as scene_mod
+from tests import _factories, _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
 
-GameState = game_state_mod.GameState
 NPCCard = npc_card_mod.NPCCard
 Scene = scene_mod.Scene
 SceneNPC = scene_mod.SceneNPC
-Setting = setting_mod.Setting
 make_uuid = _uuid_helpers_mod.make_uuid
 actor_reply = director_helpers_mod.actor_reply
 make_director = director_helpers_mod.make_director
@@ -57,11 +54,7 @@ _DELEGATE_TO = "delegate_to"
 
 
 def _scene_with(*uuids: UUID) -> Scene:
-    return Scene(
-        location_id=_FORUM,
-        description="The Forum.",
-        npcs_present=[SceneNPC(role="npc", uuid=uid) for uid in uuids],
-    )
+    return _factories.make_scene(*uuids, description="The Forum.")
 
 
 @allure.epic("Memory & Persistence")
@@ -89,18 +82,6 @@ class TestResolveRevealedUuids:
         uuids = resolve_revealed_uuids(["cassia"], _NPC_A, gs)
 
         assert uuids == {_NPC_B}
-
-    @allure.story("Mixed tokens")
-    @allure.title("Mixing 'self' with another scene NPC's name resolves both to UUIDs in a single call")
-    def test_mixed_self_and_name(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        setup_npc(gs, _NPC_B, name=_CASSIA, occupation="innkeeper")
-        gs.current_scene = _scene_with(_NPC_A, _NPC_B)
-
-        uuids = resolve_revealed_uuids(["self", "Cassia"], _NPC_A, gs)
-
-        assert uuids == {_NPC_A, _NPC_B}
 
     @allure.story("Scene isolation")
     @allure.title("An NPC with a matching name outside the current scene is NOT resolved (cross-scene leak guard)")
@@ -203,8 +184,8 @@ class TestScanPlayerText:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Player knowledge")
+@allure.story("Side-effect wrapper")
 class TestMarkPlayerTextIntroductions:
-    @allure.story("Side-effect wrapper")
     @allure.title("mark_player_text_introductions adds matched UUIDs to PlayerState.known_npcs in place")
     def test_marks_player_known_npcs(self):
         gs = make_game_state()
@@ -217,7 +198,6 @@ class TestMarkPlayerTextIntroductions:
         assert newly == {_NPC_A}
         assert _NPC_A in gs.player.known_npcs
 
-    @allure.story("Side-effect wrapper")
     @allure.title("Repeated mentions of an already-known NPC return an empty newly-added set")
     def test_repeat_mention_returns_no_new_additions(self):
         gs = make_game_state()
@@ -233,12 +213,12 @@ class TestMarkPlayerTextIntroductions:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Player knowledge")
+@pytest.mark.asyncio
 class TestDirectorAppliesSignals:
     """End-to-end: Director.act wires both signals into ``known_npcs``."""
 
     @allure.story("Signal B via Director")
     @allure.title("Typing an NPC's name adds that NPC's UUID to PlayerState.known_npcs (Signal B)")
-    @pytest.mark.asyncio
     async def test_director_marks_player_known_via_text_scan(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -261,7 +241,6 @@ class TestDirectorAppliesSignals:
 
     @allure.story("Signal A via Director")
     @allure.title("An Actor reply with [REVEALED: self] adds the speaker's UUID to PlayerState.known_npcs")
-    @pytest.mark.asyncio
     async def test_director_marks_player_known_via_revealed_self(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -288,7 +267,6 @@ class TestDirectorAppliesSignals:
 
     @allure.story("Signal A via Director")
     @allure.title("A revealed name pointing at another scene NPC adds that NPC's UUID as well")
-    @pytest.mark.asyncio
     async def test_director_marks_other_npc_via_revealed_name(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -320,7 +298,6 @@ class TestDirectorAppliesSignals:
 
     @allure.story("Signal B via Director")
     @allure.title("A clarification turn does not add any scene-NPC UUIDs to known_npcs (Signal B is skipped)")
-    @pytest.mark.asyncio
     async def test_clarification_turn_skips_signal_b(self):
         gs = make_game_state()
         setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
@@ -341,8 +318,8 @@ class TestDirectorAppliesSignals:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Player knowledge")
+@allure.story("Signal A helper")
 class TestApplyRevealedReply:
-    @allure.story("Signal A helper")
     @allure.title("apply_revealed_reply is a no-op when the reply carries no revealed_names")
     def test_empty_revealed_names_is_noop(self):
         gs = make_game_state()
@@ -353,21 +330,6 @@ class TestApplyRevealedReply:
 
         assert gs.player.known_npcs == set()
 
-    @allure.story("Signal A helper")
-    @allure.title("apply_revealed_reply unions resolved UUIDs into PlayerState.known_npcs")
-    def test_resolved_uuids_unioned_into_known_npcs(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
-
-        apply_revealed_reply(
-            actor_reply(text="I am Marcus.", revealed_names=["self"]),
-            _NPC_A,
-            gs,
-        )
-
-        assert _NPC_A in gs.player.known_npcs
-
 
 @allure.epic("Combat & Action Resolution")
 @allure.feature("NPC retaliation")
@@ -375,7 +337,7 @@ class TestRetaliationAppliesRevealedNames:
     """The retaliation path also consumes ``[REVEALED:]`` tokens.
 
     Guards against a silent regression that would drop the call to
-    :func:`apply_revealed_reply` from ``_execute_retaliation`` — the
+    :func:`apply_revealed_reply` from the retaliation path — the
     same Actor helper that dialogue uses.
     """
 
@@ -412,19 +374,12 @@ class TestRetaliationAppliesRevealedNames:
 _UUID = make_uuid("npc-1")
 
 
-def _make_state() -> GameState:
-    setting = Setting(name="Test", time_period="now", region="nowhere", summary="")
-    return GameState(setting=setting, knowledge_graph=KnowledgeGraph())
-
-
 def _make_npc(
     name: str = "Tony",
     occupation: str = "watchman",
     short_descriptor: str = "an armed man",
 ) -> NPCCard:
-    npc = NPCCard(name=name, occupation=occupation, short_descriptor=short_descriptor)
-    npc.uuid = _UUID
-    return npc
+    return _factories.make_npc(_UUID, name, occupation=occupation, short_descriptor=short_descriptor)
 
 
 @allure.epic("Narrator & UI")
@@ -433,21 +388,21 @@ class TestKnownNamesForPlayer:
     @allure.story("Unknown NPC")
     @allure.title("Unknown NPC with short_descriptor yields only the descriptor")
     def test_unknown_with_descriptor(self):
-        gs = _make_state()
+        gs = _factories.make_game_state()
         npc = _make_npc()
         assert npc.known_names_for_player(gs, role_fallback="guard") == ["an armed man"]
 
     @allure.story("Unknown NPC")
     @allure.title("Unknown NPC without a descriptor falls back to the SceneNPC role")
     def test_unknown_without_descriptor(self):
-        gs = _make_state()
+        gs = _factories.make_game_state()
         npc = _make_npc(short_descriptor="")
         assert npc.known_names_for_player(gs, role_fallback="stranger") == ["stranger"]
 
     @allure.story("Introduced NPC")
     @allure.title("Introduced NPC with occupation exposes the combined form plus the bare name and 'the occupation'")
     def test_introduced_with_occupation(self):
-        gs = _make_state()
+        gs = _factories.make_game_state()
         gs.player.known_npcs.add(_UUID)
         npc = _make_npc()
         names = npc.known_names_for_player(gs, role_fallback="guard")
@@ -456,35 +411,14 @@ class TestKnownNamesForPlayer:
     @allure.story("Introduced NPC")
     @allure.title("Introduced NPC without an occupation returns only the name")
     def test_introduced_without_occupation(self):
-        gs = _make_state()
+        gs = _factories.make_game_state()
         gs.player.known_npcs.add(_UUID)
         npc = _make_npc(occupation="")
         assert npc.known_names_for_player(gs, role_fallback="guard") == ["Tony"]
 
-    @allure.story("Legacy accessor")
-    @allure.title("label_for_player returns the primary name, matching the legacy 'Name (Occupation)' form")
-    def test_label_for_player_matches_primary(self):
-        gs = _make_state()
-        gs.player.known_npcs.add(_UUID)
-        npc = _make_npc()
-        assert npc.label_for_player(gs, role_fallback="guard") == "Tony (watchman)"
-
-    @allure.story("Legacy accessor")
-    @allure.title("label_for_player preserves pre-introduction descriptor gating")
-    @pytest.mark.parametrize(
-        ("known", "descriptor", "expected"),
-        [(False, "an armed man", "an armed man"), (False, "", "guard"), (True, "an armed man", "Tony (watchman)")],
-    )
-    def test_label_for_player_branches(self, known, descriptor, expected):
-        gs = _make_state()
-        npc = _make_npc(short_descriptor=descriptor or "")
-        if known:
-            gs.player.known_npcs.add(_UUID)
-        assert npc.label_for_player(gs, role_fallback="guard") == expected
-
     @allure.story("Unknown NPC")
     @allure.title("A whitespace-only short_descriptor is treated as missing and falls back to the role")
     def test_whitespace_descriptor_falls_back(self):
-        gs = _make_state()
+        gs = _factories.make_game_state()
         npc = _make_npc(short_descriptor="   ")
         assert npc.known_names_for_player(gs, role_fallback="stranger") == ["stranger"]

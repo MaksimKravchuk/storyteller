@@ -1,9 +1,6 @@
 """Implementation of the ``benchmarks pr-comment`` subcommand.
 
-Renders the advisory PR comment posted by the benchmark CI gate as a single markdown document on stdout:
-a one-line headline badge, the pooled portfolio line, the per-scenario summary table, collapsible per-element /
-glossary sections, and the narration diff. Scoring (frequentist auto-compare plus the graded Bayesian verdict) is
-pure file IO — no engine run, no LLM calls.
+Renders the benchmark CI gate's advisory PR comment as one markdown document on stdout (pure file IO, no LLM).
 """
 
 from __future__ import annotations

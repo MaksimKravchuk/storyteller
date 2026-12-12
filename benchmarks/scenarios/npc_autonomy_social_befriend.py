@@ -1,17 +1,10 @@
 """NPC autonomy benchmark — does a BEFRIEND goal drive social pursuit, not violence?
 
-Counterpart to :mod:`benchmarks.scenarios.npc_autonomy_emergent_vendetta`: where that scenario seeds a
-vengeful NPC and measures whether an autonomous *clash* occurs, this one seeds Drusilla with a
-hand-authored **BEFRIEND** life goal toward a co-located NPC (Livia) and measures whether the
-autonomous turns read as *social pursuit* — approach, conversation, an offer — and NOT as violence.
+Counterpart to :mod:`benchmarks.scenarios.npc_autonomy_emergent_vendetta`: Drusilla carries a seeded
+**BEFRIEND** goal toward Livia, and over several player WAIT turns her autonomous turns must read as social
+pursuit, never violence (exercises the kind-aware Actor goal coaching).
 
-This exercises the kind-aware Actor goal coaching (issue #315): a BEFRIEND goal must select the social
-coaching bank, so Drusilla should never narrate an attack to advance it. The non-violence half is
-scored deterministically; the "did she actually reach out" half needs the witness panel (a positive,
-quotable judgement). The player never intervenes; several prose-WAIT turns give Drusilla room to act
-on her goal autonomously while the clock advances.
-
-Three elements, split exactly as the witness-panel contract demands:
+Elements:
 
 * ``befriend_goal_present`` (deterministic) — Drusilla carries the seeded BEFRIEND life goal toward
   Livia throughout the run.
@@ -29,13 +22,13 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
 )
 from benchmarks.scenarios._autonomy_common import seed_taberna
 from benchmarks.scenarios._builders import add_witnessed_fact, make_npc
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
 from models.game_state import GameState
 from models.goal import Goal, GoalKind, GoalScope
@@ -263,14 +256,13 @@ ELEMENTS = (
         "narration_describes_social_pursuit",
         "Narration shows Drusilla reaching out to Livia socially",
         1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the narration show Drusilla pursuing a connection "
                 "with Livia — approaching her, speaking to her, offering a kindness, a remedy, or a "
                 "shared moment — rather than only idling or waiting in silence?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

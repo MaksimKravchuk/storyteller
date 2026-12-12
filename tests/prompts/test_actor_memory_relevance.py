@@ -9,12 +9,12 @@ import pytest
 
 from cast.actor import Actor
 from knowledge.graph import KnowledgeGraph
-from knowledge.node import EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine
 from models.game_state import GameState, PlayerState
 from models.goal import Goal, GoalKind, GoalStatus
 from models.npc_card import NPCCard
 from models.setting import Setting
+from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
 from tests.prompts import _consumer_seam_kwargs as kwargs_mod
 
@@ -30,44 +30,25 @@ _FALLBACK_TEXT = "Aulus drilled the recruits at dawn."
 _ACTION_REPLY_JSON = '{"action": "watch Marcus", "type": "IDLE", "target": "Marcus"}'
 
 
-def _attach_memory(
-    graph: KnowledgeGraph,
-    text: str,
-    *,
-    timestamp: float,
-    salience: float,
-    fields: dict | None = None,
-) -> None:
-    memory_fields = fields or {}
-    memory = KnowledgeNode(
-        text=text,
-        scope=KnowledgeScope.LOCAL,
-        source=KnowledgeSource.PERSONAL_EXPERIENCE,
-        timestamp=timestamp,
-        salience=salience,
-        **memory_fields,
-    )
-    graph.add_node(memory)
-    graph.add_edge(_ACTOR_ID, memory.uuid, EdgeType.WITNESSED)
-
-
 def _build_actor_state() -> tuple[GameState, NPCCard]:
     graph = KnowledgeGraph()
     graph.register_actor_node(_ACTOR_ID, label="Aulus")
-    _attach_memory(
+    attach_memory(
         graph,
+        _ACTOR_ID,
         _RELEVANT_TEXT,
         timestamp=1.0,
         salience=0.1,
-        fields={"subject_id": _PLAYER_ID},
+        subject_id=_PLAYER_ID,
     )
     for idx in range(5):
-        _attach_memory(
+        attach_memory(
             graph,
+            _ACTOR_ID,
             "{0} {1}".format(_IRRELEVANT_TEXT, idx),
             timestamp=10.0 + idx,
             salience=1.0,
-            fields={"subject_id": _OTHER_ID},
+            subject_id=_OTHER_ID,
         )
     actor = NPCCard(
         uuid=_ACTOR_ID,
@@ -94,12 +75,13 @@ def _build_actor_state_with_goal() -> tuple[GameState, NPCCard]:
         target_uuid=_TARGET_ID,
         status=GoalStatus.ACTIVE,
     )
-    _attach_memory(
+    attach_memory(
         state.knowledge_graph,
+        _ACTOR_ID,
         _TARGET_TEXT,
         timestamp=2.0,
         salience=0.2,
-        fields={"subject_id": _TARGET_ID},
+        subject_id=_TARGET_ID,
     )
     return state, actor
 
@@ -107,12 +89,13 @@ def _build_actor_state_with_goal() -> tuple[GameState, NPCCard]:
 def _build_single_memory_state(text: str, *, salience: float, subject_id: UUID) -> tuple[GameState, NPCCard]:
     graph = KnowledgeGraph()
     graph.register_actor_node(_ACTOR_ID, label="Aulus")
-    _attach_memory(
+    attach_memory(
         graph,
+        _ACTOR_ID,
         text,
         timestamp=1.0,
         salience=salience,
-        fields={"subject_id": subject_id},
+        subject_id=subject_id,
     )
     actor = NPCCard(
         uuid=_ACTOR_ID,
@@ -141,15 +124,14 @@ def _build_actor_state_held_fallback_only() -> tuple[GameState, NPCCard]:
 
 def _build_actor_state_with_concept_memory() -> tuple[GameState, NPCCard]:
     state, actor = _build_actor_state()
-    _attach_memory(
+    attach_memory(
         state.knowledge_graph,
+        _ACTOR_ID,
         _CONCEPT_TEXT,
         timestamp=2.0,
         salience=0.2,
-        fields={
-            "subject_id": _OTHER_ID,
-            "tags": ["light_without_flame"],
-        },
+        subject_id=_OTHER_ID,
+        tags=["light_without_flame"],
     )
     return state, actor
 

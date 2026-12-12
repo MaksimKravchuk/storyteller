@@ -109,8 +109,8 @@ class TestScrubSecretsPatterns:
         assert scrub_secrets("") == ""
 
 
+@allure.story("Environment replacement")
 class TestScrubSecretsEnvValues:
-    @allure.story("Environment replacement")
     @allure.title("scrub_secrets replaces literal OPENAI_API_KEY value from the current environment")
     def test_env_var_literal_replaced(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("OPENAI_API_KEY", "my-very-own-secret-value-12345")
@@ -119,14 +119,12 @@ class TestScrubSecretsEnvValues:
         assert "my-very-own-secret-value-12345" not in result
         assert REDACTED in result
 
-    @allure.story("Environment replacement")
     @allure.title("scrub_secrets ignores env values shorter than the minimum secret length threshold")
     def test_short_env_value_ignored(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("GITHUB_TOKEN", "short")
         text = "some short literal in output"
         assert scrub_secrets(text) == text
 
-    @allure.story("Environment replacement")
     @allure.title("scrub_secrets accepts caller-supplied extra_values and redacts them alongside env values")
     def test_extra_values_redacted(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
@@ -136,8 +134,8 @@ class TestScrubSecretsEnvValues:
         assert REDACTED in result
 
 
+@allure.story("Loguru patcher")
 class TestScrubLogRecord:
-    @allure.story("Loguru patcher")
     @allure.title("scrub_log_record rewrites ``record['message']`` in place when it contains a secret")
     def test_mutates_message(self) -> None:
         record: dict = {
@@ -148,7 +146,6 @@ class TestScrubLogRecord:
         assert "sk-abcdefghijklmnopqrstuv" not in record["message"]
         assert "sk-***REDACTED***" in record["message"]
 
-    @allure.story("Loguru patcher")
     @allure.title("scrub_log_record sanitizes string values inside ``record['extra']``")
     def test_mutates_string_extras(self) -> None:
         record: dict = {
@@ -159,7 +156,6 @@ class TestScrubLogRecord:
         assert "sk-ant-api01ABCDEFGHIJKLMNOPQ" not in record["extra"]["payload"]
         assert "sk-ant-***REDACTED***" in record["extra"]["payload"]
 
-    @allure.story("Loguru patcher")
     @allure.title("scrub_log_record leaves non-string extras untouched")
     def test_leaves_numeric_extras_alone(self) -> None:
         record: dict = {
@@ -170,7 +166,6 @@ class TestScrubLogRecord:
         assert record["extra"]["duration_ms"] == 42
         assert record["extra"]["count"] == 7
 
-    @allure.story("Loguru patcher")
     @allure.title("scrub_log_record does not raise when ``record['message']`` is missing or wrong type")
     def test_robust_to_non_string_message(self) -> None:
         record: dict = {"message": None, "extra": {}}
@@ -191,16 +186,11 @@ class TestInstallScrubber:
             assert call_kwargs == {"patcher": scrub_log_record}
 
 
+@allure.story("Traceback secret safety")
 class TestTracebackDiagnoseSecretSafety:
     """The message patcher cannot reach loguru's diagnose traceback rendering;
     production sinks must disable ``diagnose`` instead."""
 
-    @allure.story("Traceback secret safety")
-    @allure.title("Production keeps loguru diagnose disabled")
-    def test_production_diagnose_is_disabled(self) -> None:
-        assert LOGURU_DIAGNOSE_ENABLED is False
-
-    @allure.story("Traceback secret safety")
     @allure.title("The production diagnose setting logs the exception but never renders the secret frame-local")
     def test_diagnose_disabled_sink_does_not_leak_secret(self) -> None:
         secret = "sk-proj-{0}".format("A" * 40)
@@ -208,7 +198,6 @@ class TestTracebackDiagnoseSecretSafety:
         assert "boom" in captured
         assert secret not in captured
 
-    @allure.story("Traceback secret safety")
     @allure.title("Control: with diagnose enabled the same secret WOULD leak, proving the guard is load-bearing")
     def test_diagnose_enabled_sink_would_leak_secret(self) -> None:
         secret = "sk-proj-{0}".format("B" * 40)

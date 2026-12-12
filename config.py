@@ -17,6 +17,7 @@ from defaults.models import (
 )
 
 _DEFAULT_ROLE_MODEL = AI_MODELS.gpt6_luna.model_id
+_KEYED_PROVIDERS = (PROVIDER_OPENAI, PROVIDER_ANTHROPIC, PROVIDER_OPENROUTER, PROVIDER_DEEPSEEK)
 
 _OPENROUTER_PREFIXES = (
     "deepseek/",
@@ -174,24 +175,16 @@ def resolve_model_config(model_id: str) -> ModelConfig:
     return ModelConfig(provider=_detect_provider(model_id), model_id=model_id)
 
 
+def provider_api_keys(config: Config) -> dict[str, str | None]:
+    """Return ``{provider: api_key}`` for every keyed provider (``<provider>_api_key`` fields)."""
+    return {provider: getattr(config, f"{provider}_api_key") for provider in _KEYED_PROVIDERS}
+
+
 def get_api_key_for_provider(provider: str, config: Config) -> str | None:
     """Return the API key for the given provider, or None."""
-    if provider == PROVIDER_OPENAI:
-        return config.openai_api_key
-    if provider == PROVIDER_ANTHROPIC:
-        return config.anthropic_api_key
-    if provider == PROVIDER_OPENROUTER:
-        return config.openrouter_api_key
-    if provider == PROVIDER_DEEPSEEK:
-        return config.deepseek_api_key
-    return None
+    return provider_api_keys(config).get(provider)
 
 
 def list_api_key_status(config: Config) -> dict[str, bool]:
     """Return ``{provider: bool}`` indicating which providers have a key set."""
-    return {
-        PROVIDER_OPENAI: bool(config.openai_api_key),
-        PROVIDER_ANTHROPIC: bool(config.anthropic_api_key),
-        PROVIDER_OPENROUTER: bool(config.openrouter_api_key),
-        PROVIDER_DEEPSEEK: bool(config.deepseek_api_key),
-    }
+    return {provider: bool(api_key) for provider, api_key in provider_api_keys(config).items()}

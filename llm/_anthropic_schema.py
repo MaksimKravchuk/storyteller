@@ -1,16 +1,4 @@
-"""Schema-hardening helpers for the Anthropic structured-output beta.
-
-Pydantic's ``model_json_schema()`` emits a few shapes the Anthropic beta
-endpoint rejects: ``"type": "object"`` nodes without
-``additionalProperties: false``, ``minimum``/``maximum`` constraints on
-``"type": "integer"`` nodes, ``minItems``/``maxItems``/``uniqueItems``
-constraints on ``"type": "array"`` nodes, and cosmetic metadata
-(``title``, ``description``, ``default``, ``examples``) that pushes the
-schema past the endpoint's ``"Schema is too complex."`` budget.
-
-:func:`harden_anthropic_schema` returns a fresh, normalised copy so
-caller-owned schema dicts are never mutated.
-"""
+"""Harden Pydantic JSON schemas for the Anthropic structured-output beta (returns a fresh copy)."""
 
 from __future__ import annotations
 
@@ -18,29 +6,16 @@ from typing import Any
 
 _KEY_TYPE = "type"
 
-# Numeric range constraints Anthropic's structured-output beta rejects on
-# ``"type": "integer"`` nodes (``"For 'integer' type, properties maximum,
-# minimum are not supported"``).
+# Rejected by the beta on ``integer`` nodes.
 _INTEGER_RANGE_KEYS = frozenset(("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"))
 
-# Length / uniqueness constraints Anthropic's structured-output beta rejects
-# on ``"type": "array"`` nodes (``"For 'array' type, property 'maxItems' is
-# not supported"``). Pydantic emits ``maxItems`` whenever a list field
-# carries ``Field(max_length=...)``; without this strip step those models
-# 400 on the first call.
+# Rejected by the beta on ``array`` nodes (Pydantic emits ``maxItems`` for ``Field(max_length=...)``).
 _ARRAY_LENGTH_KEYS = frozenset(("minItems", "maxItems", "uniqueItems"))
 
-# Cosmetic metadata that inflates Anthropic's schema-complexity score
-# without affecting validation. ``default`` is metadata-only in JSON
-# schema; pydantic still applies python-level defaults when deserialising
-# the LLM response.
+# Validation-neutral metadata that inflates the beta's schema-complexity score.
 _NOISE_KEYS = frozenset(("title", "description", "default", "examples"))
 
-# JSON-schema keys whose value is a *mapping* of user-defined names (not
-# reserved schema keywords). Their immediate children must be walked
-# without applying ``_NOISE_KEYS`` to the property names — otherwise a
-# field literally named ``description`` (e.g. ``NPCGoalDraft.description``)
-# would be silently dropped from ``properties``.
+# Maps of user-defined names: ``_NOISE_KEYS`` must not strip a field literally named ``description``.
 _PROPERTY_MAP_KEYS = frozenset(("properties", "$defs", "definitions", "patternProperties"))
 
 

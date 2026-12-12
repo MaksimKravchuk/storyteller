@@ -24,9 +24,9 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
   `ClarificationRequest`.
 - `plan_access.py` — `targets`, `is_aggressive`, `delegate_to`, `contest`
   accessors that work across every plan variant.
-- Performer responses: `actor_reply.py`, `scene_response.py`,
-  `npc_response.py`, `item_response.py`, `setting_response.py`,
-  `chronicler_response.py`, `dramaturge_response.py`, `anachronism.py`.
+- Performer responses: `actor_reply.py`, `npc_response.py`,
+  `chronicler_response.py`, and `responses.py` (Scene Builder, Data Miner,
+  Item Generator, Dramaturge, anachronism classifier).
 - `turn_outputs.py` — `TurnOutputs` and its entries (`DialogueEntry`,
   `NPCTurnEntry`, `WaitContext`): everything a Director turn hands the Narrator.
 
@@ -62,7 +62,7 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
 - Relying on schema-only hints: for Anthropic `llm/_anthropic_schema.py`
   strips `maxItems`, integer ranges and `description`, so a capped list is
   only checked after the reply. Put must-follow rules in the prompt
-  (`tests/test_anthropic_schema.py`).
+  (`tests/test_anthropic_client.py`).
 - Putting player-facing NPC names into a payload without
   `NPCCard.label_for_player`; leaked unmet names in `npc_departures`
   (`docs/decisions/0007-gate-npc-departure-names-at-ticker-source.md`).

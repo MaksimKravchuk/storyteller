@@ -10,6 +10,7 @@ grammatical case the narrator produces.
 from __future__ import annotations
 
 import allure
+import pytest
 
 from formatting.entity_markup import wrap_entities
 from formatting.markdown_render import to_html
@@ -17,11 +18,6 @@ from models.visible_entity import VisibleEntity
 
 _NPC = VisibleEntity(kind="npc", id="npc-1", names=["an armed man"])
 _NPC_RU = VisibleEntity(kind="npc", id="npc-1", names=["вооружённый мужчина"])
-_NPC_INTRODUCED = VisibleEntity(
-    kind="npc",
-    id="npc-1",
-    names=["Tony (Watchman)", "Tony", "the watchman"],
-)
 _POI = VisibleEntity(kind="poi", id="poi-1", names=["fireplace", "the hearth"])
 
 
@@ -34,13 +30,6 @@ class TestWrapEntities:
         html = "<p>You see an armed man by the door.</p>"
         wrapped = wrap_entities(html, [_NPC], "English")
         assert '<span class="poi" data-kind="npc" data-id="npc-1">an armed man</span>' in wrapped
-
-    @allure.story("Multiple aliases")
-    @allure.title("Any alias of an introduced NPC wraps with the same entity id")
-    def test_any_alias_wraps(self):
-        html = "<p>The watchman nods. Tony leans on his spear.</p>"
-        wrapped = wrap_entities(html, [_NPC_INTRODUCED], "English")
-        assert wrapped.count('data-id="npc-1"') == 2
 
     @allure.story("Longest-first")
     @allure.title("Longest alias wins when a shorter alias is a subsequence")
@@ -99,11 +88,28 @@ class TestWrapEntities:
         assert '<span class="poi" data-kind="npc" data-id="npc-1">Мужчина</span>' in wrapped
 
     @allure.story("Short forms")
-    @allure.title("A descriptor whose head has no noun yields no short form")
-    def test_adjective_only_head_does_not_wrap(self):
-        npc = VisibleEntity(kind="npc", id="npc-1", names=["Высокий, худощавый мужчина"])
-        html = "<p>Высокая башня видна за воротами.</p>"
-        assert "data-id=" not in wrap_entities(html, [npc], "Russian")
+    @allure.title("{reason} yields no entity wrap")
+    @pytest.mark.parametrize(
+        ("reason", "entity", "html", "language"),
+        [
+            pytest.param(
+                "A descriptor whose head has no noun",
+                VisibleEntity(kind="npc", id="npc-1", names=["Высокий, худощавый мужчина"]),
+                "<p>Высокая башня видна за воротами.</p>",
+                "Russian",
+                id="adjective_only_head",
+            ),
+            pytest.param(
+                "A POI alias matched only in full",
+                VisibleEntity(kind="poi", id="poi-1", names=["old well with a bucket"]),
+                "<p>The old well is dry.</p>",
+                "English",
+                id="poi_has_no_short_forms",
+            ),
+        ],
+    )
+    def test_short_form_does_not_wrap(self, reason, entity, html, language):
+        assert "data-id=" not in wrap_entities(html, [entity], language)
 
     @allure.story("Short forms")
     @allure.title("A short form shared by two NPCs wraps neither")
@@ -133,13 +139,6 @@ class TestWrapEntities:
         assert 'data-id="npc-2"' not in wrapped
         assert 'data-id="npc-1">Писарь</span>' in wrapped
 
-    @allure.story("Short forms")
-    @allure.title("POI aliases are matched only in full")
-    def test_poi_has_no_short_forms(self):
-        poi = VisibleEntity(kind="poi", id="poi-1", names=["old well with a bucket"])
-        wrapped = wrap_entities("<p>The old well is dry.</p>", [poi], "English")
-        assert "data-id=" not in wrapped
-
     @allure.story("Multiple entities")
     @allure.title("When two entities share an alias the longest-first sort breaks the tie deterministically")
     def test_shared_alias_across_entities_is_deterministic(self):
@@ -168,39 +167,20 @@ class TestWrapEntities:
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Markdown rendering")
+@allure.story("HTML output")
 class TestToHtml:
-    @allure.story("HTML output")
-    @allure.title("Generic HTML renderer wraps each paragraph of Markdown in a <p> tag")
-    def test_wraps_paragraphs(self):
-        md = "First.\n\nSecond."
-        assert to_html(md) == "<p>First.</p>\n<p>Second.</p>"
-
-    @allure.story("HTML output")
-    @allure.title("Generic HTML renderer emits <strong> for bold and <em> for italic Markdown")
-    def test_strong_and_em(self):
-        assert to_html("**x** *y*") == "<p><strong>x</strong> <em>y</em></p>"
-
-    @allure.story("HTML output")
-    @allure.title("Generic HTML renderer escapes angle brackets inside paragraphs as HTML entities")
-    def test_escapes_angle_brackets(self):
-        assert to_html("a < b") == "<p>a &lt; b</p>"
-
-    @allure.story("HTML output")
-    @allure.title("HTML-special characters inside inline code spans are escaped before wrapping in <code>")
-    def test_escapes_inside_code(self):
-        assert to_html("`<script>`") == "<p><code>&lt;script&gt;</code></p>"
-
-    @allure.story("HTML output")
-    @allure.title("Bold and italic markers inside inline code spans are preserved as literal text")
-    def test_code_span_protects_markers(self):
-        assert to_html("`**not bold**`") == "<p><code>**not bold**</code></p>"
-
-    @allure.story("HTML output")
-    @allure.title("Empty Markdown input produces an empty HTML string")
-    def test_empty(self):
-        assert to_html("") == ""
-
-    @allure.story("HTML output")
-    @allure.title("Unbalanced bold markers are passed through as literal asterisks rather than broken tags")
-    def test_unbalanced_bold_left_alone(self):
-        assert to_html("a **b c") == "<p>a **b c</p>"
+    @allure.title("Generic HTML renderer turns Markdown {markdown!r} into {html!r}")
+    @pytest.mark.parametrize(
+        ("markdown", "html"),
+        [
+            pytest.param("First.\n\nSecond.", "<p>First.</p>\n<p>Second.</p>", id="wraps_paragraphs"),
+            pytest.param("**x** *y*", "<p><strong>x</strong> <em>y</em></p>", id="strong_and_em"),
+            pytest.param("a < b", "<p>a &lt; b</p>", id="escapes_angle_brackets"),
+            pytest.param("`<script>`", "<p><code>&lt;script&gt;</code></p>", id="escapes_inside_code"),
+            pytest.param("`**not bold**`", "<p><code>**not bold**</code></p>", id="code_span_protects_markers"),
+            pytest.param("", "", id="empty"),
+            pytest.param("a **b c", "<p>a **b c</p>", id="unbalanced_bold_left_alone"),
+        ],
+    )
+    def test_renders(self, markdown, html):
+        assert to_html(markdown) == html

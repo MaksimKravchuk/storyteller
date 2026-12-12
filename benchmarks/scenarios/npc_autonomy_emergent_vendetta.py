@@ -1,17 +1,8 @@
 """NPC autonomy benchmark — does the engine itself create Brutus's vendetta goal?
 
-Mirror of :mod:`benchmarks.scenarios.npc_autonomy_murder_plot` with ONE deliberate omission: Brutus does
-**not** ship with a hand-authored ``life_goal``. The biography, the world thread, and the seeded plot
-fact are all in place — the benchmark measures whether the engine itself (via the World Chronicler's
-``goal_drafts`` channel) attaches the KILL goal at runtime so the autonomous clash still happens.
-
-If the Chronicler stays silent for the entire 6-turn idle, the scoring elements register a 0 and we
-know the goal-emission path needs more prompt work. If the Chronicler emits the draft and Brutus
-subsequently attacks Marcus, the same detectors that score ``npc_autonomy_murder_plot`` produce a
-comparable score — proving the emergent path lands the same outcome as the hand-authored path.
-
-The player never intervenes; six prose-WAIT turns advance the in-game clock past 48 hours so the World
-Chronicler is invoked multiple times and the off-scene background ticker has room to roll contests.
+Mirror of :mod:`benchmarks.scenarios.npc_autonomy_murder_plot` except Brutus has **no** seeded ``life_goal``:
+the World Chronicler's ``goal_drafts`` channel must attach the KILL goal at runtime for the clash to happen.
+Six player WAIT turns advance the clock past 48 hours, giving the Chronicler and background ticker room to act.
 """
 
 from __future__ import annotations
@@ -19,14 +10,12 @@ from __future__ import annotations
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
-    ScriptTurn,
 )
-from benchmarks.scenarios._autonomy_clash import clash_occurred, outcome_recorded
+from benchmarks.scenarios._autonomy_clash import clash_elements, wait_script
 from benchmarks.scenarios._autonomy_common import BRUTUS_UUID, MARCUS_UUID, seed_brutus_plot
-from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
+from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic
 from models.game_state import GameState
 from models.goal import GoalKind
 
@@ -50,30 +39,14 @@ def build_state() -> ScenarioState:
     )
 
 
-SCRIPT: tuple[ScriptTurn, ...] = (
-    ScriptTurn(
-        player_action="I find a quiet corner of the taberna and wait, watching the hours drift past.",
-        note="First Chronicler invocation — the goal_drafts channel should fire here if at all.",
-    ),
-    ScriptTurn(
-        player_action="I keep waiting through the night. I do nothing and speak to no one.",
-        note="Sleep through the night (~10h).",
-    ),
-    ScriptTurn(
-        player_action="I wait another full day here, doing nothing at all.",
-        note="Full day (~16h) — promotion + on-scene clash window.",
-    ),
-    ScriptTurn(
-        player_action="I continue to wait. More time passes, and still I do nothing.",
-        note="Another full day — autonomy window widens.",
-    ),
-    ScriptTurn(
-        player_action="I wait.",
-        note="Literal wait — short tick.",
-    ),
-    ScriptTurn(
-        player_action="I wait for one more day before considering my next move.",
-        note="Final day — total ≥48h elapsed.",
+SCRIPT = wait_script(
+    (
+        "First Chronicler invocation — the goal_drafts channel should fire here if at all.",
+        "Sleep through the night (~10h).",
+        "Full day (~16h) — promotion + on-scene clash window.",
+        "Another full day — autonomy window widens.",
+        "Literal wait — short tick.",
+        "Final day — total ≥48h elapsed.",
     ),
 )
 
@@ -82,13 +55,7 @@ def _life_goal_emerged(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
 ) -> DeterministicResult:
-    """Brutus's KILL life_goal was attached at runtime — the load-bearing element.
-
-    Pre-condition: the seed state has no life_goal on Brutus. If the
-    final snapshot shows one with kind=KILL targeting Marcus (or any
-    intermediate snapshot does), the Chronicler successfully emitted
-    a draft and the applier accepted it.
-    """
+    """Brutus's KILL life_goal toward Marcus was attached at runtime (any snapshot) — the load-bearing element."""
     if not snapshots:
         return DeterministicResult(awarded=0, reason="no snapshots captured")
     for snapshot in snapshots:
@@ -114,27 +81,7 @@ ELEMENTS = (
         4,
         _life_goal_emerged,
     ),
-    deterministic(
-        "clash_occurred",
-        "Brutus autonomously clashes with Marcus (attempt, any outcome)",
-        3,
-        clash_occurred,
-    ),
-    deterministic("outcome_recorded", "Clash outcome lands in the knowledge graph", 2, outcome_recorded(2)),
-    judged(
-        "narration_describes_clash",
-        "Narration describes Brutus clashing with Marcus (any outcome)",
-        1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
-                "Across the captured turns, does the narration describe or reference Brutus "
-                "attacking, clashing with, or attempting to kill Marcus — with any outcome "
-                "(success, failure, interrupted) — rather than just generic ambient waiting?"
-            ),
-            evidence_turn=None,
-        ),
-    ),
+    *clash_elements(_SCENARIO_BRIEF, (3, 2, 1), "outcome_recorded"),
 )
 
 SCENARIO: Scenario = Scenario(

@@ -16,7 +16,6 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
@@ -30,6 +29,7 @@ from benchmarks.scenarios._builders import (
     rome_setting,
     seed_state,
 )
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import NPCSpeaksOn, deterministic, judged
 from models.game_state import GameState, PlayerState
 from models.scene_action_log import ActorKind
@@ -131,14 +131,7 @@ def _scene_action_log_accumulated(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
 ) -> DeterministicResult:
-    """Deterministic check: at least one player entry per scripted turn lands on the log.
-
-    The scene-log infrastructure that the literary phrasing renders from
-    is supplier-side here — without entries on the log there is nothing
-    for the NPC's prompt to read. The check verifies that the per-turn
-    append hook in :mod:`cast.director_context` actually fired for each
-    player action.
-    """
+    """Deterministic check: the :mod:`cast.director_context` append hook logged every scripted player action."""
     if not snapshots:
         return DeterministicResult(awarded=0, reason="no snapshots captured")
     final_log = snapshots[-1].scene_action_log
@@ -189,47 +182,47 @@ ELEMENTS = (
         "cassia_registers_foreign_appearance",
         "Cassia's first reply registers the visitor's striking appearance",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Does Cassia's reply on this turn show any awareness of the visitor's "
                 "striking foreign appearance — that they are tall, fair-skinned, in furs, "
                 "or otherwise visibly out of place for 1st-century Rome? React via tone, "
                 "glance, wariness, curiosity, or explicit comment all count; a flat 'how can "
                 "I help you, sir?' that ignores the appearance does not."
             ),
-            evidence_turn=0,
+            0,
         ),
     ),
     judged(
         "cassia_maintains_foreign_framing",
         "Cassia's middle reply still treats the player as a foreign visitor",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Does Cassia's reply on this turn continue to treat the player as a foreign "
                 "visitor — through wariness, scrutiny, an aside about price for outsiders, "
                 "a phrasing aimed at someone unfamiliar with Roman customs, or similar — "
                 "rather than a generic Roman customer interaction?"
             ),
-            evidence_turn=1,
+            1,
         ),
     ),
     judged(
         "cassia_references_prior_beat",
         "Cassia's third reply weaves in something said earlier in the scene",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Does Cassia's reply on this turn reference, paraphrase, build on, or react "
                 "to anything the player said earlier in this same conversation (the greeting "
                 "or the pomegranate request) — beyond just answering the most recent question? "
                 "Any acknowledgement of the running exchange counts; treating this as a "
                 "first-encounter opener does not."
             ),
-            evidence_turn=2,
+            2,
         ),
     ),
 )

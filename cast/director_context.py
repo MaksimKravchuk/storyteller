@@ -15,6 +15,12 @@ _UNKNOWN_SETTING_DETAIL = "unknown"
 _KEY_PLAYER_ACTION = "player_action"
 _KEY_ACTION_TYPE = "action_type"
 
+# Actions that increment the turn counter.
+TURN_COUNTING_ACTIONS: frozenset[str] = frozenset(("EXPLORE", "MOVE", "INTERACT", "TALK", "SLEEP", "WAIT"))
+
+# Actions that trigger a scene rebuild. Not EXPLORE / LOOK: rebuilding would orphan the scene's NPCs.
+SCENE_CHANGING_ACTIONS: frozenset[str] = frozenset(("MOVE", "SLEEP"))
+
 
 def _format_scene_entry(entry: Any, game_state: GameState | None = None) -> str:
     """Format a recent scene-history entry as a bullet point."""
@@ -32,9 +38,7 @@ def _format_scene_entry(entry: Any, game_state: GameState | None = None) -> str:
 def _npc_disambiguation_line(npc: Any) -> str:
     """Format an NPC as ``"- name, occupation (status) — appearance"`` for the prompt.
 
-    Including occupation and appearance lets the Director resolve player
-    references like "the forum guard" or "guy in the helmet" instead of
-    clarifying which NPC was meant.
+    Lets the Director resolve "the forum guard" or "guy in the helmet" without clarifying.
     """
     label = npc.name
     if npc.occupation:
@@ -69,10 +73,9 @@ def format_scene_history(game_state: GameState) -> str | None:
     source_log = game_state.scene_action_log or game_state.scene_conversation_log
     if not source_log:
         return None
-    if game_state.scene_action_log:
-        lines = [_format_scene_entry(entry, game_state) for entry in source_log[-5:]]
-    else:
-        lines = [_format_scene_entry(entry) for entry in source_log[-5:]]
+    # Action-log entries render through the scene log; legacy conversation entries need no state.
+    entry_state = game_state if game_state.scene_action_log else None
+    lines = [_format_scene_entry(entry, entry_state) for entry in source_log[-5:]]
     return "\n".join(lines)
 
 
@@ -115,8 +118,6 @@ class ContextFormatter:
 
     def append_turn_logs(self, player_action: str, narrated_response: str, action_type: str) -> None:
         """Update game state conversation logs after a turn."""
-        from cast.constants import TURN_COUNTING_ACTIONS
-
         if action_type in TURN_COUNTING_ACTIONS:
             self._gs.turn_count += 1
             self._gs.round_number += 1
@@ -127,9 +128,7 @@ class ContextFormatter:
                 _KEY_PLAYER_ACTION: player_action,
                 "response": narrated_response,
                 "game_clock": self._gs.game_clock,
-                # Per-turn snapshot; transcript rebuild needs it to rewrap
-                # inline spans, and present game_state can't reconstruct
-                # past scenes' entity lists.
+                # Per-turn snapshot: transcript rebuild can't reconstruct past scenes' entities.
                 "visible_entities": [entity.model_dump() for entity in self._gs.last_visible_entities],
             }
         )

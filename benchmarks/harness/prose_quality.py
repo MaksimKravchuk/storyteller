@@ -1,11 +1,7 @@
 """Reusable EvidencePromptSpec factories for prose-quality regression checks.
 
-Each factory returns an :class:`EvidencePromptSpec` where **YES = good quality**.
-A YES verdict must be backed by a verifiable quote from the turn text — an
-unverifiable YES is converted to NO at scoring time. A NO verdict should ideally
-quote the offending phrase, but an empty quote is permitted by the judge protocol.
-Questions are phrased to make both YES quotes (fresh prose) and NO quotes
-(the offending phrase) easy to find.
+Each factory returns an :class:`EvidencePromptSpec` where **YES = good quality**; an unverifiable YES quote
+is scored as NO.
 """
 
 from __future__ import annotations

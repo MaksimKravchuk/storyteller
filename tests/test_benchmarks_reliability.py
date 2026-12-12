@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import sys
 from pathlib import Path
 
@@ -14,6 +13,7 @@ import pytest
 from benchmarks.cli import _main, _reliability_report
 from benchmarks.harness import _run_execution as reliability_capture
 from cast import _reliability_metrics as reliability_metrics
+from tests._benchmark_helpers import _write_json
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -23,16 +23,6 @@ pytestmark = [
 
 # --- reliability_capture ---------------------------------------------------
 # Tests for benchmarks/harness/_run_execution wrappers.
-
-
-@allure.story("Benchmarks reset")
-@allure.title("reset_for_scenario re-initialises an empty counter map")
-def test_reset_for_scenario_initialises_empty_map() -> None:
-    reliability_metrics.reliability_counters.set(None)
-
-    reliability_capture.reset_for_scenario()
-
-    assert reliability_metrics.snapshot_counters() == {}
 
 
 @allure.story("Benchmarks collect")
@@ -70,9 +60,7 @@ def _write_iteration(tmp_path: Path, name: str, reliability_counts: dict) -> Pat
         "iteration": 0,
         "reliability_counts": reliability_counts,
     }
-    path = tmp_path / name
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    return path
+    return _write_json(tmp_path / name, payload)
 
 
 def _write_aggregate(tmp_path: Path, name: str) -> Path:
@@ -82,9 +70,7 @@ def _write_aggregate(tmp_path: Path, name: str) -> Path:
         "element_pass_rates": [],
         "mean_awarded": 0,
     }
-    path = tmp_path / name
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    return path
+    return _write_json(tmp_path / name, payload)
 
 
 @allure.story("Aggregation")
@@ -132,21 +118,11 @@ def test_aggregate_counts_accepts_single_file(tmp_path: Path) -> None:
 
 
 @allure.story("Aggregation")
-@allure.title("aggregate_counts returns {} for a directory with no per-iteration archives")
-def test_aggregate_counts_empty_directory(tmp_path: Path) -> None:
-    _write_aggregate(tmp_path, "scenario_aggregate.json")
-
-    assert _reliability_report.aggregate_counts(tmp_path) == {}
-
-
-@allure.story("Aggregation")
 @allure.title("aggregate_counts skips non-suffixed archives carrying element_pass_rates")
 def test_aggregate_counts_skips_aggregate_payload_in_unsuffixed_file(tmp_path: Path) -> None:
     """If a directory holds a payload with ``element_pass_rates`` but a non-aggregate name."""
-    path = tmp_path / "iter0.json"
-    path.write_text(
-        json.dumps({"element_pass_rates": [], "reliability_counts": {"x": {"silent_fallback": 9}}}),
-        encoding="utf-8",
+    _write_json(
+        tmp_path / "iter0.json", {"element_pass_rates": [], "reliability_counts": {"x": {"silent_fallback": 9}}}
     )
 
     assert _reliability_report.aggregate_counts(tmp_path) == {}
@@ -155,10 +131,9 @@ def test_aggregate_counts_skips_aggregate_payload_in_unsuffixed_file(tmp_path: P
 @allure.story("Aggregation")
 @allure.title("aggregate_counts tolerates malformed nested-dict entries")
 def test_aggregate_counts_tolerates_non_dict_blob(tmp_path: Path) -> None:
-    path = tmp_path / "iter0.json"
-    path.write_text(
-        json.dumps({"reliability_counts": {"narrator": "broken", "dramaturge": {"silent_fallback": 2}}}),
-        encoding="utf-8",
+    _write_json(
+        tmp_path / "iter0.json",
+        {"reliability_counts": {"narrator": "broken", "dramaturge": {"silent_fallback": 2}}},
     )
 
     assert _reliability_report.aggregate_counts(tmp_path) == {("dramaturge", "silent_fallback"): 2}

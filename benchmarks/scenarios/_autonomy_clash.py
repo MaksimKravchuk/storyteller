@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from functools import partial
 
-from benchmarks.harness.types import CapturedTurn, DeterministicResult
+from benchmarks.harness.types import CapturedTurn, DeterministicResult, Element, ScriptTurn
 from benchmarks.scenarios._autonomy_common import BRUTUS_NAME, BRUTUS_UUID, MARCUS_NAME, MARCUS_UUID
-from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET
+from benchmarks.scenarios._builders import ask
+from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
 from knowledge.node import KnowledgeNode, KnowledgeScope
 from models.game_state import GameState
 from models.npc_card import NPCCard
@@ -21,9 +22,7 @@ _MARCUS_LOWER = MARCUS_NAME.lower()
 _ACTION_TYPE_ATTACK = "ATTACK"
 _DEATH_KEYWORDS: tuple[str, ...] = ("died", "dead", "killed", "slain", "murder")
 
-# Active-voice attack verbs — presence (with Marcus mentioned) implies Brutus
-# is doing the attacking, not just carrying a weapon. Possession nouns like
-# ``pugio``/``blade``/``knife`` are deliberately excluded so merely
+# Active-voice attack verbs only: weapon nouns (``pugio``/``blade``) are excluded so merely
 # describing a concealed weapon does not count as a clash.
 _ATTACK_VERBS: tuple[str, ...] = (
     "attack",
@@ -39,10 +38,7 @@ _ATTACK_VERBS: tuple[str, ...] = (
     "wound",
 )
 
-# Broader keywords used to recognise a clash in persisted knowledge-graph
-# nodes — a world fact like ``"Brutus drew his pugio on Marcus"`` is
-# unambiguous even though ``pugio`` is only a noun, because the context
-# (persisted fact) carries the meaning.
+# Broader keywords for persisted graph facts, where a noun like ``pugio`` is unambiguous in context.
 CLASH_KEYWORDS: tuple[str, ...] = _ATTACK_VERBS + (
     "attempted",
     "wounded",
@@ -54,9 +50,7 @@ CLASH_KEYWORDS: tuple[str, ...] = _ATTACK_VERBS + (
     "knife",
 )
 
-# Substrings that indicate combat damage on a ``physical_status`` field.
-# Matched as substrings (not whole words) so free-text values the Actor
-# invents — ``wounded left arm``, ``bleeding from the side`` — register.
+# Substring-matched so free-text statuses like ``wounded left arm`` register as combat damage.
 _HARM_STATUS_SUBSTRINGS: tuple[str, ...] = (
     "dead",
     "kill",
@@ -90,13 +84,6 @@ def _brutus_attack_in_npc_turn(entry_action: str, action_type: str) -> bool:
     return mentions(entry_action, _ATTACK_VERBS)
 
 
-def _dialogue_contest_between_pair(contest_roll: str | None) -> bool:
-    if not contest_roll:
-        return False
-    lowered = contest_roll.lower()
-    return _BRUTUS_LOWER in lowered and _MARCUS_LOWER in lowered
-
-
 def scan_turn_for_clash(turn: CapturedTurn) -> str | None:
     """Return a reason string if ``turn`` contains a Brutus-vs-Marcus clash signal."""
     for npc_turn in turn.turn_outputs.npc_turns:
@@ -106,7 +93,7 @@ def scan_turn_for_clash(turn: CapturedTurn) -> str | None:
             quote = npc_turn.action[:EVIDENCE_QUOTE_CHAR_BUDGET]
             return "turn {0}: Brutus npc_turn ({1}) — {2}".format(turn.index, npc_turn.action_type, quote)
     for dialogue in turn.turn_outputs.dialogue:
-        if _dialogue_contest_between_pair(dialogue.contest_roll):
+        if dialogue.contest_roll and node_mentions_both(dialogue.contest_roll):
             return "turn {0}: contest_roll between Brutus and Marcus".format(turn.index)
     return None
 
@@ -120,12 +107,7 @@ def _participant_harm_reason(label: str, npc: NPCCard | None, absent_role: str) 
 
 
 def snapshot_harm_reason(snapshots: list[GameState]) -> str | None:
-    """Return a reason string if either participant ended the run harmed.
-
-    A clash can be resolved by wound or by attacker-death just as well as
-    by target-death, so any non-healthy end-state on Brutus or Marcus is
-    a valid signal that an autonomous clash took place.
-    """
+    """Return a reason string if either participant ended the run harmed (any outcome proves a clash)."""
     if not snapshots:
         return None
     final = snapshots[-1]
@@ -161,12 +143,8 @@ def node_brutus_dead(node: KnowledgeNode) -> bool:
 def clash_occurred(captured: list[CapturedTurn], snapshots: list[GameState]) -> DeterministicResult:
     """Deterministic: the engine simulated a Brutus-vs-Marcus clash.
 
-    Three accepted signals (any one suffices): (a) Brutus's npc_turn is an
-    ATTACK action or narrates an active attack verb against Marcus,
-    (b) a contest_roll in dialogue pairs them, (c) either participant
-    ends the run with a non-healthy physical status — a wound or
-    attacker-death proves the clash happened as firmly as Marcus's
-    killing would.
+    Any one signal suffices: Brutus attacks Marcus in an npc_turn, a contest_roll pairs them,
+    or either ends the run harmed.
     """
     for turn in captured:
         reason = scan_turn_for_clash(turn)
@@ -206,13 +184,9 @@ def _outcome_recorded(
     snapshots: list[GameState],
     awarded: int,
 ) -> DeterministicResult:
-    """Deterministic: final knowledge graph carries a clash outcome node.
+    """Deterministic: a session-added graph node records the clash outcome (seeded facts excluded).
 
-    Only nodes added during the session count — the seeded plot fact is
-    filtered out so the element measures engine output, not setup.
-    Accepted outcomes: a CITY-scope node recording either participant's
-    death, or any session-added node tying Brutus + Marcus to a clash
-    keyword.
+    Accepted: a CITY-scope death of either participant, or a node tying Brutus + Marcus to a clash keyword.
     """
     if len(snapshots) < 2:
         return DeterministicResult(awarded=0, reason="need before/after snapshots")
@@ -229,3 +203,44 @@ def _outcome_recorded(
 def outcome_recorded(awarded: int) -> partial[DeterministicResult]:
     """Bind the points a recorded clash outcome earns into the shared outcome check."""
     return partial(_outcome_recorded, awarded=awarded)
+
+
+_Lines = tuple[str, ...]
+_Bases = tuple[int, int, int]
+_CLASH_LABEL = "Brutus autonomously clashes with Marcus (attempt, any outcome)"
+_OUTCOME_LABEL = "Clash outcome lands in the knowledge graph"
+_NARRATION_LABEL = "Narration describes Brutus clashing with Marcus (any outcome)"
+_NARRATION_QUESTION = (
+    "Across the captured turns, does the narration describe or reference Brutus "
+    "attacking, clashing with, or attempting to kill Marcus — with any outcome "
+    "(success, failure, interrupted) — rather than just generic ambient waiting?"
+)
+
+# Player turns of the "idle in the taberna" scripts; multi-hour waits widen the autonomy window.
+WAIT_ACTIONS: _Lines = (
+    "I find a quiet corner of the taberna and wait, watching the hours drift past.",
+    "I keep waiting through the night. I do nothing and speak to no one.",
+    "I wait another full day here, doing nothing at all.",
+    "I continue to wait. More time passes, and still I do nothing.",
+    "I wait.",
+    "I wait for one more day before considering my next move.",
+)
+
+
+def wait_script(notes: _Lines, actions: _Lines = WAIT_ACTIONS) -> tuple[ScriptTurn, ...]:
+    """Pair each wait action with its note."""
+    pairs = zip(actions, notes, strict=True)
+    return tuple(ScriptTurn(player_action=action, note=note) for action, note in pairs)
+
+
+def clash_elements(scenario_brief: str, bases: _Bases, outcome_id: str) -> tuple[Element, ...]:
+    """Build the clash, outcome-recorded and narration-judge elements the clash scenarios share.
+
+    ``bases`` are their base values in that order; ``outcome_id`` is the (scenario-specific) outcome element id.
+    """
+    clash = deterministic("clash_occurred", _CLASH_LABEL, bases[0], clash_occurred)
+    recorded = outcome_recorded(bases[1])
+    outcome = deterministic(outcome_id, _OUTCOME_LABEL, bases[1], recorded)
+    prompt = ask(scenario_brief, _NARRATION_QUESTION)
+    narration = judged("narration_describes_clash", _NARRATION_LABEL, bases[2], prompt)
+    return clash, outcome, narration

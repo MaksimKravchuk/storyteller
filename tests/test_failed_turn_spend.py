@@ -26,6 +26,7 @@ _SESSION_ID = "session-1"
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("Cost accounting"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -86,7 +87,6 @@ def _assert_spend_saved(repo: MagicMock, agent_name: str, turn_number: int | Non
 
 @allure.story("Parallel NPC turns")
 @allure.title("LLM calls made inside asyncio.gather land in the turn's shared call-log buffer")
-@pytest.mark.asyncio
 async def test_gathered_calls_reach_turn_buffer() -> None:
     await asyncio.gather(_npc_turn("NPC-A"), _npc_turn("NPC-B"))
 
@@ -96,7 +96,6 @@ async def test_gathered_calls_reach_turn_buffer() -> None:
 
 @allure.story("Failed turn")
 @allure.title("A turn that fails after paid LLM calls rolls back state but commits the call logs")
-@pytest.mark.asyncio
 async def test_failed_turn_commits_spend() -> None:
     repo = _repo()
     persistence = ActionPersistence(
@@ -119,7 +118,6 @@ async def test_failed_turn_commits_spend() -> None:
 
 @allure.story("Failed game start")
 @allure.title("A game start that fails after paid LLM calls archives the session and commits the call logs")
-@pytest.mark.asyncio
 async def test_failed_start_commits_spend() -> None:
     repo = _repo()
     start_request = service.StartGameParams(player_id=_PLAYER_ID, setting="Rome", language="English")
@@ -135,7 +133,6 @@ async def test_failed_start_commits_spend() -> None:
 
 @allure.story("Failed game start")
 @allure.title("A start that fails while building the engine commits no placeholder session")
-@pytest.mark.asyncio
 async def test_engine_build_failure_commits_no_session() -> None:
     repo = _repo()
     start_request = service.StartGameParams(player_id=_PLAYER_ID, setting="Rome", language="English")

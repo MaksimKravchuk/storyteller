@@ -1,37 +1,11 @@
 """Preserve a departing NPC's session memories as hearsay for the rest of the city.
 
-When an NPC is evicted from a scene (end-of-shift, schedule-driven
-departure, or any other soft removal run through :class:`cast.npc_ticker.NPCTicker`),
-any in-session ``PERSONAL_EXPERIENCE`` memories they witnessed
-become invisible to the rest of the world. The memory nodes
-themselves DO stay in the graph — the ticker never deletes them —
-but they have ``scope=LOCAL`` + ``location_id=<scene>`` which means
-the :class:`knowledge.query.KnowledgeQueryEngine` only surfaces them
-for NPCs currently at that scene's location. Once the witnessing
-NPC leaves, nobody else can learn what happened. The same loss-of-
-visibility hits the hard-removal path
-(:meth:`timeline.effect_applier.EffectApplier._remove_npc`) when an
-NPC is killed or forcibly relocated, which is why both call sites
-funnel through this single primitive.
+Session memories are ``scope=LOCAL``, so once the witness leaves (soft eviction via the NPC ticker
+or hard removal via the effect applier) nobody else could learn what happened. Each memory fans out
+as one ``HEARSAY`` node per same-city non-witness; the witness keeps its own ``WITNESSED`` edge.
 
-This module walks a departing NPC's ``WITNESSED`` memories and
-creates one ``HEARSAY`` :class:`knowledge.node.KnowledgeNode` per
-non-witness NPC in the same city, mirroring the shape produced by
-:func:`knowledge.rumor.propagate_rumors` via the shared
-:func:`knowledge.rumor.write_hearsay_node` primitive. The
-original ``WITNESSED`` edge is left intact so the departing NPC
-keeps their own memory if they later return.
-
-Each propagated (witness, memory) pair is flagged with
-``_DEPARTURE_PROPAGATION_TAG`` on the ``WITNESSED`` *edge* — not on
-the node. Co-witness broadcasts share a single ``PERSONAL_EXPERIENCE``
-node across many witnesses, so a per-node tag would let the first
-departing co-witness silently mute every subsequent co-witness's own
-departure. The per-edge tag preserves the per-witness propagation
-semantics: the same memory fans out as hearsay each time a fresh
-co-witness leaves the scene, attributed to that specific informant.
-Non-session memories and edges that already carry the tag are
-skipped.
+The idempotency tag lives on the ``WITNESSED`` *edge*, not the shared node, so each co-witness
+still propagates its own copy when it later leaves.
 """
 
 from __future__ import annotations
@@ -52,10 +26,7 @@ if TYPE_CHECKING:
 
 
 _DEPARTURE_PROPAGATION_TAG = "propagated_on_departure"
-# Defensive cap: a very chatty NPC with dozens of session memories would
-# otherwise explode the graph (O(memories x recipients)) on a single
-# eviction. We propagate the newest memories first since they are most
-# likely to be player-relevant.
+# Caps the O(memories x recipients) fan-out of one eviction; newest memories go first.
 _MAX_MEMORIES_PER_DEPARTURE = 20
 
 
@@ -65,18 +36,10 @@ def preserve_departing_npc_memories(
     npc_id: UUID,
     scene_location_id: UUID,
 ) -> list[UUID]:
-    """Fan a departing NPC's session memories out as hearsay for same-city non-witnesses.
+    """Fan a departing NPC's session memories out as hearsay; return the new ``HEARSAY`` node ids.
 
-    Returns the list of newly-created ``HEARSAY`` node UUIDs so
-    callers can log or assert over them. Idempotent per witness:
-    once the ``WITNESSED`` edge from ``npc_id`` is tagged
-    ``propagated_on_departure``, repeated evictions of the same NPC
-    never re-propagate the same memory. Co-witnesses share the
-    canonical node but each carry their own edge, so each fresh
-    departure still gets a chance to fan its own copy out as
-    hearsay. When no recipients are reachable (isolated scene or
-    unknown ``scene_location_id``) the eligible edges are still
-    tagged so subsequent evictions do not re-scan them every turn.
+    Idempotent per witness edge. With no reachable recipients the edges are still tagged so later
+    evictions do not re-scan them every turn.
     """
     memories = _eligible_memories(graph, npc_id)
     if not memories:
@@ -105,16 +68,7 @@ def _propagate_memories(
 
 
 def _eligible_memories(graph: KnowledgeGraph, npc_id: UUID) -> list[KnowledgeNode]:
-    """Return the departing NPC's propagate-able session memories, newest first.
-
-    Reads ``npc_id``'s witnessed memories via
-    :meth:`KnowledgeGraph.personal_memories_for` and keeps
-    nodes that are session-canon personal experiences with non-empty
-    text whose edge has not yet been tagged for departure
-    propagation. Results are sorted newest-first by ``timestamp``
-    (``None`` treated as oldest) and capped at
-    ``_MAX_MEMORIES_PER_DEPARTURE``.
-    """
+    """Return the departing NPC's propagatable session memories, newest first, capped."""
     candidates = [node for node in graph.personal_memories_for(npc_id) if _is_propagatable(graph, node, npc_id)]
     candidates.sort(
         key=lambda memory: float("-inf") if memory.timestamp is None else memory.timestamp,
@@ -135,10 +89,5 @@ def _is_propagatable(graph: KnowledgeGraph, node: KnowledgeNode, witness_id: UUI
 
 
 def _mark_propagated(graph: KnowledgeGraph, witness_id: UUID, memory_id: UUID) -> None:
-    """Tag the ``witness_id → memory_id`` edge so that witness's re-departure is a no-op.
-
-    Per-edge tagging keeps the idempotency key local to one witness:
-    co-witnesses sharing the canonical node still propagate
-    independently when they later leave the scene.
-    """
+    """Tag the ``witness_id → memory_id`` edge so that witness's re-departure is a no-op."""
     graph.flag_edge(witness_id, memory_id, _DEPARTURE_PROPAGATION_TAG)

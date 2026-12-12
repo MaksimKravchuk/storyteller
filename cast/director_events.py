@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import types
 from uuid import UUID
 
 from cast.npc_social_events import process_remote_event_memories
 from cast.schemas.chronicler_response import ScheduledEventDraft, ScheduledEventEffectDraft
-from knowledge import memory as memory_mod
-from knowledge import salience as salience_presets
+from knowledge import memory as memory_mod, salience as salience_presets
 from knowledge.node import KnowledgeScope
 from knowledge.rumor import propagate_rumors
 from models.game_state import GameState
@@ -35,14 +35,9 @@ class EventProcessor:
         return self._event_mgr.advance_time(hours), hours
 
     def schedule_drafts(self, drafts: list[ScheduledEventDraft], now: float) -> list[UUID]:
-        """Turn Chronicler-produced drafts into real :class:`GameEvent`s.
+        """Turn Chronicler-produced drafts into scheduled :class:`GameEvent`s; return their UUIDs.
 
-        Each draft becomes a :class:`GameEvent` scheduled ``draft.hours_from_now``
-        hours after ``now`` (taken from the caller's current game clock).
-        ``GameEvent`` derives its ``completes_at`` from ``scheduled_at +
-        duration`` via a pydantic model validator, so we only set
-        ``scheduled_at`` and ``duration`` explicitly. Returns the list
-        of newly scheduled event UUIDs for logging.
+        Each fires ``draft.hours_from_now`` after ``now`` (``completes_at`` is derived by the model).
         """
         scheduled_uuids: list[UUID] = []
         for draft in drafts:
@@ -81,11 +76,7 @@ class EventProcessor:
     def build_memory_event(self, ev: GameEvent) -> memory_mod.MemoryEvent:
         """Wrap a completed :class:`GameEvent` as a :class:`MemoryEvent`.
 
-        Slots carry the event ``name`` as ``action`` and the
-        ``on_complete_description`` (when distinct from ``name``) as
-        ``outcome``. Scheduled events do not track a single ``subject``
-        — they fire on a clock, not on an actor — so the subject slot
-        is left ``None``.
+        Slots: ``action`` = name, ``outcome`` = distinct description; no subject (clock-fired, not actor-driven).
         """
         scope = _scope_from_string(ev.scope)
         witnesses: list[UUID] = []
@@ -103,16 +94,14 @@ class EventProcessor:
         )
 
 
+_SCOPES_BY_LABEL: types.MappingProxyType[str, KnowledgeScope] = types.MappingProxyType(
+    {name.lower(): scope for name, scope in KnowledgeScope.__members__.items()},
+)
+
+
 def _scope_from_string(scope_str: str) -> KnowledgeScope:
-    """Convert a scope string to a KnowledgeScope enum."""
-    scope_map = {
-        "local": KnowledgeScope.LOCAL,
-        "city": KnowledgeScope.CITY,
-        "region": KnowledgeScope.REGION,
-        "country": KnowledgeScope.COUNTRY,
-        "world": KnowledgeScope.WORLD,
-    }
-    return scope_map.get(scope_str, KnowledgeScope.LOCAL)
+    """Convert a lowercase scope label (``"city"``) to a KnowledgeScope; anything else is LOCAL."""
+    return _SCOPES_BY_LABEL.get(scope_str, KnowledgeScope.LOCAL)
 
 
 def _effects_from_drafts(drafts: list[ScheduledEventEffectDraft]) -> list[EventEffect]:

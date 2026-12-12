@@ -10,7 +10,7 @@ from loguru import logger
 
 from cast.scene_place import format_known_places, place_key, resolve_scene_location_id
 from cast.base_performer_class import BasePerformer
-from cast.schemas.scene_response import SceneResponse
+from cast.schemas.responses import SceneResponse
 from knowledge.scene_state import all_scene_deltas
 from models.scene import PointOfInterest, Scene, SceneNPC, coerce_point_of_interest
 from prompts.scene_builder_prompts import get_scene_builder_prompts
@@ -72,20 +72,11 @@ _GENERIC_SOCIAL_ROLES = frozenset(
 
 
 def _format_persistent_world_changes(deltas: dict[UUID, list[str]]) -> str:
-    """Render the ``persistent_world_changes`` prompt section.
-
-    The section is only rendered when at least one location has a
-    delta recorded; empty input produces the empty string, which
-    triggers the PromptTemplate's drop-empty-sections behaviour so
-    the system prompt stays clean on the player's very first turn.
-    """
+    """Render the ``persistent_world_changes`` section; empty input yields ``""`` so the section drops."""
     if not deltas:
         return ""
     lines = []
-    # Sort by canonical string form so the rendered prompt stays
-    # alphabetical (matching what a human reading the prompt sees) and
-    # deterministic across runs — UUIDs are orderable by their 128-bit
-    # int, but lexicographic order matches the rendered text.
+    # Sort by string form: deterministic and matches the rendered text order.
     for location_id in sorted(deltas, key=str):
         location_deltas = deltas[location_id]
         joined = " ".join(location_deltas)
@@ -94,12 +85,7 @@ def _format_persistent_world_changes(deltas: dict[UUID, list[str]]) -> str:
 
 
 def _format_known_object_states(object_states: dict[str, str]) -> str:
-    """Render the ``known_object_states`` prompt section.
-
-    Returns the empty string whenever the current location has no
-    tracked object state, which triggers the PromptTemplate's
-    drop-empty-sections behaviour so the system prompt stays clean.
-    """
+    """Render the ``known_object_states`` section; empty input yields ``""`` so the section drops."""
     if not object_states:
         return ""
     lines: list[str] = []
@@ -109,13 +95,7 @@ def _format_known_object_states(object_states: dict[str, str]) -> str:
 
 
 def _key_mentioned(object_key: str, scene: Scene) -> bool:
-    """Return True when ``object_key`` already appears as a whole word in the scene.
-
-    Uses a word-boundary regex so short keys like ``bar`` do not
-    false-match inside ``barricade`` — the safety-net append must
-    still fire when the LLM only *happens* to share a word fragment
-    with the stored key.
-    """
+    """Return True when ``object_key`` appears as a whole word (so ``bar`` misses ``barricade``) in the scene."""
     pattern = re.compile(r"\b{0}\b".format(re.escape(object_key.lower())))
     if pattern.search(scene.description.lower()):
         return True
@@ -124,19 +104,10 @@ def _key_mentioned(object_key: str, scene: Scene) -> bool:
 
 
 def _merge_known_object_states(scene: Scene, object_states: dict[str, str]) -> None:
-    """Append any tracked object state the LLM omitted from the scene.
+    """Append any tracked object state the LLM omitted from the scene as a synthesized POI.
 
-    The system prompt instructs the LLM to preserve every listed state,
-    but LLMs occasionally elide entries. This safety net walks the
-    authoritative ``Location.object_states`` and, for any entry whose
-    key is not already whole-word-mentioned in ``points_of_interest``
-    or the scene description, appends a synthesized point of interest
-    so the Narrator still surfaces the entry downstream. Detection is
-    key-presence only: a description that mentions the key but
-    paraphrases the state ("the shutter is freshly oiled") will not
-    trigger the append. The real line of defence against silent
-    resets is the ``known_object_states`` PromptSection instructing
-    the LLM never to reset a listed state to pristine.
+    Detection is key-presence only (a paraphrased state is not caught); the
+    real defence against silent resets is the ``known_object_states`` prompt section.
     """
     for object_key, state_description in object_states.items():
         if not _key_mentioned(object_key, scene):
@@ -146,13 +117,9 @@ def _merge_known_object_states(scene: Scene, object_states: dict[str, str]) -> N
 
 
 def _current_object_states(game_state: Any) -> dict[str, str]:
-    """Return the ``object_states`` dict for the player's current location.
+    """Return the ``object_states`` dict for the player's (else the scene's) current location.
 
-    Resolves the location via the player's ``location_id``; falls back
-    to the current scene's ``location_id`` when the player has not yet
-    been placed. Returns an empty dict when no location is resolvable;
-    a resolvable id that is not registered in ``game_state.locations``
-    is logged as a warning because it deactivates KER-16 silently.
+    An id missing from ``game_state.locations`` is logged: it silently disables object-state tracking.
     """
     player = getattr(game_state, "player", None)
     location_id = player.location_id if player and player.location_id else None
@@ -207,13 +174,7 @@ class SceneBuilder(BasePerformer):
         self.set_context(language=language)
 
     async def act(self, input_data: str, context: dict) -> Scene:
-        """Build a scene based on a player action and current game state.
-
-        ``input_data``: The player's action string.
-        ``context``: Must contain ``game_state``.
-
-        Returns a ``Scene`` object.
-        """
+        """Build a ``Scene`` from the player's action; ``context`` must contain ``game_state``."""
         from models.game_state import GameState
 
         game_state: GameState = context["game_state"]
@@ -282,15 +243,7 @@ class SceneBuilder(BasePerformer):
         return "\n".join(chunk for chunk in chunks if chunk).lower()
 
     def _prime_context(self, game_state: Any) -> None:
-        """Prepare the system-prompt context for one scene build.
-
-        Sets the always-present context variables (setting summary,
-        current location, time of day) and additionally threads in the
-        ``persistent_world_changes`` and ``known_object_states`` blocks
-        when any deltas or tracked object states exist. Split out of
-        ``act`` to keep the main method within the WPS210
-        local-variable budget.
-        """
+        """Set the system-prompt context for one scene build, adding the optional delta/object-state blocks."""
         current_loc = game_state.current_scene.description if game_state.current_scene else "Starting area"
         self.set_context(
             setting_summary=game_state.setting.summary[:_SETTING_SUMMARY_MAX],

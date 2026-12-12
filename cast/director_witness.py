@@ -1,41 +1,15 @@
-"""Proximity witness broadcast for aggression against inanimate objects (KER-18).
+"""Witness channels: aggression seen by guards, and player memories carried by scene NPCs.
 
-When the player smashes a shutter, a window, or any other inanimate
-target in view of watchmen NPCs, the ordinary dialogue / retaliation
-pipeline never fires — there is no NPC target, so no mood flip is
-observed and :class:`cast.director_retaliation.RetaliationHandler`
-silently skips the witnesses. This left guards standing ten feet away
-frozen through repeated vandalism in the Ancient Rome playtest.
+Smashing an inanimate object has no NPC target, so the dialogue/retaliation
+pipeline never fires; guards ten feet away stayed frozen. A per-turn
+:class:`WitnessedAggression` record reaches the NPC turn prompt, and
+:func:`bump_guard_moods` flips neutral guards to ``"threatened"`` — the only
+accurate mood that is also in ``cast.dice.AGGRESSION_THRESHOLDS``
+(``"alarmed"`` would silently no-op).
 
-This module adds a lightweight per-turn channel for "someone watched
-you do this":
-
-* :class:`WitnessedAggression` is a frozen Pydantic record that flows
-  through :class:`cast.schemas.turn_outputs.TurnOutputs` so it reaches
-  the NPC turn prompt and can be asserted in tests.
-* :func:`build_object_smash_witness` constructs one from the existing
-  ``ItemGenerator`` delta text and the player action string.
-* :func:`is_guard_occupation` classifies an NPC card as a watcher by
-  matching occupation substrings against
-  :data:`GUARD_OCCUPATION_KEYWORDS`.
-* :func:`bump_guard_moods` flips neutral-mood guard witnesses to
-  ``"threatened"`` so the existing aggression-roll pipeline (see
-  ``cast/dice.py::AGGRESSION_THRESHOLDS``) wakes up on subsequent
-  turns without a bespoke retaliation call. ``"threatened"`` is the
-  only semantically accurate mood that is also a registered aggression
-  threshold — ``"alarmed"`` is deliberately avoided because it is
-  absent from ``AGGRESSION_THRESHOLDS`` and would silently no-op.
-
-It also owns every LOCAL ``PERSONAL_EXPERIENCE`` memory *about the player*
-that scene NPCs carry away (:func:`write_player_memory`), used by:
-
-* :func:`broadcast_cowitness_memories` (KER-11) — non-targeted scene NPCs
-  overhear the player talking to someone else; the raw transcript is
-  stored verbatim, no LLM summariser.
-* :func:`emit_witness_memories` — every initialised scene NPC remembers an
-  INTERACT that changed an object (kicked door, smashed window).
-* :func:`cast.anachronism.record_encounter` — addressed NPCs remember an
-  out-of-era utterance, tagged by concept.
+:func:`write_player_memory` owns every LOCAL ``PERSONAL_EXPERIENCE`` memory
+about the player: overheard dialogue (verbatim, no LLM summariser), object
+INTERACT witnesses, and :func:`cast.anachronism.record_encounter`.
 """
 
 from __future__ import annotations
@@ -46,7 +20,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from cast import scene_log
+from cast import npc_common, scene_log
 from knowledge import salience as salience_presets
 from knowledge.memory import MemoryEvent, MemoryEventResult, record_player_learned_fact
 from knowledge.memory_slots import MemorySlots
@@ -95,12 +69,7 @@ class WitnessedAggression(BaseModel):
 
 
 def is_guard_occupation(occupation: str | None) -> bool:
-    """Return ``True`` when the occupation names a watcher-type role.
-
-    The match is case-insensitive and substring-based so variants like
-    ``"city guard"``, ``"night watchman"``, and ``"Praetorian guard"``
-    all qualify. ``None`` and empty occupations return ``False``.
-    """
+    """Return ``True`` when the occupation names a watcher-type role (case-insensitive substring)."""
     if not occupation:
         return False
     lowered = occupation.lower()
@@ -115,12 +84,8 @@ def build_object_smash_witness(
 ) -> WitnessedAggression:
     """Build a :class:`WitnessedAggression` for an aggressive object INTERACT.
 
-    ``delta_text`` is the persistent state change returned by the
-    ItemGenerator in interact mode — it already reads as prose
-    ("The front shutter hangs splintered and broken."). We prefix it
-    with the raw player action so the NPC prompt has both the intent
-    ("smash the shutter") and the result ("shutter hangs splintered")
-    to react to.
+    Prefixes the ItemGenerator delta prose with the player action so the NPC
+    prompt sees both intent and result.
     """
     description = _format_witness_description(player_action, delta_text)
     return WitnessedAggression(
@@ -145,14 +110,7 @@ def build_npc_attack_witness(
     player_action: str,
     location_id: UUID | None,
 ) -> WitnessedAggression:
-    """Build a :class:`WitnessedAggression` for an aggressive NPC INTERACT (KER-33).
-
-    Parallel to :func:`build_object_smash_witness` but for the NPC
-    target case: when the player punches or otherwise physically
-    attacks a scene NPC, guards standing in the same room need the
-    same "someone watched you do this" channel so their mood flips to
-    ``"threatened"`` and the NPC-turn prompt sees the incident clause.
-    """
+    """Build a :class:`WitnessedAggression` for a physical attack on a scene NPC."""
     action = (player_action or "").strip() or "attacked"
     description = "{0} attacked {1}.".format(action.rstrip("."), target_name) if target_name else action
     return WitnessedAggression(
@@ -164,12 +122,7 @@ def build_npc_attack_witness(
 
 
 def _eligible_for_bump(npc: object) -> bool:
-    """Return ``True`` when ``npc`` is a neutral-mood guard witness.
-
-    Extracted so :func:`bump_guard_moods` stays well under the WPS231
-    cognitive-complexity budget — the predicate is purely local to the
-    mood-bump decision and has no call sites elsewhere.
-    """
+    """Return ``True`` when ``npc`` is a neutral-mood guard witness."""
     occupation = getattr(npc, "occupation", None)
     if not is_guard_occupation(occupation):
         return False
@@ -182,15 +135,9 @@ def bump_guard_moods(
     witness_uuids: list[UUID],
     new_mood: str = WITNESS_MOOD_THREATENED,
 ) -> list[UUID]:
-    """Flip ``current_mood`` to ``new_mood`` for neutral guard witnesses.
+    """Flip ``current_mood`` to ``new_mood`` for neutral guard witnesses; return the bumped UUIDs.
 
-    Only NPCs whose current mood is exactly ``"neutral"`` are bumped,
-    so an already-hostile or -enraged guard is never de-escalated. The
-    occupation filter reuses :func:`is_guard_occupation` so tailors
-    and beggars in the same scene are untouched.
-
-    Returns the list of UUIDs that were actually bumped, useful for
-    logging or test assertions.
+    Only exactly-``"neutral"`` guards change, so hostile guards are never de-escalated.
     """
     bumped: list[UUID] = []
     for uuid in witness_uuids:
@@ -225,9 +172,8 @@ async def write_player_memory(
 ) -> MemoryEventResult:
     """Persist ``memory`` at the current scene's location as ``PERSONAL_EXPERIENCE`` nodes.
 
-    ``KnowledgeScope.LOCAL`` is exactly the source class
-    :meth:`KnowledgeQueryEngine.get_memories_held_by` returns, and
-    ``subject_id`` is the player's UUID so the memory resolves to them.
+    LOCAL scope is what :meth:`KnowledgeQueryEngine.get_memories_held_by` returns;
+    ``subject_id`` is the player's UUID.
     """
     scene = game_state.current_scene
     return await memory_manager.create_memory_from_event(
@@ -253,9 +199,7 @@ async def emit_witness_memories(
 ) -> None:
     """Broadcast a ``PERSONAL_EXPERIENCE`` memory of an object INTERACT to initialised scene NPCs.
 
-    Short-circuits when there is nothing to remember (no witnesses or
-    empty delta) so a silent "bumping into a wall" INTERACT does not
-    spam the graph with ghost memory nodes.
+    No-op without witnesses or delta, so empty INTERACTs leave no ghost nodes.
     """
     if not witness_ids or not delta_text:
         return
@@ -278,27 +222,9 @@ async def emit_witness_memories(
     )
 
 
-def cowitness_uuids(
-    targeted_uuids: set[UUID],
-    game_state: GameState,
-) -> list[UUID]:
-    """Return UUIDs of initialised scene NPCs who aren't the dialogue targets.
-
-    A scene NPC counts as a co-witness when its ``uuid`` is set *and*
-    the matching ``NPCCard`` is already registered in ``game_state.npcs``
-    — that is, :meth:`DialogueHandler.init_scene_npcs` has already run
-    on it this turn (or a previous one). Uninitialised ``SceneNPC``
-    stubs are skipped: they have no graph node yet, so attaching a
-    ``WITNESSED`` edge would dangle.
-    """
-    scene = game_state.current_scene
-    if not scene:
-        return []
-    return [
-        snpc.uuid
-        for snpc in scene.npcs_present
-        if snpc.uuid is not None and snpc.uuid in game_state.npcs and snpc.uuid not in targeted_uuids
-    ]
+def cowitness_uuids(targeted_uuids: set[UUID], game_state: GameState) -> list[UUID]:
+    """Return UUIDs of initialised scene NPCs who aren't the dialogue targets."""
+    return [uid for uid in npc_common.initialised_scene_witnesses(game_state) if uid not in targeted_uuids]
 
 
 def _render_reply(entry: DialogueEntry) -> str:
@@ -315,11 +241,7 @@ def format_overheard_text(
 ) -> str:
     """Render the raw transcript a co-witness would carry away from the scene.
 
-    The text deliberately mentions every targeted NPC *by name* so a
-    later ``get_memories_held_by`` query can match on the statement, the
-    speaker, or the listener. Co-witness memories bypass the LLM
-    summariser entirely — the raw exchange is cheap, deterministic,
-    and already contains enough signal for downstream Actor prompts.
+    Names every targeted NPC so later queries can match speaker, listener or statement.
     """
     targeted_names = ", ".join(wi[0].name for wi in work_items) or "someone"
     responses = " ".join(_render_reply(entry) for entry in dialogue_entries)
@@ -337,21 +259,9 @@ async def broadcast_cowitness_memories(
     game_state: GameState,
     memory_manager: MemoryManager,
 ) -> None:
-    """Emit a personal-experience memory for every non-targeted scene NPC.
+    """Emit a verbatim overheard-dialogue memory for every non-targeted scene NPC.
 
-    Co-witness memories are created via
-    :meth:`MemoryManager.create_memory_from_event` with
-    ``KnowledgeScope.LOCAL`` so they land as ``PERSONAL_EXPERIENCE``
-    nodes — exactly the source class
-    :meth:`KnowledgeQueryEngine.get_memories_held_by` returns. No LLM
-    calls are issued; the overheard transcript is embedded verbatim so
-    a subsequent Actor prompt asking NPC B about the player's
-    statement has something concrete to match against.
-
-    When no dialogue was actually produced this turn (``work_items``
-    empty — e.g. a TALK plan that resolved to a pure "look around"
-    with no targets), we short-circuit: there is nothing for the
-    bystanders to overhear and no transcript to store.
+    No LLM call; no-op when no dialogue was produced this turn.
     """
     if not work_items or not dialogue_entries:
         return

@@ -8,13 +8,21 @@ import allure
 import pytest
 
 from cast import director_dialogue as dlg_mod
-from cast.schemas.anachronism import AnachronismAssessment
+from cast.schemas.responses import AnachronismAssessment
 from knowledge import salience as salience_presets
 from knowledge.memory import MemoryManager
 from knowledge.query import KnowledgeQueryEngine
 from llm.message import LLMResponse
 from models.scene import Scene, SceneNPC
 from tests.director_helpers import make_game_state, make_mock_actor, make_uuid, setup_npc
+
+
+pytestmark = [
+    pytest.mark.asyncio,
+    allure.epic("Narrative Delivery"),
+    allure.feature("Anachronism classifier"),
+    allure.story("Dialogue wiring"),
+]
 
 _NPC = make_uuid("npc-marcus")
 _FORUM = make_uuid("forum")
@@ -45,12 +53,8 @@ def _classifier(assessment: AnachronismAssessment) -> MagicMock:
     return classifier
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Anachronism classifier")
-@allure.story("Dialogue wiring")
 class TestDialogueAnachronism:
     @allure.title("A strange line reaches the Actor as its perceived rewrite, not the raw text")
-    @pytest.mark.asyncio
     async def test_actor_receives_perceived_rewrite(self):
         classifier = _classifier(
             AnachronismAssessment(strangeness_score=8, unfamiliar_concepts=["smartphone"], perceived_rewrite=_REWRITE),
@@ -64,7 +68,6 @@ class TestDialogueAnachronism:
         assert "smartphone" not in sent
 
     @allure.title("A strange line leaves an ANACHRONISM_ENCOUNTER memory tagged with the concept on the addressed NPC")
-    @pytest.mark.asyncio
     async def test_encounter_memory_written(self):
         classifier = _classifier(
             AnachronismAssessment(strangeness_score=8, unfamiliar_concepts=["smartphone"], perceived_rewrite=_REWRITE),
@@ -79,7 +82,6 @@ class TestDialogueAnachronism:
         assert encounter[0].salience == salience_presets.ANACHRONISM_ENCOUNTER
 
     @allure.title("A low strangeness score leaves the action and memories untouched")
-    @pytest.mark.asyncio
     async def test_ordinary_line_unchanged(self):
         classifier = _classifier(AnachronismAssessment(strangeness_score=1, perceived_rewrite=_REWRITE))
         gs, actor, handler = _handler(classifier)
@@ -91,7 +93,6 @@ class TestDialogueAnachronism:
         assert all(m.salience != salience_presets.ANACHRONISM_ENCOUNTER for m in memories)
 
     @allure.title("A classifier failure does not break the dialogue turn")
-    @pytest.mark.asyncio
     async def test_classifier_failure_is_swallowed(self):
         classifier = MagicMock()
         classifier.act = AsyncMock(side_effect=RuntimeError("boom"))
@@ -103,7 +104,6 @@ class TestDialogueAnachronism:
         assert "greetings" in actor.execute.call_args.kwargs["input_data"]
 
     @allure.title("Without a classifier the dialogue path behaves as before")
-    @pytest.mark.asyncio
     async def test_no_classifier(self):
         _, actor, handler = _handler(None)
 

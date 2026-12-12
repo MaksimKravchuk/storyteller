@@ -9,7 +9,12 @@ import pytest
 
 from tests.db.conftest import GameRepository
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("AI call logs"),
+    pytest.mark.asyncio,
+]
 
 
 def _entry(session_id: str, *, agent: str = "director", seq: int | None = None) -> dict:
@@ -28,20 +33,15 @@ def _entry(session_id: str, *, agent: str = "director", seq: int | None = None) 
     }
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("AI call logs")
+@allure.story("Save")
 class TestSave:
-    @allure.story("Save")
     @allure.title("save with an empty list is a no-op and writes nothing")
-    @pytest.mark.asyncio
     async def test_empty_list_is_noop(self, repo: GameRepository, test_session_id: str) -> None:
         await repo.ai_logs.save([])
         rows = await repo.ai_logs.get(test_session_id)
         assert rows == []
 
-    @allure.story("Save")
     @allure.title("save batch-inserts logs with turn_number and JSONB messages payload")
-    @pytest.mark.asyncio
     async def test_batch_insert_with_turn(self, repo: GameRepository, test_session_id: str) -> None:
         logs = [_entry(test_session_id, agent="director", seq=1), _entry(test_session_id, agent="actor", seq=2)]
         await repo.ai_logs.save(logs, turn_number=1)
@@ -55,12 +55,9 @@ class TestSave:
         assert first_row["messages"] == [{"role": "user", "content": "hi"}]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("AI call logs")
+@allure.story("Get")
 class TestGet:
-    @allure.story("Get")
     @allure.title("get(turn_number=N) filters out logs from other turns")
-    @pytest.mark.asyncio
     async def test_filters_by_turn(self, repo: GameRepository, test_session_id: str) -> None:
         await repo.ai_logs.save([_entry(test_session_id, agent="a", seq=1)], turn_number=1)
         await repo.ai_logs.save([_entry(test_session_id, agent="b", seq=1)], turn_number=2)
@@ -69,9 +66,7 @@ class TestGet:
         assert len(turn_one) == 1
         assert turn_one[0]["agent_name"] == "a"
 
-    @allure.story("Get")
     @allure.title("get(limit=N) truncates results while preserving created_at order")
-    @pytest.mark.asyncio
     async def test_limit_truncates(self, repo: GameRepository, test_session_id: str) -> None:
         batch = [_entry(test_session_id, agent="agent-{0}".format(idx), seq=idx) for idx in range(5)]
         await repo.ai_logs.save(batch, turn_number=3)
@@ -80,12 +75,9 @@ class TestGet:
         assert len(limited) == 2
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("AI call logs")
+@allure.story("Beta quotas")
 class TestTurnCount:
-    @allure.story("Beta quotas")
     @allure.title("turn_count_for_user counts same turn number in separate sessions")
-    @pytest.mark.asyncio
     async def test_counts_turns_across_sessions(self, repo: GameRepository, test_session_id: str) -> None:
         player_id = "11111111-1111-1111-1111-111111111111"
         second_session = await repo.sessions.create_web(player_id)

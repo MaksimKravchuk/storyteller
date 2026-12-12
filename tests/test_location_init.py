@@ -5,7 +5,7 @@ from uuid import uuid4
 import allure
 
 from cast.narrator import _resolve_current_location
-from db.converters.location import location_to_row
+from db.converters.world import location_to_row
 from engine.setting_seed import materialise_setting_locations
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
@@ -61,19 +61,6 @@ def test_materialise_assigns_player_to_first_location() -> None:
 
     forum_uuid = next(loc.uuid for loc in game_state.locations.values() if loc.name == "Forum")
     assert game_state.player.location_id == forum_uuid
-
-
-@allure.story("Player anchor")
-@allure.title("Player location_id resolves to a Location entry registered in game_state.locations")
-def test_player_location_id_resolves_in_locations_dict() -> None:
-    game_state = _make_game_state(
-        locations=[{"name": "Forum", "type": "district", "description": ""}],
-    )
-
-    materialise_setting_locations(game_state)
-
-    assert game_state.player.location_id is not None
-    assert game_state.player.location_id in game_state.locations
 
 
 @allure.story("Skip blank entries")

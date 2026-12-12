@@ -19,6 +19,7 @@ from tests._turn_stream_helpers import RecordingSink
 pytestmark = [
     allure.epic("Narrative Delivery"),
     allure.feature("Live turn stream"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -69,7 +70,6 @@ async def _narrate(narrator: Narrator, game_state: GameState, **context: Any) ->
 
 @allure.story("Narrator seam")
 @allure.title("Narrator streams its prose into the bound sink and announces the narrating stage")
-@pytest.mark.asyncio
 async def test_narrator_streams_into_sink(game_state: GameState) -> None:
     client = _ChunkedClient(["Mist ", "rolls in."])
     narrator = Narrator(llm_client=client, language="English")
@@ -86,7 +86,6 @@ async def test_narrator_streams_into_sink(game_state: GameState) -> None:
 
 @allure.story("Narrator seam")
 @allure.title("Narrator does not stream a passage marked stream_live=False (Dramaturge will review it)")
-@pytest.mark.asyncio
 async def test_narrator_respects_stream_live_false(game_state: GameState) -> None:
     client = _ChunkedClient(["Mist."])
     sink = RecordingSink()
@@ -100,7 +99,6 @@ async def test_narrator_respects_stream_live_false(game_state: GameState) -> Non
 
 @allure.story("Narrator seam")
 @allure.title("Narrator uses the plain send path when no sink is bound")
-@pytest.mark.asyncio
 async def test_narrator_without_sink_does_not_stream(game_state: GameState) -> None:
     client = _ChunkedClient(["Mist."])
     assert await _narrate(Narrator(llm_client=client, language="English"), game_state) == "Mist."
@@ -109,7 +107,6 @@ async def test_narrator_without_sink_does_not_stream(game_state: GameState) -> N
 
 @allure.story("Base client")
 @allure.title("BaseLLMClient.stream_message default delivers the whole body as a single delta")
-@pytest.mark.asyncio
 async def test_base_client_default_stream_message() -> None:
     sink = RecordingSink()
     response = await _PlainClient(["a", "b"]).stream_message([], on_delta=sink.delta)

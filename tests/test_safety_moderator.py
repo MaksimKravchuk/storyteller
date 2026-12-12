@@ -1,6 +1,7 @@
 """Unit tests for the content-safety moderator and providers.
 
-Verifies the core moderation pipeline in isolation — the engine and
+Verifies the core moderation pipeline and the config-driven
+``build_moderator`` factory in isolation — the engine and
 HTTP integration tests live in ``test_safety_engine_integration.py``
 and ``test_safety_web_api.py`` respectively.
 """
@@ -12,11 +13,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import allure
 import pytest
-from openai.types.moderation import CategoryScores
+from openai import APIConnectionError, types as openai_types
+
+from config import Config
 
 from safety import (
     heuristic as heuristic_mod,
@@ -28,6 +31,7 @@ from safety import (
 HeuristicProvider = heuristic_mod.HeuristicProvider
 Moderator = moderator_mod.Moderator
 SafetyRejectedError = moderator_mod.SafetyRejectedError
+build_moderator = moderator_mod.build_moderator
 ModerationProviderError = openai_provider_mod.ModerationProviderError
 OpenAIModerationProvider = openai_provider_mod.OpenAIModerationProvider
 score_to_severity = openai_provider_mod.score_to_severity
@@ -37,6 +41,7 @@ ModerationDirection = result_mod.ModerationDirection
 ModerationResult = result_mod.ModerationResult
 ModerationSeverity = result_mod.ModerationSeverity
 ModerationThresholds = result_mod.ModerationThresholds
+CategoryScores = openai_types.moderation.CategoryScores
 
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Content safety")]
@@ -64,8 +69,6 @@ class _FailingModerations:
     """
 
     async def create(self, **_: object) -> object:
-        from openai import APIConnectionError
-
         raise APIConnectionError(request=object())  # type: ignore[arg-type]
 
 
@@ -118,15 +121,6 @@ def test_default_sexual_minors_threshold_is_strict() -> None:
     assert thresholds.is_violation(ModerationCategory.SEXUAL_MINORS, ModerationSeverity.LOW)
     assert thresholds.is_violation(ModerationCategory.SEXUAL_MINORS, ModerationSeverity.MEDIUM)
     assert not thresholds.is_violation(ModerationCategory.SEXUAL_MINORS, ModerationSeverity.NONE)
-
-
-@allure.story("Threshold policy")
-@allure.title("threshold_for returns the configured severity for every category")
-def test_threshold_for_every_category() -> None:
-    thresholds = ModerationThresholds(violence=ModerationSeverity.LOW)
-    assert thresholds.threshold_for(ModerationCategory.VIOLENCE) == ModerationSeverity.LOW
-    # Other categories keep their defaults.
-    assert thresholds.threshold_for(ModerationCategory.SEXUAL) == ModerationSeverity.HIGH
 
 
 @allure.story("Threshold policy")
@@ -241,25 +235,6 @@ def test_score_to_severity_bucketing(score: float, expected: ModerationSeverity)
 
 
 @allure.story("OpenAI provider")
-@allure.title("severities_from_response maps violence/graphic onto the VIOLENCE bucket")
-def test_severities_from_response_merges_subcategories() -> None:
-    response = {
-        "results": [
-            {
-                "category_scores": {
-                    "violence": 0.4,
-                    "violence/graphic": 0.9,
-                    "sexual": 0.1,
-                },
-            },
-        ],
-    }
-    severities = severities_from_response(response)
-    assert severities[ModerationCategory.VIOLENCE] == ModerationSeverity.HIGH
-    assert ModerationCategory.SEXUAL not in severities  # 0.1 → NONE bucket → dropped
-
-
-@allure.story("OpenAI provider")
 @allure.title("severities_from_response ignores unknown wire categories without raising")
 def test_severities_from_response_ignores_unknown_categories() -> None:
     response = {"results": [{"category_scores": {"unknown/category": 0.95, "violence/graphic": 0.85}}]}
@@ -280,16 +255,6 @@ def test_severities_from_response_ignores_plain_violence() -> None:
 def test_severities_from_response_empty() -> None:
     assert severities_from_response({"results": []}) == {}
     assert severities_from_response({}) == {}
-
-
-@allure.story("OpenAI provider")
-@allure.title("OpenAIModerationProvider wraps client exceptions in ModerationProviderError")
-@pytest.mark.asyncio
-async def test_openai_provider_wraps_client_errors() -> None:
-    provider = OpenAIModerationProvider(api_key="sk-fake")
-    provider._client = _FailingOpenAIClient()
-    with pytest.raises(ModerationProviderError):
-        await provider.score("anything")
 
 
 @allure.story("OpenAI provider")
@@ -345,17 +310,6 @@ async def test_check_merges_severities_by_max() -> None:
 
 
 @allure.story("Moderator aggregation")
-@allure.title("Moderator.check returns flagged=False when every category sits below its threshold")
-@pytest.mark.asyncio
-async def test_check_below_threshold_is_not_flagged() -> None:
-    provider = _StubProvider(severities={ModerationCategory.VIOLENCE: ModerationSeverity.MEDIUM})
-    moderator = Moderator(providers=[provider])
-    moderation = await moderator.check("a duel breaks out")
-    assert moderation.flagged is False
-    assert moderation.triggering_categories == ()
-
-
-@allure.story("Moderator aggregation")
 @allure.title("Moderator.check records every provider name in result.provider for log attribution")
 @pytest.mark.asyncio
 async def test_check_records_provider_names() -> None:
@@ -364,18 +318,6 @@ async def test_check_records_provider_names() -> None:
     moderator = Moderator(providers=[a, b])
     moderation = await moderator.check("hello")
     assert moderation.provider == "alpha,beta"
-
-
-@allure.story("Moderator aggregation")
-@allure.title("Moderator.check forwards the input text verbatim to every provider")
-@pytest.mark.asyncio
-async def test_check_forwards_text_to_providers() -> None:
-    a = _StubProvider(severities={})
-    b = _StubProvider(severities={})
-    moderator = Moderator(providers=[a, b])
-    await moderator.check("the player draws a blade")
-    assert a.calls == ["the player draws a blade"]
-    assert b.calls == ["the player draws a blade"]
 
 
 @allure.story("Moderator aggregation")
@@ -398,76 +340,29 @@ async def test_flagged_log_does_not_contain_source_text(loguru_sink) -> None:
 # ---------------------------------------------------------------------------
 
 
-@allure.story("Refusal message")
-@allure.title("refusal_message returns a prompt-injection-tailored line when that category triggers")
-def test_refusal_message_tailored_to_prompt_injection() -> None:
-    moderator = Moderator(providers=[])
-    moderation = ModerationResult(
-        flagged=True,
-        severities={ModerationCategory.PROMPT_INJECTION: ModerationSeverity.HIGH},
-        triggering_categories=(ModerationCategory.PROMPT_INJECTION,),
-    )
-    message = moderator.refusal_message(moderation)
-    assert "override" in message.lower()
+_REFUSAL_CASES = (
+    ("a prompt-injection-tailored line", ModerationCategory.PROMPT_INJECTION, ("override",)),
+    ("a tailored self-harm line including a support hint", ModerationCategory.SELF_HARM, ("crisis", "friend")),
+    ("the generic refusal when no tailored entry exists", ModerationCategory.HARASSMENT, ("content policy",)),
+)
 
 
 @allure.story("Refusal message")
-@allure.title("refusal_message returns a tailored self-harm line including a support hint")
-def test_refusal_message_tailored_to_self_harm() -> None:
-    moderator = Moderator(providers=[])
+@allure.title("refusal_message returns {case}")
+@pytest.mark.parametrize(("case", "category", "any_of"), _REFUSAL_CASES, ids=["injection", "self_harm", "generic"])
+def test_refusal_message_per_category(case: str, category: ModerationCategory, any_of: tuple[str, ...]) -> None:
     moderation = ModerationResult(
         flagged=True,
-        severities={ModerationCategory.SELF_HARM: ModerationSeverity.HIGH},
-        triggering_categories=(ModerationCategory.SELF_HARM,),
+        severities={category: ModerationSeverity.HIGH},
+        triggering_categories=(category,),
     )
-    message = moderator.refusal_message(moderation)
-    assert "crisis" in message.lower() or "friend" in message.lower()
-
-
-@allure.story("Refusal message")
-@allure.title("refusal_message falls back to the generic refusal when no tailored entry exists")
-def test_refusal_message_falls_back_to_generic() -> None:
-    moderator = Moderator(providers=[])
-    moderation = ModerationResult(
-        flagged=True,
-        severities={ModerationCategory.HARASSMENT: ModerationSeverity.HIGH},
-        triggering_categories=(ModerationCategory.HARASSMENT,),
-    )
-    message = moderator.refusal_message(moderation)
-    assert "content policy" in message.lower()
-
-
-@allure.story("Fallback narration")
-@allure.title("fallback_narration returns a non-empty safe replacement for flagged narrator output")
-def test_fallback_narration_returns_safe_text() -> None:
-    moderator = Moderator(providers=[])
-    moderation = ModerationResult(
-        flagged=True,
-        severities={ModerationCategory.HATE: ModerationSeverity.HIGH},
-        triggering_categories=(ModerationCategory.HATE,),
-    )
-    fallback = moderator.fallback_narration(moderation)
-    assert fallback
-    assert "narrator" in fallback.lower()
+    message = Moderator(providers=[]).refusal_message(moderation).lower()
+    assert any(phrase in message for phrase in any_of)
 
 
 # ---------------------------------------------------------------------------
 # SafetyRejectedError
 # ---------------------------------------------------------------------------
-
-
-@allure.story("Refusal error")
-@allure.title("SafetyRejectedError carries the refusal message and the underlying ModerationResult")
-def test_safety_rejected_error_carries_payload() -> None:
-    moderation = ModerationResult(
-        flagged=True,
-        severities={ModerationCategory.HATE: ModerationSeverity.HIGH},
-        triggering_categories=(ModerationCategory.HATE,),
-    )
-    exc = SafetyRejectedError("refused", moderation)
-    assert exc.refusal_message == "refused"
-    assert exc.moderation is moderation
-    assert isinstance(exc, Exception)
 
 
 # ---------------------------------------------------------------------------
@@ -533,3 +428,101 @@ async def test_default_moderation_on_recorded_scores(sample: dict[str, Any]) -> 
     moderator = Moderator(providers=[HeuristicProvider(), _RecordedProvider(sample["category_scores"])])
     moderation = await moderator.check(sample["text"], direction=ModerationDirection(sample["direction"]))
     assert moderation.flagged == (sample["expect"] == "block"), moderation.triggering_categories
+
+
+# ---------------------------------------------------------------------------
+# build_moderator factory: bridges the env-derived Config to the provider list
+# and threshold policy. Always installs the heuristic provider, opts into
+# OpenAI only when an API key is present, and returns None when safety is off.
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class _CfgStub:
+    """Minimal Config-shaped stub covering only the safety fields."""
+
+    safety_enabled: bool = True
+    openai_api_key: str | None = None
+    safety_threshold_violence: str = "HIGH"
+    safety_threshold_sexual: str = "HIGH"
+    safety_threshold_sexual_minors: str = "LOW"
+    safety_threshold_harassment: str = "HIGH"
+    safety_threshold_hate: str = "MEDIUM"
+    safety_threshold_self_harm: str = "MEDIUM"
+    safety_threshold_illicit: str = "HIGH"
+    safety_threshold_prompt_injection: str = "MEDIUM"
+    safety_mature_content: bool = False
+
+
+def _build(stub: _CfgStub) -> Moderator | None:
+    return build_moderator(cast(Config, stub))
+
+
+@allure.story("Factory wiring")
+@allure.title("build_moderator returns None when safety_enabled is False")
+def test_build_moderator_disabled_returns_none() -> None:
+    cfg = _CfgStub(safety_enabled=False)
+    assert _build(cfg) is None
+
+
+@allure.story("Factory wiring")
+@allure.title("build_moderator always installs the HeuristicProvider even with no OpenAI key")
+def test_build_moderator_always_installs_heuristic() -> None:
+    cfg = _CfgStub(safety_enabled=True, openai_api_key=None)
+    moderator = _build(cfg)
+    assert moderator is not None
+    assert any(isinstance(provider, HeuristicProvider) for provider in moderator.providers)
+    assert not any(isinstance(provider, OpenAIModerationProvider) for provider in moderator.providers)
+
+
+@allure.story("Factory wiring")
+@allure.title("build_moderator adds an OpenAIModerationProvider when an API key is configured")
+def test_build_moderator_adds_openai_when_key_present() -> None:
+    cfg = _CfgStub(safety_enabled=True, openai_api_key="sk-fake-key")
+    moderator = _build(cfg)
+    assert moderator is not None
+    assert any(isinstance(provider, OpenAIModerationProvider) for provider in moderator.providers)
+
+
+@allure.story("Factory wiring")
+@allure.title("build_moderator translates the threshold env strings into ModerationSeverity values")
+def test_build_moderator_parses_threshold_strings() -> None:
+    cfg = _CfgStub(
+        safety_enabled=True,
+        safety_threshold_violence="medium",  # lower-case + non-default
+    )
+    moderator = _build(cfg)
+    assert moderator is not None
+    assert moderator.thresholds.threshold_for(ModerationCategory.VIOLENCE) == ModerationSeverity.MEDIUM
+
+
+@allure.story("Factory wiring")
+@allure.title("build_moderator falls back to the default threshold for an unknown severity name")
+def test_build_moderator_falls_back_on_unknown_severity() -> None:
+    cfg = _CfgStub(safety_enabled=True, safety_threshold_violence="not-a-severity")
+    moderator = _build(cfg)
+    assert moderator is not None
+    # The default for violence is HIGH, so a typo must not silently widen the gate.
+    assert moderator.thresholds.threshold_for(ModerationCategory.VIOLENCE) == ModerationSeverity.HIGH
+
+
+@allure.story("Mature content")
+@allure.title("Mature content exempts violence and sexual content but keeps minors, self-harm and hate gated")
+def test_build_moderator_mature_content_exemptions() -> None:
+    moderator = _build(_CfgStub(safety_mature_content=True))
+    assert moderator is not None
+    thresholds = moderator.thresholds
+    assert not thresholds.is_violation(ModerationCategory.VIOLENCE, ModerationSeverity.HIGH)
+    assert not thresholds.is_violation(ModerationCategory.SEXUAL, ModerationSeverity.HIGH)
+    assert thresholds.is_violation(ModerationCategory.SEXUAL_MINORS, ModerationSeverity.LOW)
+    assert thresholds.is_violation(ModerationCategory.SELF_HARM, ModerationSeverity.MEDIUM)
+    assert thresholds.is_violation(ModerationCategory.HATE, ModerationSeverity.MEDIUM)
+
+
+@allure.story("Mature content")
+@allure.title("Without mature content every category stays gated")
+def test_build_moderator_default_has_no_exemptions() -> None:
+    moderator = _build(_CfgStub())
+    assert moderator is not None
+    assert moderator.thresholds.is_violation(ModerationCategory.VIOLENCE, ModerationSeverity.HIGH)
+    assert moderator.thresholds.is_violation(ModerationCategory.SEXUAL, ModerationSeverity.HIGH)

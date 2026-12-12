@@ -1,13 +1,9 @@
 """Keep places and the people in them stable across scene rebuilds.
 
-Every MOVE / SLEEP rebuilds the scene. Without this module each rebuild
-landed on a sentinel location and repopulated the scene from free-text
-roles, so an NPC the player had talked to was replaced by a freshly
-generated stranger (sometimes with the same name) and their memories
-became unreachable. Here the Director pins each scene to a ``Location``,
-moves the player there, and seats the NPCs who live or work at that place
-before any new NPC is generated. Unrecognised places are registered as new
-locations linked both ways to the place the player came from.
+Each scene is pinned to a ``Location``, the player moves there, and resident
+NPCs are seated before any new NPC is generated — otherwise every rebuild
+replaced known NPCs with fresh strangers and orphaned their memories.
+Unrecognised places become new locations linked both ways to the origin.
 """
 
 from __future__ import annotations
@@ -20,10 +16,7 @@ from models.game_state import GameState
 from models.location import Location
 from models.scene import Scene
 
-# Sentinel for a scene the Scene Builder could not match to a known place:
-# :func:`resolve_scene_location_id` maps every value that is not a known
-# place id — a fresh snake_case key, ``"unknown"`` or empty — to this
-# all-zero UUID; the Director then registers a new ``Location`` for it.
+# Sentinel for any scene location id that is not a known place; the Director registers a new ``Location``.
 UNKNOWN_SCENE_LOCATION = UUID(int=0)
 
 _MAX_KNOWN_PLACES = 20

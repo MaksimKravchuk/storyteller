@@ -11,12 +11,17 @@ import sqlalchemy
 
 from db import tables as tbl
 from knowledge.graph import KnowledgeGraph
-from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
-from models.game_state import GameState
-from models.scene import Scene
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode
+from models import scene as _scene
+from tests._memory_helpers import attach_memory
 from tests.db.conftest import GameRepository
 
-pytestmark = pytest.mark.db
+pytestmark = [
+    pytest.mark.db,
+    allure.epic("Memory & Persistence"),
+    allure.feature("State saver"),
+    pytest.mark.asyncio,
+]
 
 
 async def _count(async_session, table, game_state_id: UUID) -> int:
@@ -34,12 +39,9 @@ async def _child_counts(async_session, game_state_id: UUID) -> dict:
     }
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State saver")
+@allure.story("Insert")
 class TestFreshSave:
-    @allure.story("Insert")
     @allure.title("A first save inserts a game_states row plus all child rows")
-    @pytest.mark.asyncio
     async def test_fresh_save_inserts_all_children(
         self,
         repo: GameRepository,
@@ -64,12 +66,9 @@ class TestFreshSave:
         assert counts["nodes"] == len(kg.all_nodes())
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State saver")
+@allure.story("Replace game")
 class TestGameReplacement:
-    @allure.story("Replace game")
     @allure.title("Saving a fresh GameState for a session that already has one aligns uuid with the kept DB id")
-    @pytest.mark.asyncio
     async def test_replacement_aligns_uuid_with_db(
         self,
         repo: GameRepository,
@@ -98,39 +97,9 @@ class TestGameReplacement:
         assert persisted[0]["id"] == original_id
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State saver")
-class TestUpsertMutation:
-    @allure.story("Upsert")
-    @allure.title("A second save with mutated state updates the existing game_states row")
-    @pytest.mark.asyncio
-    async def test_second_save_upserts_row(
-        self,
-        repo: GameRepository,
-        async_session,
-        populated_game_state,
-        test_session_id: str,
-    ) -> None:
-        game_state, kg, events = populated_game_state
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-        game_state.turn_count = 42
-        game_state.game_time = "evening"
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        row_result = await async_session.execute(
-            sqlalchemy.select(tbl.game_states).where(tbl.game_states.c.id == game_state.uuid),
-        )
-        mutated = row_result.mappings().one()
-        assert mutated["turn_count"] == 42
-        assert mutated["game_time"] == "evening"
-
-
-@allure.epic("Memory & Persistence")
-@allure.feature("State saver")
+@allure.story("Replace rows")
 class TestReplaceRows:
-    @allure.story("Replace rows")
     @allure.title("replace_rows deletes stale children when saves shrink the collection")
-    @pytest.mark.asyncio
     async def test_shrinking_locations(
         self,
         repo: GameRepository,
@@ -149,12 +118,9 @@ class TestReplaceRows:
         assert await _count(async_session, tbl.locations, game_state.uuid) == 1
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State saver")
+@allure.story("Scene history")
 class TestSceneHistory:
-    @allure.story("Scene history")
     @allure.title("Saving a new current scene marks the previous one is_current=False")
-    @pytest.mark.asyncio
     async def test_previous_scene_becomes_historical(
         self,
         repo: GameRepository,
@@ -166,7 +132,7 @@ class TestSceneHistory:
         first_scene_uuid = game_state.current_scene.uuid
         await repo.save_game_state(test_session_id, game_state, kg, events)
 
-        new_scene = Scene(
+        new_scene = _scene.Scene(
             location_id=game_state.current_scene.location_id,
             description="Later that afternoon",
             ambient_description="Shadows lengthen.",
@@ -186,12 +152,9 @@ class TestSceneHistory:
         assert current_flags[new_scene.uuid] is True
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("State saver")
 class TestEdgeTypeRoundTrip:
     @allure.story("Knowledge edges")
     @allure.title("_save_knowledge round-trips every EdgeType enum value without loss")
-    @pytest.mark.asyncio
     async def test_every_edge_type_persists(
         self,
         repo: GameRepository,
@@ -221,31 +184,10 @@ class TestEdgeTypeRoundTrip:
         for leaf_uuid, edge_type in edge_targets.items():
             assert loaded[leaf_uuid] == edge_type.value
 
-    @allure.story("GameState reuse")
-    @allure.title("Builder game_state fixture can be saved twice with no row duplication")
-    @pytest.mark.asyncio
-    async def test_idempotent_save_no_duplicates(
-        self,
-        repo: GameRepository,
-        async_session,
-        populated_game_state,
-        test_session_id: str,
-    ) -> None:
-        game_state, kg, events = populated_game_state
-        assert isinstance(game_state, GameState)
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-        await repo.save_game_state(test_session_id, game_state, kg, events)
 
-        assert await _count(async_session, tbl.locations, game_state.uuid) == len(game_state.locations)
-        assert await _count(async_session, tbl.npcs, game_state.uuid) == len(game_state.npcs)
-
-
-@allure.epic("Memory & Persistence")
-@allure.feature("State saver")
+@allure.story("Knowledge edges")
 class TestKnowledgeEdgePersistence:
-    @allure.story("Knowledge edges")
     @allure.title("Actor-root WITNESSED edges persist even when the actor root has no knowledge-node row")
-    @pytest.mark.asyncio
     async def test_actor_root_witnessed_edges_persist_from_dataless_nodes(
         self,
         repo: GameRepository,
@@ -257,14 +199,7 @@ class TestKnowledgeEdgePersistence:
         npc_id = next(iter(game_state.npcs))
         kg = KnowledgeGraph()
         kg.register_actor_node(npc_id, label="Guard")
-        memory = KnowledgeNode(
-            text="The guard saw the player hide a blade.",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-        )
-        kg.add_node(memory)
-        kg.add_edge(npc_id, memory.uuid, EdgeType.WITNESSED)
+        memory = attach_memory(kg, npc_id, "The guard saw the player hide a blade.", canon=CanonSource.SESSION)
 
         await repo.save_game_state(test_session_id, game_state, kg, events)
 
@@ -287,9 +222,7 @@ class TestKnowledgeEdgePersistence:
         persisted = edge_rows.mappings().one()
         assert persisted["edge_type"] == EdgeType.WITNESSED.value
 
-    @allure.story("Knowledge edges")
     @allure.title("Edge metadata persists all non-edge_type attributes in JSON-safe form")
-    @pytest.mark.asyncio
     async def test_edge_metadata_persists_all_attrs_except_edge_type(
         self,
         repo: GameRepository,

@@ -10,37 +10,30 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
-from db.converters import (
-    event as conv_event,
-    knowledge as conv_knowledge,
-    location as conv_loc,
-    npc as conv_npc,
-    player as conv_player,
-    scene as conv_scene,
-    setting as conv_setting,
-    world_state as conv_world_state,
-)
+from db.converters import knowledge as conv_knowledge, npc as conv_npc, world as conv_world
+from db.repo_saver import GAME_STATE_FIELDS
 from knowledge import graph as graph_mod, node as node_mod
 from models import game_state as gs_mod, scene_action_log as sal_mod
 from timeline.event import GameEvent
 
 _COL_ID = "id"
+_IS_CURRENT_SCENE = tbl.scenes.c.is_current.is_(True)
 
 LoadedState = tuple[gs_mod.GameState, graph_mod.KnowledgeGraph, list[GameEvent]]
 
 
+async def rows_for_game_state(session: AsyncSession, table: Any, game_state_id: str, *criteria: Any) -> list[dict]:
+    """Return every *table* row of *game_state_id* (narrowed by *criteria*) as plain dicts."""
+    stmt = select(table).where(table.c.game_state_id == game_state_id, *criteria)
+    rows = await session.execute(stmt)
+    return list(map(dict, rows.mappings()))
+
+
 def _hydrate_scene_action_log(raw_entries: list[dict] | None) -> list[sal_mod.SceneActionEntry]:
-    """Rebuild :class:`SceneActionEntry` objects from a JSONB column.
+    """Rebuild :class:`SceneActionEntry` objects from a JSONB column (NULL → ``[]``).
 
-    The DB column has ``server_default='[]'`` so the value should be a
-    list, but a NULL coming back from a pre-migration row is normalised
-    to an empty list here.
-
-    The scene log is enrichment data: a single malformed or stale row
-    (e.g. a pre-validator PLAYER entry with no ``actor_uuid``) must not
-    brick the whole session load, so each entry is rebuilt
-    independently and a rejected one is dropped *loudly* rather than
-    propagating ``ValidationError``.
+    One malformed entry must not brick the session load, so each is rebuilt independently and a
+    rejected one is logged and dropped.
     """
     if not raw_entries:
         return []
@@ -57,19 +50,13 @@ def _hydrate_scene_action_log(raw_entries: list[dict] | None) -> list[sal_mod.Sc
 
 
 def hydrate_game_state(gs_row: dict, setting: Any, kg: graph_mod.KnowledgeGraph) -> gs_mod.GameState:
-    """Build a GameState from a DB row, setting, and knowledge graph."""
+    """Build a GameState from a DB row, setting, and knowledge graph (absent columns keep model defaults)."""
     game_state = gs_mod.GameState(setting=setting, knowledge_graph=kg)
     game_state.uuid = gs_row[_COL_ID]
-    game_state.turn_count = gs_row["turn_count"]
-    game_state.round_number = gs_row.get("round_number", 0)
-    game_state.scene_number = gs_row.get("scene_number", 0)
-    game_state.game_clock = gs_row["game_clock"]
-    game_state.game_time = gs_row["game_time"]
-    game_state.conversation_log = gs_row["conversation_log"]
-    game_state.scene_conversation_log = gs_row.get("scene_conversation_log", [])
+    for name in gs_row.keys() & GAME_STATE_FIELDS:
+        setattr(game_state, name, gs_row[name])
     game_state.scene_action_log = _hydrate_scene_action_log(gs_row.get("scene_action_log"))
-    game_state.pending_clarification = gs_row.get("pending_clarification")
-    game_state.world_state = conv_world_state.dict_to_world_state(gs_row.get("world_state"))
+    game_state.world_state = conv_world.dict_to_world_state(gs_row.get("world_state"))
     return game_state
 
 
@@ -82,92 +69,47 @@ async def load_gs_and_setting(session: AsyncSession, session_id: str) -> tuple[d
     if gs_mapping is None:
         return None
     gs_row = dict(gs_mapping)
-
-    setting_query = await session.execute(
-        select(tbl.settings).where(tbl.settings.c.game_state_id == gs_row[_COL_ID]),
-    )
-    setting_row = setting_query.mappings().first()
+    setting_row = await load_first_row(session, tbl.settings, gs_row[_COL_ID])
     if setting_row is None:
         return None
-    return gs_row, conv_setting.row_to_setting(dict(setting_row))
+    return gs_row, conv_world.row_to_setting(setting_row)
 
 
 async def load_knowledge_graph(session: AsyncSession, game_state_id: str) -> graph_mod.KnowledgeGraph:
     """Load knowledge graph nodes and edges from the database."""
     kg = graph_mod.KnowledgeGraph()
-    nodes_query = await session.execute(
-        select(tbl.knowledge_nodes).where(tbl.knowledge_nodes.c.game_state_id == game_state_id),
-    )
-    for row in nodes_query.mappings():
-        node = conv_knowledge.row_to_knowledge_node(dict(row))
-        kg.add_node(node)
-
-    edges_query = await session.execute(
-        select(tbl.knowledge_edges).where(tbl.knowledge_edges.c.game_state_id == game_state_id),
-    )
-    for row in edges_query.mappings():
+    for node_row in await rows_for_game_state(session, tbl.knowledge_nodes, game_state_id):
+        kg.add_node(conv_knowledge.row_to_knowledge_node(node_row))
+    for edge_row in await rows_for_game_state(session, tbl.knowledge_edges, game_state_id):
         kg.add_edge(
-            row["from_node_id"],
-            row["to_node_id"],
-            node_mod.EdgeType(row["edge_type"]),
-            row["metadata_"] if row["metadata_"] else None,
+            edge_row["from_node_id"],
+            edge_row["to_node_id"],
+            node_mod.EdgeType(edge_row["edge_type"]),
+            edge_row["metadata_"] if edge_row["metadata_"] else None,
         )
     return kg
 
 
-async def _load_player(session: AsyncSession, game_state_id: str, game_state: gs_mod.GameState) -> None:
-    stmt = select(tbl.players).where(tbl.players.c.game_state_id == game_state_id)
-    row = (await session.execute(stmt)).mappings().first()
-    if row:
-        game_state.player = conv_player.row_to_player(dict(row))
+async def load_first_row(session: AsyncSession, table: Any, game_state_id: str, *criteria: Any) -> dict | None:
+    """Return the first matching row of :func:`rows_for_game_state`, or ``None``."""
+    rows = await rows_for_game_state(session, table, game_state_id, *criteria)
+    return rows[0] if rows else None
 
 
-async def _load_locations(session: AsyncSession, game_state_id: str, game_state: gs_mod.GameState) -> None:
-    stmt = select(tbl.locations).where(tbl.locations.c.game_state_id == game_state_id)
-    for row in (await session.execute(stmt)).mappings():
-        loc = conv_loc.row_to_location(dict(row))
-        game_state.locations[loc.uuid] = loc
-
-
-async def _load_npcs(session: AsyncSession, game_state_id: str, game_state: gs_mod.GameState) -> None:
-    stmt = select(tbl.npcs).where(tbl.npcs.c.game_state_id == game_state_id)
-    for row in (await session.execute(stmt)).mappings():
-        npc = conv_npc.row_to_npc(dict(row))
-        game_state.npcs[npc.uuid] = npc
-
-
-async def _load_scene_and_events(
-    session: AsyncSession,
-    game_state_id: str,
-    game_state: gs_mod.GameState,
-) -> list[GameEvent]:
-    """Load current scene into game_state and return events list."""
-    scene_query = await session.execute(
-        select(tbl.scenes).where(
-            tbl.scenes.c.game_state_id == game_state_id,
-            tbl.scenes.c.is_current.is_(True),
-        ),
-    )
-    scene_row = scene_query.mappings().first()
+async def _load_entities(session: AsyncSession, game_state_id: str, game_state: gs_mod.GameState) -> list[GameEvent]:
+    """Load player, current scene, locations, and NPCs into game_state; return the events."""
+    player_row = await load_first_row(session, tbl.players, game_state_id)
+    if player_row:
+        game_state.player = conv_world.row_to_player(player_row)
+    scene_row = await load_first_row(session, tbl.scenes, game_state_id, _IS_CURRENT_SCENE)
     if scene_row:
-        game_state.current_scene = conv_scene.row_to_scene(dict(scene_row))
-
-    events_query = await session.execute(
-        select(tbl.game_events).where(tbl.game_events.c.game_state_id == game_state_id),
-    )
-    return [conv_event.row_to_game_event(dict(event_row)) for event_row in events_query.mappings()]
-
-
-async def _load_entities_and_scene(
-    session: AsyncSession,
-    game_state_id: str,
-    game_state: gs_mod.GameState,
-) -> list[GameEvent]:
-    """Load player, locations, NPCs, scene, and events into game_state."""
-    await _load_player(session, game_state_id, game_state)
-    await _load_locations(session, game_state_id, game_state)
-    await _load_npcs(session, game_state_id, game_state)
-    return await _load_scene_and_events(session, game_state_id, game_state)
+        game_state.current_scene = conv_world.row_to_scene(scene_row)
+    locations = map(conv_world.row_to_location, await rows_for_game_state(session, tbl.locations, game_state_id))
+    game_state.locations.update((loc.uuid, loc) for loc in locations)
+    npcs = map(conv_npc.row_to_npc, await rows_for_game_state(session, tbl.npcs, game_state_id))
+    game_state.npcs.update((npc.uuid, npc) for npc in npcs)
+    event_rows = await rows_for_game_state(session, tbl.game_events, game_state_id)
+    return [conv_world.row_to_game_event(event_row) for event_row in event_rows]
 
 
 class StateLoader:
@@ -185,4 +127,4 @@ class StateLoader:
 
         kg = await load_knowledge_graph(self._session, gs_row[_COL_ID])
         game_state = hydrate_game_state(gs_row, setting, kg)
-        return game_state, kg, await _load_entities_and_scene(self._session, gs_row[_COL_ID], game_state)
+        return game_state, kg, await _load_entities(self._session, gs_row[_COL_ID], game_state)

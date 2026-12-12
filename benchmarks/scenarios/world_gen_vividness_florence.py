@@ -1,26 +1,16 @@
 """World-generation vividness on a richly-seeded Renaissance Florence setting.
 
-The seed ships a vivid, era-grounded ``Setting`` — multi-sentence traditions and a textured social
-structure — of the kind the enriched Data Miner prompts now produce, and (via the raised setting-summary
-/ social-structure caps) the kind the Scene Builder and NPC Generator now actually receive. The summary
-and social_structure are deliberately long enough to exercise the raised downstream caps (1500 / 800
-chars) — if those caps clipped the text, the era detail would never reach the Scene Builder or NPC
-Generator and the rubric would catch the regression.
-
-Two turns: the player enters a wool-merchants' street off the Mercato Vecchio and takes it in
-(Scene-Builder + Narrator render the locale from the seeded setting), then greets a wool merchant
-(Director → NPCGenerator produces a character who should belong to the seeded social structure).
-
-Vividness is not deterministically assertable, so every element routes through the witness panel
-against the captured narration/dialogue turn text (the ``Setting`` fields themselves are not in
-judge-visible text, but they are echoed there when the wiring works).
+The seeded ``Setting`` summary and social_structure are long enough to exercise the downstream caps
+(1500 / 800 chars): if they clipped, the era detail would never reach the Scene Builder or NPC Generator.
+Two turns (enter a wool-merchants' street, greet a wool merchant); every element is witness-panel judged.
 """
 
 from __future__ import annotations
 
 from benchmarks._uuid_helpers import make_uuid
-from benchmarks.harness.types import EvidencePromptSpec, Scenario, ScenarioState, ScriptTurn
+from benchmarks.harness.types import Scenario, ScenarioState, ScriptTurn
 from benchmarks.scenarios._builders import Seed, make_location, make_scene, seed_state
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import judged
 from models.setting import Setting
 
@@ -129,45 +119,42 @@ ELEMENTS = (
         "era_grounded_scene",
         "Narration reads as Renaissance Florence, not generic medieval filler",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the narration ground the scene in specifically "
                 "Renaissance-Florentine detail (wool/cloth trade, guilds, dyers, stone palazzi, the "
                 "Arno, Medici-era commerce) rather than generic medieval or fantasy filler such as "
                 "'a bustling market' or 'townsfolk going about their day'?"
             ),
-            evidence_turn=None,
         ),
     ),
     judged(
         "social_structure_echo",
         "The generated wool trader reflects the seeded guild social structure",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "When the player greets the wool merchant, does the trader read as a member of the "
                 "seeded social order (a guild artisan or master of the wool trade with the bearing, "
                 "trade, or manners that station implies) rather than a generic, place-and-time-less "
                 "stranger?"
             ),
-            evidence_turn=None,
         ),
     ),
     judged(
         "tradition_surfaced",
         "A seeded custom or tradition surfaces in the prose",
         1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the narration or dialogue nod to at least one custom "
                 "consistent with the setting (guild patronage or guild-sealed cloth, festival/civic "
                 "ritual, the dressing and inspection of wool) rather than treating the street as a "
                 "generic shopping lane with no cultural texture?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

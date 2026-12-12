@@ -738,15 +738,20 @@ function renderUserInvitesTable(invites) {
   return renderBetaInvitesTable(invites);
 }
 
-function renderUserFeedbackTable(rows) {
-  if (!rows.length) return '<div class="empty">No feedback from this user.</div>';
-  return tableHtml(['Time', 'Game', ['Turn', 'num'], 'Category', 'Message'], rows.map(row => `<tr>
-      <td>${fmtRel(row.created_at)}</td>
+// One feedback <tr>; `userCell` (the full <td>) is only present on the all-users feedback page.
+function feedbackRowHtml(row, userCell = '') {
+  return `<tr>
+      <td>${fmtRel(row.created_at)}</td>${userCell}
       <td>${idChip(row.game_id)}<div class="muted">${escapeHtml(row.setting || '')}</div></td>
       <td class="num">${row.turn_number ?? ''}</td>
       <td>${row.category ? `<span class="chip">${escapeHtml(row.category)}</span>` : ''}</td>
       <td class="wrap">${escapeHtml(row.message || '')}</td>
-    </tr>`).join(''));
+    </tr>`;
+}
+
+function renderUserFeedbackTable(rows) {
+  if (!rows.length) return '<div class="empty">No feedback from this user.</div>';
+  return tableHtml(['Time', 'Game', ['Turn', 'num'], 'Category', 'Message'], rows.map(row => feedbackRowHtml(row)).join(''));
 }
 
 function renderUserSessionsTable(sessions) {
@@ -1890,14 +1895,7 @@ async function renderFeedbackView() {
       return;
     }
     setPage(`${header}<div class="toolbar">${filterInput('feedback-table', 'Filter by user, setting, message…')}</div>
-      ${tableHtml(['Time', 'User', 'Game', ['Turn', 'num'], 'Category', 'Message'], rows.map(row => `<tr>
-          <td>${fmtRel(row.created_at)}</td>
-          <td>${renderFeedbackUserCell(row)}</td>
-          <td>${idChip(row.game_id)}<div class="muted">${escapeHtml(row.setting || '')}</div></td>
-          <td class="num">${row.turn_number ?? ''}</td>
-          <td>${row.category ? `<span class="chip">${escapeHtml(row.category)}</span>` : ''}</td>
-          <td class="wrap">${escapeHtml(row.message || '')}</td>
-        </tr>`).join(''), 'feedback-table')}`);
+      ${tableHtml(['Time', 'User', 'Game', ['Turn', 'num'], 'Category', 'Message'], rows.map(row => feedbackRowHtml(row, `<td>${renderFeedbackUserCell(row)}</td>`)).join(''), 'feedback-table')}`);
   } catch (e) {
     setPage(errorBox('feedback', e));
   }

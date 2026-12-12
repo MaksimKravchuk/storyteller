@@ -14,7 +14,7 @@ import pytest
 from loguru import logger
 
 from benchmarks.cli import _args, _main, _run, _summary
-from benchmarks.harness.types import ScenarioReport
+from tests._benchmark_helpers import _scenario_report
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -26,32 +26,29 @@ pytestmark = [
 # Unit tests for benchmark CLI argument parsing and judge-override parsing.
 
 
+@allure.story("CLI parsing")
 class TestParseJudgeOverrides:
-    @allure.story("CLI parsing")
-    @allure.title("_parse_judge_overrides returns None for empty input so the default roster is used")
-    def test_empty_returns_none(self):
-        assert _run._parse_judge_overrides(None) is None
-        assert _run._parse_judge_overrides("") is None
-
-    @allure.story("CLI parsing")
-    @allure.title("_parse_judge_overrides splits on commas and strips per-entry whitespace")
-    def test_splits_and_strips(self):
-        assert _run._parse_judge_overrides("opus, gpt-x ,haiku") == ["opus", "gpt-x", "haiku"]
-
-    @allure.story("CLI parsing")
-    @allure.title("_parse_judge_overrides drops empty entries so stray commas do not produce blank aliases")
-    def test_drops_empty_entries(self):
-        assert _run._parse_judge_overrides("opus,,haiku,") == ["opus", "haiku"]
+    @allure.title("_parse_judge_overrides maps {raw!r} to {expected!r}")
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            (None, None),
+            ("", None),
+            ("opus, gpt-x ,haiku", ["opus", "gpt-x", "haiku"]),
+            ("opus,,haiku,", ["opus", "haiku"]),
+        ],
+    )
+    def test_parse(self, raw, expected):
+        assert _run._parse_judge_overrides(raw) == expected
 
 
+@allure.story("CLI parsing")
 class TestRunArgs:
-    @allure.story("CLI parsing")
     @allure.title("run defaults to 3 iterations when --iterations is not given")
     def test_default_iterations_is_three(self):
         args = _args.parse_args(["run"])
         assert args.iterations == 3
 
-    @allure.story("CLI parsing")
     @allure.title("--iterations rejects zero and negative counts at the argparse layer")
     def test_iterations_rejects_non_positive(self):
         with pytest.raises(SystemExit):
@@ -59,23 +56,19 @@ class TestRunArgs:
         with pytest.raises(SystemExit):
             _args.parse_args(["run", "--iterations", "-3"])
 
-    @allure.story("CLI parsing")
-    @allure.title("run defaults --no-compare and --update-baselines-on-improvement to False")
-    def test_compare_flags_default_false(self):
-        args = _args.parse_args(["run"])
-        assert args.no_compare is False
-        assert args.update_baselines_on_improvement is False
+    @allure.title("--no-compare and --update-baselines-on-improvement default to False and flip to True when passed")
+    def test_compare_flags(self):
+        default = _args.parse_args(["run"])
+        assert default.no_compare is False
+        assert default.update_baselines_on_improvement is False
 
-    @allure.story("CLI parsing")
-    @allure.title("--no-compare and --update-baselines-on-improvement flip to True when passed")
-    def test_compare_flags_flip(self):
-        args = _args.parse_args(["run", "--no-compare", "--update-baselines-on-improvement"])
-        assert args.no_compare is True
-        assert args.update_baselines_on_improvement is True
+        flipped = _args.parse_args(["run", "--no-compare", "--update-baselines-on-improvement"])
+        assert flipped.no_compare is True
+        assert flipped.update_baselines_on_improvement is True
 
 
+@allure.story("CLI parsing")
 class TestPinAndBaselinesArgs:
-    @allure.story("CLI parsing")
     @allure.title("pin requires a scenario_id positional and a --from path")
     def test_pin_args(self):
         args = _args.parse_args(["pin", "memory_follow_up_marcus", "--from", "/tmp/agg.json"])
@@ -83,14 +76,12 @@ class TestPinAndBaselinesArgs:
         assert args.scenario_id == "memory_follow_up_marcus"
         assert args.from_path == "/tmp/agg.json"
 
-    @allure.story("CLI parsing")
     @allure.title("baselines list is recognised as a nested subcommand")
     def test_baselines_list(self):
         args = _args.parse_args(["baselines", "list"])
         assert args.command == "baselines"
         assert args.baselines_action == "list"
 
-    @allure.story("CLI parsing")
     @allure.title("calibrate defaults --iterations to 5 (vs run's 3) so noise estimates are stable")
     def test_calibrate_default_iterations(self):
         args = _args.parse_args(["calibrate"])
@@ -212,10 +203,10 @@ def patched_run(monkeypatch):
     return SimpleNamespace(finalise=finalise, auto_compare=auto_compare)
 
 
+@allure.story("Scenario isolation")
+@pytest.mark.asyncio
 class TestRunScenarioIsolation:
-    @allure.story("Scenario isolation")
     @allure.title("a scenario that raises is reported as FAILED but does not abort the batch")
-    @pytest.mark.asyncio
     async def test_failing_scenario_does_not_abort_run(self, patched_run, capsys):
         code = await _run.run_command(_run_args(no_compare=True))
 
@@ -228,17 +219,13 @@ class TestRunScenarioIsolation:
         # --no-compare keeps its documented "always exits 0" contract (ADR-0002).
         assert code == 0
 
-    @allure.story("Scenario isolation")
     @allure.title("a hard scenario failure surfaces as a non-zero exit in compare mode")
-    @pytest.mark.asyncio
     async def test_compare_mode_signals_failure_via_exit_code(self, patched_run):
         code = await _run.run_command(_run_args(no_compare=False))
 
         assert code == 1
 
-    @allure.story("Scenario isolation")
     @allure.title("auto-compare still runs for survivors even when another scenario crashed")
-    @pytest.mark.asyncio
     async def test_failure_does_not_suppress_auto_compare_verdicts(self, patched_run):
         await _run.run_command(_run_args(no_compare=False))
 
@@ -251,34 +238,16 @@ class TestRunScenarioIsolation:
 # Tests for the per-scenario grouping + archival flow.
 
 
-def _report(scenario_id: str, iteration: int) -> ScenarioReport:
-    return ScenarioReport(
-        scenario_id=scenario_id,
-        scenario_label=scenario_id,
-        iteration=iteration,
-        total_base=5,
-        total_awarded=3,
-        element_scores=[],
-        captured_turns=[],
-        panel=[],
-        skipped_panel_candidates=[],
-        engine_git_sha="abcdef1",
-        engine_models={},
-        started_at="2026-04-20T00:00:00+00:00",
-        duration_seconds=1.0,
-    )
-
-
+@allure.story("Run orchestration")
 class TestFinaliseAggregates:
-    @allure.story("Run orchestration")
     @allure.title("interleaved scenarios group back into per-scenario aggregates in first-seen order")
     def test_interleaved_scenarios(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
         reports = [
-            _report("s1", 0),
-            _report("s2", 0),
-            dataclasses.replace(_report("s1", 1), total_awarded=5),
-            dataclasses.replace(_report("s2", 1), total_awarded=1),
+            _scenario_report("s1", iteration=0),
+            _scenario_report("s2", iteration=0),
+            dataclasses.replace(_scenario_report("s1", iteration=1), total_awarded=5),
+            dataclasses.replace(_scenario_report("s2", iteration=1), total_awarded=1),
         ]
 
         aggregates = _summary.finalise_aggregates(reports, sha="cafe123")
@@ -288,7 +257,6 @@ class TestFinaliseAggregates:
         out = capsys.readouterr().out
         assert out.count("aggregate over") == 2
 
-    @allure.story("Run orchestration")
     @allure.title("empty input produces no aggregates and no output")
     def test_no_reports(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
@@ -298,17 +266,16 @@ class TestFinaliseAggregates:
         assert aggregates == []
         assert capsys.readouterr().out == ""
 
-    @allure.story("Run orchestration")
     @allure.title("engine_models from the per-iteration reports is propagated into the aggregate JSON")
     def test_engine_models_propagated(self, tmp_path, monkeypatch):
 
         monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
         first = dataclasses.replace(
-            _report("s1", 0),
+            _scenario_report("s1", iteration=0),
             engine_models={"director_model": "gpt-5.4-mini", "narrator_model": "gpt-5.4-mini"},
         )
         second = dataclasses.replace(
-            _report("s1", 1),
+            _scenario_report("s1", iteration=1),
             engine_models={"director_model": "gpt-5.4-mini", "narrator_model": "gpt-5.4-mini"},
         )
 

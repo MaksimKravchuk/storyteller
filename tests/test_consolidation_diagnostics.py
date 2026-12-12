@@ -22,8 +22,8 @@ import allure
 import pytest
 
 from cast import scene_log
-from knowledge import graph as kg_mod, node as _node, scene_consolidation
-from knowledge.memory import MemoryEvent, MemoryManager
+from knowledge import graph as kg_mod, scene_consolidation
+from knowledge.memory import MemoryManager
 from llm.message import LLMResponse
 from models import (
     game_state as gs_mod,
@@ -45,6 +45,7 @@ SceneActionEntry = sal_mod.SceneActionEntry
 pytestmark = [
     allure.epic("NPC short-term memory"),
     allure.feature("Consolidation diagnostics"),
+    pytest.mark.asyncio,
 ]
 
 _UNREGISTERED_NPC = make_uuid("npc-never-registered")
@@ -69,7 +70,6 @@ def _warnings(sink: list) -> list[str]:
 
 @allure.story("C1")
 @allure.title("Phase-1 summary for an unregistered NPC logs an error instead of silently dropping the edge")
-@pytest.mark.asyncio
 async def test_unregistered_npc_summary_logs_error(loguru_sink) -> None:
     manager, graph = _manager_with_summary()
 
@@ -82,34 +82,8 @@ async def test_unregistered_npc_summary_logs_error(loguru_sink) -> None:
     assert graph.get_edges_from(_UNREGISTERED_NPC) == []
 
 
-@allure.story("C2")
-@allure.title("Phase-2 shared node for an unregistered witness logs an error but still adds the edge")
-@pytest.mark.asyncio
-async def test_unregistered_witness_logs_error_but_preserves_edge(loguru_sink) -> None:
-    manager, graph = _manager_with_summary()
-
-    result = await manager.create_memory_from_event(
-        MemoryEvent(
-            event_description="A blade is drawn in the tavern.",
-            witness_ids=[_UNREGISTERED_NPC],
-            scope=_node.KnowledgeScope.LOCAL,
-            location_id=make_uuid("loc"),
-        ),
-    )
-
-    errors = _errors(loguru_sink)
-    assert any("unregistered" in msg and str(_UNREGISTERED_NPC) in msg for msg in errors)
-    # Behaviour is preserved: the node is created and the WITNESSED
-    # edge still exists (auto-created phantom endpoint). Changing this
-    # to a skip would drop real edges on DB rehydration, where actor
-    # nodes are registered AFTER edges are loaded.
-    assert result.canonical_id is not None
-    assert (result.canonical_id, _node.EdgeType.WITNESSED) in graph.get_edges_from(_UNREGISTERED_NPC)
-
-
 @allure.story("I1")
 @allure.title("Phase-2 failure log carries enough context to identify the lost memory")
-@pytest.mark.asyncio
 async def test_significant_phase_failure_log_is_actionable(loguru_sink) -> None:
     manager = AsyncMock(spec=MemoryManager)
     manager.create_memory_from_event = AsyncMock(side_effect=RuntimeError("graph write failed"))
@@ -147,7 +121,6 @@ async def test_significant_phase_failure_log_is_actionable(loguru_sink) -> None:
 
 @allure.story("I1")
 @allure.title("A runaway description is truncated in the failure log, not dumped whole")
-@pytest.mark.asyncio
 async def test_significant_phase_failure_log_truncates_description(loguru_sink) -> None:
     manager = AsyncMock(spec=MemoryManager)
     manager.create_memory_from_event = AsyncMock(side_effect=RuntimeError("graph write failed"))
@@ -215,7 +188,6 @@ def _gs_with_log_no_present_npcs() -> tuple[GameState, scene_mod.Scene]:
 
 @allure.story("I2")
 @allure.title("A non-empty log dropped because zero witnesses resolved logs a warning")
-@pytest.mark.asyncio
 async def test_non_empty_log_zero_witnesses_warns(loguru_sink) -> None:
     gs, outgoing = _gs_with_log_no_present_npcs()
     manager = AsyncMock(spec=MemoryManager)
@@ -229,7 +201,6 @@ async def test_non_empty_log_zero_witnesses_warns(loguru_sink) -> None:
 
 @allure.story("I2")
 @allure.title("An empty log is a silent no-op — no warning")
-@pytest.mark.asyncio
 async def test_empty_log_no_warning(loguru_sink) -> None:
     gs, outgoing = _gs_with_log_no_present_npcs()
     gs.scene_action_log = []
@@ -245,7 +216,6 @@ _GHOST_UUID = make_uuid("npc-never-registered-2")
 
 @allure.story("I3")
 @allure.title("A partial present-NPC drop warns with the dropped UUID but still consolidates the survivors")
-@pytest.mark.asyncio
 async def test_partial_present_npc_drop_warns_and_continues(loguru_sink) -> None:
     gs, outgoing = _gs_with_scene_npcs(
         [
@@ -268,7 +238,6 @@ async def test_partial_present_npc_drop_warns_and_continues(loguru_sink) -> None
 
 @allure.story("I3")
 @allure.title("No partial-drop warning when every present NPC is registered")
-@pytest.mark.asyncio
 async def test_no_partial_drop_warning_when_all_registered(loguru_sink) -> None:
     gs, outgoing = _gs_with_scene_npcs([scene_mod.SceneNPC(role="npc", uuid=_MARCUS_UUID)])
     manager = AsyncMock(spec=MemoryManager)

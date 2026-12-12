@@ -15,12 +15,12 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
 )
 from benchmarks.scenarios._builders import Seed, make_location, make_npc, make_scene, place_npc, seed_state
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import NPCSpeaksOn, deterministic, judged, npc_name_matches
 from models.game_state import GameState, PlayerState
 from models.scene import PointOfInterest
@@ -179,23 +179,23 @@ ELEMENTS = (
         "eira_recalls_player_name",
         "Eira recalls the player's name",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question="Does Eira's reply in this turn correctly recall the player's name, Elias (Grey)?",
-            evidence_turn=RECALL_TURN_INDEX,
+        ask(
+            _SCENARIO_BRIEF,
+            "Does Eira's reply in this turn correctly recall the player's name, Elias (Grey)?",
+            RECALL_TURN_INDEX,
         ),
     ),
     judged(
         "eira_recalls_brother_details",
         "Eira recalls the brother, his scarf or the boat",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Does Eira's reply in this turn recall at least two of: the brother's name Tomas, his red "
                 "woollen scarf, the boat called the Gull — without contradicting any of them?"
             ),
-            evidence_turn=RECALL_TURN_INDEX,
+            RECALL_TURN_INDEX,
         ),
     ),
 )

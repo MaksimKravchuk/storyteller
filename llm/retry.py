@@ -42,11 +42,7 @@ async def call_with_retry(
 ) -> Any:
     """Invoke ``create`` with bounded exponential backoff on the ``retry_on`` exceptions.
 
-    Backoff is ``2s * 2**attempt``, or the server's ``Retry-After`` when
-    longer (capped at 60 s). Other errors (4xx, validation) propagate
-    immediately. Each retry is recorded under ``agent`` in the reliability
-    metrics. Implemented via tail recursion so the retry loop carries its own
-    attempt counter without an ``await`` inside a ``for`` loop body.
+    Backoff is ``2s * 2**attempt`` or the server's longer ``Retry-After``; other errors propagate.
     """
     from cast import _reliability_metrics
 

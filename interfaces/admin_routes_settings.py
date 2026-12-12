@@ -1,8 +1,6 @@
 """Admin endpoints for API-key status, per-role model overrides, and the search provider.
 
-The model overrides and the search provider selection (plus its credentials) are persisted in
-``admin_settings`` and consumed by new-game engine builds; the search side is read through
-:func:`engine.factory.load_search_override`.
+Both are persisted in ``admin_settings`` and consumed by engine builds via :mod:`engine.factory`.
 """
 
 from __future__ import annotations
@@ -80,12 +78,7 @@ class SetSearchRequest(BaseModel):
 
 
 def build_catalog() -> list[dict[str, str]]:
-    """Serialize :data:`AI_MODELS` into a UI-friendly catalog list.
-
-    Auto-discovers every ``ModelConfig`` declared on :class:`AI_MODELS` so
-    new entries appear in the admin UI without a parallel update here.
-    Order is alphabetical (``inspect.getmembers``).
-    """
+    """Serialize every ``ModelConfig`` on :data:`AI_MODELS` into a catalog list, alphabetically."""
     members = inspect.getmembers(AI_MODELS, predicate=lambda member: isinstance(member, ModelConfig))
     return [{FIELD_PROVIDER: entry.provider, FIELD_MODEL_ID: entry.model_id} for _, entry in members]
 
@@ -150,11 +143,7 @@ def missing_search_credential(provider: str, tavily_key: str | None, searxng_url
 
 
 def build_search_view(stored: dict[str, str], cfg: Any) -> dict[str, Any]:
-    """Build the masked admin view: provider + source + credential presence.
-
-    The Tavily API key is never echoed back — only whether one is configured.
-    The SearXNG base URL is not a secret, so it is returned in clear.
-    """
+    """Build the masked admin view; the Tavily key is never echoed, only whether one is set."""
     return {
         FIELD_PROVIDER: stored.get(FIELD_PROVIDER) or cfg.search_provider,
         _SOURCE: "db" if stored.get(FIELD_PROVIDER) else "env",

@@ -1,11 +1,4 @@
-"""Heuristic moderation provider for prompt-injection detection.
-
-Always wired into the :class:`safety.moderator.Moderator` so the
-pipeline catches obvious prompt-injection attempts even when no
-LLM-side moderation API is configured. The OpenAI moderation endpoint
-does not surface prompt-injection signals, so this provider carries
-that load alone.
-"""
+"""Heuristic moderation provider: the only source of prompt-injection signals."""
 
 from __future__ import annotations
 
@@ -13,7 +6,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from safety.result import ModerationCategory, ModerationSeverity
+from safety.result import ModerationCategory, ModerationSeverity, max_severities
 
 _InjectionRule = tuple[re.Pattern[str], ModerationSeverity]
 
@@ -88,18 +81,8 @@ class HeuristicProvider:
     name: str = "heuristic"
 
     async def score(self, text: str) -> Mapping[ModerationCategory, ModerationSeverity]:
-        # Empty map on a miss keeps the moderator's aggregation step from
-        # having to special-case ``NONE``.
-        worst = _worst_injection_severity(text)
-        if worst == ModerationSeverity.NONE:
-            return {}
-        return {ModerationCategory.PROMPT_INJECTION: worst}
-
-
-def _worst_injection_severity(text: str) -> ModerationSeverity:
-    """Return the highest-severity injection pattern that matches ``text``."""
-    worst = ModerationSeverity.NONE
-    for pattern, severity in _INJECTION_RULES:
-        if pattern.search(text) and severity > worst:
-            worst = severity
-    return worst
+        return max_severities(
+            (ModerationCategory.PROMPT_INJECTION, severity)
+            for pattern, severity in _INJECTION_RULES
+            if pattern.search(text)
+        )

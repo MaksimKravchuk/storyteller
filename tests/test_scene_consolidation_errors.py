@@ -31,6 +31,7 @@ from tests._uuid_helpers import make_uuid
 pytestmark = [
     allure.epic("NPC short-term memory"),
     allure.feature("Scene consolidation resilience"),
+    pytest.mark.asyncio,
 ]
 
 
@@ -48,7 +49,6 @@ def _significant_entry(description: str) -> SceneActionEntry:
 
 @allure.story("Phase 2")
 @allure.title("I1 — one failing significant-event write does not abort the surviving writes")
-@pytest.mark.asyncio
 async def test_significant_phase_tolerates_one_failed_write(loguru_sink) -> None:
     manager = AsyncMock(spec=MemoryManager)
     manager.create_memory_from_event = AsyncMock(
@@ -70,7 +70,6 @@ async def test_significant_phase_tolerates_one_failed_write(loguru_sink) -> None
 
 @allure.story("Phase 2")
 @allure.title("I1 — cooperative cancellation propagates, it is not swallowed as a log line")
-@pytest.mark.asyncio
 async def test_significant_phase_propagates_cancellation() -> None:
     manager = AsyncMock(spec=MemoryManager)
     manager.create_memory_from_event = AsyncMock(side_effect=asyncio.CancelledError())
@@ -104,7 +103,6 @@ def _request_with_present_actor(description: str) -> scene_consolidation.SceneCo
 
 @allure.story("Phase 1")
 @allure.title("A phase-1 LLM failure is swallowed so the significant-event phase still runs")
-@pytest.mark.asyncio
 async def test_summary_phase_failure_does_not_skip_significant_phase(loguru_sink) -> None:
     manager = AsyncMock(spec=MemoryManager)
     manager.summarize_interactions_batch = AsyncMock(side_effect=RuntimeError("LLM timeout"))
@@ -120,7 +118,6 @@ async def test_summary_phase_failure_does_not_skip_significant_phase(loguru_sink
 
 @allure.story("Phase 1")
 @allure.title("Phase-1 cancellation propagates and the significant-event phase does not run")
-@pytest.mark.asyncio
 async def test_summary_phase_cancellation_propagates_and_skips_phase_two() -> None:
     manager = AsyncMock(spec=MemoryManager)
     manager.summarize_interactions_batch = AsyncMock(side_effect=asyncio.CancelledError())

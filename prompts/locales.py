@@ -20,8 +20,10 @@ for (2) is whatever the caller passed in.
 from __future__ import annotations
 
 import enum
+import functools
 import types
-from typing import Generic, TypeVar
+from collections.abc import Callable, Mapping
+from typing import TypeVar
 
 
 class Locale(str, enum.Enum):
@@ -57,17 +59,11 @@ _LOCALE_ALIASES: types.MappingProxyType[str, Locale] = types.MappingProxyType(
 _LT = TypeVar("_LT")
 
 
-class _LocaleLookup(Generic[_LT]):
-    """Callable mapping a language string to its per-locale catalog entry."""
-
-    def __init__(self, catalog: dict[Locale, _LT]) -> None:
-        self._catalog: types.MappingProxyType[Locale, _LT] = types.MappingProxyType(catalog)
-
-    def __call__(self, language: str | None) -> _LT:
-        return self._catalog[resolve_locale(language)]
+def _lookup(catalog: Mapping[Locale, _LT], language: str | None) -> _LT:
+    return catalog[resolve_locale(language)]
 
 
-def make_locale_lookup(catalog: dict[Locale, _LT]) -> "_LocaleLookup[_LT]":
+def make_locale_lookup(catalog: dict[Locale, _LT]) -> Callable[[str | None], _LT]:
     """Return a callable that maps a language string to *catalog* entry.
 
     Usage::
@@ -77,7 +73,7 @@ def make_locale_lookup(catalog: dict[Locale, _LT]) -> "_LocaleLookup[_LT]":
             Locale.RUSSIAN: FooPrompts(...),
         })
     """
-    return _LocaleLookup(catalog)
+    return functools.partial(_lookup, types.MappingProxyType(catalog))
 
 
 def resolve_locale(language: str | None) -> Locale:

@@ -1,17 +1,6 @@
-"""Helpers to populate ``PlayerState.known_npcs`` procedurally.
+"""Populate ``PlayerState.known_npcs`` from Actor ``[REVEALED: ...]`` tags and the player's own text.
 
-Two signals feed the set:
-
-* **Signal A** — the Actor's ``[REVEALED: ...]`` inline tag. Parsed
-  tokens flow through :func:`apply_revealed_reply` and are resolved
-  to NPC UUIDs.
-* **Signal B** — the raw player input text. Any scene NPC whose name
-  appears as a whole-word (case-insensitive) match is added via
-  :func:`mark_player_text_introductions`, invoked once per
-  non-clarification turn.
-
-Scene isolation is the load-bearing invariant: same-name NPCs in
-other scenes must never leak into ``known_npcs``.
+Invariant: only current-scene NPCs resolve, so same-name NPCs elsewhere never leak in.
 """
 
 from __future__ import annotations
@@ -20,7 +9,7 @@ import re
 from typing import Any, Iterable
 from uuid import UUID
 
-from cast.director_object_interaction import initialised_scene_witnesses
+from cast.npc_common import initialised_scene_witnesses
 from models.game_state import GameState
 
 _SELF_TOKEN = "self"
@@ -56,14 +45,7 @@ def resolve_revealed_uuids(
     speaker_uuid: UUID,
     game_state: GameState,
 ) -> set[UUID]:
-    """Resolve ``[REVEALED: ...]`` tokens to NPC UUIDs for the current scene.
-
-    ``"self"`` maps to ``speaker_uuid``. Any other token is matched
-    case-insensitively against ``npc.name`` for NPCs in the current
-    scene. Tokens that do not resolve are silently dropped — an LLM
-    hallucination must not corrupt ``known_npcs`` with a UUID that has
-    no corresponding NPC.
-    """
+    """Resolve ``[REVEALED: ...]`` tokens (``"self"`` = speaker) to current-scene NPC UUIDs; misses are dropped."""
     scene_uuids = set(initialised_scene_witnesses(game_state))
     name_index = _build_scene_name_index(game_state)
     resolved: set[UUID] = set()
@@ -75,11 +57,7 @@ def resolve_revealed_uuids(
 
 
 def apply_revealed_reply(reply: Any, speaker_uuid: UUID, game_state: GameState) -> None:
-    """Union resolved UUIDs from an Actor reply into ``known_npcs``.
-
-    Most replies carry no revealed tokens; the early return keeps the
-    common case branchless at call sites.
-    """
+    """Union resolved UUIDs from an Actor reply into ``known_npcs``."""
     if not reply.revealed_names:
         return
     game_state.player.known_npcs.update(
@@ -91,12 +69,7 @@ def scan_player_text_for_known_uuids(
     player_text: str,
     game_state: GameState,
 ) -> set[UUID]:
-    """Return UUIDs of scene NPCs whose name appears as a whole word in *player_text*.
-
-    Match is case-insensitive and word-boundary-guarded so ``"Art"``
-    inside ``"Arthur"`` does not false-match. Scoped to the current
-    scene so typing a name never flags a same-named NPC elsewhere.
-    """
+    """Return UUIDs of scene NPCs whose name appears as a whole word (case-insensitive) in *player_text*."""
     if not player_text:
         return set()
     return {
@@ -107,13 +80,7 @@ def scan_player_text_for_known_uuids(
 
 
 def mark_player_text_introductions(player_text: str, game_state: GameState) -> set[UUID]:
-    """Apply Signal B to *game_state* and return the newly-added UUIDs.
-
-    Whole-word matches of scene-NPC names are unioned into
-    ``game_state.player.known_npcs``. The returned set is the subset
-    that was *newly* added — useful for any future telemetry that
-    wants to emit an introduction event.
-    """
+    """Union scene NPCs named in *player_text* into ``known_npcs`` and return the newly added UUIDs."""
     matched = scan_player_text_for_known_uuids(player_text, game_state)
     known = game_state.player.known_npcs
     newly_known = matched - known

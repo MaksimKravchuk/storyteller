@@ -188,13 +188,12 @@ class TestApplyLLMMoodUpdate:
         assert guard.current_mood == "hostile"
 
 
+@allure.story("Prompt rendering")
 class TestFormatSummary:
-    @allure.story("Prompt rendering")
     @allure.title("format_hostile_actions_summary yields an empty string for empty input")
     def test_empty_summary(self):
         assert hostility.format_hostile_actions_summary([]) == ""
 
-    @allure.story("Prompt rendering")
     @allure.title("format_hostile_actions_summary renders a bulleted list with turn, severity, and action")
     def test_summary_rendering(self):
         entries = [

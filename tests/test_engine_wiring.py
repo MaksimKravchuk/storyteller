@@ -84,7 +84,7 @@ def test_wire_director_builds_director_with_deps(game_state, populated_graph) ->
     clients = _fake_llm_clients()
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
 
-    director = wire_director(clients, game_state, event_manager, populated_graph, "English")
+    director = wire_director(clients, game_state, event_manager, "English", MagicMock())
 
     assert isinstance(director, Director)
     assert director._game_state is game_state
@@ -98,7 +98,7 @@ def test_wire_director_wires_anachronism_classifier(game_state, populated_graph)
     """The classifier must reach the DialogueHandler, not just be constructed."""
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
 
-    director = wire_director(_fake_llm_clients(), game_state, event_manager, populated_graph, "English")
+    director = wire_director(_fake_llm_clients(), game_state, event_manager, "English", MagicMock())
 
     assert isinstance(director._dialogue._anachronism_classifier, AnachronismClassifier)
 
@@ -111,7 +111,7 @@ def test_wire_director_uses_injected_data_miner(game_state, populated_graph) -> 
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
     injected_miner = MagicMock(name="shared_miner")
 
-    director = wire_director(clients, game_state, event_manager, populated_graph, "English", data_miner=injected_miner)
+    director = wire_director(clients, game_state, event_manager, "English", data_miner=injected_miner)
 
     assert director._executor._data_miner is injected_miner
 
@@ -156,7 +156,7 @@ def test_restore_actors_creates_and_registers_actor_per_npc(
     recorder = _ActorRecorder()
 
     with patch("cast.actor.Actor", side_effect=recorder):
-        restore_actors(director, game_state, populated_graph, MagicMock(), "English")
+        restore_actors(director, game_state, MagicMock(), "English")
         assert len(recorder.created) == 2
         register_calls = director.register_actor.call_args_list
         registered_uuids = {call.args[0] for call in register_calls}
@@ -171,7 +171,7 @@ def test_restore_actors_noop_on_empty_npcs(populated_graph, game_state) -> None:
     """With no NPCs in state, restore_actors must not create or register anything."""
     director = MagicMock()
     with patch("cast.actor.Actor") as actor_cls:
-        restore_actors(director, game_state, populated_graph, MagicMock(), "English")
+        restore_actors(director, game_state, MagicMock(), "English")
         actor_cls.assert_not_called()
         director.register_actor.assert_not_called()
 
@@ -184,5 +184,5 @@ def test_restore_actors_threads_russian_language(sample_npc, populated_graph, ga
     director = MagicMock()
     recorder = _ActorRecorder()
     with patch("cast.actor.Actor", side_effect=recorder):
-        restore_actors(director, game_state, populated_graph, MagicMock(), "Russian")
+        restore_actors(director, game_state, MagicMock(), "Russian")
         assert recorder.call_kwargs == [{**recorder.call_kwargs[0], "language": "Russian"}]

@@ -10,11 +10,11 @@ import pytest
 from cast import emotional_memory as em
 from cast.director_dialogue import DialogueHandler
 from knowledge import charge, memory as _km, query as _kq, salience as salience_presets
-from llm.message import LLMResponse
 from models.npc_card import NPCCard
-from models.scene import Scene, SceneNPC
-from tests._uuid_helpers import make_uuid
-from tests.director_helpers import make_director, make_game_state, make_mock_actor, setup_npc
+from models.scene import SceneNPC
+from tests._cast_helpers import seat_graph_actors
+from tests._factories import make_mock_llm_client
+from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid
 
 MemoryManager = _km.MemoryManager
 KnowledgeQueryEngine = _kq.KnowledgeQueryEngine
@@ -25,38 +25,43 @@ _FORUM = make_uuid("forum")
 _MEMORY_SUMMARY = "Marcus finds the player curious and welcoming."
 _RETALIATION_SUMMARY = "Marcus recalls the player shouting insults and striking back."
 _DAMNING_STATEMENT = "I killed the duke's son last winter"
+_MARCUS = (_NPC_A, "Marcus", "legionary")
+_CASSIA = (_NPC_B, "Cassia", "innkeeper")
+
+
+def _handler(gs, actors: dict, summary: str = _MEMORY_SUMMARY) -> tuple[DialogueHandler, AsyncMock]:
+    """Real ``DialogueHandler`` over a real ``MemoryManager`` whose summariser LLM returns ``summary``."""
+    memory_llm = make_mock_llm_client(summary)
+    return DialogueHandler(gs, actors, MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)), memory_llm
+
+
+def _lunge() -> dict:
+    return {"npc_uuid": _NPC_A, "npc_name": "Marcus", "response": "*lunges*"}
+
+
+def _memories(gs, npc_uuid) -> list:
+    return KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(npc_uuid)
+
+
+def _history(utterance: str, reply: str) -> list[dict[str, str]]:
+    return [{"role": "user", "content": utterance}, {"role": "assistant", "content": reply}]
 
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Dialogue routing")
+@pytest.mark.asyncio
 class TestDialogueHandlerLongTermMemory:
     """After a TALK turn, participating NPCs get queryable long-term memories."""
 
     @allure.story("Memory summarisation hook")
     @allure.title("handle_dialogue summarises the exchange into a queryable memory for each participating NPC")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_creates_queryable_memory(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
-
-        actor = make_mock_actor("Hail, traveller.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
+        gs, _ = seat_graph_actors(_MARCUS)
+        handler, memory_llm = _handler(gs, {_NPC_A: make_mock_actor("Hail, traveller.")})
 
         await handler.handle_dialogue("greetings", ["Marcus"])
 
-        engine = KnowledgeQueryEngine(gs.knowledge_graph)
-        memories = engine.get_memories_held_by(_NPC_A)
+        memories = _memories(gs, _NPC_A)
         assert len(memories) == 1
         assert memories[0].text == _MEMORY_SUMMARY
         assert memories[0].salience == pytest.approx(salience_presets.ROUTINE_DIALOGUE)
@@ -67,7 +72,6 @@ class TestDialogueHandlerLongTermMemory:
         "handle_dialogue gives every non-targeted scene NPC an overheard memory referencing the player's statement "
         "(KER-11)",
     )
-    @pytest.mark.asyncio
     async def test_handle_dialogue_broadcasts_cowitness_memory(self):
         """Regression for KER-11.
 
@@ -81,40 +85,19 @@ class TestDialogueHandlerLongTermMemory:
         without the summariser having been called a second time for
         the bystander.
         """
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        setup_npc(gs, _NPC_B, name="Cassia", occupation="innkeeper")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.knowledge_graph.register_actor_node(_NPC_B, label="Cassia (innkeeper)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[
-                SceneNPC(role="legionary", uuid=_NPC_A),
-                SceneNPC(role="innkeeper", uuid=_NPC_B),
-            ],
-        )
-
-        actor_a = make_mock_actor("I will report this to the prefect.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor_a}, memory_manager)
+        gs, _ = seat_graph_actors(_MARCUS, _CASSIA)
+        handler, memory_llm = _handler(gs, {_NPC_A: make_mock_actor("I will report this to the prefect.")})
 
         await handler.handle_dialogue(_DAMNING_STATEMENT, ["Marcus"])
 
-        engine = KnowledgeQueryEngine(gs.knowledge_graph)
-
         # Target NPC got the LLM summary, exactly as before.
-        target_memories = engine.get_memories_held_by(_NPC_A)
+        target_memories = _memories(gs, _NPC_A)
         assert len(target_memories) == 1
         assert target_memories[0].text == _MEMORY_SUMMARY
 
         # Co-witness NPC got a queryable memory whose text references the statement,
         # created without touching the LLM summariser.
-        cowitness_memories = engine.get_memories_held_by(_NPC_B)
+        cowitness_memories = _memories(gs, _NPC_B)
         assert len(cowitness_memories) == 1
         assert _DAMNING_STATEMENT in cowitness_memories[0].text
         assert "Marcus" in cowitness_memories[0].text
@@ -124,8 +107,7 @@ class TestDialogueHandlerLongTermMemory:
         # player, so the Character sidebar can render the confession the
         # player just made.
         assert len(gs.player.learned_facts) == 1
-        fact_uuid = next(iter(gs.player.learned_facts))
-        fact_node = gs.knowledge_graph.get_node(fact_uuid)
+        fact_node = gs.knowledge_graph.get_node(next(iter(gs.player.learned_facts)))
         assert fact_node is not None
         assert _DAMNING_STATEMENT in fact_node.text
 
@@ -138,134 +120,77 @@ class TestDialogueHandlerLongTermMemory:
     @allure.title(
         "handle_dialogue tags the targeted NPC's dialogue summary memory with the current scene's location_id",
     )
-    @pytest.mark.asyncio
     async def test_handle_dialogue_summary_carries_scene_location_id(self):
         """Dialogue summary memories must carry location_id so the location filter applies consistently.
 
         Regression for the bug where ``_summarize_one`` dropped ``location_id``
         even though sibling memories from ``create_memory_from_event`` set it.
         """
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
-
-        actor = make_mock_actor("Hail, traveller.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
+        gs, _ = seat_graph_actors(_MARCUS)
+        handler, _ = _handler(gs, {_NPC_A: make_mock_actor("Hail, traveller.")})
 
         await handler.handle_dialogue("greetings", ["Marcus"])
 
-        memories = KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC_A)
+        memories = _memories(gs, _NPC_A)
         assert len(memories) == 1
         assert memories[0].location_id == _FORUM
 
     @allure.story("Co-witness memory broadcast")
-    @allure.title(
-        "handle_dialogue with only a targeted NPC creates no extra co-witness nodes (KER-11 regression baseline)",
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "stubs"),
+        [
+            pytest.param(
+                "handle_dialogue with only a targeted NPC creates no extra co-witness nodes "
+                "(KER-11 regression baseline)",
+                (),
+                id="single-target",
+            ),
+            pytest.param(
+                "handle_dialogue skips uninitialised scene NPC stubs when broadcasting co-witness memories (KER-11)",
+                (SceneNPC(role="beggar"),),
+                id="uninitialised-stub",
+            ),
+        ],
     )
-    @pytest.mark.asyncio
-    async def test_handle_dialogue_single_target_no_extra_cowitness_nodes(self):
+    async def test_handle_dialogue_adds_only_the_summary_node(self, scenario, stubs):
         """Regression baseline for KER-11.
 
         With the co-witness broadcast in place, a single-NPC scene must
         not gain any stray nodes or edges just because the new pass
-        runs — the pre-KER-11 behaviour is preserved exactly.
+        runs — the pre-KER-11 behaviour is preserved exactly. A freshly-minted
+        ``SceneNPC`` stub with no ``uuid`` yet has no graph node, so it must not
+        receive a co-witness memory — there is no endpoint for the ``WITNESSED`` edge.
         """
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
-
-        actor = make_mock_actor("Hail, traveller.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
-
+        gs, _ = seat_graph_actors(_MARCUS, stubs=stubs)
+        handler, memory_llm = _handler(gs, {_NPC_A: make_mock_actor("Hail, traveller.")})
         nodes_before = len(gs.knowledge_graph.digraph.nodes)
 
         await handler.handle_dialogue("greetings", ["Marcus"])
 
         # Exactly one new node was added: the targeted NPC's LLM summary.
-        nodes_after = len(gs.knowledge_graph.digraph.nodes)
-        assert nodes_after - nodes_before == 1
-        memories = KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC_A)
+        assert len(gs.knowledge_graph.digraph.nodes) - nodes_before == 1
+        memories = _memories(gs, _NPC_A)
         assert len(memories) == 1
         assert memories[0].text == _MEMORY_SUMMARY
-
-    @allure.story("Co-witness memory broadcast")
-    @allure.title("handle_dialogue skips uninitialised scene NPC stubs when broadcasting co-witness memories (KER-11)")
-    @pytest.mark.asyncio
-    async def test_handle_dialogue_skips_uninitialised_scene_stubs(self):
-        """A freshly-minted ``SceneNPC`` stub with no ``uuid`` yet has no
-        graph node, so it must not receive a co-witness memory — there
-        is no endpoint for the ``WITNESSED`` edge. Only initialised NPCs
-        with a registered card are eligible witnesses.
-        """
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[
-                SceneNPC(role="legionary", uuid=_NPC_A),
-                SceneNPC(role="beggar"),  # Uninitialised — must be skipped.
-            ],
-        )
-
-        actor = make_mock_actor("Hail, traveller.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
-
-        nodes_before = len(gs.knowledge_graph.digraph.nodes)
-        await handler.handle_dialogue("greetings", ["Marcus"])
-        nodes_after = len(gs.knowledge_graph.digraph.nodes)
-
-        # Only the targeted summary node was added — the uninitialised stub
-        # is not a witness endpoint.
-        assert nodes_after - nodes_before == 1
         memory_llm.send_message.assert_awaited_once()
 
     @allure.story("Memory summarisation hook")
     @allure.title("handle_dialogue does not call the memory manager when no NPC work items are resolved")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_no_summary_when_no_targets(self):
-        gs = make_game_state()
         memory_manager = AsyncMock(spec=MemoryManager)
-        handler = DialogueHandler(gs, {}, memory_manager)
+        handler = DialogueHandler(make_game_state(), {}, memory_manager)
 
         dialogue_entries, combat_engaged = await handler.handle_dialogue("look around", ["stranger"])
 
         assert dialogue_entries == []
         assert combat_engaged == set()
-        pairs = memory_manager.summarize_interactions_batch.call_args[0][0]
-        assert pairs == []
+        assert memory_manager.summarize_interactions_batch.call_args[0][0] == []
 
     @allure.story("Memory summarisation hook")
     @allure.title(
         "summarize_retaliations writes a queryable [retaliation]-tagged memory for the retaliating NPC (KER-12)"
     )
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_creates_queryable_memory(self):
         """Regression for KER-12.
 
@@ -280,17 +205,8 @@ class TestDialogueHandlerLongTermMemory:
         so downstream prompts can distinguish provoked combat from
         targeted combat.
         """
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_RETALIATION_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {}, memory_manager)
-
+        gs, _ = seat_graph_actors(_MARCUS, seated=False)
+        handler, memory_llm = _handler(gs, {}, _RETALIATION_SUMMARY)
         retaliation_entries = [
             {
                 "npc_uuid": _NPC_A,
@@ -302,14 +218,12 @@ class TestDialogueHandlerLongTermMemory:
 
         await handler.summarize_retaliations(retaliation_entries, "shout insults at the legionary")
 
-        engine = KnowledgeQueryEngine(gs.knowledge_graph)
-        memories = engine.get_memories_held_by(_NPC_A)
+        memories = _memories(gs, _NPC_A)
         assert len(memories) == 1
         assert memories[0].text == _RETALIATION_SUMMARY
         assert memories[0].salience == pytest.approx(salience_presets.RETALIATION)
         memory_llm.send_message.assert_awaited_once()
-        await_args = memory_llm.send_message.await_args
-        sent_messages = await_args.kwargs["messages"]
+        sent_messages = memory_llm.send_message.await_args.kwargs["messages"]
         sent_prompt = sent_messages[0].body
         assert "[retaliation]" in sent_prompt
         assert "shout insults" in sent_prompt
@@ -317,27 +231,15 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Emotional charge stamping")
     @allure.title("summarize_retaliations stamps the retaliation memory with the RETALIATION charge")
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_stamps_retaliation_charge(self):
         """Consumer-seam regression: the persisted retaliation memory must carry
         the RETALIATION charge (not neutral), or the deterministic
         emotional-memory subsystem never sees the grudge it should build.
         """
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
+        gs, _ = seat_graph_actors(_MARCUS, seated=False)
+        handler, _ = _handler(gs, {}, _RETALIATION_SUMMARY)
 
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_RETALIATION_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {}, memory_manager)
-
-        await handler.summarize_retaliations(
-            [{"npc_uuid": _NPC_A, "npc_name": "Marcus", "response": "*lunges*"}],
-            "shout insults",
-        )
+        await handler.summarize_retaliations([_lunge()], "shout insults")
 
         memory = gs.knowledge_graph.personal_memories_for(_NPC_A)[0]
         assert memory.charge_intensity == pytest.approx(charge.RETALIATION.base_intensity)
@@ -347,27 +249,15 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Emotional charge stamping")
     @allure.title("A stamped retaliation memory drives relationship drift toward the player")
-    @pytest.mark.asyncio
     async def test_retaliation_memory_drives_relationship_drift(self):
         """Deeper consumer seam: once the retaliation memory is charged, running
         the emotional deriver on the retaliator drifts a negative relationship
         toward the player — proving the charge actually reaches the subsystem.
         """
-        gs = make_game_state()
-        npc = setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
+        gs, (npc,) = seat_graph_actors(_MARCUS, seated=False)
+        handler, _ = _handler(gs, {}, _RETALIATION_SUMMARY)
 
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_RETALIATION_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {}, memory_manager)
-
-        await handler.summarize_retaliations(
-            [{"npc_uuid": _NPC_A, "npc_name": "Marcus", "response": "*lunges*"}],
-            "shout insults",
-        )
+        await handler.summarize_retaliations([_lunge()], "shout insults")
         em.apply_emotional_state(npc, gs.knowledge_graph, gs.game_clock)
 
         player_rel = [rel for rel in npc.relationships if rel.target_uuid == str(gs.player.uuid)]
@@ -376,42 +266,22 @@ class TestDialogueHandlerLongTermMemory:
 
     @allure.story("Memory summarisation hook")
     @allure.title("summarize_retaliations tags the retaliating NPC's memory with the current scene's location_id")
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_carries_scene_location_id(self):
         """Retaliation summaries must carry location_id like targeted dialogue summaries."""
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
+        gs, _ = seat_graph_actors(_MARCUS)
+        handler, _ = _handler(gs, {}, _RETALIATION_SUMMARY)
 
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_RETALIATION_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {}, memory_manager)
+        await handler.summarize_retaliations([_lunge()], "shout insults")
 
-        retaliation_entries = [
-            {"npc_uuid": _NPC_A, "npc_name": "Marcus", "response": "*lunges*"},
-        ]
-
-        await handler.summarize_retaliations(retaliation_entries, "shout insults")
-
-        memories = KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC_A)
+        memories = _memories(gs, _NPC_A)
         assert len(memories) == 1
         assert memories[0].location_id == _FORUM
 
     @allure.story("Memory summarisation hook")
     @allure.title("summarize_retaliations skips entries missing an npc_uuid without hitting the summariser")
-    @pytest.mark.asyncio
     async def test_summarize_retaliations_skips_entries_without_uuid(self):
-        gs = make_game_state()
         memory_manager = AsyncMock(spec=MemoryManager)
-        handler = DialogueHandler(gs, {}, memory_manager)
+        handler = DialogueHandler(make_game_state(), {}, memory_manager)
 
         await handler.summarize_retaliations([], "shout")
         await handler.summarize_retaliations([{"npc_name": "Ghost", "response": "..."}], "shout")
@@ -435,22 +305,8 @@ class TestDialogueHandlerEntryProduction:
     @allure.title("DialogueHandler.handle_dialogue stamps each entry with the speaker NPC's uuid")
     @pytest.mark.asyncio
     async def test_handle_dialogue_entries_carry_npc_uuid(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
-
-        actor = make_mock_actor("Hail, traveller.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
+        gs, _ = seat_graph_actors(_MARCUS)
+        handler, _ = _handler(gs, {_NPC_A: make_mock_actor("Hail, traveller.")})
 
         entries, _ = await handler.handle_dialogue("greetings", ["Marcus"])
 
@@ -461,141 +317,65 @@ class TestDialogueHandlerEntryProduction:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("NPC conversation history")
+@allure.story("Conversation history append")
+@pytest.mark.asyncio
 class TestDialogueHandlerConversationHistory:
     """After a TALK turn, the targeted NPC's ``conversation_history`` grows (KER-37)."""
 
-    @allure.story("Conversation history append")
-    @allure.title("handle_dialogue appends one user/assistant pair to a freshly initialised NPC")
-    @pytest.mark.asyncio
-    async def test_handle_dialogue_appends_player_and_npc_entries(self):
-        gs = make_game_state()
-        npc = setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
-
-        actor = make_mock_actor("Hail, traveller.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
-
-        await handler.handle_dialogue("greetings", ["Marcus"])
-
-        assert npc.conversation_history == [
-            {"role": "user", "content": "greetings"},
-            {"role": "assistant", "content": "Hail, traveller."},
-        ]
-
-    @allure.story("Conversation history append")
-    @allure.title("handle_dialogue extends a pre-seeded conversation_history without replacing it")
-    @pytest.mark.asyncio
-    async def test_handle_dialogue_extends_pre_seeded_history(self):
-        gs = make_game_state()
-        seed = [
-            {"role": "user", "content": "Tell me how business is, Marcus."},
-            {"role": "assistant", "content": "Terrible, friend."},
-        ]
-        npc = setup_npc(gs, _NPC_A, name="Marcus", occupation="baker")
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "occupation", "seed", "exchange", "is_aggressive"),
+        [
+            pytest.param(
+                "handle_dialogue appends one user/assistant pair to a freshly initialised NPC",
+                "legionary",
+                [],
+                ("greetings", "Hail, traveller."),
+                False,
+                id="fresh",
+            ),
+            pytest.param(
+                "handle_dialogue extends a pre-seeded conversation_history without replacing it",
+                "baker",
+                _history("Tell me how business is, Marcus.", "Terrible, friend."),
+                ("How is business today?", "Still terrible, friend."),
+                False,
+                id="pre-seeded",
+            ),
+            # Pins the design choice from KER-37 — the persisted history records what the
+            # player *said*, not the contest-decorated prompt the Actor LLM consumes. A
+            # future refactor that swaps ``player_action`` for the work-item ``action_text``
+            # would leak ``[DICE ROLL: …]`` blobs into JSONB; this case catches that.
+            pytest.param(
+                "handle_dialogue persists the bare player utterance, not the dice-wrapped action_text",
+                "legionary",
+                [],
+                ("shove him", "*draws sword*"),
+                True,
+                id="aggressive-bare-utterance",
+            ),
+        ],
+    )
+    async def test_handle_dialogue_appends_history(self, scenario, occupation, seed, exchange, is_aggressive):
+        utterance, reply = exchange
+        gs, (npc,) = seat_graph_actors((_NPC_A, "Marcus", occupation))
         npc.conversation_history = list(seed)
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (baker)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="baker", uuid=_NPC_A)],
-        )
+        handler, _ = _handler(gs, {_NPC_A: make_mock_actor(reply)})
 
-        actor = make_mock_actor("Still terrible, friend.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
+        await handler.handle_dialogue(utterance, ["Marcus"], is_aggressive=is_aggressive)
 
-        await handler.handle_dialogue("How is business today?", ["Marcus"])
+        assert npc.conversation_history == [*seed, *_history(utterance, reply)]
 
-        assert npc.conversation_history[:2] == seed
-        assert npc.conversation_history[2:] == [
-            {"role": "user", "content": "How is business today?"},
-            {"role": "assistant", "content": "Still terrible, friend."},
-        ]
-
-    @allure.story("Conversation history append")
     @allure.title("handle_dialogue appends per NPC independently when multiple targets share a turn")
-    @pytest.mark.asyncio
     async def test_handle_dialogue_appends_per_npc_independently(self):
-        gs = make_game_state()
-        npc_a = setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        npc_b = setup_npc(gs, _NPC_B, name="Cassia", occupation="innkeeper")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.knowledge_graph.register_actor_node(_NPC_B, label="Cassia (innkeeper)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[
-                SceneNPC(role="legionary", uuid=_NPC_A),
-                SceneNPC(role="innkeeper", uuid=_NPC_B),
-            ],
-        )
-
-        actor_a = make_mock_actor("Marcus speaks.")
-        actor_b = make_mock_actor("Cassia speaks.")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor_a, _NPC_B: actor_b}, memory_manager)
+        gs, (npc_a, npc_b) = seat_graph_actors(_MARCUS, _CASSIA)
+        actors = {_NPC_A: make_mock_actor("Marcus speaks."), _NPC_B: make_mock_actor("Cassia speaks.")}
+        handler, _ = _handler(gs, actors)
 
         await handler.handle_dialogue("hello both", ["Marcus", "Cassia"])
 
-        assert npc_a.conversation_history == [
-            {"role": "user", "content": "hello both"},
-            {"role": "assistant", "content": "Marcus speaks."},
-        ]
-        assert npc_b.conversation_history == [
-            {"role": "user", "content": "hello both"},
-            {"role": "assistant", "content": "Cassia speaks."},
-        ]
-
-    @allure.story("Conversation history append")
-    @allure.title("handle_dialogue persists the bare player utterance, not the dice-wrapped action_text")
-    @pytest.mark.asyncio
-    async def test_handle_dialogue_persists_bare_player_action_when_aggressive(self):
-        """Pins the design choice from KER-37 — the persisted history records what the
-        player *said*, not the contest-decorated prompt the Actor LLM consumes. A
-        future refactor that swaps ``player_action`` for the work-item ``action_text``
-        would leak ``[DICE ROLL: …]`` blobs into JSONB; this test catches that.
-        """
-        gs = make_game_state()
-        npc = setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
-
-        actor = make_mock_actor("*draws sword*")
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        memory_manager = MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)
-        handler = DialogueHandler(gs, {_NPC_A: actor}, memory_manager)
-
-        await handler.handle_dialogue("shove him", ["Marcus"], is_aggressive=True)
-
-        assert npc.conversation_history == [
-            {"role": "user", "content": "shove him"},
-            {"role": "assistant", "content": "*draws sword*"},
-        ]
+        assert npc_a.conversation_history == _history("hello both", "Marcus speaks.")
+        assert npc_b.conversation_history == _history("hello both", "Cassia speaks.")
 
 
 @allure.epic("NPC Interaction")
@@ -631,23 +411,8 @@ class TestHandleDialogueSceneLogWiring:
     @allure.title("handle_dialogue appends the NPC's reply to scene_action_log, attributed to that NPC")
     @pytest.mark.asyncio
     async def test_handle_dialogue_records_reply_in_scene_log(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Marcus", occupation="legionary")
-        gs.knowledge_graph.register_actor_node(_NPC_A, label="Marcus (legionary)")
-        gs.current_scene = Scene(
-            location_id=_FORUM,
-            description="The Forum.",
-            npcs_present=[SceneNPC(role="legionary", uuid=_NPC_A)],
-        )
-        memory_llm = AsyncMock()
-        memory_llm.send_message = AsyncMock(
-            return_value=LLMResponse(body=_MEMORY_SUMMARY, model="stub", usage={}),
-        )
-        handler = DialogueHandler(
-            gs,
-            {_NPC_A: make_mock_actor("Well met, traveller.")},
-            MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm),
-        )
+        gs, _ = seat_graph_actors(_MARCUS)
+        handler, _ = _handler(gs, {_NPC_A: make_mock_actor("Well met, traveller.")})
 
         await handler.handle_dialogue("greetings", ["Marcus"])
 

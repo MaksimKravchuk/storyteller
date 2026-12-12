@@ -1,7 +1,7 @@
 """Russian-locale prompt templates for the Data Miner agent.
 
 Mirrors :mod:`prompts.data_miner_prompts`. JSON keys stay in English
-because :class:`cast.schemas.setting_response.SettingResponse` expects
+because :class:`cast.schemas.responses.SettingResponse` expects
 them verbatim. Wikipedia search terms themselves stay in whatever form
 the LLM finds most productive — we query English Wikipedia from this
 repo, so Latin / English entity names are still preferred for

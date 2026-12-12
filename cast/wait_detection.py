@@ -7,10 +7,7 @@ import types
 
 from cast.schemas.action_plan import WaitPlan
 
-# ---------------------------------------------------------------------------
-# Incapacitating states — force the player to WAIT
-# ---------------------------------------------------------------------------
-
+# Incapacitating states force the player to WAIT.
 INCAPACITATING_STATES: frozenset[str] = frozenset(
     (
         "unconscious",
@@ -21,10 +18,7 @@ INCAPACITATING_STATES: frozenset[str] = frozenset(
     )
 )
 
-# ---------------------------------------------------------------------------
-# Wait keywords by language (matched at start of message, case-insensitive)
-# ---------------------------------------------------------------------------
-
+# Wait keywords by language (matched at start of message, case-insensitive).
 _WAIT_PATTERNS: types.MappingProxyType[str, tuple[re.Pattern, ...]] = types.MappingProxyType(
     {
         "English": (
@@ -55,10 +49,7 @@ _UNIVERSAL_PATTERN = re.compile(r"^/wait\b", re.IGNORECASE)
 
 
 def detect_wait_intent(text: str, language: str = "English") -> bool:
-    """Return True if *text* is a wait/skip-turn command.
-
-    Checks language-specific keyword patterns at the start of the message.
-    """
+    """Return True if *text* is a wait/skip-turn command."""
     stripped = text.strip()
     patterns = _WAIT_PATTERNS.get(language, ())
     for pattern in patterns:
@@ -75,12 +66,7 @@ def is_incapacitated(physical_status: str) -> bool:
 
 
 def build_forced_wait_plan(reason: str) -> WaitPlan:
-    """Build a typed WaitPlan for a forced WAIT action.
-
-    Used when the player is incapacitated or typed a wait keyword, so
-    no LLM round-trip is needed. The shape mirrors what the tool-call
-    path would produce for a voluntary WAIT.
-    """
+    """Build the WaitPlan the router would produce, skipping the LLM round-trip."""
     return WaitPlan(
         intent="wait ({0})".format(reason),
         delegate_to=["narrator"],

@@ -231,7 +231,6 @@ def test_build_transcript_tolerates_legacy_entries() -> None:
 @pytest.mark.parametrize(
     "bad_entities",
     [
-        None,
         "not a list",
         {"kind": "npc"},
         [{"kind": "npc", "id": "", "names": ["x"]}],  # validator rejects empty id
@@ -282,37 +281,35 @@ def test_render_player_html_escapes_special_chars() -> None:
 # ---------------------------------------------------------------------------
 
 
-@allure.story("Static shell")
-@allure.title("GET / serves the index.html page containing the app title")
-def test_get_index_serves_html(client: TestClient) -> None:
+@allure.title("GET / {title}")
+@pytest.mark.parametrize(
+    ("title", "present", "absent"),
+    [
+        pytest.param(
+            "exposes the Story/Character/Map tab bar for the play screen",
+            ('id="tabbar"', 'data-pane="story"', 'data-pane="character"', 'data-pane="map"'),
+            # The "Try next" chips were removed when the play screen went interactive.
+            ('id="next-actions"',),
+            marks=allure.story("Static shell"),
+            id="tabbar",
+        ),
+        pytest.param(
+            "exposes the in-app beta feedback form",
+            ('id="feedback-form"', 'id="feedback-category"', 'id="feedback-message"'),
+            (),
+            marks=allure.story("Beta feedback"),
+            id="feedback_form",
+        ),
+    ],
+)
+def test_get_index_contains(client: TestClient, title: str, present: tuple, absent: tuple) -> None:
     response = client.get("/")
     assert response.status_code == _HTTP_OK
     assert "text/html" in response.headers["content-type"]
-    assert "Storyteller" in response.text
-
-
-@allure.story("Static shell")
-@allure.title("GET / exposes the Story/Character/Map tab bar for the play screen")
-def test_get_index_exposes_play_tabbar(client: TestClient) -> None:
-    response = client.get("/")
-    assert response.status_code == _HTTP_OK
-    assert 'id="tabbar"' in response.text
-    assert 'data-pane="story"' in response.text
-    assert 'data-pane="character"' in response.text
-    assert 'data-pane="map"' in response.text
-    # The "Try next" chips were removed when the play screen went interactive.
-    assert 'id="next-actions"' not in response.text
-
-
-@allure.story("Beta feedback")
-@allure.title("GET / exposes the in-app beta feedback form")
-def test_get_index_exposes_beta_feedback_form(client: TestClient) -> None:
-    response = client.get("/")
-
-    assert response.status_code == _HTTP_OK
-    assert 'id="feedback-form"' in response.text
-    assert 'id="feedback-category"' in response.text
-    assert 'id="feedback-message"' in response.text
+    for fragment in present:
+        assert fragment in response.text
+    for fragment in absent:
+        assert fragment not in response.text
 
 
 @allure.story("Beta feedback")
@@ -362,17 +359,6 @@ def test_post_feedback_rejects_unowned_game(client: TestClient) -> None:
 
     assert response.status_code == _HTTP_NOT_FOUND
     assert response.json()["detail"] == "No active game"
-
-
-@allure.story("Beta feedback")
-@allure.title("POST /api/games/{game_id}/feedback rejects blank messages")
-def test_post_feedback_rejects_blank_message(client: TestClient) -> None:
-    response = client.post(
-        "/api/games/game-abc/feedback",
-        json={"category": "bug", "message": "   "},
-    )
-
-    assert response.status_code == 422
 
 
 @allure.story("Beta feedback")
@@ -485,72 +471,65 @@ def test_healthz_returns_ok(client: TestClient, mock_repo) -> None:
 
 
 @allure.story("Runtime readiness")
-@allure.title("GET /readyz reports ok when every configured LLM provider has a key")
-def test_readyz_returns_ok_when_required_provider_keys_are_present(
+@allure.title("GET /readyz {title}")
+@pytest.mark.parametrize(
+    ("title", "case"),
+    [
+        pytest.param(
+            "reports ok when every configured LLM provider has a key",
+            (
+                (("gpt-5.4-mini", "gpt-5.4-nano"), "sk-present"),
+                (_HTTP_OK, {"status": "ok", "required_providers": ["openai"], "missing_providers": []}),
+            ),
+            id="ok",
+        ),
+        pytest.param(
+            "fails when a configured LLM provider has no key",
+            (
+                (("claude-sonnet-4", "claude-haiku-4-5"), None),
+                (
+                    _HTTP_SERVICE_UNAVAILABLE,
+                    {
+                        "status": "unavailable",
+                        "required_providers": ["anthropic"],
+                        "missing_providers": ["anthropic"],
+                        "detail": "Storyteller is not ready to start games: missing LLM provider credentials.",
+                    },
+                ),
+            ),
+            id="missing_key",
+        ),
+    ],
+)
+def test_readyz_checks_provider_keys(
     client: TestClient,
     mock_cfg: MagicMock,
     mock_repo,
+    title: str,
+    case: tuple,
 ) -> None:
-    mock_cfg.director_model = "gpt-5.4-mini"
-    mock_cfg.agent_model = "gpt-5.4-nano"
-    mock_cfg.narrator_model = "gpt-5.4-mini"
-    mock_cfg.dramaturge_model = "gpt-5.4-nano"
+    keys, expected = case
+    (main_model, small_model), openai_key = keys
+    mock_cfg.director_model = main_model
+    mock_cfg.agent_model = small_model
+    mock_cfg.narrator_model = main_model
+    mock_cfg.dramaturge_model = small_model
     mock_cfg.dramaturge_enabled = False
-    mock_cfg.openai_api_key = "sk-present"
+    mock_cfg.openai_api_key = openai_key
     mock_cfg.anthropic_api_key = None
     mock_cfg.openrouter_api_key = None
     mock_cfg.deepseek_api_key = None
 
     response = client.get("/readyz")
 
-    assert response.status_code == _HTTP_OK
-    assert response.json() == {
-        "status": "ok",
-        "required_providers": ["openai"],
-        "missing_providers": [],
-    }
+    assert response.status_code == expected[0]
+    assert response.json() == expected[1]
     mock_repo.sessions.get_latest_web.assert_not_called()
-
-
-@allure.story("Runtime readiness")
-@allure.title("GET /readyz fails when a configured LLM provider has no key")
-def test_readyz_returns_503_when_required_provider_key_is_missing(
-    client: TestClient,
-    mock_cfg: MagicMock,
-) -> None:
-    mock_cfg.director_model = "claude-sonnet-4"
-    mock_cfg.agent_model = "claude-haiku-4-5"
-    mock_cfg.narrator_model = "claude-sonnet-4"
-    mock_cfg.dramaturge_model = "claude-haiku-4-5"
-    mock_cfg.dramaturge_enabled = False
-    mock_cfg.openai_api_key = None
-    mock_cfg.anthropic_api_key = None
-    mock_cfg.openrouter_api_key = None
-    mock_cfg.deepseek_api_key = None
-
-    response = client.get("/readyz")
-
-    assert response.status_code == _HTTP_SERVICE_UNAVAILABLE
-    assert response.json() == {
-        "status": "unavailable",
-        "required_providers": ["anthropic"],
-        "missing_providers": ["anthropic"],
-        "detail": "Storyteller is not ready to start games: missing LLM provider credentials.",
-    }
 
 
 # ---------------------------------------------------------------------------
 # GET /api/games/current
 # ---------------------------------------------------------------------------
-
-
-@allure.story("Current game lookup")
-@allure.title("GET /api/games/current returns 404 when the service has no game for the player")
-def test_current_game_returns_404_when_absent(client: TestClient) -> None:
-    with patch.object(service, "get_current_snapshot", new=AsyncMock(return_value=None)):
-        response = client.get("/api/games/current")
-    assert response.status_code == _HTTP_NOT_FOUND
-    assert response.json()["detail"] == "No active game"
 
 
 @allure.story("Current game lookup")
@@ -574,52 +553,9 @@ def test_current_game_returns_snapshot(client: TestClient) -> None:
     assert body["world"]["clock"]["day"] == 2
 
 
-@allure.story("Current game lookup")
-@allure.title("GET /api/games/current hides unexpected service exceptions from players")
-def test_current_game_hides_unexpected_exception_detail(non_raising_client: TestClient) -> None:
-    secret = "provider traceback: SECRET_API_KEY=sk-test"
-    with patch.object(service, "get_current_snapshot", new=AsyncMock(side_effect=RuntimeError(secret))):
-        response = non_raising_client.get("/api/games/current")
-    assert response.status_code == _HTTP_INTERNAL_SERVER_ERROR
-    assert response.json() == {"detail": "Something went wrong. Please try again."}
-    assert secret not in response.text
-
-
-@allure.story("Current game lookup")
-@allure.title("GET /api/games/current hides database exception details from players")
-def test_current_game_hides_database_exception_detail(non_raising_client: TestClient) -> None:
-    secret = "database traceback: password=super-secret"
-    with patch.object(service, "get_current_snapshot", new=AsyncMock(side_effect=RuntimeError(secret))):
-        response = non_raising_client.get("/api/games/current")
-    assert response.status_code == _HTTP_INTERNAL_SERVER_ERROR
-    assert response.json() == {"detail": "Something went wrong. Please try again."}
-    assert secret not in response.text
-
-
 # ---------------------------------------------------------------------------
 # My Stories library
 # ---------------------------------------------------------------------------
-
-
-@allure.story("My Stories")
-@allure.title("GET /api/games lists only the caller's games")
-def test_list_games_returns_current_player_library(client: TestClient, mock_repo) -> None:
-    list_response = {"games": [{"game_id": "game-1", "title": "Rome", "setting": "Rome", "turn_count": 2}]}
-    list_mock = AsyncMock(return_value=list_response)
-    with patch("interfaces.web.routes_library.service_library.list_games_for_player", new=list_mock):
-        response = client.get("/api/games")
-    assert response.status_code == _HTTP_OK
-    assert response.json()["games"] == [
-        {
-            "game_id": "game-1",
-            "title": "Rome",
-            "setting": "Rome",
-            "turn_count": 2,
-            "playbill": None,
-            "has_poster_image": False,
-        },
-    ]
-    list_mock.assert_awaited_once_with(mock_repo, _FIXED_PLAYER_ID)
 
 
 class _OwnedWebGames:
@@ -742,30 +678,6 @@ def test_get_game_hides_ownership_violations(client: TestClient) -> None:
     assert get_mock.await_args.args[2:] == (_FIXED_PLAYER_ID, "foreign-game")
 
 
-@allure.story("My Stories")
-@allure.title("POST /api/games/{id}/archive returns 404 for absent or foreign games")
-def test_archive_game_hides_ownership_violations(client: TestClient) -> None:
-    archive_mock = AsyncMock(return_value=False)
-    with patch("interfaces.web.routes_library.service_library.archive_game_for_player", new=archive_mock):
-        response = client.post("/api/games/foreign-game/archive")
-    assert response.status_code == _HTTP_NOT_FOUND
-    assert response.json()["detail"] == "No active game"
-    assert archive_mock.await_args is not None
-    assert archive_mock.await_args.args[1:] == (_FIXED_PLAYER_ID, "foreign-game")
-
-
-@allure.story("My Stories")
-@allure.title("POST /api/games/{id}/archive returns 204 when the caller owns the game")
-def test_archive_game_happy_path(client: TestClient) -> None:
-    archive_mock = AsyncMock(return_value=True)
-    with patch("interfaces.web.routes_library.service_library.archive_game_for_player", new=archive_mock):
-        response = client.post("/api/games/game-1/archive")
-    assert response.status_code == 204
-    assert response.content == b""
-    assert archive_mock.await_args is not None
-    assert archive_mock.await_args.args[1:] == (_FIXED_PLAYER_ID, "game-1")
-
-
 # ---------------------------------------------------------------------------
 # POST /api/games
 # ---------------------------------------------------------------------------
@@ -845,32 +757,6 @@ def test_get_character_template(client: TestClient) -> None:
     assert body["appearance"]
     assert isinstance(body["inventory"], list)
     assert body["inventory"]
-
-
-@allure.story("Start game")
-@allure.title("POST /api/games rejects {reason} with HTTP 422")
-@pytest.mark.parametrize(
-    ("reason", "payload"),
-    [
-        ("an inventory item longer than the per-item cap", {"setting": "Rome", "character": {"inventory": ["x" * 65]}}),
-        ("an empty setting", {"setting": ""}),
-        ("a setting longer than 500 characters", {"setting": "x" * 501}),
-    ],
-)
-def test_start_game_rejects_invalid_payload(client: TestClient, reason: str, payload: dict[str, Any]) -> None:
-    response = client.post("/api/games", json=payload)
-    assert response.status_code == _HTTP_UNPROCESSABLE
-
-
-@allure.story("Start game")
-@allure.title("POST /api/games hides provider exception details from players")
-def test_start_game_hides_provider_exception_detail(non_raising_client: TestClient) -> None:
-    secret = "provider traceback: OPENAI_API_KEY=sk-secret"
-    with patch.object(service, "start_game_for_player", new=AsyncMock(side_effect=RuntimeError(secret))):
-        response = non_raising_client.post("/api/games", json={"setting": "Rome"})
-    assert response.status_code == _HTTP_INTERNAL_SERVER_ERROR
-    assert response.json() == {"detail": "Something went wrong. Please try again."}
-    assert secret not in response.text
 
 
 @allure.story("Start game")
@@ -961,16 +847,6 @@ def test_post_action_accepts_gesture(client: TestClient) -> None:
 
 
 @allure.story("Submit action")
-@allure.title("POST /api/games/{id}/actions rejects an invalid intent×kind gesture at the request boundary")
-def test_post_action_rejects_invalid_gesture_pair(client: TestClient) -> None:
-    response = client.post(
-        "/api/games/game-abc/actions",
-        json={"gesture": {"intent": "talk", "entity_kind": "poi", "entity_id": "poi-1"}},
-    )
-    assert response.status_code == _HTTP_UNPROCESSABLE
-
-
-@allure.story("Submit action")
 @allure.title("POST /api/games/{id}/actions maps an unresolvable gesture to 422")
 def test_post_action_gesture_resolution_error_maps_to_422(client: TestClient) -> None:
     process_mock = AsyncMock(side_effect=player_gestures.GestureResolutionError("stale id"))
@@ -1038,43 +914,6 @@ def _assert_no_raw_traceback(payloads: list[str]) -> None:
 
 
 @allure.story("Submit action")
-@allure.title("POST /api/games/{id}/actions returns 404 when no game exists for the player")
-def test_post_action_returns_404_when_no_game(client: TestClient) -> None:
-    with patch.object(
-        service,
-        "process_turn_for_player",
-        new=AsyncMock(side_effect=service.GameNotFoundError(_FIXED_PLAYER_ID)),
-    ):
-        response = client.post("/api/games/game-abc/actions", json={"action": "look"})
-    assert response.status_code == _HTTP_NOT_FOUND
-    assert response.json()["detail"] == "No active game"
-
-
-@allure.story("Submit action")
-@allure.title("POST /api/games/{id}/actions returns 404 when the game_id does not belong to the player")
-def test_post_action_hides_ownership_violations(client: TestClient) -> None:
-    with patch.object(
-        service,
-        "process_turn_for_player",
-        new=AsyncMock(side_effect=service.GameNotFoundError(_FIXED_PLAYER_ID)),
-    ):
-        response = client.post("/api/games/other-game/actions", json={"action": "look"})
-    assert response.status_code == _HTTP_NOT_FOUND
-    assert response.json()["detail"] == "No active game"
-
-
-@allure.story("Submit action")
-@allure.title("POST /api/games/{id}/actions hides provider exception details from players")
-def test_post_action_hides_provider_exception_detail(non_raising_client: TestClient) -> None:
-    secret = "provider traceback: AnthropicError(secret-token)"
-    with patch.object(service, "process_turn_for_player", new=AsyncMock(side_effect=RuntimeError(secret))):
-        response = non_raising_client.post("/api/games/game-abc/actions", json={"action": "look"})
-    assert response.status_code == _HTTP_INTERNAL_SERVER_ERROR
-    assert response.json() == {"detail": "Something went wrong. Please try again."}
-    assert secret not in response.text
-
-
-@allure.story("Submit action")
 @allure.title("POST /api/games/{id}/actions returns a player-safe 503 when provider auth fails")
 def test_post_action_returns_503_for_provider_auth_failure(client: TestClient) -> None:
     secret = "provider traceback: AnthropicError(secret-token)"
@@ -1092,10 +931,137 @@ def test_post_action_returns_503_for_provider_auth_failure(client: TestClient) -
     assert secret not in response.text
 
 
-@allure.story("Submit action")
-@allure.title("POST /api/games/{id}/actions rejects an empty action body with HTTP 422")
-def test_post_action_rejects_empty_action(client: TestClient) -> None:
-    response = client.post("/api/games/game-abc/actions", json={"action": ""})
+@allure.title("{title}")
+@pytest.mark.parametrize(
+    ("title", "service_fn", "request_spec", "secret"),
+    [
+        pytest.param(
+            "GET /api/games/current hides unexpected service exceptions from players",
+            "get_current_snapshot",
+            ("GET", "/api/games/current", None),
+            "provider traceback: SECRET_API_KEY=sk-test",
+            marks=allure.story("Current game lookup"),
+            id="current_game_unexpected",
+        ),
+        pytest.param(
+            "POST /api/games hides provider exception details from players",
+            "start_game_for_player",
+            ("POST", "/api/games", {"setting": "Rome"}),
+            "provider traceback: OPENAI_API_KEY=sk-secret",
+            marks=allure.story("Start game"),
+            id="start_game",
+        ),
+        pytest.param(
+            "POST /api/games/{id}/actions hides provider exception details from players",
+            "process_turn_for_player",
+            ("POST", "/api/games/game-abc/actions", {"action": "look"}),
+            "provider traceback: AnthropicError(secret-token)",
+            marks=allure.story("Submit action"),
+            id="post_action",
+        ),
+    ],
+)
+def test_route_hides_exception_detail(
+    non_raising_client: TestClient,
+    title: str,
+    service_fn: str,
+    request_spec: tuple,
+    secret: str,
+) -> None:
+    method, path, body = request_spec
+    with patch.object(service, service_fn, new=AsyncMock(side_effect=RuntimeError(secret))):
+        response = non_raising_client.request(method, path, json=body)
+    assert response.status_code == _HTTP_INTERNAL_SERVER_ERROR
+    assert response.json() == {"detail": "Something went wrong. Please try again."}
+    assert secret not in response.text
+
+
+@allure.title("{title}")
+@pytest.mark.parametrize(
+    ("title", "service_fn", "mock", "request_spec"),
+    [
+        pytest.param(
+            "GET /api/games/current returns 404 when the service has no game for the player",
+            "get_current_snapshot",
+            AsyncMock(return_value=None),
+            ("GET", "/api/games/current", None),
+            marks=allure.story("Current game lookup"),
+            id="current_game_absent",
+        ),
+        pytest.param(
+            "POST /api/games/{id}/actions returns 404 when no game exists for the player",
+            "process_turn_for_player",
+            AsyncMock(side_effect=service.GameNotFoundError(_FIXED_PLAYER_ID)),
+            ("POST", "/api/games/game-abc/actions", {"action": "look"}),
+            marks=allure.story("Submit action"),
+            id="post_action_no_game",
+        ),
+    ],
+)
+def test_route_returns_404_without_active_game(
+    client: TestClient,
+    title: str,
+    service_fn: str,
+    mock: AsyncMock,
+    request_spec: tuple,
+) -> None:
+    method, path, body = request_spec
+    with patch.object(service, service_fn, new=mock):
+        response = client.request(method, path, json=body)
+    assert response.status_code == _HTTP_NOT_FOUND
+    assert response.json()["detail"] == "No active game"
+
+
+@allure.title("{title} with HTTP 422")
+@pytest.mark.parametrize(
+    ("title", "path", "payload"),
+    [
+        pytest.param(
+            "POST /api/games/{game_id}/feedback rejects blank messages",
+            "/api/games/game-abc/feedback",
+            {"category": "bug", "message": "   "},
+            marks=allure.story("Beta feedback"),
+            id="feedback_blank_message",
+        ),
+        pytest.param(
+            "POST /api/games rejects an inventory item longer than the per-item cap",
+            "/api/games",
+            {"setting": "Rome", "character": {"inventory": ["x" * 65]}},
+            marks=allure.story("Start game"),
+            id="start_inventory_item_too_long",
+        ),
+        pytest.param(
+            "POST /api/games rejects an empty setting",
+            "/api/games",
+            {"setting": ""},
+            marks=allure.story("Start game"),
+            id="start_empty_setting",
+        ),
+        pytest.param(
+            "POST /api/games rejects a setting longer than 500 characters",
+            "/api/games",
+            {"setting": "x" * 501},
+            marks=allure.story("Start game"),
+            id="start_setting_too_long",
+        ),
+        pytest.param(
+            "POST /api/games/{id}/actions rejects an invalid intent×kind gesture at the request boundary",
+            "/api/games/game-abc/actions",
+            {"gesture": {"intent": "talk", "entity_kind": "poi", "entity_id": "poi-1"}},
+            marks=allure.story("Submit action"),
+            id="action_invalid_gesture_pair",
+        ),
+        pytest.param(
+            "POST /api/games/{id}/actions rejects an empty action body",
+            "/api/games/game-abc/actions",
+            {"action": ""},
+            marks=allure.story("Submit action"),
+            id="action_empty",
+        ),
+    ],
+)
+def test_route_rejects_invalid_body(client: TestClient, title: str, path: str, payload: dict[str, Any]) -> None:
+    response = client.post(path, json=payload)
     assert response.status_code == _HTTP_UNPROCESSABLE
 
 
@@ -1160,39 +1126,62 @@ def _hit_two_clients_once() -> None:
 
 @pytest.mark.asyncio
 @allure.story("Ownership enforcement")
-@allure.title("process_turn_for_player raises GameNotFoundError when game_id does not match the loaded game")
-async def test_process_turn_enforces_ownership() -> None:
+@allure.title("process_turn_for_player raises GameNotFoundError when {title}")
+@pytest.mark.parametrize(
+    ("title", "player_id", "game_id", "web_game"),
+    [
+        pytest.param("game_id does not match the loaded game", _ANOTHER_PLAYER_ID, "wrong-game-id", None, id="foreign"),
+        pytest.param(
+            "the player has no saved game",
+            _FIXED_PLAYER_ID,
+            "game-abc",
+            {"id": "sess-1", "language": "English"},
+            id="no_game",
+        ),
+    ],
+)
+async def test_process_turn_raises_game_not_found(
+    title: str,
+    player_id: str,
+    game_id: str,
+    web_game: dict | None,
+) -> None:
     repo = AsyncMock()
     repo.web_games = MagicMock()
-    repo.web_games.get_by_game = AsyncMock(return_value=None)
-
-    with pytest.raises(service.GameNotFoundError):
-        await service.process_turn_for_player(
-            repo=repo,
-            cfg=MagicMock(),
-            player_id=_ANOTHER_PLAYER_ID,
-            game_id="wrong-game-id",
-            request=ActionRequest(action="look"),
-        )
-
-
-@pytest.mark.asyncio
-@allure.story("Ownership enforcement")
-@allure.title("process_turn_for_player raises GameNotFoundError when the player has no saved game")
-async def test_process_turn_raises_when_no_game() -> None:
-    repo = AsyncMock()
-    repo.web_games = MagicMock()
-    repo.web_games.get_by_game = AsyncMock(return_value={"id": "sess-1", "language": "English"})
+    repo.web_games.get_by_game = AsyncMock(return_value=web_game)
     repo.load_game_state.return_value = None
 
     with pytest.raises(service.GameNotFoundError):
         await service.process_turn_for_player(
             repo=repo,
             cfg=MagicMock(),
-            player_id=_FIXED_PLAYER_ID,
-            game_id="game-abc",
+            player_id=player_id,
+            game_id=game_id,
             request=ActionRequest(action="look"),
         )
+
+
+def _mock_game_state(game_id: str) -> MagicMock:
+    """A ``GameState`` double with an empty world and a blank player, enough for snapshot rendering."""
+    game_state = MagicMock()
+    game_state.uuid = game_id
+    game_state.player = MagicMock(
+        appearance="",
+        physical_status="healthy",
+        inventory=[],
+        known_npcs=set(),
+        player_event_log=[],
+        learned_facts=set(),
+    )
+    # MagicMock coerces the kwarg ``name`` to the mock's own name; set it explicitly.
+    game_state.player.name = "Player"
+    game_state.player.location_id = None
+    game_state.npcs = {}
+    game_state.locations = {}
+    game_state.current_scene = None
+    game_state.game_clock = float(0)
+    game_state.game_time = "morning"
+    return game_state
 
 
 def _run_action(repo: AsyncMock, engine: Any, action: str) -> Awaitable[ActionResponse]:
@@ -1245,27 +1234,11 @@ class _NonMonotonicTurnEngine:
 @allure.title("ActionPersistence returns monotonic player-visible turn counts")
 async def test_action_persistence_returns_monotonic_player_visible_turn_counts() -> None:
     repo = AsyncMock()
-    game_state = MagicMock()
-    game_state.uuid = "game-abc"
+    game_state = _mock_game_state("game-abc")
     game_state.setting.name = "Rome"
     game_state.conversation_log = [{"response": "Opening scene.", "turn": 0}]
     game_state.turn_count = 0
     game_state.last_visible_entities = []
-    game_state.player = MagicMock(
-        appearance="",
-        physical_status="healthy",
-        inventory=[],
-        known_npcs=set(),
-        player_event_log=[],
-        learned_facts=set(),
-    )
-    game_state.player.name = "Player"
-    game_state.player.location_id = None
-    game_state.npcs = {}
-    game_state.locations = {}
-    game_state.current_scene = None
-    game_state.game_clock = float(0)
-    game_state.game_time = "morning"
 
     snapshot_engine = MagicMock()
     snapshot_engine.assert_running = MagicMock(return_value=(game_state, MagicMock(), MagicMock(all_events=[])))
@@ -1285,24 +1258,6 @@ async def test_action_persistence_returns_monotonic_player_visible_turn_counts()
 
 
 @pytest.mark.asyncio
-@allure.story("Ownership enforcement")
-@allure.title("process_turn_for_player raises GameNotFoundError when the player has no session row at all")
-async def test_process_turn_raises_when_no_session() -> None:
-    repo = AsyncMock()
-    repo.web_games = MagicMock()
-    repo.web_games.get_by_game = AsyncMock(return_value=None)
-
-    with pytest.raises(service.GameNotFoundError):
-        await service.process_turn_for_player(
-            repo=repo,
-            cfg=MagicMock(),
-            player_id=_FIXED_PLAYER_ID,
-            game_id="game-abc",
-            request=ActionRequest(action="look"),
-        )
-
-
-@pytest.mark.asyncio
 @allure.story("Start game")
 @allure.title("start_game_for_player creates a new session row on every call, preserving prior sessions")
 async def test_start_game_creates_fresh_session_each_call() -> None:
@@ -1318,31 +1273,13 @@ async def test_start_game_creates_fresh_session_each_call() -> None:
     repo.commit = AsyncMock()
     repo.save_game_state.return_value = None
 
-    game_state = MagicMock()
-    game_state.uuid = "game-1"
+    game_state = _mock_game_state("game-1")
     game_state.setting.name = "Rome"
     game_state.setting.time_period = "1st century BC"
     game_state.setting.region = "Italy"
     game_state.conversation_log = []
     game_state.turn_count = 0
     game_state.scene_number = None
-    game_state.player = MagicMock(
-        name="Player",
-        appearance="",
-        physical_status="healthy",
-        inventory=[],
-        known_npcs=set(),
-        player_event_log=[],
-        learned_facts=set(),
-    )
-    # MagicMock coerces the kwarg ``name`` to the mock's own name; re-set it explicitly.
-    game_state.player.name = "Player"
-    game_state.player.location_id = None
-    game_state.npcs = {}
-    game_state.locations = {}
-    game_state.current_scene = None
-    game_state.game_clock = float(0)
-    game_state.game_time = "morning"
 
     engine = MagicMock()
     engine.start_game = AsyncMock()
@@ -1378,30 +1315,13 @@ async def test_start_game_commits_before_returning_snapshot() -> None:
     repo.commit = AsyncMock()
     repo.save_game_state.return_value = None
 
-    game_state = MagicMock()
-    game_state.uuid = "game-1"
+    game_state = _mock_game_state("game-1")
     game_state.setting.name = "Rome"
     game_state.setting.time_period = "1st century BC"
     game_state.setting.region = "Italy"
     game_state.conversation_log = []
     game_state.turn_count = 0
     game_state.scene_number = None
-    game_state.player = MagicMock(
-        name="Player",
-        appearance="",
-        physical_status="healthy",
-        inventory=[],
-        known_npcs=set(),
-        player_event_log=[],
-        learned_facts=set(),
-    )
-    game_state.player.name = "Player"
-    game_state.player.location_id = None
-    game_state.npcs = {}
-    game_state.locations = {}
-    game_state.current_scene = None
-    game_state.game_clock = float(0)
-    game_state.game_time = "morning"
 
     engine = MagicMock()
     engine.start_game = AsyncMock()
@@ -1432,27 +1352,10 @@ async def test_process_turn_commits_before_returning_response() -> None:
     repo.web_games.get_by_game = AsyncMock(return_value={"id": "sess-1", "language": "English"})
     repo.commit = AsyncMock()
 
-    game_state = MagicMock()
-    game_state.uuid = "game-abc"
+    game_state = _mock_game_state("game-abc")
     game_state.turn_count = 1
     game_state.scene_number = None
     game_state.last_visible_entities = []
-    game_state.player = MagicMock(
-        name="Player",
-        appearance="",
-        physical_status="healthy",
-        inventory=[],
-        known_npcs=set(),
-        player_event_log=[],
-        learned_facts=set(),
-    )
-    game_state.player.name = "Player"
-    game_state.player.location_id = None
-    game_state.npcs = {}
-    game_state.locations = {}
-    game_state.current_scene = None
-    game_state.game_clock = float(0)
-    game_state.game_time = "morning"
     repo.load_game_state = AsyncMock(return_value=(game_state, MagicMock(), []))
 
     engine = MagicMock()

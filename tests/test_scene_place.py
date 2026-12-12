@@ -157,8 +157,8 @@ class TestEnterScene:
         assert hall.connected_locations == [_LANDING]
 
 
+@allure.story("Residents")
 class TestSeatResidents:
-    @allure.story("Residents")
     @allure.title("Residents who are there now are seated ahead of the Scene Builder's newcomers")
     def test_residents_seated_before_newcomers(self) -> None:
         gs = _state()
@@ -172,7 +172,6 @@ class TestSeatResidents:
             ("old sailor", None),
         ]
 
-    @allure.story("Residents")
     @allure.title("A newcomer role that re-describes a resident (by occupation word or name) is dropped")
     @pytest.mark.parametrize("role", ["net-mender woman", "woman mending nets, Eira"])
     def test_redescribed_resident_role_dropped(self, role: str) -> None:
@@ -184,7 +183,6 @@ class TestSeatResidents:
 
         assert [snpc.uuid for snpc in scene.npcs_present] == [eira.uuid]
 
-    @allure.story("Residents")
     @allure.title("A resident already in the scene is not seated twice and keeps its role")
     def test_already_seated_resident_not_duplicated(self) -> None:
         gs = _state()
@@ -195,7 +193,6 @@ class TestSeatResidents:
 
         assert [(snpc.role, snpc.uuid) for snpc in scene.npcs_present] == [("Eira", eira.uuid)]
 
-    @allure.story("Residents")
     @allure.title("A resident without an occupation is seated under their name")
     def test_resident_without_occupation_seated_by_name(self) -> None:
         gs = _state()
@@ -207,8 +204,8 @@ class TestSeatResidents:
         assert [snpc.role for snpc in scene.npcs_present] == ["Eira"]
 
 
+@allure.story("Residents")
 class TestPresentResidents:
-    @allure.story("Residents")
     @allure.title("Dead residents and residents whose schedule says they are away are not present")
     def test_dead_and_off_shift_residents_excluded(self) -> None:
         gs = _state(game_time="night")
@@ -218,7 +215,6 @@ class TestPresentResidents:
 
         assert place_residents.present_residents(gs, _LANDING) == [eira]
 
-    @allure.story("Residents")
     @allure.title("People the player has met come first and the seated list is capped at five")
     def test_met_first_and_capped(self) -> None:
         gs = _state()
@@ -231,7 +227,6 @@ class TestPresentResidents:
 
         assert present == [introduced, talked_to, *strangers[:3]]
 
-    @allure.story("Residents")
     @allure.title("An unknown or missing location has no residents, and stale NPC ids are skipped")
     def test_unknown_location_and_stale_ids(self) -> None:
         gs = _state()
@@ -242,8 +237,8 @@ class TestPresentResidents:
         assert place_residents.present_residents(gs, _LANDING) == []
 
 
+@allure.story("Residents")
 class TestResidentNamed:
-    @allure.story("Residents")
     @allure.title("A living resident is found by name case-insensitively, whatever their schedule says")
     def test_finds_resident_regardless_of_schedule(self) -> None:
         gs = _state(game_time="night")
@@ -251,7 +246,6 @@ class TestResidentNamed:
 
         assert place_residents.resident_named(gs, _LANDING, "  ulf ") is ulf
 
-    @allure.story("Residents")
     @allure.title("Dead residents, other names and unknown places yield no one")
     def test_no_match_cases(self) -> None:
         gs = _state()
@@ -262,8 +256,8 @@ class TestResidentNamed:
         assert place_residents.resident_named(gs, None, "Bodil") is None
 
 
+@allure.story("Scene Builder prompt")
 class TestFormatKnownPlaces:
-    @allure.story("Scene Builder prompt")
     @allure.title("Known places: short id, current place marked, present people named as the player knows them")
     def test_lines(self) -> None:
         gs = _state()
@@ -282,7 +276,6 @@ class TestFormatKnownPlaces:
         assert text.splitlines() == [landing_line, "- id {0}: Hall".format(scene_place.place_key(hall.uuid))]
         assert "Eira" not in text
 
-    @allure.story("Scene Builder prompt")
     @allure.title("Only the most recent places are listed, but the player's current place always is")
     def test_cap_keeps_current_place(self) -> None:
         gs = _state()
@@ -297,7 +290,6 @@ class TestFormatKnownPlaces:
         assert lines[1].endswith(": Place 5")
         assert lines[-1].endswith(": Place 24")
 
-    @allure.story("Scene Builder prompt")
     @allure.title("No known places renders an empty string so the prompt section is dropped")
     def test_empty(self) -> None:
         gs = _state()
@@ -306,8 +298,8 @@ class TestFormatKnownPlaces:
         assert scene_place.format_known_places(gs) == ""
 
 
+@allure.story("Walking over vs travelling")
 class TestAllTargetsInScene:
-    @allure.story("Walking over vs travelling")
     @allure.title("Targets match scene NPCs by role, name or occupation; anyone absent means travel")
     def test_matching(self) -> None:
         gs = _state()
@@ -317,7 +309,6 @@ class TestAllTargetsInScene:
         assert scene_place.all_targets_in_scene(["Woman at the net", "eira", "NET-MENDER"], gs)
         assert not scene_place.all_targets_in_scene(["Eira", "Ulf"], gs)
 
-    @allure.story("Walking over vs travelling")
     @allure.title("Without a current scene nobody is here")
     def test_no_scene(self) -> None:
         gs = _state()

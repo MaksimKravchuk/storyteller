@@ -1,12 +1,7 @@
-"""Implementation of the ``benchmarks calibrate`` subcommand.
+"""Implementation of the ``benchmarks calibrate`` subcommand (opt-in, hits paid LLMs, never on CI).
 
-Calibrate runs N iterations per scenario, computes the per-scenario stdev, and
-writes ``benchmarks/baselines/.calibration.json`` so the operator can pin
-baselines with a noise floor that reflects real engine variance. Drift detection for
-``--compare-to-baselines`` compares fresh stdev values against the previous file; an alert fires when any
-scenario's stdev changes by >= 50% (pure Python — no LLM calls, no filesystem I/O).
-
-Calibrate is intentionally opt-in (CLI-only, never on CI) — it hits paid LLMs.
+Runs N iterations per scenario and writes per-scenario stdev to ``benchmarks/baselines/.calibration.json``
+as the noise floor for pinned baselines; ``--compare-to-baselines`` alerts on any >= 50% stdev drift.
 """
 
 from __future__ import annotations
@@ -16,9 +11,8 @@ import sys
 from dataclasses import dataclass
 
 from benchmarks.cli._calibrate_io import CalibrationEntry, CalibrationResult, persist_calibration, read_calibration
-from benchmarks.cli._run import RunContext, build_context, expand_jobs
+from benchmarks.cli._run import RunContext, build_context, expand_jobs, iterate_runs
 from benchmarks.harness.aggregate import aggregate_reports
-from benchmarks.harness.runner import RunOptions, run_scenario_once
 from benchmarks.harness.types import Scenario, ScenarioReport
 
 
@@ -45,10 +39,7 @@ class DriftRow:
 
 
 def _pct_change(old: float, new: float) -> float:
-    """Compute signed fractional change ((new - old) / old).
-
-    Returns ``old`` (i.e. ``0.0``) when ``old`` is zero to avoid division-by-zero.
-    """
+    """Compute signed fractional change ((new - old) / old); ``0.0`` when ``old`` is zero."""
     if not old:
         return old
     return (new - old) / old
@@ -58,11 +49,7 @@ def compute_drift_table(
     old_entries: dict[str, CalibrationEntry],
     new_results: list[CalibrationResult],
 ) -> list[DriftRow]:
-    """Return a drift row for every scenario present in *both* old and new data.
-
-    Scenarios that exist only in the new calibration (no prior baseline) are
-    skipped — there is nothing to compare against.
-    """
+    """Return a drift row for every scenario present in *both* old and new data."""
     rows: list[DriftRow] = []
     for new_result in new_results:
         old = old_entries.get(new_result.scenario_id)
@@ -115,41 +102,20 @@ def format_drift_table(rows: list[DriftRow]) -> str:
     return "\n".join(_build_table_lines(rows))
 
 
-async def _run_one_job(scenario: Scenario, iteration: int, ctx: RunContext) -> ScenarioReport | None:
-    """Run one (scenario, iteration) job, isolating any failure as ``None``.
-
-    A scripted turn that short-circuits without narration (e.g. the Director
-    returns a clarification question, bypassing the Narrator) makes the harness
-    raise ``IndexError``. Mirroring the ``run`` subcommand, we isolate it here so
-    one flaky iteration cannot abort the whole noise-floor pass and leave
-    ``.calibration.json`` unwritten.
-    """
-    options = RunOptions(
-        cfg=ctx.cfg,
-        iteration=iteration,
-        panel_overrides=ctx.overrides,
-        max_judges=ctx.max_judges,
-        engine_git_sha=ctx.sha,
-    )
-    # ``except Exception`` deliberately lets ``asyncio.CancelledError`` (a
-    # ``BaseException`` since 3.8) propagate, so task cancellation is never eaten.
-    try:
-        return await run_scenario_once(scenario, options=options)
-    except Exception as exc:
-        line = "[{0}] calibrate iter {1}: FAILED — {2}: {3}\n".format(scenario.id, iteration, type(exc).__name__, exc)
-        sys.stdout.write(line)
-        return None
-
-
 async def _run_scenarios(jobs: list[tuple[Scenario, int]], ctx: RunContext) -> list[ScenarioReport]:
-    """Run every (scenario, iteration) pair sequentially, returning surviving reports."""
+    """Run every (scenario, iteration) pair sequentially, returning surviving reports.
+
+    A failed iteration is reported and skipped (see :func:`_run.iterate_runs`) so one flaky iteration cannot abort
+    the whole noise-floor pass and leave ``.calibration.json`` unwritten.
+    """
     reports: list[ScenarioReport] = []
-    pending = list(jobs)
-    while pending:
-        scenario, iteration = pending.pop(0)
-        report = await _run_one_job(scenario, iteration, ctx)
-        if report is not None:
-            reports.append(report)
+    async for done in iterate_runs(jobs, ctx):
+        if done.report is not None:
+            reports.append(done.report)
+            continue
+        sys.stdout.write(
+            "[{0}] calibrate iter {1}: FAILED — {2}\n".format(done.scenario.id, done.iteration, done.error)
+        )
     return reports
 
 

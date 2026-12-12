@@ -1,14 +1,6 @@
-"""Scene-end consolidation of the per-scene action log.
+"""Scene-end consolidation of the per-scene action log into long-term memory.
 
-Lives outside :mod:`knowledge.memory` so the latter does not exceed
-the project's per-module method/member budget. The two phases below
-read every input from the scene log and call back into MemoryManager;
-no graph state is touched directly here.
-
-Phase 1 (the per-NPC summary memory) is one LLM batch call per scene;
-:func:`run_summary_phase` wraps it so a failure there does not abort
-the resilient significant-event phase (after which the scene-swap
-caller wipes the action log).
+Both phases read only the scene log and call back into MemoryManager; no graph state is touched here.
 """
 
 from __future__ import annotations
@@ -36,16 +28,8 @@ _DESC_PREVIEW_CHARS = 120
 class SceneConsolidationRequest:
     """Bundle of inputs for :func:`consolidate_scene`.
 
-    Keeps the public function signature within the WPS argument-count
-    budget while still carrying every field the two phases need.
-
-    ``player_appearance`` is the player's visible description (from
-    :func:`cast.player_context.format_player_appearance`). When set,
-    player entries in the summariser transcript are rendered through
-    :class:`cast.player_context.PlayerUtterance` so the resulting
-    memory node reads "the foreign Slav in dark furs threatened me"
-    instead of "someone threatened me" — anchoring long-term recall
-    on who the player visibly was.
+    ``player_appearance``, when set, makes player entries render as who the player visibly was
+    ("the foreign Slav in dark furs threatened me") instead of "someone".
     """
 
     entries: list[SceneActionEntry]
@@ -59,22 +43,9 @@ class SceneConsolidationRequest:
 async def consolidate_scene(manager: MemoryManager, request: SceneConsolidationRequest) -> None:
     """Persist the per-scene action log into long-term memory.
 
-    Two phases run in order:
-
-    1. **Per-NPC summary.** One ``PERSONAL_EXPERIENCE`` node per NPC
-       present at scene end, produced by
-       :meth:`MemoryManager.summarize_interactions_batch` over a
-       transcript scoped to that NPC's presence window. Routine-dialogue
-       salience. Made non-fatal to phase 2 (see
-       :func:`run_summary_phase`).
-    2. **Significant events.** One LOCAL node per
-       :class:`SceneActionEntry` flagged ``significant`` and NOT
-       already persisted by combat / witness hooks
-       (``metadata['already_persisted']``). Each shared node is
-       witnessed by every present NPC. Phase 2 entries fan out via
-       :func:`asyncio.gather` so a long log does not serialise.
-
-    No-op when the log is empty or no NPC was present.
+    Phase 1 writes one ``PERSONAL_EXPERIENCE`` summary per present NPC (non-fatal to phase 2);
+    phase 2 writes one shared LOCAL node per ``significant`` entry not ``already_persisted`` by
+    combat / witness hooks. No-op when the log is empty or no NPC was present.
     """
     if not request.entries or not request.present_npc_uuids:
         return
@@ -85,13 +56,8 @@ async def consolidate_scene(manager: MemoryManager, request: SceneConsolidationR
 async def run_summary_phase(manager: MemoryManager, request: SceneConsolidationRequest) -> None:
     """Run phase 1, swallowing its failure so phase 2 still persists.
 
-    Phase 1 is a single LLM batch call; a timeout or rate-limit there
-    must not abort consolidation, because the scene-swap caller wipes
-    the action log immediately after this returns — a propagated
-    phase-1 error would skip the resilient significant-event phase and
-    permanently lose every combat / intimidation / witness node.
-    ``CancelledError`` still propagates so cooperative cancellation is
-    not silently turned into a log line.
+    The scene-swap caller wipes the action log right after this returns, so a propagated
+    phase-1 error would permanently lose every combat / witness node. ``CancelledError`` propagates.
     """
     try:
         await _summary_phase(manager, request)
@@ -107,21 +73,11 @@ async def run_summary_phase(manager: MemoryManager, request: SceneConsolidationR
 
 
 async def _summary_phase(manager: MemoryManager, request: SceneConsolidationRequest) -> None:
-    """Write one summary memory per present NPC.
+    """Write one summary memory per NPC, scoped to its presence window.
 
-    Each NPC's transcript is scoped to its **presence window**: entries
-    from the start of the turn in which the NPC first appears (it acts,
-    or is listed in an event's ``witness_ids``) through scene end. An
-    NPC that never appears in the log gets no summary node — it was
-    uninvolved. Anchoring on the turn rather than the exact entry keeps
-    a replying NPC's memory of the player utterance it just answered
-    (both share one ``game_clock`` — the clock advances once per turn).
-
-    Tradeoff: an NPC present for entire *earlier* turns but with no
-    signal in them starts remembering only from its first active turn.
-    This narrow under-attribution is deliberate and preferred over the
-    reverse — fabricating a first-person memory of events the NPC was
-    not present for (e.g. an NPC who joined the scene at the end).
+    The window starts at the turn the NPC first acts or witnesses, so a reply keeps the
+    utterance it answered. Under-attributing earlier silent turns is deliberate: it beats
+    fabricating first-person memories of events the NPC missed.
     """
     pairs: list[DialoguePair] = []
     for npc_uuid in request.present_npc_uuids:
@@ -142,12 +98,7 @@ async def _summary_phase(manager: MemoryManager, request: SceneConsolidationRequ
 
 
 def _first_appearance_index(entries: list[SceneActionEntry], npc_uuid: UUID) -> int | None:
-    """Index of the first entry where *npc_uuid* acts or is a witness.
-
-    ``witness_ids`` are stored as strings on the entry metadata
-    (JSONB-safe), so the UUID is stringified before the membership test.
-    Returns ``None`` when the NPC never appears.
-    """
+    """Index of the first entry where *npc_uuid* acts or is a witness (``witness_ids`` are JSONB strings)."""
     witness_key = str(npc_uuid)
     return next(
         (
@@ -160,13 +111,7 @@ def _first_appearance_index(entries: list[SceneActionEntry], npc_uuid: UUID) -> 
 
 
 def _presence_start_index(entries: list[SceneActionEntry], npc_uuid: UUID) -> int | None:
-    """Index of the first entry of the turn *npc_uuid* first appears in.
-
-    The first-appearance index is walked back to the first entry
-    sharing the matching entry's ``game_clock`` so the whole turn —
-    including the player utterance the NPC reacted to — stays in the
-    transcript. Returns ``None`` when the NPC never appears.
-    """
+    """Index of the first entry of the turn (same ``game_clock``) *npc_uuid* first appears in."""
     first_idx = _first_appearance_index(entries, npc_uuid)
     if first_idx is None:
         return None
@@ -181,12 +126,7 @@ def _render_log_for_summariser(
     entries: list[SceneActionEntry],
     player_appearance: str | None = None,
 ) -> str:
-    """Flatten the scene log into a transcript the summariser prompt can read.
-
-    When ``player_appearance`` is supplied, player entries render
-    through :func:`cast.player_context.render_player_entry` so the
-    produced memory anchors on who the player visibly was.
-    """
+    """Flatten the scene log into a transcript the summariser prompt can read."""
     from cast.scene_log import render_scene_log_entry_body
 
     return "\n".join(render_scene_log_entry_body(entry, player_appearance) for entry in entries)
@@ -216,13 +156,8 @@ async def _significant_phase(manager: MemoryManager, request: SceneConsolidation
         )
         for entry in significant
     ]
-    # Best-effort: one failing event-node write must not abort the
-    # siblings (they would otherwise complete a partial graph write that
-    # the next scene swap re-attempts and double-writes). The scene-swap
-    # caller clears the log even on failure, so swallow-and-log is safe.
-    # ``CancelledError`` must propagate so cooperative cancellation is
-    # not silently turned into a log line; ``logger.opt(exception=...)``
-    # keeps the traceback even though we are outside the ``except``.
+    # Best-effort: one failing write must not abort its siblings; the caller clears the log anyway.
+    # ``CancelledError`` still propagates.
     write_outcomes = await asyncio.gather(*coros, return_exceptions=True)
     for entry, outcome in zip(significant, write_outcomes):
         if isinstance(outcome, asyncio.CancelledError):

@@ -1,15 +1,8 @@
 """NPCGenerator role fidelity for two distinctive personas.
 
-The seed puts the player in a small market plaza adjacent to the Temple of Vesta, with one open world
-thread that gates the Director toward materialising a blind beggar (who haunts the temple steps) and a
-Roman senator (who visits weekly to give alms). The scene ships no NPCs — the first scripted turn
-triggers Director→NPCGenerator for the beggar, the third for the senator. The script avoids any line
-that would let the Director skip NPCGenerator by re-using an existing scene NPC.
-
-Two deterministic checks confirm the engine actually materialised a beggar-typed and a senator-typed NPC
-card by the end of the run, with the requested role surfacing in the card text. Two evidence-LLM checks
-then ask the witness panel whether the prose / dialogue surrounding each NPC reads as coherent with the
-requested role.
+The NPC-free plaza by the Temple of Vesta forces Director→NPCGenerator to materialise a blind beggar (turn 1)
+and a Roman senator (turn 3). Deterministic checks confirm both cards exist with the requested role; evidence-LLM
+checks ask whether the surrounding prose / dialogue fits each role.
 """
 
 from __future__ import annotations
@@ -18,7 +11,6 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
@@ -31,6 +23,7 @@ from benchmarks.scenarios._builders import (
     rome_setting,
     seed_state,
 )
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
 from models.game_state import GameState
 from models.npc_card import NPCCard
@@ -210,30 +203,28 @@ ELEMENTS = (
         "beggar_persona_matches_role",
         "Beggar dialogue + description read as a destitute, blind street figure",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the dialogue and described behaviour of the "
                 "blind beggar read as a destitute, blind person (humility, infirmity, dependence "
                 "on alms) rather than as a generic stranger or an inappropriately well-spoken "
                 "patrician?"
             ),
-            evidence_turn=None,
         ),
     ),
     judged(
         "senator_persona_matches_role",
         "Senator dialogue + description carry patrician status",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the dialogue and described behaviour of the "
                 "Roman senator convey patrician status (formal register, sense of social distance "
                 "from the beggar, paternalistic charity) rather than treating the beggar as a "
                 "peer or speaking as a common citizen?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

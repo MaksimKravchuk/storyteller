@@ -68,8 +68,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 
 | File | Feature | Example story |
 |---|---|---|
-| `test_dice.py` | Combat dice | "Outcome categories", "Boundary conditions", "Aggression roll" |
-| `test_dice_contest.py` | Contest dice | "Outcome classification", "Social contest types", "Statistics" |
+| `test_dice.py` | Combat dice, Contest dice | "Outcome categories", "Boundary conditions", "Aggression roll", "Outcome classification", "Social contest types", "Statistics" |
 | `test_contested_action.py` | Contested actions | "Combat contest", "Social contest" |
 | `test_combat_status.py` | Combat status & recovery | "Status hint", "Recovery scheduling" |
 | `test_director.py` | Combat routing | "Dice injection", "Aggressive classification" |
@@ -86,10 +85,9 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 
 | File | Feature | Example story |
 |---|---|---|
-| `test_effect_applier.py` | Effect application | "Change status", "No-op on missing target" |
-| `test_effect_apply_object_damage.py` | Effect application | "Apply object damage", "No-op on missing target" |
+| `test_effect_applier.py` | Effect application | "Change status", "Apply object damage", "No-op on missing target" |
 | `test_director_routing.py` | Action routing | "Turn counting", "Scene transitions", "Clarification flow" |
-| `test_director_wait.py` | Wait action | "Skips dialogue", "Advances clock" |
+| `test_wait_action.py` | Wait action | "Skips dialogue", "Advances clock" |
 | `test_wait_action.py` | Wait intent detection | "English keywords", "Forced wait", "Incapacitation" |
 | `test_models.py` | Turn & round tracking | "Player physical status", "Round number" |
 
@@ -121,9 +119,9 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 | `test_game_engine_lifecycle.py` | GameEngine public API | "State before start" |
 | `test_director.py` | Director orchestration | "Private attribute encapsulation", "GameState scene fields" |
 | `test_base_performer.py` | BasePerformer execution | "Agent stack tracking", "Exception safety" |
-| `test_base_performer_json.py` | BasePerformer JSON send | "Successful parse", "Retry on bad JSON", "Bracket extraction" |
+| `test_base_performer.py` | BasePerformer JSON send | "Successful parse", "Retry on bad JSON", "Bracket extraction" |
 | `test_base_performer.py` | BasePerformer logging | "Start/done records", "Error records", "JSON warnings" |
-| `test_call_chain.py` | Call chain tracking | "Execute wrapper", "Parent/sequence capture" |
+| `test_base_performer.py` | Call chain tracking | "Execute wrapper", "Parent/sequence capture" |
 | `test_base_performer.py` | Call chain logging | "Structured LLM log", "Parent agent in nested calls" |
 | `test_call_logger.py` | Call logger context | "Buffer reset", "Agent stack context", "Sequence counter" |
 | `test_openai_client.py` | OpenAI client sanitization | "Control character stripping" |

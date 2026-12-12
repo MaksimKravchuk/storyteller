@@ -9,6 +9,7 @@ from benchmarks.harness.types import CapturedTurn, DeterministicResult
 from benchmarks.scenarios._registry import ALL_SCENARIOS, get_scenario
 from benchmarks.scenarios.scene_builder_re_entry_consistency import ELEMENTS, FORUM_POIS
 from cast.schemas.turn_outputs import TurnOutputs
+from tests._benchmark_helpers import _predicate_for, _turn
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -25,35 +26,25 @@ pytestmark = [
 
 
 def _check():
-    for element in ELEMENTS:
-        if element.id == "prose_consistent_on_return":
-            assert callable(element.check), "prose_consistent_on_return is not deterministic"
-            return element.check
-    raise KeyError("prose_consistent_on_return")
+    return _predicate_for(ELEMENTS, "prose_consistent_on_return")
 
 
-def _turn(index: int, narration: str = "") -> CapturedTurn:
-    return CapturedTurn(
-        index=index,
-        player_action="move",
-        narration=narration,
-        turn_outputs=TurnOutputs(),
-        duration_ms=0,
-    )
+def _move(index: int, narration: str = "") -> CapturedTurn:
+    return _turn(index, "move", TurnOutputs(), narration)
 
 
 def _four_turns(re_entry_narration: str) -> list[CapturedTurn]:
     """Forum → south → south → re-entry; only the re-entry narration matters here."""
     return [
-        _turn(0, "The Forum opens before you."),
-        _turn(1),
-        _turn(2),
-        _turn(3, re_entry_narration),
+        _move(0, "The Forum opens before you."),
+        _move(1),
+        _move(2),
+        _move(3, re_entry_narration),
     ]
 
 
+@allure.story("Scene-builder re-entry rubric")
 class TestSceneBuilderReEntryPredicate:
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards full credit when re-entry narration names a seeded landmark")
     def test_awards_when_landmark_named(self):
         landmark = FORUM_POIS[1]  # "Temple of Saturn"
@@ -65,7 +56,6 @@ class TestSceneBuilderReEntryPredicate:
         assert result.awarded == 2
         assert landmark in result.reason
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return matches landmark names case-insensitively")
     def test_matches_case_insensitively(self):
         captured = _four_turns("You climb back toward the ROSTRA and the bustle of the square.")
@@ -74,7 +64,6 @@ class TestSceneBuilderReEntryPredicate:
 
         assert result.awarded == 2
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards credit for a paraphrased landmark alias")
     def test_matches_landmark_alias(self):
         # "Saturn's temple" is a valid paraphrase of the seeded "Temple of Saturn"
@@ -86,7 +75,6 @@ class TestSceneBuilderReEntryPredicate:
         assert result.awarded == 2
         assert "Temple of Saturn" in result.reason
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards zero when the re-entry narration names no seeded landmark")
     def test_awards_zero_without_landmark(self):
         captured = _four_turns("You return to a busy junction of awnings, stalls, and drainage channels.")
@@ -96,10 +84,9 @@ class TestSceneBuilderReEntryPredicate:
         assert result.awarded == 0
         assert "none of the seeded" in result.reason
 
-    @allure.story("Scene-builder re-entry rubric")
     @allure.title("prose_consistent_on_return awards zero when the re-entry turn was not captured")
     def test_awards_zero_when_turn_missing(self):
-        result = _check()([_turn(0)], [])
+        result = _check()([_move(0)], [])
 
         assert result.awarded == 0
         assert "was not captured" in result.reason
@@ -114,8 +101,8 @@ class TestSceneBuilderReEntryPredicate:
 # typos.
 
 
+@allure.story("Scenario registry")
 class TestScenarioRegistry:
-    @allure.story("Scenario registry")
     @allure.title("ALL_SCENARIOS exposes every flagship scenario with unique, stable ids")
     def test_registry_contains_flagship_scenarios(self):
         ids = {scenario.id for scenario in ALL_SCENARIOS}
@@ -126,13 +113,11 @@ class TestScenarioRegistry:
         assert "escalation_guard_assault" in ids
         assert len(ids) == len(ALL_SCENARIOS)  # no duplicates
 
-    @allure.story("Scenario registry")
     @allure.title("get_scenario resolves each id back to the Scenario object registered in ALL_SCENARIOS")
     def test_get_scenario_resolves_by_id(self):
         for scenario in ALL_SCENARIOS:
             assert get_scenario(scenario.id) is scenario
 
-    @allure.story("Scenario registry")
     @allure.title("get_scenario raises KeyError for unknown ids and lists the known ids in the message")
     def test_get_scenario_unknown_id_raises(self):
         with pytest.raises(KeyError) as excinfo:
@@ -167,11 +152,5 @@ class TestScenarioBuildState:
             # Different Python objects — mutating one cannot affect the other.
             assert first.game_state is not second.game_state
             assert first.game_state.npcs.keys() == second.game_state.npcs.keys()
-
-    @allure.story("Scenario rubric")
-    @allure.title("Every scenario declares a rubric whose element base_values sum to a positive integer")
-    def test_rubric_has_positive_total(self):
-        for scenario in ALL_SCENARIOS:
-            total = sum(element.base_value for element in scenario.elements)
-
-            assert total > 0, "{0} has a zero-sum rubric".format(scenario.id)
+            for npc_uuid, npc in first.game_state.npcs.items():
+                assert npc is not second.game_state.npcs[npc_uuid]

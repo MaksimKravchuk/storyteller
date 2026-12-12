@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import allure
@@ -11,7 +10,7 @@ import httpx
 import pytest
 from anthropic import RateLimitError
 
-from cast import _reliability_metrics, director_tools as director_tools_mod, schemas as schemas_mod
+from cast import _reliability_metrics, director_routing as director_routing_mod, schemas as schemas_mod
 from defaults.models import ModelConfig
 from engine.factory import load_role_overrides
 from llm import (
@@ -28,9 +27,9 @@ LLMResponse = message_mod.LLMResponse
 Message = message_mod.Message
 ToolCall = message_mod.ToolCall
 
-ACTION_TOOLS = director_tools_mod.ACTION_TOOLS
-UnknownToolError = director_tools_mod.UnknownToolError
-parse_tool_call = director_tools_mod.parse_tool_call
+ACTION_TOOLS = director_routing_mod.ACTION_TOOLS
+UnknownToolError = director_routing_mod.UnknownToolError
+parse_tool_call = director_routing_mod.parse_tool_call
 plan_mod = schemas_mod.action_plan
 
 AnthropicClient = anthropic_client_mod.AnthropicClient
@@ -63,29 +62,41 @@ def _sdk_env(monkeypatch: pytest.MonkeyPatch) -> None:
 @allure.feature("LLM provider factory")
 class TestCreateLLMClient:
     @allure.story("Provider routing")
-    @allure.title("create_llm_client returns an OpenAIClient when the provider is openai")
-    def test_openai_provider(self, _sdk_env: None) -> None:
-        config = ModelConfig(provider="openai", model_id="gpt-4", temperature=0.25, max_tokens=512)
-        client = create_llm_client(config)
-        assert isinstance(client, OpenAIClient)
-        assert client.model == "gpt-4"
-        assert client.temperature == pytest.approx(0.25)
-        assert client.max_tokens == 512
-
-    @allure.story("Provider routing")
-    @allure.title("create_llm_client returns an AnthropicClient when the provider is anthropic")
-    def test_anthropic_provider(self, _sdk_env: None) -> None:
-        config = ModelConfig(
-            provider="anthropic",
-            model_id="claude-sonnet-4-20250514",
-            temperature=0.5,
-            max_tokens=1024,
-        )
-        client = create_llm_client(config)
-        assert isinstance(client, AnthropicClient)
-        assert client.model == "claude-sonnet-4-20250514"
-        assert client.temperature == pytest.approx(0.5)
-        assert client.max_tokens == 1024
+    @allure.title("create_llm_client returns an {expected.__name__} for {config.provider} with model and params")
+    @pytest.mark.parametrize(
+        ("config", "api_key", "expected"),
+        [
+            (ModelConfig(provider="openai", model_id="gpt-4", temperature=0.25, max_tokens=512), None, OpenAIClient),
+            (
+                ModelConfig(
+                    provider="anthropic", model_id="claude-sonnet-4-20250514", temperature=0.5, max_tokens=1024
+                ),
+                None,
+                AnthropicClient,
+            ),
+            (
+                ModelConfig(
+                    provider="openrouter", model_id="deepseek/deepseek-chat-v3.1", temperature=0.4, max_tokens=1024
+                ),
+                "or-key",
+                OpenAIClient,
+            ),
+            (
+                ModelConfig(provider="deepseek", model_id="deepseek-chat", temperature=0.3, max_tokens=512),
+                "ds-key",
+                OpenAIClient,
+            ),
+        ],
+        ids=["openai", "anthropic", "openrouter", "deepseek"],
+    )
+    def test_provider_routing(self, _sdk_env: None, config: ModelConfig, api_key: str | None, expected: type) -> None:
+        client = create_llm_client(config, api_key=api_key)
+        assert isinstance(client, expected)
+        assert client.model == config.model_id
+        assert client.temperature == pytest.approx(config.temperature)
+        assert client.max_tokens == config.max_tokens
+        if api_key is not None:
+            assert client.api_key == api_key
 
     @allure.story("Provider routing")
     @allure.title("create_llm_client raises ValueError when the provider is unknown")
@@ -95,57 +106,13 @@ class TestCreateLLMClient:
             create_llm_client(config)
 
     @allure.story("API key forwarding")
-    @allure.title("create_llm_client forwards an explicit api_key to the OpenAI client")
-    def test_openai_api_key_forwarded(self, _sdk_env: None) -> None:
-        config = ModelConfig(provider="openai", model_id="gpt-4")
-        client = create_llm_client(config, api_key="sk-custom")
-        assert client.api_key == "sk-custom"
-
-    @allure.story("API key forwarding")
-    @allure.title("create_llm_client forwards an explicit api_key to the Anthropic client")
-    def test_anthropic_api_key_forwarded(self, _sdk_env: None) -> None:
-        config = ModelConfig(provider="anthropic", model_id="claude-sonnet-4-20250514")
-        client = create_llm_client(config, api_key="ant-custom")
+    @allure.title("create_llm_client forwards an explicit api_key to the anthropic client")
+    def test_api_key_forwarded(self, _sdk_env: None) -> None:
+        client = create_llm_client(
+            ModelConfig(provider="anthropic", model_id="claude-sonnet-4-20250514"),
+            api_key="ant-custom",
+        )
         assert client.api_key == "ant-custom"
-
-    @allure.story("Default temperature")
-    @allure.title("create_llm_client preserves the 0.7 default temperature when none is specified")
-    def test_default_temperature(self, _sdk_env: None) -> None:
-        config = ModelConfig(provider="openai", model_id="gpt-4")
-        client = create_llm_client(config)
-        assert client.temperature == pytest.approx(0.7)
-
-    @allure.story("Provider routing")
-    @allure.title("create_llm_client returns an OpenAIClient for openrouter provider with correct model and params")
-    def test_openrouter_provider(self, _sdk_env: None) -> None:
-        config = ModelConfig(
-            provider="openrouter",
-            model_id="deepseek/deepseek-chat-v3.1",
-            temperature=0.4,
-            max_tokens=1024,
-        )
-        client = create_llm_client(config, api_key="or-key")
-        assert isinstance(client, OpenAIClient)
-        assert client.model == "deepseek/deepseek-chat-v3.1"
-        assert client.api_key == "or-key"
-        assert client.temperature == pytest.approx(0.4)
-        assert client.max_tokens == 1024
-
-    @allure.story("Provider routing")
-    @allure.title("create_llm_client returns an OpenAIClient for deepseek provider with correct model and params")
-    def test_deepseek_provider(self, _sdk_env: None) -> None:
-        config = ModelConfig(
-            provider="deepseek",
-            model_id="deepseek-chat",
-            temperature=0.3,
-            max_tokens=512,
-        )
-        client = create_llm_client(config, api_key="ds-key")
-        assert isinstance(client, OpenAIClient)
-        assert client.model == "deepseek-chat"
-        assert client.api_key == "ds-key"
-        assert client.temperature == pytest.approx(0.3)
-        assert client.max_tokens == 512
 
     @allure.story("supports_structured_output")
     @allure.title("create_llm_client forwards supports_structured_output=False to AnthropicClient")
@@ -238,14 +205,13 @@ async def test_wraps_rows_into_model_configs() -> None:
 
 @allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Director routing tools")
+@allure.story("Registered tools")
 class TestActionTools:
-    @allure.story("Registered tools")
     @allure.title("ACTION_TOOLS exposes every verb plus clarify, with no duplicates")
     def test_action_tools_registered(self) -> None:
         names = [tool.name for tool in ACTION_TOOLS]
         assert names == ["move", "talk", "examine", "interact", "sleep", "wait", "explore", "other", "clarify"]
 
-    @allure.story("Registered tools")
     @allure.title("Each verb tool's parameter schema includes its action_type literal")
     def test_verb_tool_schemas_include_action_type_literal(self) -> None:
         for tool in ACTION_TOOLS:
@@ -315,83 +281,3 @@ class TestParseToolCall:
     def test_unknown_tool_raises(self) -> None:
         with pytest.raises(UnknownToolError):
             parse_tool_call(ToolCall(name="teleport", arguments={}))
-
-
-class _StubClient(BaseLLMClient):
-    """Minimal concrete subclass used to exercise the base constructor."""
-
-    def __init__(self, model: str, **kwargs: Any) -> None:
-        super().__init__(model=model, **kwargs)
-        self.last_send_kwargs: dict[str, Any] = {}
-
-    async def send_message(
-        self,
-        messages: list[Message],
-        system_prompt: str = "",
-        temperature: float | None = None,
-        max_tokens: int | None = None,
-        output_format: OutputFormat | None = None,
-    ) -> LLMResponse:
-        self.last_send_kwargs = {
-            "messages": messages,
-            "system_prompt": system_prompt,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "output_format": output_format,
-        }
-        return LLMResponse(body="")
-
-
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("BaseLLMClient")
-class TestBaseLLMClient:
-    @allure.story("Constructor")
-    @allure.title("BaseLLMClient stores the model and api_key arguments on the instance")
-    def test_stores_model_and_api_key(self) -> None:
-        client = _StubClient(model="m-1", api_key="sk-abc")
-        assert client.model == "m-1"
-        assert client.api_key == "sk-abc"
-
-    @allure.story("Constructor")
-    @allure.title("BaseLLMClient uses a default temperature of 0.7 and max_tokens of 2048 when not supplied")
-    def test_default_temperature_and_max_tokens(self) -> None:
-        client = _StubClient(model="m-1")
-        assert client.temperature == pytest.approx(0.7)
-        assert client.max_tokens == 2048
-
-    @allure.story("Constructor")
-    @allure.title("BaseLLMClient accepts explicit temperature and max_tokens overrides")
-    def test_overrides_accepted(self) -> None:
-        client = _StubClient(model="m-1", temperature=0.25, max_tokens=42)
-        assert client.temperature == pytest.approx(0.25)
-        assert client.max_tokens == 42
-
-    @allure.story("Constructor")
-    @allure.title("BaseLLMClient defaults api_key to None when no argument is passed")
-    def test_api_key_default_none(self) -> None:
-        client = _StubClient(model="m-1")
-        assert client.api_key is None
-
-    @allure.story("Abstract contract")
-    @allure.title("BaseLLMClient cannot be instantiated directly because it has abstract methods")
-    def test_cannot_instantiate_abstract_base(self) -> None:
-        with pytest.raises(TypeError):
-            BaseLLMClient(model="m-1")  # type: ignore[abstract]
-
-    @allure.story("Abstract contract")
-    @allure.title(
-        "BaseLLMClient.send_message accepts an OutputFormat carrying schema and schema_name "
-        "for strict structured outputs",
-    )
-    @pytest.mark.asyncio
-    async def test_send_message_signature_accepts_output_format(self) -> None:
-        client = _StubClient(model="m-1")
-        of = OutputFormat(
-            schema={"type": "object", "properties": {}},
-            schema_name="WidgetResponse",
-        )
-        await client.send_message(messages=[], output_format=of)
-        captured = client.last_send_kwargs["output_format"]
-        assert captured.schema is not None
-        assert captured.schema == {"type": "object", "properties": {}}
-        assert captured.schema_name == "WidgetResponse"

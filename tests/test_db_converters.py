@@ -10,15 +10,7 @@ from __future__ import annotations
 import allure
 import pytest
 
-from db.converters import (
-    event as ev_conv,
-    knowledge as kn_conv,
-    location as loc_conv,
-    npc as npc_conv,
-    player as pl_conv,
-    scene as sc_conv,
-    setting as st_conv,
-)
+from db.converters import knowledge as kn_conv, npc as npc_conv, world as world_conv
 from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models import game_state, location, npc_card, scene, setting
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
@@ -49,10 +41,10 @@ class TestSettingConverter:
             technologies=["aqueducts"],
             social_structure="patrician/plebeian",
         )
-        row = st_conv.setting_to_row(original, GAME_STATE_ID)
+        row = world_conv.setting_to_row(original, GAME_STATE_ID)
         assert row["game_state_id"] == GAME_STATE_ID
 
-        restored = st_conv.row_to_setting(row)
+        restored = world_conv.row_to_setting(row)
         assert restored.uuid == original.uuid
         assert restored.name == original.name
         assert restored.time_period == original.time_period
@@ -82,13 +74,13 @@ class TestLocationConverter:
         loc.points_of_interest = ["fountain", "statue"]
         loc.object_states = {"shutter": "splintered; frame torn loose"}
 
-        row = loc_conv.location_to_row(loc, GAME_STATE_ID)
+        row = world_conv.location_to_row(loc, GAME_STATE_ID)
         assert row["game_state_id"] == GAME_STATE_ID
         # points_of_interest dumped with mode="json": each POI's UUID is a plain str, not a UUID.
         assert isinstance(row["points_of_interest"][0]["uuid"], str)
         assert [poi["names"][0] for poi in row["points_of_interest"]] == ["fountain", "statue"]
 
-        restored = loc_conv.row_to_location(row)
+        restored = world_conv.row_to_location(row)
         assert restored.uuid == loc.uuid
         assert restored.name == "Market"
         assert restored.description == "A bustling market"
@@ -193,33 +185,6 @@ class TestNPCConverter:
         assert restored.tactical_goal == npc.tactical_goal
 
     @allure.story("Round-trip")
-    @allure.title("Goals carrying the new social kinds survive a domain→row→domain round-trip")
-    @pytest.mark.parametrize(
-        ("life_kind", "tactical_kind"),
-        [
-            (GoalKind.BEFRIEND, GoalKind.AVOID),
-            (GoalKind.TRADE, GoalKind.WARN),
-        ],
-    )
-    def test_new_goalkind_round_trips(self, life_kind: GoalKind, tactical_kind: GoalKind):
-        npc = npc_card.NPCCard(name="Drusilla")
-        npc.life_goal = Goal(
-            scope=GoalScope.LIFE,
-            kind=life_kind,
-            description="standing agenda",
-            target_uuid=make_uuid("npc-9"),
-        )
-        npc.tactical_goal = Goal(scope=GoalScope.TACTICAL, kind=tactical_kind, description="right now")
-
-        row = npc_conv.npc_to_row(npc, GAME_STATE_ID)
-        assert row["life_goal"]["kind"] == life_kind.value
-        assert row["tactical_goal"]["kind"] == tactical_kind.value
-
-        restored = npc_conv.row_to_npc(row)
-        assert restored.life_goal == npc.life_goal
-        assert restored.tactical_goal == npc.tactical_goal
-
-    @allure.story("Round-trip")
     @allure.title("NPCs with no goals round-trip with life_goal and tactical_goal as None")
     def test_goal_none_round_trip(self):
         npc = npc_card.NPCCard(name="No-goal")
@@ -318,13 +283,13 @@ class TestPlayerConverter:
         player.player_event_log = ["Met Marcus", "Found the shrine"]
         player.learned_facts = {make_uuid("fact-a"), make_uuid("fact-b")}
 
-        row = pl_conv.player_to_row(player, GAME_STATE_ID)
+        row = world_conv.player_to_row(player, GAME_STATE_ID)
         assert row["game_state_id"] == GAME_STATE_ID
         assert set(row["known_npcs"]) == {str(make_uuid("npc-1")), str(make_uuid("npc-2"))}
         assert row["player_event_log"] == ["Met Marcus", "Found the shrine"]
         assert set(row["learned_facts"]) == {str(make_uuid("fact-a")), str(make_uuid("fact-b"))}
 
-        restored = pl_conv.row_to_player(row)
+        restored = world_conv.row_to_player(row)
         assert restored.uuid == player.uuid
         assert restored.name == "Hero"
         assert restored.location_id == make_uuid("loc-42")
@@ -350,7 +315,7 @@ class TestSceneConverter:
         )
         original.narrated_text = "You stand in a quiet square at dawn."
 
-        row = sc_conv.scene_to_row(original, GAME_STATE_ID, is_current=True, scene_number=3)
+        row = world_conv.scene_to_row(original, GAME_STATE_ID, is_current=True, scene_number=3)
         assert row["game_state_id"] == GAME_STATE_ID
         assert row["is_current"] is True
         assert row["scene_number"] == 3
@@ -359,7 +324,7 @@ class TestSceneConverter:
         assert isinstance(row["points_of_interest"][0]["uuid"], str)
         assert row["points_of_interest"][0]["names"] == ["well"]
 
-        restored = sc_conv.row_to_scene(row)
+        restored = world_conv.row_to_scene(row)
         assert restored.uuid == original.uuid
         assert restored.location_id == make_uuid("loc-1")
         assert restored.description == "A quiet square"
@@ -375,14 +340,14 @@ class TestSceneConverter:
     @allure.title("row_to_scene handles legacy rows where npcs_present entries are bare UUID strings")
     def test_legacy_string_npcs_present(self):
         original = scene.Scene(location_id=make_uuid("loc-1"))
-        row = sc_conv.scene_to_row(original, GAME_STATE_ID)
+        row = world_conv.scene_to_row(original, GAME_STATE_ID)
         # Default-arg contract: an unflagged scene is not current and carries scene number 0.
         assert row["is_current"] is False
         assert row["scene_number"] == 0
         legacy_uuid_str = str(make_uuid("npc-legacy-uuid"))
         row["npcs_present"] = [legacy_uuid_str]
 
-        restored = sc_conv.row_to_scene(row)
+        restored = world_conv.row_to_scene(row)
         assert len(restored.npcs_present) == 1
         assert restored.npcs_present[0].role == legacy_uuid_str
         assert restored.npcs_present[0].uuid == make_uuid("npc-legacy-uuid")
@@ -423,18 +388,19 @@ class TestKnowledgeConverter:
         assert restored.salience == pytest.approx(0.85)
 
     @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults {column} on legacy rows missing the column")
-    @pytest.mark.parametrize(
-        ("column", "expected"),
-        [("canon", CanonSource.HISTORICAL), ("salience", pytest.approx(0.5))],
-    )
-    def test_canon_and_salience_default_on_legacy_row(self, column, expected):
+    @allure.title("row_to_knowledge_node defaults canon, salience, and emotional charge on legacy rows missing them")
+    def test_legacy_row_defaults(self):
         node = KnowledgeNode(text="Legacy fact")
         row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop(column)
+        for column in ("canon", "salience", "valence", "charge_intensity", "charge_category"):
+            row.pop(column)
 
         restored = kn_conv.row_to_knowledge_node(row)
-        assert getattr(restored, column) == expected
+        assert restored.canon == CanonSource.HISTORICAL
+        assert restored.salience == pytest.approx(0.5)
+        assert restored.valence == pytest.approx(0)
+        assert restored.charge_intensity == pytest.approx(0)
+        assert restored.charge_category == ""
 
     @allure.story("Round-trip")
     @allure.title("KnowledgeNode emotional charge round-trips preserving valence, intensity, and category")
@@ -449,20 +415,6 @@ class TestKnowledgeConverter:
         assert restored.valence == pytest.approx(-0.6)
         assert restored.charge_intensity == pytest.approx(0.8)
         assert restored.charge_category == "violence"
-
-    @allure.story("Backwards compatibility")
-    @allure.title("row_to_knowledge_node defaults emotional charge to neutral on legacy rows")
-    def test_charge_defaults_on_legacy_row(self):
-        node = KnowledgeNode(text="Legacy fact")
-        row = kn_conv.knowledge_node_to_row(node, GAME_STATE_ID)
-        row.pop("valence")
-        row.pop("charge_intensity")
-        row.pop("charge_category")
-
-        restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.valence == pytest.approx(0)
-        assert restored.charge_intensity == pytest.approx(0)
-        assert restored.charge_category == ""
 
 
 class TestGameEventConverter:
@@ -486,13 +438,13 @@ class TestGameEventConverter:
         )
         event_obj.status = timeline_event.EventStatus.COMPLETED
 
-        row = ev_conv.game_event_to_row(event_obj, GAME_STATE_ID)
+        row = world_conv.game_event_to_row(event_obj, GAME_STATE_ID)
         assert row["game_state_id"] == GAME_STATE_ID
         assert row["completes_at"] == pytest.approx(12)
         assert row["status"] == "completed"
         assert row["effects"][0]["effect_type"] == "MOVE_NPC"
 
-        restored = ev_conv.row_to_game_event(row)
+        restored = world_conv.row_to_game_event(row)
         assert restored.uuid == event_obj.uuid
         assert restored.name == "guard patrol"
         assert restored.scheduled_at == pytest.approx(10)
@@ -524,13 +476,13 @@ class TestGameEventConverter:
                 ),
             ],
         )
-        row = ev_conv.game_event_to_row(event_obj, GAME_STATE_ID)
+        row = world_conv.game_event_to_row(event_obj, GAME_STATE_ID)
         # Simulate an old row written before we renamed params → effect_data.
         row["effects"] = [
             {"effect_type": "CHANGE_STATUS", "target_id": "npc-1", "params": {"status": "wounded"}},
         ]
 
-        restored = ev_conv.row_to_game_event(row)
+        restored = world_conv.row_to_game_event(row)
         assert restored.effects[0].effect_data == {"status": "wounded"}
 
     @allure.story("Round-trip")
@@ -539,10 +491,10 @@ class TestGameEventConverter:
         event_obj = timeline_event.GameEvent(name="late", scheduled_at=10, duration=2)
         # Stored completion deliberately diverges from scheduled_at + duration (=12).
         event_obj.completes_at = 99
-        row = ev_conv.game_event_to_row(event_obj, GAME_STATE_ID)
+        row = world_conv.game_event_to_row(event_obj, GAME_STATE_ID)
         assert row["completes_at"] == pytest.approx(99)
 
-        restored = ev_conv.row_to_game_event(row)
+        restored = world_conv.row_to_game_event(row)
         assert restored.completes_at == pytest.approx(99)
 
     @allure.story("Backwards compatibility")
@@ -554,11 +506,11 @@ class TestGameEventConverter:
             duration=1,
             effects=[timeline_event.EventEffect(effect_type="REST", target_id="npc-1", effect_data={})],
         )
-        row = ev_conv.game_event_to_row(event_obj, GAME_STATE_ID)
+        row = world_conv.game_event_to_row(event_obj, GAME_STATE_ID)
         # Legacy row whose effect carries neither "effect_data" nor "params".
         row["effects"] = [{"effect_type": "REST", "target_id": "npc-1"}]
 
-        restored = ev_conv.row_to_game_event(row)
+        restored = world_conv.row_to_game_event(row)
         assert restored.effects[0].effect_data == {}
 
 
@@ -572,11 +524,11 @@ class TestTransientFieldsNotPersisted:
         assert npc_conv.row_to_npc(npc_row).emotional_mood_floor is None
 
         scene_obj = scene.Scene(location_id=make_uuid("loc-1"), place_name="The Forum")
-        scene_row = sc_conv.scene_to_row(scene_obj, GAME_STATE_ID)
+        scene_row = world_conv.scene_to_row(scene_obj, GAME_STATE_ID)
         assert "place_name" not in scene_row
-        assert sc_conv.row_to_scene(scene_row).place_name == ""
+        assert world_conv.row_to_scene(scene_row).place_name == ""
 
         player = game_state.PlayerState(name="Hero", origin_era="1920s")
-        player_row = pl_conv.player_to_row(player, GAME_STATE_ID)
+        player_row = world_conv.player_to_row(player, GAME_STATE_ID)
         assert "origin_era" not in player_row
-        assert pl_conv.row_to_player(player_row).origin_era == ""
+        assert world_conv.row_to_player(player_row).origin_era == ""

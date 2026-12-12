@@ -13,19 +13,14 @@ from cast import (
 from cast import item_generator as item_gen_mod, world_chronicler as world_chronicler_mod
 from cast import narrator as narrator_mod, npc_generator as npc_gen_mod, scene_builder as scene_builder_mod
 from defaults.models import ModelConfig
-from knowledge import graph as graph_mod, memory as memory_mod
+from knowledge import memory as memory_mod
 from llm.factory import create_llm_client
 from models import game_state as gs_mod
 from timeline import event_manager as event_manager_mod
 
 
 class LLMClients(typing.NamedTuple):
-    """LLM clients for the engine roles.
-
-    ``dramaturge`` is optional — callers pass ``None`` when the
-    consistency-oracle feature flag is off so we never pay to build a
-    client we will not use.
-    """
+    """LLM clients for the engine roles; ``dramaturge`` is ``None`` when that feature is off."""
 
     director: typing.Any
     agent: typing.Any
@@ -41,38 +36,28 @@ def create_llm_clients(
     dramaturge_model: ModelConfig | None = None,
 ) -> LLMClients:
     """Create LLM clients for director, agent, narrator, and dramaturge roles."""
-    dramaturge_client = None
-    if dramaturge_model is not None:
-        dramaturge_client = create_llm_client(
-            dramaturge_model,
-            api_key=api_keys.get(dramaturge_model.provider),
-        )
-    return LLMClients(
-        director=create_llm_client(director_model, api_key=api_keys.get(director_model.provider)),
-        agent=create_llm_client(agent_model, api_key=api_keys.get(agent_model.provider)),
-        narrator=create_llm_client(narrator_model, api_key=api_keys.get(narrator_model.provider)),
-        dramaturge=dramaturge_client,
-    )
+    models = (director_model, agent_model, narrator_model, dramaturge_model)
+    # Field order of LLMClients: director, agent, narrator, dramaturge.
+    return LLMClients._make(_client_for(model, api_keys) for model in models)
+
+
+def _client_for(model: ModelConfig | None, api_keys: dict[str, str | None]) -> typing.Any:
+    """Build one role's client with its provider's key; ``None`` model (disabled role) → no client."""
+    if model is None:
+        return None
+    return create_llm_client(model, api_key=api_keys.get(model.provider))
 
 
 def wire_director(
     clients: LLMClients,
     game_state: gs_mod.GameState,
     event_manager: event_manager_mod.EventManager,
-    knowledge_graph: graph_mod.KnowledgeGraph,
     language: str,
-    data_miner: typing.Any | None = None,
-    search_client: typing.Any | None = None,
+    data_miner: data_miner_mod.DataMiner,
 ) -> director_mod.Director:
     """Create the Director with all its agent dependencies.
 
-    When ``clients.dramaturge`` is set, a :class:`Dramaturge` consistency
-    oracle is added to the cast; otherwise the dramaturge stays ``None``
-    and the PlanExecutor skips the post-Narrator review pass entirely.
-
-    ``search_client`` is the configured research backend; it is threaded
-    into the fallback :class:`DataMiner` so a restored session researches
-    through the same provider a fresh game would.
+    ``data_miner`` comes from the caller so fresh and restored games share one search provider (ADR-0007).
     """
     dramaturge: typing.Any | None = None
     if clients.dramaturge is not None:
@@ -82,14 +67,13 @@ def wire_director(
         game_state=game_state,
         event_manager=event_manager,
         memory_manager=memory_mod.MemoryManager(
-            graph=knowledge_graph,
+            graph=game_state.knowledge_graph,
             llm_client=clients.agent,
         ),
         scene_builder=scene_builder_mod.SceneBuilder(llm_client=clients.agent, language=language),
         narrator=narrator_mod.Narrator(llm_client=clients.narrator, language=language),
         npc_generator=npc_gen_mod.NPCGenerator(llm_client=clients.agent, language=language),
-        data_miner=data_miner
-        or data_miner_mod.DataMiner(llm_client=clients.agent, language=language, search_client=search_client),
+        data_miner=data_miner,
         item_generator=item_gen_mod.ItemGenerator(llm_client=clients.agent, language=language),
         world_chronicler=world_chronicler_mod.WorldChronicler(llm_client=clients.agent, language=language),
         dramaturge=dramaturge,
@@ -101,22 +85,17 @@ def wire_director(
 def restore_actors(
     director: director_mod.Director,
     game_state: gs_mod.GameState,
-    knowledge_graph: graph_mod.KnowledgeGraph,
     llm_client: typing.Any,
     language: str,
 ) -> None:
-    """Recreate Actor agents for every NPC already present in game state.
+    """Recreate Actor agents for every NPC in a restored game state.
 
-    Called during ``restore_session`` so that NPCs initialised in prior
-    turns get working Actor agents even though the engine was rebuilt
-    from scratch.  Each NPC is also (re-)registered as a graph node so
-    memory edges created by the MemoryManager have a valid endpoint,
-    even on a freshly rehydrated graph where the NPC node would
-    otherwise be missing.
+    Each NPC is also (re-)registered as a graph node so memory edges have a valid endpoint.
     """
     from cast.actor import Actor
     from knowledge.query import KnowledgeQueryEngine
 
+    knowledge_graph = game_state.knowledge_graph
     for npc_uuid, npc in game_state.npcs.items():
         knowledge_graph.register_actor_node(
             npc_uuid,

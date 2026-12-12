@@ -9,10 +9,7 @@ from typing import Any
 _DEFAULT_APPEARANCE = "unremarkable"
 _DEFAULT_INVENTORY = "nothing of note"
 
-# Verb mapping for :class:`PlayerUtterance`. The action_type strings come
-# from the router's plan and from :class:`models.scene_action_log.SceneActionEntry`
-# entries appended for player actions; unknown values fall through to the
-# generic ``does`` verb so a prompt is always produced.
+# Verb per player action_type; unknown types fall back to ``does``.
 _VERB_BY_ACTION_TYPE: MappingProxyType[str, str] = MappingProxyType(
     {
         "TALK": "says",
@@ -30,18 +27,12 @@ _VERB_BY_ACTION_TYPE: MappingProxyType[str, str] = MappingProxyType(
 )
 _DEFAULT_VERB = "does"
 
-# Verbs whose ``text`` should be quoted as direct speech in the rendered
-# sentence. Anything else is rendered as a description.
+# Verbs whose ``text`` is quoted as direct speech.
 _SPEECH_VERBS: frozenset[str] = frozenset(("says", "snarls", "urges", "claims"))
 
 
 def format_player_appearance(player: Any) -> str:
-    """Return appearance or a fallback so the player_character PromptSection always renders.
-
-    Never returns ``None``. ``cast.scene_log.render_scene_log_entry_body``
-    relies on this: a ``None`` here would silently route a player entry
-    to the bare ``speaker: desc`` fallback in the NPC prompt.
-    """
+    """Return appearance or a fallback; never ``None`` (scene-log rendering relies on it)."""
     return player.appearance or _DEFAULT_APPEARANCE
 
 
@@ -59,22 +50,10 @@ def format_player_inventory(player: Any) -> str:
 
 @dataclass(frozen=True)
 class PlayerUtterance:
-    """Literary rendering of a player action.
+    """Literary rendering of a player action — the single way NPC prompts see what the player did.
 
-    Single source of truth for how a player action is shown to NPCs:
-    the per-turn ``Recent events:`` line, the rendered ``THIS SCENE
-    SO FAR:`` clause, and the summariser transcript at scene end all
-    funnel through :meth:`render`. Bundling appearance directly into
-    the verb sentence ("The 190 cm Slav in dark furs says: ...") gives
-    the LLM the player's identity in the same place it sees the
-    action, instead of as a separate form field. The descriptor is a
-    gender-neutral noun phrase ("The {appearance}"), not "A {appearance}
-    man" — the player's gender is unknown here.
-
-    When ``appearance`` is the :data:`_DEFAULT_APPEARANCE` placeholder
-    the descriptor is dropped — there is no value in saying "the
-    unremarkable one" — and the sentence falls back to ``Player
-    {verb}: {text}``.
+    Appearance goes into the sentence as a gender-neutral "The {appearance}"; the placeholder
+    appearance falls back to ``Player {verb}: {text}``.
     """
 
     appearance: str
@@ -91,11 +70,5 @@ class PlayerUtterance:
 
 
 def render_player_entry(action_type: str, description: str, appearance: str) -> str:
-    """Render a player scene-log entry through :class:`PlayerUtterance`.
-
-    Single source of truth shared by :mod:`cast.npc_turn` (rendered
-    scene history clause) and :mod:`knowledge.scene_consolidation`
-    (summariser transcript) so the literary form stays consistent
-    across surfaces.
-    """
+    """Render a player scene-log entry through :class:`PlayerUtterance`."""
     return PlayerUtterance(appearance=appearance, action_type=action_type, text=description).render()

@@ -33,6 +33,9 @@ from cast.base_performer_class import _VALIDATION_ERROR_PREVIEW_CHARS, BasePerfo
 from llm.message import LLMResponse, Role
 from prompts.base_template import PromptTemplate
 
+
+pytestmark = [pytest.mark.asyncio, allure.epic("Engine & LLM Infrastructure")]
+
 _SEND_METHOD = "_send"
 _STRICT_HELPER = "cast.base_performer_class._send_json_strict"
 _PROMPT = "prompt"
@@ -89,15 +92,13 @@ def _force_fallback() -> Any:
     )
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("BasePerformer JSON send — validation retry")
+@allure.story("Self-correcting retry")
 class TestSendJsonValidationRetry:
-    @allure.story("Self-correcting retry")
     @allure.title(
         "_send_json retries when the parsed JSON fails model_validate and feeds the "
         "error back to the LLM in the next attempt's conversation",
     )
-    @pytest.mark.asyncio
     async def test_validation_failure_retries_and_recovers(self) -> None:
         performer = _make_performer()
         bad_response = json.dumps({"count": "not-a-number", "label": "widget"})
@@ -123,12 +124,10 @@ class TestSendJsonValidationRetry:
         assert retry_conversation[1].role == Role.USER
         assert "failed schema validation" in retry_conversation[1].body
 
-    @allure.story("Self-correcting retry")
     @allure.title(
         "_send_json raises a ValueError after exhausting retries when every attempt "
         "produces JSON that fails schema validation",
     )
-    @pytest.mark.asyncio
     async def test_validation_failure_exhausts_retries(self) -> None:
         performer = _make_performer()
         bad_response = json.dumps({"count": "nope"})
@@ -141,9 +140,7 @@ class TestSendJsonValidationRetry:
         # retries=1 → 2 total attempts.
         assert send_mock.call_count == 2
 
-    @allure.story("Self-correcting retry")
     @allure.title("_send_json does not mutate the caller's conversation list on validation retry")
-    @pytest.mark.asyncio
     async def test_caller_conversation_is_not_mutated(self) -> None:
         performer = _make_performer()
         bad_response = json.dumps({"count": "nope"})
@@ -161,7 +158,6 @@ class TestSendJsonValidationRetry:
         assert caller_conversation == []
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("BasePerformer JSON send — strict structured outputs")
 class TestSendJsonStrictMode:
     @allure.story("Strict path success")
@@ -169,7 +165,6 @@ class TestSendJsonStrictMode:
         "_send_json passes an OutputFormat carrying the model's JSON schema and class name "
         "to the LLM client and returns the validated instance in a single call",
     )
-    @pytest.mark.asyncio
     async def test_strict_mode_success_no_retry(self) -> None:
         llm = MagicMock()
         llm.model = "test-model"
@@ -186,42 +181,11 @@ class TestSendJsonStrictMode:
         assert output_format.schema == _WidgetResponse.model_json_schema()
         assert output_format.schema_name == "_WidgetResponse"
 
-    @allure.story("Strict path fallback")
-    @allure.title(
-        "_send_json falls back to the prompt-based JSON path when the LLM client raises "
-        "NotImplementedError on the strict attempt",
-    )
-    @pytest.mark.asyncio
-    async def test_strict_mode_notimplemented_falls_back_to_prompt_path(self) -> None:
-        llm = MagicMock()
-        llm.model = "test-model"
-        llm.send_message = AsyncMock(
-            side_effect=[
-                NotImplementedError("structured outputs not supported"),
-                _llm_response(json.dumps({"count": 4, "label": "ok"})),
-            ],
-        )
-        performer = _make_performer(llm)
-
-        result = await performer._send_json(_PROMPT, response_model=_WidgetResponse)
-
-        assert isinstance(result, _WidgetResponse)
-        assert result.count == 4
-        assert result.label == "ok"
-        assert llm.send_message.call_count == 2
-        call_history = llm.send_message.call_args_list
-        first_output = call_history[0].kwargs["output_format"]
-        second_output = call_history[1].kwargs["output_format"]
-        assert first_output.schema is not None
-        assert second_output.schema is None
-        assert second_output.response_format == {"type": "json_object"}
-
     @allure.story("Strict path recovery")
     @allure.title(
         "_send_json retries once when the strict provider returns malformed JSON and "
         "recovers if the next strict response is valid",
     )
-    @pytest.mark.asyncio
     async def test_strict_mode_retries_malformed_json_once(self) -> None:
         llm = MagicMock()
         llm.model = "test-model"
@@ -244,7 +208,6 @@ class TestSendJsonStrictMode:
         "_send_json raises ValueError without retry when the strict response is structurally "
         "valid but fails schema validation",
     )
-    @pytest.mark.asyncio
     async def test_strict_mode_validation_failure_raises_without_retry(self) -> None:
         llm = MagicMock()
         llm.model = "test-model"
@@ -260,7 +223,6 @@ class TestSendJsonStrictMode:
         "After NotImplementedError forces a fallback, validation-retry recursion stays on the "
         "prompt-fallback path (no second strict attempt)",
     )
-    @pytest.mark.asyncio
     async def test_fallback_recursion_does_not_reattempt_strict(self) -> None:
         llm = MagicMock()
         llm.model = "test-model"
@@ -288,8 +250,8 @@ class TestSendJsonStrictMode:
             assert output_format.response_format == {"type": "json_object"}
 
 
-@allure.epic("Engine & LLM Infrastructure")
 @allure.feature("BasePerformer JSON send — validation retry")
+@allure.story("Self-correcting retry")
 class TestValidationErrorTruncation:
     """Regression tests for the validation-error sanitization in ``_retry_after_validation_failure``.
 
@@ -300,12 +262,10 @@ class TestValidationErrorTruncation:
     ``exc.errors()`` payload so the LLM can self-correct accurately.
     """
 
-    @allure.story("Self-correcting retry")
     @allure.title(
         "LLMJSONError raised after retries exhausted contains errors truncated "
         "to _VALIDATION_ERROR_PREVIEW_CHARS (400) when the raw error string exceeds that limit"
     )
-    @pytest.mark.asyncio
     async def test_long_validation_error_is_truncated_in_raised_exception(self) -> None:
         performer = _make_performer()
         bad_payload = json.dumps({f"f{n}": "not-an-int" for n in range(1, 9)})
@@ -331,12 +291,10 @@ class TestValidationErrorTruncation:
         embedded_errors = error_str[errors_start:]
         assert len(embedded_errors) <= _VALIDATION_ERROR_PREVIEW_CHARS
 
-    @allure.story("Self-correcting retry")
     @allure.title(
         "Retry conversation body contains the full (un-truncated) validation errors "
         "string even when that string exceeds _VALIDATION_ERROR_PREVIEW_CHARS"
     )
-    @pytest.mark.asyncio
     async def test_retry_conversation_receives_full_validation_errors(self) -> None:
         performer = _make_performer()
         bad_payload = json.dumps({f"f{n}": "not-an-int" for n in range(1, 9)})

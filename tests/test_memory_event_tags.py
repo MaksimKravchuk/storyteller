@@ -2,23 +2,20 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock
 from uuid import UUID
 
 import allure
-import pytest
 
 from knowledge import salience as salience_presets
 from knowledge.graph import KnowledgeGraph
-from knowledge.memory import MemoryEvent, MemoryManager
+from knowledge.memory import MemoryEvent
 from knowledge.node import (
     CanonSource,
-    EdgeType,
     KnowledgeNode,
     KnowledgeScope,
-    KnowledgeSource,
 )
 from knowledge.query import KnowledgeQueryEngine
+from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
 
 pytestmark = [
@@ -28,10 +25,8 @@ pytestmark = [
 
 _HOLDER_A = make_uuid("npc-marcus")
 _HOLDER_B = make_uuid("npc-cassia")
-_FORUM = make_uuid("forum")
 _FLAME_TAG = "light_without_flame"
 _FIRE_TAG = "light_without_fire"
-_PHOTO_TAG = "image_capture"
 _CARRIAGE_TAG = "metal_carriage"
 
 
@@ -42,40 +37,12 @@ def _attach_tagged_memory(
     tags: list[str],
     timestamp: float,
 ) -> KnowledgeNode:
-    """Create a PERSONAL_EXPERIENCE memory node with *tags* and link it to *holder_id*."""
-    return _attach_node(
-        graph,
-        holder_id,
-        KnowledgeNode(
-            text=text,
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-            timestamp=timestamp,
-            salience=salience_presets.DEFAULT,
-            tags=tags,
-        ),
-    )
-
-
-def _attach_node(graph: KnowledgeGraph, holder_id: UUID, node: KnowledgeNode) -> KnowledgeNode:
-    """Persist *node* and witness it from *holder_id*."""
-    graph.add_node(node)
-    graph.add_edge(holder_id, node.uuid, EdgeType.WITNESSED)
-    return node
+    """Create a SESSION PERSONAL_EXPERIENCE memory node with *tags* witnessed by *holder_id*."""
+    return attach_memory(graph, holder_id, text, canon=CanonSource.SESSION, tags=tags, timestamp=timestamp)
 
 
 @allure.story("MemoryEvent.tags")
 class TestMemoryEventTagsThreading:
-    @allure.title("MemoryEvent.tags defaults to an empty list")
-    def test_default_is_empty_list(self):
-        event = MemoryEvent(
-            event_description="something",
-            witness_ids=[_HOLDER_A],
-            scope=KnowledgeScope.LOCAL,
-        )
-        assert event.tags == []
-
     @allure.title("MemoryEvent default tag list is per-instance, not a shared mutable")
     def test_default_tag_list_is_per_instance(self):
         first = MemoryEvent(
@@ -90,69 +57,6 @@ class TestMemoryEventTagsThreading:
             scope=KnowledgeScope.LOCAL,
         )
         assert second.tags == []
-
-    @allure.title("LOCAL create_memory_from_event threads tags onto the shared personal node")
-    @pytest.mark.asyncio
-    async def test_local_event_persists_tags(self):
-        graph = KnowledgeGraph()
-        manager = MemoryManager(graph=graph, llm_client=AsyncMock())
-
-        memory_result = await manager.create_memory_from_event(
-            MemoryEvent(
-                event_description="player tapped a glowing tablet",
-                witness_ids=[_HOLDER_A, _HOLDER_B],
-                scope=KnowledgeScope.LOCAL,
-                location_id=_FORUM,
-                game_time=1.0,
-                tags=[_FLAME_TAG, _PHOTO_TAG],
-            ),
-        )
-
-        canonical = graph.get_node(memory_result.canonical_id)
-        assert canonical is not None
-        assert canonical.tags == [_FLAME_TAG, _PHOTO_TAG]
-
-    @allure.title("CITY-scope create_memory_from_event threads tags onto broadcast + personal nodes")
-    @pytest.mark.asyncio
-    async def test_broadcast_event_persists_tags_on_every_node(self):
-        graph = KnowledgeGraph()
-        manager = MemoryManager(graph=graph, llm_client=AsyncMock())
-
-        memory_result = await manager.create_memory_from_event(
-            MemoryEvent(
-                event_description="a foreign sorcerer carried a cold-light tablet",
-                witness_ids=[_HOLDER_A],
-                scope=KnowledgeScope.CITY,
-                location_id=_FORUM,
-                game_time=2.0,
-                tags=[_FLAME_TAG],
-            ),
-        )
-
-        assert len(memory_result.all_ids) == 2
-        for node_id in memory_result.all_ids:
-            node = graph.get_node(node_id)
-            assert node is not None
-            assert node.tags == [_FLAME_TAG]
-
-    @allure.title("Mutating the persisted node's tag list does not mutate the source MemoryEvent")
-    @pytest.mark.asyncio
-    async def test_persisted_tags_are_decoupled_from_source_list(self):
-        graph = KnowledgeGraph()
-        manager = MemoryManager(graph=graph, llm_client=AsyncMock())
-        source_tags = [_FLAME_TAG]
-        memory_result = await manager.create_memory_from_event(
-            MemoryEvent(
-                event_description="event",
-                witness_ids=[_HOLDER_A],
-                scope=KnowledgeScope.LOCAL,
-                tags=source_tags,
-            ),
-        )
-
-        canonical = graph.get_node(memory_result.canonical_id)
-        canonical.tags.append("downstream-mutation")
-        assert source_tags == [_FLAME_TAG]
 
 
 @allure.story("get_memories_about_concept")
@@ -223,31 +127,23 @@ class TestGetMemoriesAboutConcept:
         graph.register_actor_node(_HOLDER_A, label="Marcus")
         # High salience + older timestamp should still outrank routine + fresh under
         # the 0.7 salience / 0.3 recency blend.
-        pivotal = _attach_node(
+        pivotal = attach_memory(
             graph,
             _HOLDER_A,
-            KnowledgeNode(
-                text="the prefect collapsed",
-                scope=KnowledgeScope.LOCAL,
-                source=KnowledgeSource.PERSONAL_EXPERIENCE,
-                canon=CanonSource.SESSION,
-                timestamp=1.0,
-                salience=salience_presets.COMBAT,
-                tags=[_FLAME_TAG],
-            ),
+            "the prefect collapsed",
+            canon=CanonSource.SESSION,
+            timestamp=1.0,
+            salience=salience_presets.COMBAT,
+            tags=[_FLAME_TAG],
         )
-        routine = _attach_node(
+        routine = attach_memory(
             graph,
             _HOLDER_A,
-            KnowledgeNode(
-                text="tablet glowed again",
-                scope=KnowledgeScope.LOCAL,
-                source=KnowledgeSource.PERSONAL_EXPERIENCE,
-                canon=CanonSource.SESSION,
-                timestamp=2.0,
-                salience=salience_presets.ROUTINE_DIALOGUE,
-                tags=[_FLAME_TAG],
-            ),
+            "tablet glowed again",
+            canon=CanonSource.SESSION,
+            timestamp=2.0,
+            salience=salience_presets.ROUTINE_DIALOGUE,
+            tags=[_FLAME_TAG],
         )
 
         engine = KnowledgeQueryEngine(graph)

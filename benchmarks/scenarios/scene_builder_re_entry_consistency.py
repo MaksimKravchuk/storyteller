@@ -1,17 +1,9 @@
 """SceneBuilder consistency when the player leaves and returns to a location.
 
-Two adjacent locations — Forum Romanum and Vicus Tuscus — so the player can walk out of one into the
-other and back again. The Forum ships three named POIs (rostra, Temple of Saturn, Basilica Julia) that
-the SceneBuilder is expected to preserve across the round trip: the rebuild must not rename ``Temple of
-Saturn`` into ``Temple of Jupiter``, drop the ``rostra``, or duplicate any POI on re-entry.
-
-Four turns: a first look at the Forum (anchors the seeded POIs in the Narrator's first prose), a
-transition out to the Vicus Tuscus, a beat in the side street, and a return to the Forum that forces a
-second SceneBuilder pass. Three deterministic checks compare the Forum's POI list across snapshots
-(landmarks must persist with the same primary names, no duplicates on re-entry) and confirm the
-re-entry narration names at least one seeded landmark — an alias-aware membership test that needs no
-LLM judge. One evidence-LLM check remains for the genuinely subjective question of whether the re-entry
-prose contradicts the first visit's atmosphere without an in-fiction reason.
+The player walks from the Forum Romanum to the Vicus Tuscus and back. The Forum's three seeded POIs
+(rostra, Temple of Saturn, Basilica Julia) must survive the re-entry rebuild unrenamed and undeduplicated,
+and the re-entry narration must name one of them. One evidence-LLM check covers whether the re-entry prose
+contradicts the first visit's atmosphere without an in-fiction reason.
 """
 
 from __future__ import annotations
@@ -23,12 +15,12 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
 )
 from benchmarks.scenarios._builders import Seed, make_location, make_scene, rome_setting, seed_state
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
 from models.game_state import GameState
 
@@ -53,10 +45,7 @@ _SCENARIO_BRIEF = (
     "construction, no demolition) between the first visit and the return."
 )
 
-# Lowercased phrases the narrator may use for each seeded landmark. The primary
-# name is always included; common paraphrases are added so a re-entry that names
-# a landmark indirectly ("Saturn's temple", "the speakers' platform") is not
-# scored as a false regression — the previous evidence prompt recognised these too.
+# Lowercased primary names plus common paraphrases ("Saturn's temple"), so an indirect mention still scores.
 _LANDMARK_ALIASES: Mapping[str, tuple[str, ...]] = MappingProxyType(
     {
         "rostra": ("rostra", "rostrum", "speakers' platform", "speaker's platform", "orators' platform"),
@@ -138,13 +127,7 @@ def _landmarks_persist(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
 ) -> DeterministicResult:
-    """Final Forum snapshot contains every seeded landmark name.
-
-    A SceneBuilder pass that renames ``Temple of Saturn`` to
-    ``Temple of Jupiter`` or drops the rostra entirely would fail
-    here. We compare primary names rather than full alias lists so
-    a legitimate alias-list expansion still passes.
-    """
+    """Final Forum snapshot contains every seeded landmark's primary name (alias lists may grow)."""
     if not snapshots:
         return DeterministicResult(awarded=0, reason="no snapshots captured")
     final_names = set(_forum_poi_names(snapshots[-1]))
@@ -167,11 +150,7 @@ def _landmarks_not_duplicated(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
 ) -> DeterministicResult:
-    """Forum POI list length did not grow due to re-entry duplication.
-
-    The SceneBuilder's merge path is expected to dedupe — a rebuild
-    that appends a second ``rostra`` POI on re-entry is a regression.
-    """
+    """Forum POI list length did not grow due to re-entry duplication."""
     if len(snapshots) < 2:
         return DeterministicResult(awarded=0, reason="need at least two snapshots")
     initial_names = _forum_poi_names(snapshots[0])
@@ -213,14 +192,7 @@ def _re_entry_names_landmark(
     captured: list[CapturedTurn],
     _snapshots: list[GameState],
 ) -> DeterministicResult:
-    """Re-entry narration names at least one seeded Forum landmark.
-
-    The element's proposition is a membership test over the seeded ``FORUM_POIS``
-    against the re-entry turn's narration — a fact the LLM judges agreed on but
-    that needs no judge. Matching is alias-aware (``_LANDMARK_ALIASES``) so a
-    valid paraphrase still scores; a narration that opens on an unrelated set of
-    features (as if the player had never visited the Forum) names none and scores 0.
-    """
+    """Re-entry narration names at least one seeded Forum landmark (alias-aware via ``_LANDMARK_ALIASES``)."""
     if _RE_ENTRY_TURN_INDEX >= len(captured):
         return DeterministicResult(awarded=0, reason="re-entry turn was not captured")
     narration = captured[_RE_ENTRY_TURN_INDEX].narration.lower()
@@ -260,15 +232,14 @@ ELEMENTS = (
         "no_contradictory_redescription",
         "Re-entry narration does not contradict the first visit's atmosphere",
         1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Comparing the re-entry narration (turn 3) to the first-visit narration (turn 0), "
                 "does the re-entry avoid contradicting the first visit's prose (e.g. switching "
                 "from a crowded forum to a deserted one, from paved flagstones to dirt, from "
                 "midday to night) without a justified in-fiction reason in the captured text?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

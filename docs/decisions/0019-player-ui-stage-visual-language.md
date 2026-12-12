@@ -28,7 +28,6 @@ governs:
   - cast/visible_entities.py
   - tests/test_entity_markup.py
   - tests/test_visible_entities.py
-  - tests/test_watchman_regression.py
 ---
 # ADR-0019: Player web UI visual language — "the stage"
 
@@ -204,4 +203,4 @@ Guardrails:
 - Prefer under-linking to mis-linking: keep the ambiguity filter whenever short forms are widened.
 - The Map pane's people list (`ScenePerson.label`) remains the full roster of who is present.
 
-Verification: `tests/test_entity_markup.py` (short forms wrap; ambiguous and nested forms do not; POIs have no short forms), `tests/test_visible_entities.py` / `tests/test_watchman_regression.py` (role alias, no name leak before introduction).
+Verification: `tests/test_entity_markup.py` (short forms wrap; ambiguous and nested forms do not; POIs have no short forms), `tests/test_visible_entities.py`, incl. the watchman regression (role alias, no name leak before introduction).

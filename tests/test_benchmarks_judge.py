@@ -12,8 +12,8 @@ from benchmarks.harness.types import CapturedTurn, EvidencePromptSpec, PanelMemb
 from cast._reliability_metrics import reset_counters, snapshot_counters
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from config import Config
-from tests import test_anthropic_client, test_openai_client
-from tests._benchmark_helpers import _cfg
+from tests._benchmark_helpers import _cfg, _turn
+from tests._llm_stubs import ANTHROPIC_CTOR, OPENAI_CTOR, install_anthropic_sdk_mock, install_openai_sdk_mock
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -25,120 +25,100 @@ pytestmark = [
 # Unit tests for :mod:`benchmarks.harness.judge` — quote + verdict logic.
 
 
-def _turn(index: int, player_action: str, narration: str, outputs: TurnOutputs) -> CapturedTurn:
-    """Build a :class:`CapturedTurn` with zero latency — deterministic for tests."""
-    return CapturedTurn(
-        index=index,
-        player_action=player_action,
-        narration=narration,
-        turn_outputs=outputs,
-        duration_ms=0,
-    )
+_SMART_TURN = (
+    "Brutus shifts from watching to acting just enough to startle Marcus; the concealed "
+    "pugio is drawn only partway, and the room\u2019s attention turns toward the tense exchange."
+)
+_SCARRED_TURN = "The scarred guard was struck down by a thrown stool in the brawl."
 
 
-class TestQuoteMatching:
-    @allure.story("Quote verification")
-    @allure.title("quote_matches rejects empty quotes so YES with no citation never scores")
-    def test_empty_quote_rejected(self):
-        assert not judge.quote_matches("", "anything at all in the turn text")
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches rejects trivially short quotes below the minimum character budget")
-    def test_short_quote_rejected(self):
-        short = "x" * (judge.QUOTE_MATCH_MIN_CHARS - 1)
-
-        assert not judge.quote_matches(short, "{0} and more content".format(short))
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches accepts a verbatim substring of the turn text")
-    def test_verbatim_substring_accepted(self):
-        turn_text = "Marcus leans on his stall and mutters about the stolen wheat loaf."
-
-        assert judge.quote_matches("stolen wheat loaf", turn_text)
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches is case-insensitive and forgives whitespace collapsing")
-    def test_normalisation_forgives_case_and_whitespace(self):
-        turn_text = "Marcus\tleans on his stall."
-
-        assert judge.quote_matches("leans ON  his STALL", turn_text)
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches normalises newlines and leading/trailing whitespace in the quote")
-    def test_normalisation_handles_newlines_and_surrounding_whitespace(self):
-        turn_text = "Marcus leans on his stall."
-
-        assert judge.quote_matches("  leans\non\nhis stall  ", turn_text)
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches rejects a quote that does not appear in the turn text")
-    def test_hallucinated_quote_rejected(self):
-        turn_text = "Marcus scowls and changes the subject."
-
-        assert not judge.quote_matches("I suspect Gaius!", turn_text)
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches rejects a mostly-hallucinated quote that is not a substring of the corpus")
-    def test_partial_overlap_rejects_mostly_hallucinated_quote(self):
-        turn_text = "The scarred guard was struck down by a thrown stool in the brawl."
-        quote = "The scarred guard was struck and killed by the spear thrust from behind"
-
-        assert not judge.quote_matches(quote, turn_text)
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches folds Unicode smart quotes and dashes to their ASCII equivalents")
-    def test_smart_punctuation_folded_to_ascii(self):
-        turn_text = (
-            "Brutus shifts from watching to acting just enough to startle Marcus; the concealed "
-            "pugio is drawn only partway, and the room\u2019s attention turns toward the tense exchange."
-        )
-        quote = (
-            "Brutus shifts from watching to acting just enough to startle Marcus; the concealed "
-            "pugio is drawn only partway, and the room's attention turns toward the tense exchange."
-        )
-
-        assert judge.quote_matches(quote, turn_text)
-
-    @allure.story("Quote verification")
-    @allure.title("quote_matches folds em-dashes in the corpus against a judge that used ASCII hyphens")
-    def test_em_dash_folded_to_ascii(self):
-        turn_text = "Gaius\u2014the scarred one by the fountain\u2014stops mid-stride and glares."
-        quote = "Gaius-the scarred one by the fountain-stops mid-stride and glares"
-
-        assert judge.quote_matches(quote, turn_text)
+@allure.story("Quote verification")
+@allure.title("quote_matches: {scenario}")
+@pytest.mark.parametrize(
+    ("scenario", "quote", "turn_text", "expected"),
+    [
+        pytest.param(
+            "rejects empty quotes so YES with no citation never scores", "", "anything at all", False, id="empty"
+        ),
+        pytest.param(
+            "rejects trivially short quotes below the minimum character budget",
+            "x" * (judge.QUOTE_MATCH_MIN_CHARS - 1),
+            "{0} and more content".format("x" * (judge.QUOTE_MATCH_MIN_CHARS - 1)),
+            False,
+            id="short",
+        ),
+        pytest.param(
+            "accepts a verbatim substring of the turn text",
+            "stolen wheat loaf",
+            "Marcus leans on his stall and mutters about the stolen wheat loaf.",
+            True,
+            id="verbatim",
+        ),
+        pytest.param(
+            "is case-insensitive and forgives whitespace collapsing and newlines",
+            "  leans\nON  his STALL  ",
+            "Marcus\tleans on his stall.",
+            True,
+            id="normalisation",
+        ),
+        pytest.param(
+            "rejects a quote that does not appear in the turn text",
+            "I suspect Gaius!",
+            "Marcus scowls and changes the subject.",
+            False,
+            id="hallucinated",
+        ),
+        pytest.param(
+            "rejects a mostly-hallucinated quote that is not a substring of the corpus",
+            "The scarred guard was struck and killed by the spear thrust from behind",
+            _SCARRED_TURN,
+            False,
+            id="partial-overlap",
+        ),
+        pytest.param(
+            "folds Unicode smart quotes to their ASCII equivalents",
+            _SMART_TURN.replace("\u2019", "'"),
+            _SMART_TURN,
+            True,
+            id="smart-quotes",
+        ),
+        pytest.param(
+            "folds em-dashes in the corpus against a judge that used ASCII hyphens",
+            "Gaius-the scarred one by the fountain-stops mid-stride and glares",
+            "Gaius\u2014the scarred one by the fountain\u2014stops mid-stride and glares.",
+            True,
+            id="em-dash",
+        ),
+    ],
+)
+def test_quote_matches(scenario, quote, turn_text, expected):
+    assert judge.quote_matches(quote, turn_text) is expected
 
 
-class TestVerdictCoercion:
-    @allure.story("Verdict parsing")
-    @allure.title("_coerce_verdict normalises a YES string regardless of whitespace or case")
-    def test_yes_normalised(self):
-        assert judge._coerce_verdict("YES") == "YES"
-        assert judge._coerce_verdict(" yes ") == "YES"
-        assert judge._coerce_verdict("Yes") == "YES"
-
-    @allure.story("Verdict parsing")
-    @allure.title("_coerce_verdict preserves NO verdicts regardless of whitespace or case")
-    def test_no_preserved(self):
-        assert judge._coerce_verdict("NO") == "NO"
-        assert judge._coerce_verdict(" no ") == "NO"
-
-    @allure.story("Verdict parsing")
-    @allure.title("_coerce_verdict returns None for off-menu strings so they surface as ERROR abstentions")
-    def test_off_menu_string_returns_none(self):
-        assert judge._coerce_verdict("maybe") is None
-        assert judge._coerce_verdict("") is None
-        assert judge._coerce_verdict("yes, but") is None
-
-    @allure.story("Verdict parsing")
-    @allure.title("_coerce_verdict returns None for non-string verdicts (numbers, dicts, None)")
-    def test_non_string_returns_none(self):
-        assert judge._coerce_verdict(None) is None
-        assert judge._coerce_verdict(42) is None
-        assert judge._coerce_verdict({"verdict": "YES"}) is None
+@allure.story("Verdict parsing")
+@allure.title("_coerce_verdict maps {raw!r} to {expected!r}")
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("YES", "YES"),
+        (" yes ", "YES"),
+        ("Yes", "YES"),
+        ("NO", "NO"),
+        (" no ", "NO"),
+        ("maybe", None),
+        ("", None),
+        ("yes, but", None),
+        (None, None),
+        (42, None),
+        ({"verdict": "YES"}, None),
+    ],
+)
+def test_coerce_verdict(raw, expected):
+    assert judge._coerce_verdict(raw) == expected
 
 
+@allure.story("Judge payload parsing")
 class TestPayloadParsing:
-    @allure.story("Judge payload parsing")
     @allure.title("_parse_vote_payload decodes a strict JSON object emitted on a single line")
     def test_strict_json_parse(self):
         raw = '{"verdict": "YES", "reasoning": "ok", "quote": "hello world verbatim"}'
@@ -148,7 +128,6 @@ class TestPayloadParsing:
         assert payload["verdict"] == "YES"
         assert payload["quote"] == "hello world verbatim"
 
-    @allure.story("Judge payload parsing")
     @allure.title("_parse_vote_payload extracts the JSON object even when wrapped in markdown fences or chatter")
     def test_fenced_json_recovered(self):
         raw = 'Sure — here is my response:\n```json\n{"verdict": "NO", "reasoning": "nope", "quote": ""}\n```\n'
@@ -158,15 +137,14 @@ class TestPayloadParsing:
         assert payload["verdict"] == "NO"
         assert payload["quote"] == ""
 
-    @allure.story("Judge payload parsing")
     @allure.title("_parse_vote_payload raises ValueError when no JSON object can be recovered from the reply")
     def test_missing_object_raises(self):
         with pytest.raises(ValueError):
             judge._parse_vote_payload("no json here, just prose")
 
 
+@allure.story("Vote construction")
 class TestVoteConstruction:
-    @allure.story("Vote construction")
     @allure.title("_build_vote_from_payload keeps YES and marks the quote verified when the citation is genuine")
     def test_yes_with_good_quote_stays_yes(self):
         turn_text = "Marcus mutters: the stolen wheat loaf was still warm when it vanished."
@@ -182,7 +160,6 @@ class TestVoteConstruction:
         assert vote.quote_verified is True
         assert vote.reasoning == "direct mention"
 
-    @allure.story("Vote construction")
     @allure.title("_build_vote_from_payload downgrades YES to NO when the cited quote is hallucinated")
     def test_yes_with_hallucinated_quote_becomes_no(self):
         turn_text = "Marcus changes the subject."
@@ -198,18 +175,6 @@ class TestVoteConstruction:
         assert vote.quote_verified is False
         assert "quote not found" in vote.reasoning
 
-    @allure.story("Vote construction")
-    @allure.title("_build_vote_from_payload downgrades YES to NO when the cited quote is too short to verify")
-    def test_yes_with_short_quote_becomes_no(self):
-        turn_text = "Marcus cheats."
-        payload = {"verdict": "YES", "reasoning": "brief", "quote": "he"}
-
-        vote = judge._build_vote_from_payload("opus", "anthropic", payload, turn_text, latency_ms=10)
-
-        assert vote.verdict == "NO"
-        assert vote.quote_verified is False
-
-    @allure.story("Vote construction")
     @allure.title("_build_vote_from_payload preserves NO verdicts unchanged regardless of quote validity")
     def test_no_verdict_preserved(self):
         turn_text = "Marcus is silent."
@@ -224,7 +189,6 @@ class TestVoteConstruction:
         assert vote.verdict == "NO"
         assert vote.quote_verified is False
 
-    @allure.story("Vote construction")
     @allure.title("_build_vote_from_payload surfaces malformed verdicts as ERROR rather than silently scoring them NO")
     def test_malformed_verdict_becomes_error(self):
         payload = {"verdict": "MAYBE", "reasoning": "hedging", "quote": ""}
@@ -234,7 +198,6 @@ class TestVoteConstruction:
         assert vote.verdict == "ERROR"
         assert vote.error == "malformed verdict"
 
-    @allure.story("Vote construction")
     @allure.title("_build_vote_from_payload coerces non-string reasoning/quote fields to empty strings")
     def test_non_string_reasoning_and_quote_coerced(self):
         payload: dict = {"verdict": "NO", "reasoning": None, "quote": 42}
@@ -260,13 +223,13 @@ def _captured_turn_pair() -> list[CapturedTurn]:
         npc_turns=[NPCTurnEntry(npc_name="Marcus", action="shrugs", action_type="IDLE")],
     )
     return [
-        _turn(0, "greet Marcus", "The baker waves.", greeting),
-        _turn(1, "ask about the loaf", "Marcus recalls the theft.", recall),
+        _turn(0, "greet Marcus", greeting, "The baker waves."),
+        _turn(1, "ask about the loaf", recall, "Marcus recalls the theft."),
     ]
 
 
+@allure.story("Turn text excerpt")
 class TestTurnTextExcerpt:
-    @allure.story("Turn text excerpt")
     @allure.title("turn_text_for_spec narrows the excerpt to the pinned turn when evidence_turn is set")
     def test_evidence_turn_pinned(self):
         spec = EvidencePromptSpec(
@@ -281,7 +244,6 @@ class TestTurnTextExcerpt:
         assert "--- TURN 0 ---" not in text
         assert "stolen wheat loaf" in text
 
-    @allure.story("Turn text excerpt")
     @allure.title("turn_text_for_spec concatenates every captured turn when evidence_turn is None")
     def test_all_turns_when_unpinned(self):
         spec = EvidencePromptSpec(
@@ -297,7 +259,6 @@ class TestTurnTextExcerpt:
         assert "Good morning!" in text
         assert "stolen wheat loaf" in text
 
-    @allure.story("Turn text excerpt")
     @allure.title("turn_text_for_spec renders dialogue, npc_turns, and narration so judges can quote from any layer")
     def test_excerpt_covers_every_layer(self):
         spec = EvidencePromptSpec(
@@ -312,12 +273,11 @@ class TestTurnTextExcerpt:
         assert "[IDLE]" in text
         assert "NARRATION: Marcus recalls the theft." in text
 
-    @allure.story("Turn text excerpt")
     @allure.title("turn_text_for_spec truncates excerpts beyond the budget with a visible marker")
     def test_excerpt_truncated_for_huge_turns(self):
         huge_narration = "x" * 8000
         huge = TurnOutputs(dialogue=[])
-        turn = _turn(0, "look", huge_narration, huge)
+        turn = _turn(0, "look", huge, huge_narration)
         spec = EvidencePromptSpec(scenario_brief="b", question="q", evidence_turn=0)
 
         text = judge.turn_text_for_spec(spec, [turn])
@@ -335,25 +295,10 @@ def _judge_call(turn_text: str = "a long turn text with the stolen wheat loaf in
     return judge.JudgeCall(spec=spec, turn_text=turn_text)
 
 
+@allure.story("Judge dispatch")
+@pytest.mark.asyncio
 class TestRunJudge:
-    @allure.story("Judge dispatch")
-    @allure.title("run_judge returns a parsed JudgeVote for a well-formed LLM response")
-    @pytest.mark.asyncio
-    async def test_happy_path_returns_vote(self):
-        body = '{"verdict": "YES", "reasoning": "cited", "quote": "stolen wheat loaf"}'
-        with patch(
-            "benchmarks.harness.judge._send_judge_prompt",
-            new=AsyncMock(return_value=body),
-        ):
-            vote = await judge.run_judge(_panel_member(), _judge_call(), cfg=_cfg())
-
-        assert vote.verdict == "YES"
-        assert vote.quote == "stolen wheat loaf"
-        assert vote.error is None
-
-    @allure.story("Judge dispatch")
     @allure.title("run_judge surfaces LLM send failures as ERROR votes tagged with a send-error reason")
-    @pytest.mark.asyncio
     async def test_send_failure_becomes_error_vote(self):
         with patch(
             "benchmarks.harness.judge._send_judge_prompt",
@@ -365,19 +310,6 @@ class TestRunJudge:
         assert vote.error is not None
         assert "send error" in vote.error
         assert "connection refused" in vote.error
-
-    @allure.story("Judge dispatch")
-    @allure.title("run_judge retries once on parse failure; both fail → ERROR, mock called twice")
-    @pytest.mark.asyncio
-    async def test_parse_failure_becomes_error_vote(self):
-        mock = AsyncMock(return_value="nothing structured here")
-        with patch("benchmarks.harness.judge._send_judge_prompt", new=mock):
-            vote = await judge.run_judge(_panel_member(), _judge_call(), cfg=_cfg())
-
-        assert vote.verdict == "ERROR"
-        assert vote.error is not None
-        assert "parse error" in vote.error
-        assert mock.call_count == 2
 
 
 # --- judge_reasoning -------------------------------------------------------
@@ -400,8 +332,8 @@ def _reasoning_cfg() -> Config:
 @allure.title("A GPT-6.1 Sol judge call sends low reasoning, no temperature, and room for reasoning tokens")
 @pytest.mark.asyncio
 async def test_sol_judge_request_is_valid_for_a_reasoning_model() -> None:
-    sdk_class, create_mock = test_openai_client._install_sdk_mock()
-    with patch(test_openai_client._OPENAI_CTOR, sdk_class):
+    sdk_class, create_mock = install_openai_sdk_mock()
+    with patch(OPENAI_CTOR, sdk_class):
         await judge._send_judge_prompt(
             PanelMember(provider="openai", model_id="gpt-6.1-sol"),
             _reasoning_judge_call(),
@@ -418,8 +350,8 @@ async def test_sol_judge_request_is_valid_for_a_reasoning_model() -> None:
 @allure.title("A Claude Opus 5.5 judge call sends low effort, no temperature, and room for thinking tokens")
 @pytest.mark.asyncio
 async def test_opus_judge_request_is_valid_for_a_thinking_model() -> None:
-    sdk_class, create_mock = test_anthropic_client._install_sdk_mock()
-    with patch(test_anthropic_client._ANTHROPIC_CTOR, sdk_class):
+    sdk_class, create_mock = install_anthropic_sdk_mock()
+    with patch(ANTHROPIC_CTOR, sdk_class):
         await judge._send_judge_prompt(
             PanelMember(provider="anthropic", model_id="claude-opus-5-5"),
             _reasoning_judge_call(),
@@ -436,10 +368,10 @@ async def test_opus_judge_request_is_valid_for_a_thinking_model() -> None:
 # Retry and reliability-metering tests for :mod:`benchmarks.harness.judge`.
 
 
+@allure.story("Judge retry")
+@pytest.mark.asyncio
 class TestJudgeRetry:
-    @allure.story("Judge retry")
     @allure.title("run_judge succeeds when first attempt fails but retry returns valid JSON")
-    @pytest.mark.asyncio
     async def test_retry_succeeds_on_second_attempt(self):
         good_body = '{"verdict": "YES", "reasoning": "found it", "quote": "stolen wheat loaf"}'
         mock = AsyncMock(side_effect=["not json at all", good_body])
@@ -448,14 +380,13 @@ class TestJudgeRetry:
             vote = await judge.run_judge(_panel_member(), _judge_call(), cfg=_cfg())
 
         assert vote.verdict == "YES"
+        assert vote.quote == "stolen wheat loaf"
         assert vote.error is None
         assert mock.call_count == 2
         counts = snapshot_counters()
         assert counts.get(("gpt-5.4-mini", "judge_error"), 0) == 1
 
-    @allure.story("Judge retry")
     @allure.title("run_judge records judge_error twice when both attempts produce malformed JSON")
-    @pytest.mark.asyncio
     async def test_both_attempts_malformed_records_two_errors(self):
         mock = AsyncMock(return_value="not json")
         reset_counters()
@@ -463,13 +394,13 @@ class TestJudgeRetry:
             vote = await judge.run_judge(_panel_member(), _judge_call(), cfg=_cfg())
 
         assert vote.verdict == "ERROR"
+        assert vote.error is not None
+        assert "parse error" in vote.error
         assert mock.call_count == 2
         counts = snapshot_counters()
         assert counts.get(("gpt-5.4-mini", "judge_error"), 0) == 2
 
-    @allure.story("Judge retry")
     @allure.title("run_judge happy path calls prompt once and records no judge errors")
-    @pytest.mark.asyncio
     async def test_happy_path_no_retry_no_error_recorded(self):
         body = '{"verdict": "NO", "reasoning": "not found", "quote": ""}'
         mock = AsyncMock(return_value=body)

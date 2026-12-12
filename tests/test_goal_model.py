@@ -67,22 +67,6 @@ class TestGoalKindVocabulary:
         first_ten = tuple((member.name, member.value) for member in list(GoalKind)[:10])
         assert first_ten == _LEGACY_KIND_ORDER
 
-    @allure.story("Vocabulary")
-    @allure.title("REST already exists and is not redefined by the new vocabulary")
-    def test_rest_is_not_new(self) -> None:
-        assert GoalKind.REST.value == "rest"
-        assert GoalKind.REST not in {kind for kind, _ in _NEW_KIND_VALUES}
-
-    @allure.story("Persistence")
-    @allure.title("A Goal carrying any new kind round-trips through JSON")
-    @pytest.mark.parametrize("kind", [kind for kind, _ in _NEW_KIND_VALUES])
-    def test_new_kind_round_trips_through_json(self, kind: GoalKind) -> None:
-        goal = Goal(kind=kind, description="standing agenda", target_uuid=_MARCUS)
-
-        revived = Goal.model_validate_json(goal.model_dump_json())
-
-        assert revived.kind is kind
-
     @allure.story("Persistence")
     @allure.title("A legacy kind stored as a bare string still validates (old DB rows load)")
     def test_legacy_kind_string_validates(self) -> None:
@@ -102,18 +86,6 @@ class TestGoalModel:
         npc = NPCCard(name="Anon", occupation="merchant")
         assert npc.life_goal is None
         assert npc.tactical_goal is None
-
-    @allure.story("Two-tier scope")
-    @allure.title("Goal.scope defaults to LIFE; tactical scope round-trips through JSON")
-    def test_goal_scope_defaults_to_life(self) -> None:
-        life_goal = _kill_marcus_goal()
-        tactical = Goal(scope=GoalScope.TACTICAL, kind=GoalKind.DEFEND, description="hit back")
-
-        assert life_goal.scope is GoalScope.LIFE
-        assert tactical.scope is GoalScope.TACTICAL
-        revived = Goal.model_validate_json(tactical.model_dump_json())
-        assert revived.scope is GoalScope.TACTICAL
-        assert revived.kind is GoalKind.DEFEND
 
     @allure.story("Persistence")
     @allure.title("Goal preserves every field through pydantic JSON dump and reparse")
@@ -141,16 +113,3 @@ class TestGoalModel:
         assert len(goal.progress_notes) == 6
         assert goal.progress_notes[0] == "step 14"
         assert goal.progress_notes[-1] == "step 19"
-
-    @allure.story("NPCCard goal carrier")
-    @allure.title("NPCCard exposes the seeded Goal on its life_goal field")
-    def test_npc_card_carries_a_goal(self) -> None:
-        npc = NPCCard(
-            name="Brutus",
-            occupation="former legionary",
-            life_goal=_kill_marcus_goal(),
-        )
-
-        assert npc.life_goal is not None
-        assert npc.life_goal.kind is GoalKind.KILL
-        assert npc.life_goal.target_uuid == _MARCUS

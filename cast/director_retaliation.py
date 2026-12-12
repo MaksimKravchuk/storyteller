@@ -7,7 +7,6 @@ from typing import Any, NamedTuple
 from uuid import UUID
 
 from cast.dice import (
-    ContestOutcome,
     ContestRoll,
     ContestType,
     aggression_roll_to_dict,
@@ -15,12 +14,9 @@ from cast.dice import (
     roll_aggression,
     roll_contest,
 )
-from cast.director_context import get_location_name
-from cast.known_npcs import apply_revealed_reply
+from cast.director_dialogue_helpers import actor_reply_entry, combat_status_hint
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
-
-_KEY_GAME_STATE = "game_state"
 
 
 class RetaliationWork(NamedTuple):
@@ -29,8 +25,6 @@ class RetaliationWork(NamedTuple):
     npc: Any
     actor: Any
     retaliation_input: str
-    aggression: Any
-    contest_roll: ContestRoll
 
 
 class _RetaliationGates(NamedTuple):
@@ -54,21 +48,12 @@ class RetaliationHandler:
         skip_uuids: set[UUID] | None = None,
         force_uuids: set[UUID] | None = None,
     ) -> list[dict[str, Any]]:
-        """Check if any NPC whose mood changed wants to attack.
+        """Roll aggression for NPCs whose mood changed and return their Actor retaliation entries.
 
-        ``skip_uuids`` lists NPCs whose dialogue call already resolved a
-        combat contest this turn — their mood flip is a direct consequence
-        of the combat the Actor already narrated, so a second retaliation
-        prompt would be redundant. Typically populated from
-        :meth:`DialogueHandler.handle_dialogue`'s combat-engaged set.
-
-        ``force_uuids`` lists NPCs whose aggression should roll even when
-        their mood did not change during dialogue — used when the Director
-        has already mechanically raised their hostility above the
-        retaliation threshold. Without this, a repeat assault on an
-        already-"threatened" guard would never get an offensive counter:
-        the floor mood was set on a prior turn, so the current turn's
-        mood-delta is zero.
+        ``skip_uuids``: NPCs whose dialogue already resolved a combat contest (a
+        second prompt would be redundant). ``force_uuids``: NPCs the Director pushed
+        past the threshold, rolled even with no mood delta — otherwise a repeat
+        assault on an already-"threatened" guard never gets a counter-attack.
         """
         skip = skip_uuids or set()
         gates = _RetaliationGates(
@@ -79,16 +64,13 @@ class RetaliationHandler:
         work_items = self._collect_work(skip, gates)
         return list(
             await asyncio.gather(
-                *(_execute_retaliation(wi, self._gs) for wi in work_items),
+                # npc_uuid on each entry pins summarize_retaliations' memory to the retaliator
+                *(actor_reply_entry(wi.actor, wi.npc, wi.retaliation_input, self._gs) for wi in work_items),
             )
         )
 
     def _seed_retaliated_names(self, skip: set[UUID]) -> set[str]:
-        """Pre-populate the dedup set with skipped NPCs' display names.
-
-        Guarantees that duplicate-name twins (e.g. two "guards") also skip
-        the retaliation phase when one of them was already combat-engaged.
-        """
+        """Pre-seed the dedup set with skipped NPCs' names so same-name twins also skip."""
         retaliated_names: set[str] = set()
         for skipped_uuid in skip:
             skipped_npc = self._gs.npcs.get(skipped_uuid)
@@ -144,17 +126,11 @@ def _build_retaliation_work(
         {**contest_roll_to_dict(contest_roll), "npc_name": npc.name},
         npc_id=npc_uuid,
     )
-    return RetaliationWork(npc, actor, _format_retaliation_input(npc.name, contest_roll), aggression, contest_roll)
+    return RetaliationWork(npc, actor, _format_retaliation_input(npc.name, contest_roll))
 
 
 def _format_retaliation_input(npc_name: str, contest_roll: ContestRoll) -> str:
     """Build the Actor prompt text for an NPC retaliation."""
-    status_hint = ""
-    if contest_roll.outcome in (ContestOutcome.ACTOR_SUCCEEDS, ContestOutcome.ACTOR_DOMINATES):
-        status_hint = (
-            "\nThe NPC is injured. Update their physical status to reflect the injury. "
-            "Append [STATUS: <description>] at the end of your response."
-        )
     return (
         "{0} retaliates against the player!\n\n"
         "[DICE ROLL: player {1} vs "
@@ -168,41 +144,5 @@ def _format_retaliation_input(npc_name: str, contest_roll: ContestRoll) -> str:
         contest_roll.target_roll,
         contest_roll.target_bonus,
         contest_roll.description,
-        status_hint,
+        combat_status_hint(contest_roll.outcome),
     )
-
-
-async def _execute_retaliation(work: RetaliationWork, game_state: GameState) -> dict[str, Any]:
-    """Execute a single NPC retaliation and return the result entry.
-
-    The returned dict carries an ``npc_uuid`` key alongside the
-    player-facing fields. ``turn_outputs.DialogueEntry`` silently
-    drops the extra, while :meth:`DialogueHandler.summarize_retaliations`
-    reads it to pin the WITNESSED memory node to the retaliating NPC.
-    """
-    reply = await work.actor.execute(
-        input_data=work.retaliation_input,
-        context={
-            "npc": work.npc,
-            _KEY_GAME_STATE: game_state,
-            "location_name": get_location_name(work.npc.location_id, game_state),
-        },
-    )
-    apply_revealed_reply(reply, work.npc.uuid, game_state)
-    return {
-        "npc_uuid": work.npc.uuid,
-        "npc_name": work.npc.name,
-        "response": reply.text,
-        "is_retaliation": "true",
-        "aggression_roll": "d20: {0} vs threshold {1} (mood: {2}) → attacks".format(
-            work.aggression.roll,
-            work.aggression.threshold,
-            work.aggression.mood,
-        ),
-        "combat_roll": "d20: player {0} vs NPC {1}+{2} → {3}".format(
-            work.contest_roll.actor_roll,
-            work.contest_roll.target_roll,
-            work.contest_roll.target_bonus,
-            work.contest_roll.outcome.value,
-        ),
-    }

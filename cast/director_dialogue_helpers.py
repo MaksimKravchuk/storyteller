@@ -8,7 +8,7 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast import dice as dice_mod
+from cast import dice as dice_mod, director_context, known_npcs
 from cast.dice import (
     ContestOutcome,
     ContestRoll,
@@ -84,7 +84,7 @@ def _format_contest_text(
     )
 
 
-def _combat_status_hint(outcome: ContestOutcome) -> str:
+def combat_status_hint(outcome: ContestOutcome) -> str:
     """Return a status-update hint when the target is injured in combat."""
     if outcome in (ContestOutcome.ACTOR_SUCCEEDS, ContestOutcome.ACTOR_DOMINATES):
         return (
@@ -103,10 +103,8 @@ def build_contested_action(
 ) -> tuple[str, ContestRoll | None]:
     """Build action text and optional contest roll for an NPC interaction.
 
-    If *is_aggressive* is True, a combat contest is rolled (takes priority).
-    If *contest_info* is provided (``{"type": "...", "target": "..."}``),
-    a contest of the specified type is rolled.
-    Otherwise, plain text is returned with no roll.
+    Aggression rolls COMBAT (takes priority); else ``contest_info``
+    (``{"type": ..., "target": ...}``) picks the type; else no roll.
     """
     if is_aggressive:
         return _roll_and_format(player_action, npc, ContestType.COMBAT, default_skill=3, _rng=_rng)
@@ -132,7 +130,7 @@ def _roll_and_format(
     """Roll a contest and format the action text with the result."""
     _actor_attr, target_attr = dice_mod.CONTEST_SKILL_MAP[contest_type]
     contest_roll = roll_contest(contest_type, 0, npc.get_attribute(target_attr, default_skill), _rng=_rng)
-    status_hint = _combat_status_hint(contest_roll.outcome) if contest_type == ContestType.COMBAT else ""
+    status_hint = combat_status_hint(contest_roll.outcome) if contest_type == ContestType.COMBAT else ""
     record_turn_event(
         "dice_contest",
         {
@@ -145,6 +143,24 @@ def _roll_and_format(
     return _format_contest_text(player_action, contest_roll, status_hint), contest_roll
 
 
+async def actor_reply_entry(actor: Any, npc: Any, input_data: str, game_state: GameState) -> dict[str, Any]:
+    """Run one Actor call for *npc*, apply its ``[REVEALED:]`` names, and build the result entry.
+
+    Shared by dialogue and retaliation; ``npc_uuid`` feeds the Narrator's
+    known-name gate and pins retaliation memories to the speaker.
+    """
+    reply = await actor.execute(
+        input_data=input_data,
+        context={
+            "npc": npc,
+            "game_state": game_state,
+            "location_name": director_context.get_location_name(npc.location_id, game_state),
+        },
+    )
+    known_npcs.apply_revealed_reply(reply, npc.uuid, game_state)
+    return {"npc_uuid": npc.uuid, "npc_name": npc.name, "response": reply.text}
+
+
 def format_dialogue_summary_pairs(
     work_items: list[tuple[Any, Any, str, ContestRoll | None]],
     dialogue_entries: list[dict[str, str]],
@@ -153,10 +169,7 @@ def format_dialogue_summary_pairs(
 ) -> list[DialoguePair]:
     """Build ``(npc_id, log, slots)`` :data:`DialoguePair`s for the memory summariser.
 
-    Each pair carries the NPC id, the raw transcript, and structured
-    slots (subject = NPC name, object = player name, action = ``said``).
-    The slots are deterministic from the speaker/listener pair so the
-    memory summariser only needs to generate the free-text summary.
+    Slots are deterministic (NPC said to player), so the summariser only writes free text.
     """
     return [
         (
@@ -183,9 +196,7 @@ def append_conversation_history(
 ) -> None:
     """Append the bare player utterance + NPC reply to each NPC's persisted log.
 
-    Bare ``player_action`` is used (not the contest-wrapped ``action_text``
-    seen by the Actor LLM) so the persisted history matches the
-    role/content shape the benchmark fixture and the JSONB column expect.
+    Uses the bare action, not the contest-wrapped Actor text, to match the stored role/content shape.
     """
     for work_item, entry in zip(work_items, dialogue_entries):
         npc = work_item[0]

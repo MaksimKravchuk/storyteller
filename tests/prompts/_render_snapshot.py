@@ -16,6 +16,7 @@ import importlib
 import inspect
 import json
 import pkgutil
+import re
 import string
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
@@ -25,6 +26,8 @@ from prompts.base_template import PromptSection, PromptTemplate
 GOLDEN_PATH = Path(__file__).with_name("render_golden.json")
 _LANGUAGES = ("English", "Russian", "Esperanto", "ru", "")
 _FORMATTER = string.Formatter()
+_NON_WORD = re.compile(r"\W")
+Pair = tuple[str, str]
 
 
 def _placeholders(text: str) -> set[str]:
@@ -143,9 +146,24 @@ def build_snapshot() -> dict[str, str]:
     return out
 
 
+def _member_of(key: str) -> str:
+    """``module.member`` prefix of a snapshot key (members are identifiers)."""
+    module, _, rest = key.partition(".")
+    member = _NON_WORD.split(rest, maxsplit=1)[0]
+    return f"{module}.{member}"
+
+
 def hash_snapshot(snapshot: dict[str, str]) -> dict[str, str]:
-    """Map each snapshot key to the SHA-256 of its exact text."""
-    return {key: hashlib.sha256(text.encode()).hexdigest() for key, text in snapshot.items()}
+    """Map each ``module.member`` to the SHA-256 of all its sorted ``(key, exact text)`` pairs."""
+    groups: dict[str, list[Pair]] = {}
+    for key, text in snapshot.items():
+        groups.setdefault(_member_of(key), []).append((key, text))
+    return {
+        member: hashlib.sha256(
+            json.dumps(sorted(items), ensure_ascii=False, separators=(",", ":")).encode(),
+        ).hexdigest()
+        for member, items in groups.items()
+    }
 
 
 if __name__ == "__main__":

@@ -1,12 +1,6 @@
 """Admin read-only query helpers for GameRepository.
 
-Also holds per-session AI-model aggregation (``fetch_session_models``) and
-the reliability aggregation (``reliability_aggregates``), which reads
-``turn_events`` rows where ``event_type = 'reliability_snapshot'`` and sums
-the per-``(agent, event_type)`` counters stored in ``payload.counters`` (a
-JSON array of ``{agent, event_type, count}`` records), grouped by a time
-window (24 h / 7 d / 30 d). No DB migration required — the snapshot
-piggybacks on the existing ``turn_events.payload`` JSONB column per ADR-0002.
+Reliability snapshots piggyback on the ``turn_events.payload`` JSONB column (ADR-0002).
 """
 
 from __future__ import annotations
@@ -19,6 +13,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import repo_admin_helpers as helpers, repo_admin_users, tables as tbl
+from db.repo_loader import rows_for_game_state
 
 _COL_ID = "id"
 _DAYS_IN_MONTH = 30
@@ -53,22 +48,12 @@ _RELIABILITY_QUERY = text(
 
 async def fetch_events(session: AsyncSession, session_id: str) -> list[dict]:
     """Get all events for a session."""
-    return await helpers.joined_rows(
-        session,
-        tbl.game_events,
-        session_id,
-        tbl.game_events.c.scheduled_at,
-    )
+    return await helpers.joined_rows(session, tbl.game_events, session_id, order_col=tbl.game_events.c.scheduled_at)
 
 
 async def fetch_scenes(session: AsyncSession, session_id: str) -> list[dict]:
     """Get all scenes (including historical) for a session."""
-    return await helpers.joined_rows(
-        session,
-        tbl.scenes,
-        session_id,
-        tbl.scenes.c.scene_number,
-    )
+    return await helpers.joined_rows(session, tbl.scenes, session_id, order_col=tbl.scenes.c.scene_number)
 
 
 async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
@@ -78,17 +63,13 @@ async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
     game_state_id = (await session.execute(gs_id_stmt)).scalar()
     if not game_state_id:
         return {"nodes": [], "edges": []}
-    nodes = await helpers.joined_rows_by_gs(session, tbl.knowledge_nodes, game_state_id)
-    edges = await helpers.joined_rows_by_gs(session, tbl.knowledge_edges, game_state_id)
+    nodes = await rows_for_game_state(session, tbl.knowledge_nodes, game_state_id)
+    edges = await rows_for_game_state(session, tbl.knowledge_edges, game_state_id)
     return {"nodes": nodes, "edges": edges}
 
 
 async def fetch_session_models(session: AsyncSession, session_id: str) -> list[dict]:
-    """Return distinct ``(agent_name, model, calls)`` rows for a session.
-
-    Reads from ``ai_call_logs`` so the report reflects what was really
-    dispatched — not what admin-settings overrides would imply today.
-    """
+    """Return distinct ``(agent_name, model, calls)`` rows actually dispatched for a session."""
     call_count = func.count().label("calls")
     stmt = (
         select(
@@ -129,13 +110,7 @@ async def reliability_aggregates(
     session: AsyncSession,
     window: str = _DEFAULT_WINDOW,
 ) -> list[dict[str, object]]:
-    """Return aggregated reliability counters for the given time window.
-
-    Returns a list of ``{agent, event_type, total}`` dicts sorted by
-    ``(agent, event_type)``. Empty list when no snapshots exist.
-    ``window`` must be one of ``"24h"``, ``"7d"``, ``"30d"``; unknown
-    values fall back to ``"24h"``.
-    """
+    """Return ``{agent, event_type, total}`` reliability counters for a window (unknown → ``"24h"``)."""
     since = _window_start(window)
     query_result = await session.execute(_RELIABILITY_QUERY, {"since": since})
     return [_to_row(row) for row in query_result.mappings()]
@@ -146,10 +121,6 @@ class AdminQueries:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
-        # Bind the knowledge-graph fetcher as an attribute so its logic
-        # lives as a module-level function (usable without a class
-        # instance from tests & helpers) while admin code can still
-        # ``await repo.admin.get_knowledge_graph(sid)``.
         self.get_knowledge_graph = partial(fetch_knowledge_graph, session)
         self.list_users = partial(repo_admin_users.list_users, session)
         self.get_user_detail = partial(repo_admin_users.get_user_detail, session)
@@ -165,16 +136,7 @@ class AdminQueries:
         """List sessions with basic game info, optionally filtered by player identity."""
         stmt = (
             select(
-                tbl.sessions.c.id,
-                tbl.sessions.c.web_player_id,
-                tbl.sessions.c.state,
-                tbl.sessions.c.language,
-                tbl.sessions.c.title,
-                tbl.sessions.c.created_at,
-                tbl.sessions.c.updated_at,
-                tbl.game_states.c.turn_count,
-                tbl.game_states.c.game_clock,
-                tbl.game_states.c.game_time,
+                *repo_admin_users.SESSION_SUMMARY_COLUMNS,
                 tbl.accounts.c.id.label("account_id"),
                 tbl.accounts.c.email.label("account_email"),
                 tbl.settings.c.name.label("setting"),

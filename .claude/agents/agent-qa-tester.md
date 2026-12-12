@@ -54,7 +54,7 @@ For every class: report `none` explicitly if you checked and found nothing — a
 
 ### 1. Semantic determinism / tool-selection stability
 
-Surface: `cast/director_routing.py` (the routing classifier), `cast/director_tools.py` (the `Plan` taxonomy), any prompt in `prompts/` that the router system prompt is built from.
+Surface: `cast/director_routing.py` (the routing classifier), `cast/schemas/action_plan.py` (the `Plan` taxonomy), any prompt in `prompts/` that the router system prompt is built from.
 
 Check:
 
@@ -67,7 +67,7 @@ Tool-call **shape** (does the executor handle every Plan?) is `qa-tester`'s clas
 
 ### 2. Tool-selection appropriateness (ambiguity & ClarificationRequest)
 
-Surface: `cast/director_routing.py`, `cast/director_tools.py:ClarificationRequest`.
+Surface: `cast/director_routing.py`, `cast/schemas/action_plan.py:ClarificationRequest`.
 
 Check:
 

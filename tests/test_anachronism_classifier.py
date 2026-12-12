@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from cast.anachronism import AnachronismClassifier, SEED_CONCEPT_IDENTIFIERS
-from cast.schemas.anachronism import AnachronismAssessment
+from cast.schemas.responses import AnachronismAssessment
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.setting import Setting
@@ -97,9 +97,9 @@ class TestAnachronismPrompt:
 
 
 @allure.story("Async invocation")
+@pytest.mark.asyncio
 class TestAnachronismClassifier:
     @allure.title("Classifier short-circuits to a neutral assessment when no origin era is supplied")
-    @pytest.mark.asyncio
     async def test_no_origin_era_returns_neutral_without_llm(self) -> None:
         classifier = AnachronismClassifier(llm_client=AsyncMock())
         send_json = AsyncMock()
@@ -114,7 +114,6 @@ class TestAnachronismClassifier:
         send_json.assert_not_called()
 
     @allure.title("Classifier can be invoked asynchronously and sends setting context to the LLM")
-    @pytest.mark.asyncio
     async def test_classifier_invokes_llm_with_setting_context(self) -> None:
         expected = AnachronismAssessment(
             strangeness_score=9,

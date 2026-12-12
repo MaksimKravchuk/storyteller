@@ -14,27 +14,27 @@ from timeline.event import EventEffect
 
 if TYPE_CHECKING:
     from knowledge.graph import KnowledgeGraph
-    from models.game_state import GameState
+    from models.game_state import GameState, NPCCard
 
 _KEY_NPC_ID = "npc_id"
 
 
-def _apply_add_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
+def _target_npc(game_state: GameState, effect: EventEffect) -> NPCCard | None:
+    """Resolve ``effect_data["npc_id"]`` (falling back to ``target_id`` only when the key is absent)."""
     npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
+    return None if npc_id is None else game_state.npcs.get(npc_id)
+
+
+def _apply_add_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
+    npc = _target_npc(game_state, effect)
     inventory_item = effect.effect_data.get("item", "")
-    if npc_id is None:
-        return
-    npc = game_state.npcs.get(npc_id)
     if npc and inventory_item:
         npc.add_item_to_inventory(inventory_item)
 
 
 def _apply_remove_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
-    npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
+    npc = _target_npc(game_state, effect)
     inventory_item = effect.effect_data.get("item", "")
-    if npc_id is None:
-        return
-    npc = game_state.npcs.get(npc_id)
     if npc and inventory_item and inventory_item in npc.inventory:
         npc.remove_item_from_inventory(inventory_item)
 
@@ -69,11 +69,8 @@ def _apply_change_attribute(game_state: GameState, _graph: KnowledgeGraph, effec
 
 
 def _apply_change_status(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
-    npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
+    npc = _target_npc(game_state, effect)
     new_status = effect.effect_data.get("status", "")
-    if npc_id is None:
-        return
-    npc = game_state.npcs.get(npc_id)
     if npc and new_status:
         npc.physical_status = new_status
 
@@ -138,9 +135,7 @@ def _apply_remove_npc(game_state: GameState, graph: KnowledgeGraph, effect: Even
     npc = game_state.npcs.get(npc_id)
     if not npc:
         return
-    # Run preservation BEFORE mutation: once the NPC is popped and
-    # their location cleared, the rumor-scope walker has no anchor
-    # to resolve same-city listeners and the memories silently rot.
+    # Preserve BEFORE mutation: afterwards there is no location anchor to find same-city listeners.
     if npc.location_id is not None:
         preserve_departing_npc_memories(graph, game_state, npc_id, npc.location_id)
     locations = game_state.locations
@@ -170,23 +165,14 @@ _HANDLERS: MappingProxyType[str, _EffectHandler] = MappingProxyType(
 
 
 class EffectApplier:
-    """Applies event effects to the game world.
-
-    Each supported effect type has a handler in :data:`_HANDLERS`.  Unknown
-    types are silently skipped (e.g. ``SPAWN_NPC`` is handled by the Director).
-    """
+    """Applies event effects via :data:`_HANDLERS`; unknown types (e.g. Director-owned ``SPAWN_NPC``) are skipped."""
 
     def __init__(self, game_state: GameState, graph: KnowledgeGraph):
         self._game_state = game_state
         self._graph = graph
 
     def apply(self, effect: EventEffect) -> None:
-        """Apply a single EventEffect to the game state.
-
-        Pre-state is captured before the handler runs so MOVE_NPC and
-        REMOVE_NPC can still reference the original location and name
-        when emitting witness memories afterwards.
-        """
+        """Apply a single EventEffect, capturing pre-state first for its witness memory."""
         apply_fn = _HANDLERS.get(effect.effect_type.upper())
         if not apply_fn:
             return

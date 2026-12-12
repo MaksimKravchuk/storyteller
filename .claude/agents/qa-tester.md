@@ -14,7 +14,7 @@ You have a sibling: **`agent-qa-tester`** owns everything that requires LLM judg
 
 Storyteller is a multi-agent system, and the agent layer rightly attracts the noisy regressions. But the *quiet* regressions live in the deterministic floor underneath:
 
-- A new `Plan` subclass in `cast/director_tools.py` that the executor in `cast/director.py` / `cast/director_routing.py` doesn't dispatch — caught only when a player accidentally triggers it in production.
+- A new `Plan` subclass in `cast/schemas/action_plan.py` that the executor in `cast/director.py` / `cast/director_routing.py` doesn't dispatch — caught only when a player accidentally triggers it in production.
 - A new field on a model in `models/` that never reaches a `db/converters/*.py` round-trip, so save/load silently drops it.
 - A new FastAPI route in `interfaces/web/routes.py` that doesn't validate payload shape before the LLM sees it.
 - A new `KnowledgeGraph` edge convention or `EventManager` effect whose ordering is implicit and reorders under load.
@@ -53,13 +53,13 @@ For every class: report `none` explicitly if you checked and found nothing — a
 
 ### 1. Tool-call shape correctness
 
-Surface: `cast/director_tools.py` (Pydantic `Plan` subclasses & the discriminated union), `cast/director_routing.py` (the routing classifier that picks a Plan), `cast/director.py` (the executor that dispatches the picked Plan), every `BasePerformer._send_tool()` call site, every consumer that reconstructs a Pydantic model from a tool-call dict.
+Surface: `cast/schemas/action_plan.py` (Pydantic `Plan` subclasses & the discriminated union), `cast/director_routing.py` (the routing classifier that picks a Plan), `cast/director.py` (the executor that dispatches the picked Plan), every `BasePerformer._send_tool()` call site, every consumer that reconstructs a Pydantic model from a tool-call dict.
 
 Check:
 
 - Every concrete `Plan` subclass has a dispatch branch in the executor. If a new `Plan` lands without a branch, the Director will route to it and crash (or worse, silently fall through).
 - Every `_send_tool` call site's tool JSON schema matches the Pydantic model the consumer reconstructs — same field names, same types, same required-vs-optional split.
-- Discriminated unions in `cast/director_tools.py` are exhaustive in the consumer's match/dispatch.
+- Discriminated unions in `cast/schemas/action_plan.py` are exhaustive in the consumer's match/dispatch.
 
 Recommend: a `test_director_dispatches_every_plan_type` style test that enumerates `Plan.__subclasses__()` (or the union members) and asserts the executor handles each without `NotImplementedError`. For `_send_tool` consumers, recommend a round-trip test: build the tool-schema dict, parse with the Pydantic model, assert equality of the round-tripped object.
 
@@ -67,7 +67,7 @@ This is **shape** correctness only. Whether the Director *picks the right* Plan 
 
 ### 2. Schema / model invariants & DB round-trip
 
-Surface: `models/*.py`, `db/converters/*.py` (especially `event.py`, `knowledge.py`, `location.py`, `npc.py`, `player.py`, `scene.py`, `setting.py`, `world_state.py`, `_common.py`), `tests/test_db_converters.py` (the precedent).
+Surface: `models/*.py`, `db/converters/*.py` (`world.py`, `knowledge.py`, `npc.py`, `_common.py`), `tests/test_db_converters.py` (the precedent).
 
 Check:
 

@@ -13,7 +13,6 @@ from cast import (
     director_execution,
     director_retaliation,
     director_routing,
-    director_tools,
 )
 from cast import actor as actor_mod, known_npcs, npc_background_tick, npc_ticker, npc_turn, wait_detection
 from cast.schemas import action_plan
@@ -25,32 +24,21 @@ from timeline import event as event_mod, event_manager as event_manager_mod
 
 _DEFAULT_CLARIFICATION = "Could you be more specific about what you want to do?"
 
-# Fixed intent for the synthetic opening turn. The opening prompt is
-# engine-authored, never a player utterance, so it does not route through
-# the LLM and carries this canned intent for the Narrator's context.
+# Canned intent for the engine-authored opening turn, which never routes through the LLM.
 _OPENING_SCENE_INTENT = "Survey and describe the opening scene."
 
 
 def _build_opening_plan() -> action_plan.ExplorePlan:
     """Return the fixed no-target EXPLORE plan for the synthetic opening turn.
 
-    Bypassing the LLM router keeps the opening deterministic and inert on
-    the NPC side: a no-target EXPLORE with an empty ``delegate_to`` leaves
-    the dialogue path unentered (no targets, no ``actor`` delegate), so the
-    synthetic prompt is never fed to an Actor as if the player addressed an
-    NPC. NPC autonomous turns are suppressed separately via the
-    ``run_npc_turns`` flag on :meth:`PlanExecutor.execute_plan`.
+    Bypasses the router; with no targets and no ``actor`` delegate the
+    dialogue path is never entered, so no Actor sees the synthetic prompt.
     """
     return action_plan.ExplorePlan(intent=_OPENING_SCENE_INTENT)
 
 
 class Director(base_performer_class.BasePerformer):
-    """Central orchestrator.
-
-    Receives player input, classifies the action, advances game time,
-    resolves completed events, delegates to specialist agents, and
-    passes everything through the Narrator for final output.
-    """
+    """Central orchestrator: classify the action, advance time, delegate to agents, narrate."""
 
     def __init__(
         self,
@@ -118,26 +106,17 @@ class Director(base_performer_class.BasePerformer):
         )
         self._narrator = narrator
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
     async def act(self, input_data: str, context: dict | None = None) -> str:
         """Process a player action and return the narrated response.
 
-        ``context['opening']`` marks the synthetic opening turn (new-game
-        creation). The engine-authored opening prompt is not a player
-        utterance — no NPC was addressed and the player has not yet acted —
-        so it skips the LLM action router for a fixed no-target EXPLORE plan
-        and suppresses NPC autonomous turns. Turn zero therefore only builds
-        and narrates the scene; no Actor runs (neither dialogue nor an
-        autonomous turn), fixing the double Actor call on game start.
+        ``context['opening']`` marks the synthetic opening turn: fixed EXPLORE
+        plan, no NPC autonomous turns, so no Actor runs on turn zero.
         """
         self._ctx.sync_context(self)
         is_opening = bool((context or {}).get("opening"))
 
         forced_plan = _build_opening_plan() if is_opening else self._check_forced_wait(input_data)
-        plan: director_tools.RouteResult = (
+        plan: director_routing.RouteResult = (
             await self._router.route_action(input_data) if forced_plan is None else forced_plan
         )
 
@@ -157,10 +136,6 @@ class Director(base_performer_class.BasePerformer):
     def register_actor(self, npc_uuid: UUID, actor: Any) -> None:
         """Register an Actor agent for an NPC."""
         self._actors[npc_uuid] = actor
-
-    # ------------------------------------------------------------------
-    # Internal
-    # ------------------------------------------------------------------
 
     async def _advance_clock_and_tick_background(
         self,
@@ -203,8 +178,7 @@ class Director(base_performer_class.BasePerformer):
         if npc.location_id and npc.location_id in locations:
             locations[npc.location_id].add_npc(npc.uuid)
 
-        # Register the NPC as a graph node so MemoryManager.summarize_interaction
-        # can attach WITNESSED edges from the NPC to personal-memory nodes.
+        # Graph node needed for WITNESSED edges to personal-memory nodes.
         self._game_state.knowledge_graph.register_actor_node(
             npc.uuid,
             label="{0} ({1})".format(npc.name, npc.occupation),

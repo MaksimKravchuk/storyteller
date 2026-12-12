@@ -58,12 +58,7 @@ def expand_jobs(args: argparse.Namespace) -> list[tuple[Scenario, int]]:
 
 @dataclass(frozen=True)
 class _CompletedIteration:
-    """Result of one iteration, bundled to keep local-variable counts low.
-
-    ``report`` is ``None`` when the iteration raised; ``error`` then carries a
-    one-line ``Type: message`` summary so the batch can keep going while still
-    surfacing the failure in the progress log.
-    """
+    """Result of one iteration; on failure ``report`` is ``None`` and ``error`` is a ``Type: message`` line."""
 
     scenario: Scenario
     iteration: int
@@ -78,13 +73,10 @@ async def _run_one(
 ) -> _CompletedIteration:
     """Run one iteration, converting any failure into a recorded outcome.
 
-    A scripted turn that short-circuits without narration (e.g. the Director
-    returns a clarification question, bypassing the Narrator) makes the harness
-    raise ``IndexError``. Isolating it here keeps one bad scenario from aborting
-    the whole batch — and the ``benchmark-baseline`` artifact upload with it.
+    One bad scenario (e.g. a clarification turn with no narration) must not abort the whole batch
+    and the ``benchmark-baseline`` artifact upload with it.
     """
-    # ``except Exception`` deliberately lets ``asyncio.CancelledError`` (a
-    # ``BaseException`` since 3.8) propagate, so task cancellation is never eaten.
+    # ``except Exception`` lets ``asyncio.CancelledError`` (a ``BaseException``) propagate.
     try:
         report = await run_scenario_once(scenario, options=options)
     except Exception as exc:
@@ -93,7 +85,7 @@ async def _run_one(
     return _CompletedIteration(scenario=scenario, iteration=iteration, report=report)
 
 
-async def _iterate_runs(
+async def iterate_runs(
     jobs: list[tuple[Scenario, int]],
     ctx: RunContext,
 ) -> AsyncIterator[_CompletedIteration]:
@@ -141,7 +133,7 @@ async def _collect_reports(
     """Drive every iteration, returning (surviving reports, failure count)."""
     completed: list[ScenarioReport] = []
     failures = 0
-    async for done in _iterate_runs(jobs, ctx):
+    async for done in iterate_runs(jobs, ctx):
         _record_iteration(done)
         if done.report is None:
             failures += 1

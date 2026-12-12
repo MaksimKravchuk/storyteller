@@ -47,10 +47,10 @@ def _seed_marcus(game_state) -> NPCCard:
     return marcus
 
 
+@allure.story("Goal building")
 class TestGoalApplier:
     """``build_life_goal`` filters draft → :class:`Goal` with target resolution."""
 
-    @allure.story("Goal building")
     @allure.title("Valid KILL draft resolves to a life-tier Goal targeting the named NPC")
     def test_kill_draft_resolves_target(self, game_state) -> None:
         marcus = _seed_marcus(game_state)
@@ -63,7 +63,6 @@ class TestGoalApplier:
         assert goal.kind is GoalKind.KILL
         assert goal.target_uuid == marcus.uuid
 
-    @allure.story("Goal building")
     @allure.title("Social standing kinds resolve to a life-tier Goal targeting the named NPC")
     @pytest.mark.parametrize(
         "kind",
@@ -88,7 +87,6 @@ class TestGoalApplier:
         assert goal.kind is kind
         assert goal.target_uuid == marcus.uuid
 
-    @allure.story("Goal building")
     @allure.title("ACQUIRE is a valid generator life goal (standing material ambition)")
     def test_acquire_kind_accepted(self, game_state) -> None:
         marcus = _seed_marcus(game_state)
@@ -100,7 +98,6 @@ class TestGoalApplier:
         assert goal.kind is GoalKind.ACQUIRE
         assert goal.target_uuid == marcus.uuid
 
-    @allure.story("Goal building")
     @allure.title("AVOID is Chronicler-only — dropped at creation with a logged warning")
     def test_avoid_kind_dropped_at_creation(self, game_state) -> None:
         _seed_marcus(game_state)
@@ -116,7 +113,6 @@ class TestGoalApplier:
         assert result is None
         assert any("avoid" in line for line in captured)
 
-    @allure.story("Goal building")
     @allure.title("Tactical-tier and excluded life kinds are dropped at creation time")
     @pytest.mark.parametrize(
         "kind",
@@ -135,14 +131,12 @@ class TestGoalApplier:
 
         assert build_life_goal(draft, game_state, "guard") is None
 
-    @allure.story("Goal building")
     @allure.title("Unresolvable target_name causes the goal to be dropped")
     def test_unresolved_target_dropped(self, game_state) -> None:
         draft = NPCGoalDraft(kind=GoalKind.KILL, description="hunt", target_name="ghost")
 
         assert build_life_goal(draft, game_state, "hunter") is None
 
-    @allure.story("Goal building")
     @allure.title("PROTECT goal without a target is allowed (target_uuid stays None)")
     def test_protect_without_target_allowed(self, game_state) -> None:
         draft = NPCGoalDraft(kind=GoalKind.PROTECT, description="guard the village")
@@ -164,10 +158,10 @@ class TestCandidateTargets:
         assert "Marcus" in targets
 
 
+@pytest.mark.asyncio
 class TestGeneratorGoalIntegration:
     """End-to-end: NPCGenerator.act applies emitted goals with per-batch rate limit."""
 
-    @pytest.mark.asyncio
     @allure.story("Goal emission")
     @allure.title("Generator attaches the LLM's goal block to the produced NPCCard.life_goal")
     async def test_goal_attached_to_card(self, game_state) -> None:
@@ -182,7 +176,6 @@ class TestGeneratorGoalIntegration:
         assert card.life_goal.kind is GoalKind.KILL
         assert card.life_goal.target_uuid == _MARCUS
 
-    @pytest.mark.asyncio
     @allure.story("Rate limit")
     @allure.title("Per-batch rate limit caps life-goal emission at one card per act() call")
     async def test_rate_limit_caps_at_one(self, game_state) -> None:
@@ -200,7 +193,6 @@ class TestGeneratorGoalIntegration:
         assert len(with_goal) == 1
         assert with_goal[0].name == "Brutus"
 
-    @pytest.mark.asyncio
     @allure.story("Goal emission")
     @allure.title("LLM with no goal block leaves card.life_goal as None")
     async def test_no_goal_when_omitted(self, game_state) -> None:

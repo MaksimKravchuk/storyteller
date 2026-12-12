@@ -20,10 +20,10 @@ _GHOST = make_uuid("ghost")
 _THREAD_1 = make_uuid("thread-1")
 
 
+@allure.story("Goal drafts")
 class TestApplyGoalDrafts:
     """``apply_goal_drafts`` validates UUIDs and refuses to overwrite ACTIVE goals."""
 
-    @allure.story("Goal drafts")
     @allure.title("Valid GoalDraft assigns life_goal on the named NPC")
     def test_valid_draft_assigns_life_goal(self) -> None:
         npcs = {
@@ -46,7 +46,6 @@ class TestApplyGoalDrafts:
         assert brutus.life_goal.kind is GoalKind.KILL
         assert brutus.life_goal.target_uuid == _MARCUS
 
-    @allure.story("Goal drafts")
     @allure.title("Chronicler-only AVOID kind flows through unfiltered to life_goal")
     def test_avoid_draft_assigns_life_goal(self) -> None:
         npcs = {
@@ -68,7 +67,6 @@ class TestApplyGoalDrafts:
         assert brutus.life_goal.kind is GoalKind.AVOID
         assert brutus.life_goal.target_uuid == _MARCUS
 
-    @allure.story("Goal drafts")
     @allure.title("Unknown npc_uuid is skipped without raising")
     def test_unknown_npc_skipped(self) -> None:
         npcs = {_MARCUS: make_npc(_MARCUS, "Marcus")}
@@ -78,7 +76,6 @@ class TestApplyGoalDrafts:
 
         assert all(npc.life_goal is None for npc in npcs.values())
 
-    @allure.story("Goal drafts")
     @allure.title("Unknown target_uuid causes the draft to be dropped")
     def test_unknown_target_skipped(self) -> None:
         npcs = {_BRUTUS: make_npc(_BRUTUS, "Brutus")}
@@ -93,7 +90,6 @@ class TestApplyGoalDrafts:
 
         assert npcs[_BRUTUS].life_goal is None
 
-    @allure.story("Goal drafts")
     @allure.title("ACTIVE life_goal is not overwritten by a chronicler draft")
     def test_active_life_goal_preserved(self) -> None:
         brutus = make_npc(_BRUTUS, "Brutus")
@@ -117,7 +113,6 @@ class TestApplyGoalDrafts:
 
         assert brutus.life_goal.description == "original vendetta"  # unchanged
 
-    @allure.story("Goal drafts")
     @allure.title("ABANDONED life_goal CAN be replaced by a fresh draft")
     def test_abandoned_life_goal_replaced(self) -> None:
         brutus = make_npc(_BRUTUS, "Brutus")
@@ -171,10 +166,10 @@ class TestChroniclerSchemaUuidPinning:
             WorldThreadUpdate.model_validate({"thread_uuid": "not-a-uuid", "status": "resolved"})
 
 
+@allure.story("Goal updates")
 class TestApplyGoalUpdates:
     """``apply_goal_updates`` flips ACTIVE life goals to ABANDONED or BLOCKED."""
 
-    @allure.story("Goal updates")
     @allure.title("ABANDONED update flips ACTIVE life goal and records the reason")
     def test_abandoned_update_applied(self) -> None:
         brutus = make_npc(_BRUTUS, "Brutus")
@@ -187,7 +182,6 @@ class TestApplyGoalUpdates:
         assert brutus.life_goal.status is GoalStatus.ABANDONED
         assert any("abandoned" in note for note in brutus.life_goal.progress_notes)
 
-    @allure.story("Goal updates")
     @allure.title("BLOCKED update is applied even without a reason note")
     def test_blocked_update_without_reason(self) -> None:
         brutus = make_npc(_BRUTUS, "Brutus")
@@ -199,7 +193,6 @@ class TestApplyGoalUpdates:
 
         assert brutus.life_goal.status is GoalStatus.BLOCKED
 
-    @allure.story("Goal updates")
     @allure.title("Update on NPC with no life_goal is a silent no-op")
     def test_no_life_goal_is_noop(self) -> None:
         brutus = make_npc(_BRUTUS, "Brutus")
@@ -210,7 +203,6 @@ class TestApplyGoalUpdates:
 
         assert brutus.life_goal is None
 
-    @allure.story("Goal updates")
     @allure.title("Update on already-COMPLETED goal does not regress to ABANDONED")
     def test_completed_goal_not_regressed(self) -> None:
         brutus = make_npc(_BRUTUS, "Brutus")
