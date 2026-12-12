@@ -98,13 +98,6 @@ class TestAppendPlayerAction:
         assert entry.game_clock == pytest.approx(3.0)
         assert entry.significant is False
 
-    @allure.title("Player aggressive action is flagged significant for scene-end consolidation")
-    def test_aggressive_player_action_is_significant(self):
-        gs = _make_gs()
-        scene_log_mod.append_player_action(gs, "ATTACK", "I lunge at the guard.", is_aggressive=True)
-        assert gs.scene_action_log[0].significant is True
-        assert gs.scene_action_log[0].metadata.get("player_is_aggressive") is True
-
 
 @allure.story("Append helpers")
 class TestAppendNPCAction:

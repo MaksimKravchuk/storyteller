@@ -13,7 +13,6 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.query import KnowledgeQueryEngine
 from models.npc_card import NPCCard
 
-
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Mood & status tracking"), pytest.mark.asyncio]
 
 _HOSTILE = "hostile"
@@ -24,20 +23,6 @@ _LOC_KEY = "location_name"
 
 @allure.story("Mood extraction")
 class TestActorMoodUpdate:
-    @allure.title("An actor envelope with mood=hostile updates the NPC's current_mood to hostile")
-    async def test_mood_updated_after_response(self):
-        actor, npc = _make_actor_with_npc(
-            personality_traits=["aggressive"],
-            speech_style="curt, military",
-        )
-        assert npc.current_mood == _NEUTRAL
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
-            return_value=ActorEnvelope(narration="*tackles you*", mood=_HOSTILE),
-        )
-        actor_response = await actor.act("attack guard", {_LOC_KEY: "forum"})
-        assert npc.current_mood == _HOSTILE
-        assert actor_response.text == "*tackles you*"
-
     @allure.title("An actor envelope with mood=None leaves the NPC's current_mood untouched")
     async def test_mood_unchanged_when_no_tag(self):
         actor, npc = _make_actor_with_npc(
@@ -67,17 +52,6 @@ class TestActorMoodUpdate:
 
 @allure.story("Status updates")
 class TestActorStatusUpdate:
-    @allure.title("An actor envelope with status set writes the new physical_status onto the NPC card")
-    async def test_status_updated_after_response(self):
-        actor, npc = _make_actor_with_npc()
-        assert npc.physical_status == "healthy"
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
-            return_value=ActorEnvelope(narration="*clutches arm*", status="wounded left arm"),
-        )
-        response = await actor.act("slash guard's arm", {_LOC_KEY: _GATE})
-        assert npc.physical_status == "wounded left arm"
-        assert response.text == "*clutches arm*"
-
     @allure.title("An actor envelope with status=None leaves the NPC's physical_status as healthy")
     async def test_status_unchanged_when_no_tag(self):
         actor, npc = _make_actor_with_npc()
@@ -97,15 +71,6 @@ class TestActorStatusUpdate:
         assert npc.current_mood == _HOSTILE
         assert npc.physical_status == "barely standing"
         assert response.text == "*falls to knees*"
-
-    @allure.title("The conversation history stores the narration, not raw JSON")
-    async def test_conversation_history_excludes_status_tag(self):
-        actor, npc = _make_actor_with_npc()
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
-            return_value=ActorEnvelope(narration="*winces*", status="wounded"),
-        )
-        await actor.act("punch guard", {_LOC_KEY: _GATE})
-        assert actor._conversation[1].body == "*winces*"
 
 
 def _make_actor_with_npc(

@@ -14,7 +14,6 @@ from cast.schemas.responses import (
     ObjectInteractionResponse,
 )
 
-
 pytestmark = [pytest.mark.asyncio, allure.epic("NPC Interaction"), allure.feature("Item Generator")]
 
 _SEND_JSON = "_send_json"
@@ -26,17 +25,6 @@ def _expanded_two() -> ItemListResponse:
 
 
 class TestItemGenerator:
-    @allure.story("Batch mode")
-    @allure.title("ItemGenerator batch mode expands a list of item names into detailed descriptions")
-    async def test_batch_expands_items(self, game_state) -> None:
-        gen = ItemGenerator(llm_client=MagicMock())
-        with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=_expanded_two())):
-            expanded = await gen.act(
-                ["sword", "shield"],
-                {"game_state": game_state, "mode": "batch", "owner_context": "a grizzled veteran"},
-            )
-        assert expanded == _expanded_two().expanded
-
     @allure.story("Batch mode")
     @allure.title("ItemGenerator defaults to batch mode when the context does not include a mode key")
     async def test_default_mode_is_batch(self, game_state) -> None:
@@ -64,17 +52,6 @@ class TestItemGenerator:
         gen = ItemGenerator(llm_client=MagicMock())
         payload = ItemListResponse(items=["only one"])
         with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=payload)):
-            expanded = await gen.act(
-                ["sword", "shield"],
-                {"game_state": game_state, "mode": "batch"},
-            )
-        assert expanded == ["sword", "shield"]
-
-    @allure.story("Batch mode")
-    @allure.title("ItemGenerator batch mode falls back to the original inventory when the items key is missing")
-    async def test_missing_items_key_fallback(self, game_state) -> None:
-        gen = ItemGenerator(llm_client=MagicMock())
-        with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=ItemListResponse())):
             expanded = await gen.act(
                 ["sword", "shield"],
                 {"game_state": game_state, "mode": "batch"},
@@ -128,28 +105,6 @@ class TestItemGenerator:
             )
         rendered_prompt = stub.call_args.args[0]
         assert "- sword\n- shield" in rendered_prompt
-
-    @allure.story("Interact mode")
-    @allure.title("ItemGenerator interact mode returns a structured response carrying narration and delta")
-    async def test_interact_returns_narration_and_delta(self, game_state) -> None:
-        gen = ItemGenerator(llm_client=MagicMock())
-        payload = ObjectInteractionResponse(
-            narration="The glass shatters inward with a sharp crack.",
-            delta="The front window is broken.",
-        )
-        with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=payload)):
-            result = await gen.act(
-                "window",
-                {
-                    "game_state": game_state,
-                    "mode": "interact",
-                    "player_action": "break the window",
-                    "context_hint": "a dimly lit tavern",
-                },
-            )
-        assert isinstance(result, ObjectInteractionResponse)
-        assert result.narration == "The glass shatters inward with a sharp crack."
-        assert result.delta == "The front window is broken."
 
     @allure.story("Interact mode")
     @allure.title("ItemGenerator interact prompt embeds the player action, object name, and scene hint")

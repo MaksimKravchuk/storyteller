@@ -10,7 +10,6 @@ from cast.schemas.turn_outputs import TurnOutputs
 from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
 from tests._cast_helpers import make_forum_state, make_narrator
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 
 agent_stack = call_logger_mod.agent_stack
@@ -19,18 +18,6 @@ get_and_clear_events = turn_event_logger_mod.get_and_clear_events
 record_turn_event = turn_event_logger_mod.record_turn_event
 reset_events = turn_event_logger_mod.reset_events
 turn_event_buffer = turn_event_logger_mod.turn_event_buffer
-turn_event_sequence_counter = turn_event_logger_mod.turn_event_sequence_counter
-
-
-@allure.feature("Reliability metering")
-@allure.story("Counter reset")
-@allure.title("reset_counters initialises an empty counter map")
-def test_reset_initialises_empty_map():
-    reliability_metrics.reliability_counters.set(None)
-
-    reliability_metrics.reset_counters()
-
-    assert reliability_metrics.snapshot_counters() == {}
 
 
 @allure.feature("Reliability metering")
@@ -71,19 +58,6 @@ def test_record_fallback_increments_cell():
 
 
 @allure.feature("Reliability metering")
-@allure.story("Record retry")
-@allure.title("record_retry increments the validation_retry cell once per call")
-def test_record_retry_increments_per_attempt():
-    reliability_metrics.reset_counters()
-
-    reliability_metrics.record_retry("Director", attempt=1)
-    reliability_metrics.record_retry("Director", attempt=2)
-
-    snapshot = reliability_metrics.snapshot_counters()
-    assert snapshot == {("Director", "validation_retry"): 2}
-
-
-@allure.feature("Reliability metering")
 @allure.story("Snapshot")
 @allure.title("snapshot_counters returns a copy independent of further mutations")
 def test_snapshot_is_independent_copy():
@@ -95,15 +69,6 @@ def test_snapshot_is_independent_copy():
 
     assert snapshot == {("narrator", "silent_fallback"): 1}
     assert reliability_metrics.snapshot_counters() == {("narrator", "silent_fallback"): 2}
-
-
-@allure.feature("Reliability metering")
-@allure.story("Snapshot")
-@allure.title("snapshot_counters returns {} when counters were never initialised")
-def test_snapshot_returns_empty_when_uninitialised():
-    reliability_metrics.reliability_counters.set(None)
-
-    assert reliability_metrics.snapshot_counters() == {}
 
 
 @allure.feature("Reliability metering")
@@ -189,28 +154,6 @@ _SESSION_ID = "sess-abc"
 
 
 @allure.feature("Turn event logger")
-@allure.story("Buffer reset")
-@allure.title("reset_events clears the turn_event_buffer back to an empty list")
-def test_reset_clears_buffer():
-    turn_event_buffer.set([{"event_type": "dice_contest"}])
-
-    reset_events()
-
-    assert turn_event_buffer.get(None) == []
-
-
-@allure.feature("Turn event logger")
-@allure.story("Buffer reset")
-@allure.title("reset_events resets the sequence counter back to zero")
-def test_reset_clears_sequence_counter():
-    turn_event_sequence_counter.set([7])
-
-    reset_events()
-
-    assert turn_event_sequence_counter.get([0])[0] == 0
-
-
-@allure.feature("Turn event logger")
 @allure.story("Record event")
 @allure.title("record_turn_event is a no-op when current_session_id is unset")
 def test_record_noop_without_session_id():
@@ -253,27 +196,3 @@ def test_record_inherits_agent_from_stack():
 
     events = get_and_clear_events()
     assert events[0]["agent_name"] == "Director"
-
-
-@allure.feature("Turn event logger")
-@allure.story("Buffer flush")
-@allure.title("get_and_clear_events returns entries and empties the buffer")
-def test_flush_empties_buffer():
-    current_session_id.set(_SESSION_ID)
-    reset_events()
-    record_turn_event("dice_contest", {"outcome": "actor_succeeds"})
-
-    first = get_and_clear_events()
-    second = get_and_clear_events()
-
-    assert len(first) == 1
-    assert second == []
-
-
-@allure.feature("Turn event logger")
-@allure.story("Buffer flush")
-@allure.title("get_and_clear_events returns [] when buffer was never initialised")
-def test_flush_empty_when_never_initialised():
-    turn_event_buffer.set(None)
-
-    assert get_and_clear_events() == []

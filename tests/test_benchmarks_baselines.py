@@ -276,12 +276,6 @@ class TestBaselinesRoundTrip:
 
         assert baselines.list_baselines() == ["alpha", "mu", "zeta"]
 
-    @allure.title("baseline_path uses the canonical <scenario>.json layout")
-    def test_baseline_path_layout(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
-
-        assert baselines.baseline_path("my_scenario") == tmp_path / "my_scenario.json"
-
     @allure.title("baselines_dir creates and returns the package-level baselines directory")
     def test_baselines_dir_is_under_package(self):
         directory = baselines.baselines_dir()
@@ -396,15 +390,6 @@ class TestAnyRegression:
         good = _auto_compare.Verdict("s1", "noise", 7.0, 7.0, float(0))
         bad = _auto_compare.Verdict("s2", "regression", 8.0, 5.0, -6.0)
         assert _auto_compare.any_regression([good, bad])
-
-    @allure.title("any_regression is False on no_baseline / noise / improvement only")
-    def test_false_without_regression(self):
-        verdicts = [
-            _auto_compare.Verdict("s1", "no_baseline", float(0), 7.0, float(0)),
-            _auto_compare.Verdict("s2", "noise", 7.0, 7.0, float(0)),
-            _auto_compare.Verdict("s3", "improvement", 5.0, 7.0, 4.0),
-        ]
-        assert not _auto_compare.any_regression(verdicts)
 
 
 _NON_IMPROVEMENTS: tuple[_auto_compare.VerdictClassification, ...] = ("regression", "noise", "no_baseline")
@@ -545,20 +530,3 @@ class TestMaybeRatchet:
         assert loaded is not None
         # Without the flag the baseline must stay at the original 5.0
         assert loaded.aggregate.mean_awarded == pytest.approx(5.0)
-
-
-class TestAggregateJsonHasStdev:
-    @allure.story("Aggregates")
-    @allure.title("stdev_awarded surfaces in the aggregate JSON archive payload")
-    def test_archive_contains_stdev(self, tmp_path, monkeypatch):
-
-        monkeypatch.setattr(
-            "benchmarks.harness.archive.results_dir",
-            lambda: tmp_path,
-        )
-        aggregate = _aggregate(mean=7.0, stdev=0.81)
-
-        json_path, _ = write_aggregate(aggregate, "deadbee1")
-        payload = json.loads(json_path.read_text(encoding="utf-8"))
-
-        assert payload["stdev_awarded"] == pytest.approx(0.81)

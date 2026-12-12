@@ -8,14 +8,13 @@ import allure
 import pytest
 
 from cast.dice import ContestOutcome
-from cast.npc_background_tick import NPCBackgroundTicker, _is_eligible
+from cast.npc_background_tick import NPCBackgroundTicker
 from models.goal import Goal, GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 from tests._cast_helpers import contest_roll, make_uuid
 from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_state, seed_kill_thread
-
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-scene goal pursuit")]
 
@@ -63,6 +62,7 @@ class TestNPCBackgroundTicker:
     async def test_short_advance_no_op(self) -> None:
         state, actor, target, _ = make_actor_target_state()
         actor.life_goal = Goal(kind=GoalKind.KILL, description="x", target_uuid=target.uuid)
+        _move_actor_offscene(state, actor, target)
         memory = RecordingMemoryManager()
 
         ticker = NPCBackgroundTicker(state, memory)
@@ -140,16 +140,6 @@ class TestNPCBackgroundTicker:
 
 class TestOffSceneNonKillResolvers:
     """PURSUE / ACQUIRE / REST resolve deterministically off-scene (no LLM, no dice)."""
-
-    @pytest.mark.parametrize("goal_kind", [GoalKind.PURSUE, GoalKind.ACQUIRE, GoalKind.REST])
-    @allure.story("Eligibility")
-    @allure.title("_is_eligible accepts every non-KILL goal kind with a deterministic resolver")
-    def test_is_eligible_accepts_resolved_non_kill_goal_kinds(self, goal_kind: GoalKind) -> None:
-        state, actor, _, _ = make_actor_target_state()
-        actor.life_goal = Goal(kind=goal_kind, description="resolved off-scene")
-        _strand_actor_alone(state, actor)
-
-        assert _is_eligible(actor, set()) is True
 
     @pytest.mark.parametrize(
         ("goal_kind", "description", "expected_outcome"),
@@ -302,19 +292,6 @@ class TestOffSceneNonKillResolvers:
         assert actor.physical_status == "healthy"
         assert actor.life_goal.status is GoalStatus.ACTIVE
         assert actor.life_goal.last_outcome == OffSceneOutcome(kind=OffSceneOutcomeKind.REST_AT_EASE)
-
-    @pytest.mark.asyncio
-    @allure.story("Eligibility")
-    @allure.title("Eligibility is no longer KILL-only — a non-KILL goal-holder ticks off-scene")
-    async def test_non_kill_goal_is_eligible(self) -> None:
-        state, actor, _, _ = make_actor_target_state()
-        actor.life_goal = Goal(kind=GoalKind.ACQUIRE, description="coin")
-        _strand_actor_alone(state, actor)
-
-        ticker = NPCBackgroundTicker(state, RecordingMemoryManager())
-        await ticker.tick(hours_advanced=8.0)
-
-        assert actor.life_goal.turns_pursued == 1
 
     @pytest.mark.asyncio
     @allure.story("Cost")

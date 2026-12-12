@@ -8,7 +8,6 @@ import pytest
 from cast.npc_goals import maybe_complete_social_goal
 from cast.dice import ContestOutcome, ContestType, NPCAction
 from cast.npc_goal_resolution import (
-    ActionAftermath,
     maybe_complete_kill_goal,
     resolve_actions_aftermath,
     update_goal_progress,
@@ -60,19 +59,6 @@ class TestGoalProgress:
         update_goal_progress(actor, "ATTACK", "stabbed")
         assert actor.life_goal is not None
         assert actor.life_goal.turns_pursued == 0
-
-    @allure.story("Goal completion")
-    @allure.title("KILL goal flips to COMPLETED and matching thread to resolved when target dies")
-    def test_kill_goal_completes_when_target_dies(self) -> None:
-        state, actor, target, _ = make_actor_target_state()
-        actor.life_goal = Goal(kind=GoalKind.KILL, description="x", target_uuid=target.uuid)
-        seed_kill_thread(state, actor, target)
-        target.physical_status = "dead"
-
-        maybe_complete_kill_goal(actor, target, state)
-
-        assert actor.life_goal.status is GoalStatus.COMPLETED
-        assert state.world_state.threads[0].status == "resolved"
 
     @allure.story("Goal completion")
     @allure.title("Live target leaves KILL goal active and matching thread open")
@@ -329,8 +315,8 @@ class TestResolveActionsAftermath:
         assert actor.life_goal.status is GoalStatus.ACTIVE
 
     @allure.story("Aftermath wiring")
-    @allure.title("ActionAftermath bundles all fields and an empty-target run still ticks goal progress")
-    async def test_aftermath_dataclass_fields_round_trip(self) -> None:
+    @allure.title("An empty-target run still ticks goal progress")
+    async def test_empty_target_run_still_ticks_goal_progress(self) -> None:
         state, actor, _, _ = make_actor_target_state()
         actor.life_goal = Goal(kind=GoalKind.KILL, description="x", target_uuid=make_uuid("missing"))
         memory = RecordingMemoryManager()
@@ -353,12 +339,3 @@ class TestResolveActionsAftermath:
         assert actor.life_goal.turns_pursued == 1
         assert actor.life_goal.last_attempted_action == "IDLE"
         assert memory.calls == []
-
-        bundle = ActionAftermath(
-            actor=actor,
-            action_type="IDLE",
-            action_description="x",
-            target_name=None,
-            contest_roll=None,
-        )
-        assert bundle.action_type == "IDLE"

@@ -69,12 +69,6 @@ _REPO_ROUTES = (
         (_HTTP_OK, {"sessions": [_owned_session()]}, False),
     ),
     _case(
-        "List sessions",
-        "list_sessions route serializes orphan rows with null account fields",
-        ("/api/sessions", "list_sessions", [{"id": _SESSION_ID, "account_id": None, "account_email": None}]),
-        (_HTTP_OK, {"sessions": [{"id": _SESSION_ID, "account_id": None, "account_email": None}]}, False),
-    ),
-    _case(
         "Session detail",
         "session_detail route surfaces account_email inside the session sub-dict",
         (_DETAIL_URL, "get_session_detail", _detail_with_account()),

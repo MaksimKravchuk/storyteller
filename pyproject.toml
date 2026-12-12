@@ -141,9 +141,6 @@ pytest_add_cli_args = [
   "--ignore=tests/e2e",
   "--ignore=tests/benchmarks",
   "--ignore=tests/db",
-  # Hypothesis fuzz: mutmut re-runs the suite per mutant, which the
-  # ``differing_executors`` health-check trips on.
-  "--ignore=tests/test_director_routing_fuzz.py",
   # FastAPI I/O tests: mutmut force-disables
   # ``pytest-randomly``, which exposes test-ordering-dependent state
   # contamination in these integration suites. Mutating ``models/`` and

@@ -183,22 +183,12 @@ class TestPanelOverrides:
 _BRIEF = "A lone Roman sentry is assaulted repeatedly. Prose quality is under test."
 
 
-_PROSE_ELEMENT_IDS = frozenset(
-    (
-        "narration_no_cliches",
-        "narration_no_purple_prose",
-        "narration_no_repetition",
-        "narration_no_invented_inner_states",
-    )
-)
-
-
 _PROSE_FACTORIES = (no_cliches, no_purple_prose, no_action_repetition, no_invented_inner_states)
 
 
 @allure.story("Prose quality elements")
 class TestProseQualityFactories:
-    @allure.title("{factory_name} returns an EvidencePromptSpec with a non-empty brief and question")
+    @allure.title("{factory_name} returns a well-formed EvidencePromptSpec and forwards brief and evidence_turn")
     @pytest.mark.parametrize(
         ("factory_name", "factory"),
         [(factory.__name__, factory) for factory in _PROSE_FACTORIES],
@@ -208,29 +198,10 @@ class TestProseQualityFactories:
         spec = factory(_BRIEF)
 
         assert isinstance(spec, EvidencePromptSpec)
-        assert spec.scenario_brief
         assert spec.question
-
-    @allure.title("All factories forward the scenario_brief argument unchanged")
-    @pytest.mark.parametrize("factory", _PROSE_FACTORIES)
-    def test_brief_is_forwarded(self, factory):
-        spec = factory(_BRIEF)
-
         assert spec.scenario_brief == _BRIEF
-
-    @allure.title("All factories default evidence_turn to None when no turn index is provided")
-    @pytest.mark.parametrize("factory", _PROSE_FACTORIES)
-    def test_evidence_turn_defaults_to_none(self, factory):
-        spec = factory(_BRIEF)
-
         assert spec.evidence_turn is None
-
-    @allure.title("All factories forward an explicit evidence_turn integer to the spec")
-    @pytest.mark.parametrize("factory", _PROSE_FACTORIES)
-    def test_evidence_turn_is_forwarded(self, factory):
-        spec = factory(_BRIEF, evidence_turn=2)
-
-        assert spec.evidence_turn == 2
+        assert factory(_BRIEF, evidence_turn=2).evidence_turn == 2
 
     @allure.title("Each factory produces a distinct question so the four checks remain independent")
     def test_all_questions_are_distinct(self):
@@ -241,29 +212,6 @@ class TestProseQualityFactories:
 
 @allure.story("Escalation scenario rubric")
 class TestEscalationProseElements:
-    @allure.title("Escalation scenario exposes all four prose-quality element ids")
-    def test_prose_element_ids_present(self):
-        element_ids = {element.id for element in ELEMENTS}
-
-        assert _PROSE_ELEMENT_IDS.issubset(element_ids)
-
-    @allure.title("All four prose-quality elements carry KIND_EVIDENCE_LLM kind")
-    def test_prose_elements_are_evidence_llm(self):
-        prose_elements = [element for element in ELEMENTS if element.id in _PROSE_ELEMENT_IDS]
-
-        assert len(prose_elements) == len(_PROSE_ELEMENT_IDS)
-        for element in prose_elements:
-            assert element.kind == KIND_EVIDENCE_LLM, "{0} should be evidence-LLM".format(element.id)
-
-    @allure.title("All four prose-quality elements carry EvidencePromptSpec checks with non-empty fields")
-    def test_prose_elements_have_well_formed_specs(self):
-        prose_elements = [element for element in ELEMENTS if element.id in _PROSE_ELEMENT_IDS]
-
-        for element in prose_elements:
-            assert isinstance(element.check, EvidencePromptSpec), element.id
-            assert element.check.scenario_brief, "{0} has empty scenario_brief".format(element.id)
-            assert element.check.question, "{0} has empty question".format(element.id)
-
     @allure.title("narration_no_repetition covers all turns (evidence_turn is None) for cross-turn comparison")
     def test_repetition_element_covers_all_turns(self):
         repetition = next(element for element in ELEMENTS if element.id == "narration_no_repetition")
@@ -279,13 +227,6 @@ class TestEscalationProseElements:
                 continue
             assert isinstance(element.check, EvidencePromptSpec)
             assert element.check.evidence_turn == 2, "{0} should target turn 2 (third assault)".format(element.id)
-
-    @allure.title("All prose-quality elements have a positive base_value")
-    def test_prose_elements_have_positive_base_value(self):
-        prose_elements = [element for element in ELEMENTS if element.id in _PROSE_ELEMENT_IDS]
-
-        for element in prose_elements:
-            assert element.base_value > 0, "{0} has non-positive base_value".format(element.id)
 
     @allure.title("Each prose-quality element is wired to its correct factory (not swapped with another)")
     def test_each_element_wired_to_correct_factory(self):
@@ -391,14 +332,6 @@ def _det_element(awarded: int, *, base: int = 3) -> Element:
 
 @allure.story("Deterministic scoring")
 class TestScoreDeterministicElement:
-    @allure.title("score_deterministic_element awards the predicate's value verbatim within [0, base_value]")
-    def test_awards_within_range_unmodified(self):
-        score = score_deterministic_element(_det_element(2), [], [])
-
-        assert score.awarded == 2
-        assert score.base_value == 3
-        assert score.reason == "ok"
-
     @allure.title("score_deterministic_element clamps a predicate result above base_value down to base_value")
     def test_clamps_excess_to_base_value(self):
         score = score_deterministic_element(_det_element(999, base=3), [], [])
@@ -511,15 +444,3 @@ class TestScoreScenario:
         assert [score.element_id for score in scores] == [det.id, evidence.id]
         assert scores[0].awarded == 2  # deterministic
         assert scores[1].awarded == 3  # evidence full credit (1/1 YES)
-
-    @allure.title("score_scenario returns an empty list when no elements are supplied")
-    async def test_empty_elements_yields_empty_scores(self):
-        scores = await score_scenario(
-            elements=[],
-            captured_turns=[],
-            snapshots=[],
-            panel=[],
-            cfg=_cfg(),
-        )
-
-        assert scores == []

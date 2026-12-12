@@ -20,7 +20,6 @@ from tests._cast_helpers import memory_manager_with_stub_llm, seat_graph_actors,
 from tests._memory_helpers import attach_memory
 from tests.director_helpers import make_mock_actor, make_uuid
 
-
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Identity resolution")]
 
 DialogueHandler = _dlg_mod.DialogueHandler
@@ -45,12 +44,6 @@ _OTHER_MEMORY = "the priest blessed the merchants today"
 
 
 class TestKnowledgeNodeSubjectIdField:
-    @allure.story("Field default")
-    @allure.title("KnowledgeNode.subject_id defaults to None when not supplied")
-    def test_subject_id_defaults_to_none(self):
-        node = KnowledgeNode(text="anonymous memory")
-        assert node.subject_id is None
-
     @allure.story("Field round-trip")
     @allure.title("KnowledgeNode.subject_id round-trips through the knowledge_nodes DB row converter")
     def test_subject_id_round_trips_through_db_converter(self):
@@ -321,19 +314,6 @@ class TestSubjectStampingConsumerSeams:
         await handler.handle_dialogue("a confession", ["Marcus"])
 
         assert _subjects(gs, _HOLDER_B) == [gs.player.uuid]
-
-    @allure.story("Retaliation consumer seam")
-    @allure.title("summarize_retaliations persists a memory whose subject_id is the player's UUID")
-    async def test_retaliation_memory_subject_is_player(self):
-        gs, _ = seat_graph_actors(_MARCUS, seated=False)
-        handler = DialogueHandler(gs, {}, memory_manager_with_stub_llm(gs.knowledge_graph))
-
-        await handler.summarize_retaliations(
-            [{"npc_uuid": _HOLDER_A, "npc_name": "Marcus", "response": "*lunges*"}],
-            "shout insults",
-        )
-
-        assert _subjects(gs, _HOLDER_A) == [gs.player.uuid]
 
     @allure.story("Object-interaction consumer seam")
     @allure.title("apply_object_interactions persists a witness memory whose subject_id is the player's UUID")

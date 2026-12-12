@@ -83,25 +83,17 @@ class TestFileStem:
 
 @allure.story("Archive I/O")
 class TestWriteReport:
-    @allure.title("write_report writes matching .json and .md artefacts into the results directory")
-    def test_writes_both_files(self, tmp_path, monkeypatch):
+    @allure.title("write_report writes matching .json and .md artefacts whose JSON element scores round-trip")
+    def test_writes_both_files_and_json_roundtrips(self, tmp_path, monkeypatch):
         monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
-        report = _report()
 
-        json_path, md_path = write_report(report)
+        json_path, md_path = write_report(_report())
 
         assert json_path.is_file()
         assert md_path.is_file()
         assert json_path.suffix == ".json"
         assert md_path.suffix == ".md"
         assert json_path.stem == md_path.stem
-
-    @allure.title("write_report emits a JSON artefact whose element scores round-trip through json.loads")
-    def test_json_artefact_roundtrips(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("benchmarks.harness.archive.results_dir", lambda: tmp_path)
-
-        json_path, _ = write_report(_report())
-
         payload = json.loads(json_path.read_text(encoding="utf-8"))
         assert payload["scenario_id"] == "memory_follow_up_marcus"
         assert payload["element_scores"][0]["element_id"] == "e1"

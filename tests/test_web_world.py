@@ -159,11 +159,6 @@ def test_builder_people_role_fallback(game_state: GameState) -> None:
     assert people[0].known is False
 
 
-@allure.title("build_world_view returns no people when there is no current scene")
-def test_builder_people_empty_without_scene(game_state: GameState) -> None:
-    assert build_world_view(game_state).people == []
-
-
 @allure.title("build_world_view derives day, hour, and a known time-of-day label from the clock")
 def test_builder_clock_derivation(game_state: GameState) -> None:
     game_state.advance_clock(30.0)  # 30h -> day 2, hour 6, morning

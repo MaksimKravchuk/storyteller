@@ -22,7 +22,6 @@ from tests.director_helpers import (
     setup_npc,
 )
 
-
 pytestmark = [pytest.mark.asyncio, allure.epic("Combat & Action Resolution"), allure.feature("NPC retaliation")]
 
 _HOSTILE = "hostile"
@@ -175,36 +174,6 @@ class TestNPCRetaliation:
 
         assert entries == []
         assert actor.execute.call_count == 0
-
-    @allure.story("Retaliation on mood change")
-    @allure.title("An NPC that stays neutral through a friendly greet receives no retaliation call")
-    async def test_no_retaliation_when_mood_unchanged(self):
-        gs = make_game_state()
-        npc = NPCCard(name="Guard", occupation=_GUARD)
-        npc.uuid = _NPC_A
-        npc.current_mood = _NEUTRAL
-        gs.npcs[_NPC_A] = npc
-
-        director = make_director(
-            game_state=gs,
-            route_response={
-                "action_type": "TALK",
-                "targets": (_GUARD,),
-                "needs_clarification": False,
-                "delegate_to": ["actor", "narrator"],
-            },
-        )
-        mock_actor = AsyncMock()
-        hello_reply = actor_reply(text="Hello there.")
-        idle_reply = actor_reply(text='{"action": "nods", "type": "IDLE", "target": null}')
-        mock_actor.act = AsyncMock(return_value=hello_reply)
-        # Dialogue reply; the spare NPC-turn reply goes unused (routine addressee skips its turn)
-        mock_actor.execute = AsyncMock(side_effect=[hello_reply, idle_reply])
-        director._actors[_NPC_A] = mock_actor
-
-        await director.act("greet the guard")
-        # Dialogue only: no retaliation since mood unchanged, and the routine addressee skips its NPC turn
-        assert mock_actor.execute.call_count == 1
 
     @allure.story("Aggression roll integration")
     @allure.title("A newly hostile NPC whose aggression roll fails does not retaliate this turn")

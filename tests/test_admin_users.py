@@ -42,44 +42,15 @@ async def test_admin_users_list(query: str, users: list[dict], email_query: str 
 
 
 @allure.story("User detail")
-@allure.title("/api/admin/users/{{id}} returns the repository payload with its {section} section")
-@pytest.mark.parametrize(
-    ("section", "payload"),
-    [
-        pytest.param(
-            "invites",
-            {
-                "account": {"id": _USER_ID, "email": "player@example.com"},
-                "usage": {"call_count": 0, "total_tokens": 0},
-                "sessions": [],
-                "invites": [{"email": "player@example.com", "status": "accepted"}],
-                "feedback": [],
-            },
-            id="invites",
-        ),
-        pytest.param(
-            "feedback",
-            {
-                "account": {"id": _USER_ID, "email": "player@example.com"},
-                "usage": {"call_count": 0, "total_tokens": 0},
-                "sessions": [],
-                "invites": [],
-                "feedback": [{"id": "fb1", "category": "bug", "message": "issue"}],
-            },
-            id="feedback",
-        ),
-        pytest.param(
-            "usage and sessions",
-            {
-                "account": {"id": _USER_ID, "email": "player@example.com"},
-                "usage": {"call_count": 1, "total_tokens": 42},
-                "sessions": [{"id": "session-1", "turn_count": 3}],
-            },
-            id="usage_and_sessions",
-        ),
-    ],
-)
-async def test_admin_user_detail_returns_repository_payload(section: str, payload: dict) -> None:
+@allure.title("/api/admin/users/{id} returns the repository payload with every section")
+async def test_admin_user_detail_returns_repository_payload() -> None:
+    payload = {
+        "account": {"id": _USER_ID, "email": "player@example.com"},
+        "usage": {"call_count": 1, "total_tokens": 42},
+        "sessions": [{"id": "session-1", "turn_count": 3}],
+        "invites": [{"email": "player@example.com", "status": "accepted"}],
+        "feedback": [{"id": "fb1", "category": "bug", "message": "issue"}],
+    }
     mock_repo = AsyncMock()
     mock_repo.admin.get_user_detail.return_value = payload
 

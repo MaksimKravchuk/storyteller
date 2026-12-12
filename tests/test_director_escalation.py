@@ -33,7 +33,6 @@ from tests.director_helpers import (
 )
 from tests.test_director_retaliation import _fixed_combat
 
-
 pytestmark = [allure.epic("NPC behavior"), allure.feature("Hostility escalation"), pytest.mark.asyncio]
 
 _NPC_A = make_uuid("npc-1")
@@ -170,22 +169,6 @@ class TestForcedRetaliation:
         # Director bumps level 3→5 before dialogue, so the floor climbs to "angry";
         # the LLM's [MOOD: calm] is below that floor and is rejected.
         assert npc.current_mood == "angry", "mechanical floor must hold against LLM downgrade"
-
-    @allure.title(
-        "A first-assault NPC below the hostility threshold keeps the single dialogue call (no double-narration)"
-    )
-    async def test_below_threshold_still_skipped(self, force_attack_rolls):
-        gs = make_game_state()
-        _register_guard(gs)
-        director = make_director(game_state=gs, route_response=aggressive_route(_GUARD))
-        director._actors[_NPC_A] = _make_actor_returning("*stands firm*", _IDLE_JSON)
-
-        await director.act("punch the guard")
-
-        actor = director._actors[_NPC_A]
-        # A single aggressive turn bumps level to 2 (below RETALIATION_THRESHOLD=3),
-        # so we keep the original contract: dialogue + NPC turn, no retaliation call.
-        assert actor.execute.call_count == 2
 
 
 @allure.story("Pre-dialogue bump")

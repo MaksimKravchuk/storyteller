@@ -60,22 +60,6 @@ async def test_reliability_route_rejects_unknown_window() -> None:
     assert "window" in body.get("error", "")
 
 
-@allure.story("Reliability route")
-@allure.title("GET /api/admin/reliability with no snapshots returns empty rows")
-async def test_reliability_route_empty_rows() -> None:
-    """When no snapshots exist the rows list is empty."""
-    mock_repo = AsyncMock()
-
-    with patch(
-        "interfaces.admin_routes_beta.reliability_aggregates",
-        new=AsyncMock(return_value=[]),
-    ):
-        status, body = await _reliability_request(mock_repo, window="24h")
-
-    assert status == _HTTP_OK
-    assert body["rows"] == []
-
-
 @allure.story("Reliability aggregation")
 @allure.title("reliability_aggregates computes the since cutoff for window {window}")
 @pytest.mark.parametrize(

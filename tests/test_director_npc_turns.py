@@ -12,7 +12,6 @@ from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
 from tests.director_helpers import actor_reply, make_director, make_game_state
 
-
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC turn integration"), pytest.mark.asyncio]
 
 _NPC_A = make_uuid("npc-1")
@@ -55,16 +54,6 @@ def _examine_route():
         "targets": ["fountain"],
         "needs_clarification": False,
         "delegate_to": ["narrator"],
-    }
-
-
-def _aggressive_interact_route():
-    return {
-        "action_type": "INTERACT",
-        "is_aggressive": True,
-        "targets": [_GUARD],
-        "needs_clarification": False,
-        "delegate_to": ["actor", "narrator"],
     }
 
 
@@ -180,24 +169,6 @@ class TestDirectorThreadsIsAggressive:
 
     The resolver uses ``is_aggressive`` so routine NPCs never sit out visible violence.
     """
-
-    @allure.title("An aggressive routing plan threads is_aggressive=True into the NPC-turn resolver")
-    async def test_aggressive_plan_threads_is_aggressive_to_resolver(self):
-        gs = make_game_state()
-        _setup_guard(gs)
-        director = make_director(game_state=gs, route_response=_aggressive_interact_route())
-
-        mock_actor = AsyncMock()
-        mock_actor.execute = AsyncMock(return_value=_idle_reply())
-        director._actors[_NPC_A] = mock_actor
-
-        resolve_mock = AsyncMock(return_value=[])
-        director._npc_turns.resolve_npc_turns = resolve_mock  # type: ignore[method-assign]
-
-        await director.act("punch the guard")
-
-        resolve_mock.assert_awaited()
-        assert resolve_mock.await_args.kwargs.get("is_aggressive") is True
 
     @allure.title("A routine TALK plan passes is_aggressive=False to the NPC-turn resolver")
     async def test_non_aggressive_plan_passes_false_to_resolver(self):

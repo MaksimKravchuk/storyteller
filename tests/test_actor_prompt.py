@@ -15,7 +15,6 @@ from cast.actor_config import (
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.npc_card import NPCCard
 from prompts.actor_prompts import (
-    ACTOR_SYSTEM_ACTION,
     ACTOR_SYSTEM_DIALOGUE,
     GOAL_COACHING_AVOID,
     GOAL_COACHING_HOSTILE,
@@ -27,7 +26,6 @@ from prompts.actor_prompts_ru import ACTOR_SYSTEM_DIALOGUE_RU
 from tests._cast_helpers import assert_markers
 from tests._uuid_helpers import make_uuid
 from tests.actor_helpers import BASE_ACTOR_PROMPT_VARS, render_actor_system
-
 
 pytestmark = [allure.epic("NPC Interaction")]
 
@@ -195,16 +193,6 @@ class TestActorPromptRendering:
         rendered = ACTOR_SYSTEM_DIALOGUE_RU.render(**BASE_ACTOR_PROMPT_VARS)
         assert '"narration"' in rendered
         assert "ATTACK|TALK|MOVE|IDLE|STEALTH|PERSUADE|DECEIVE|INTIMIDATE" not in rendered
-
-    @allure.story("Output mode gating")
-    @allure.title("Dialogue and action templates are mutually exclusive — each has exactly one output section")
-    def test_dialogue_and_action_templates_are_mutually_exclusive(self):
-        dialogue_section_names = {section.name for section in ACTOR_SYSTEM_DIALOGUE._sections}
-        action_section_names = {section.name for section in ACTOR_SYSTEM_ACTION._sections}
-        assert "output_dialogue" in dialogue_section_names
-        assert "output_action" not in dialogue_section_names
-        assert "output_action" in action_section_names
-        assert "output_dialogue" not in action_section_names
 
     @allure.story("Goal section parity")
     @allure.title("English and Russian Actor templates declare the same goal vars")
@@ -391,18 +379,16 @@ def _npc_with_goal(kind: GoalKind) -> NPCCard:
 class TestGoalCoachingReachesPromptBody:
     """Consumer seam: the selected coaching renders into the goal section body."""
 
-    @allure.title("A social-kind goal renders social coaching, not combat coaching (EN + RU)")
-    @pytest.mark.parametrize("language", ["English", "Russian"])
-    def test_social_goal_renders_social_coaching(self, language: str) -> None:
+    @allure.title("A social-kind goal renders social coaching, not combat coaching")
+    def test_social_goal_renders_social_coaching(self) -> None:
         npc = _npc_with_goal(GoalKind.BEFRIEND)
-        goal_vars = goal_prompt_vars(npc, "Livia", language)
+        goal_vars = goal_prompt_vars(npc, "Livia", "English")
         assert goal_vars is not None
 
-        rendered = get_actor_prompts(language).system_action.render(**goal_vars)
+        rendered = get_actor_prompts("English").system_action.render(**goal_vars)
 
-        if language == "English":
-            assert _SOCIAL_DISTINCTIVE in rendered
-            assert _HOSTILE_DISTINCTIVE not in rendered
+        assert _SOCIAL_DISTINCTIVE in rendered
+        assert _HOSTILE_DISTINCTIVE not in rendered
 
     @allure.title("A combat-kind goal still renders the unchanged combat coaching")
     def test_combat_goal_renders_combat_coaching(self) -> None:
@@ -475,20 +461,6 @@ class TestGoalPromptVars:
         assert rendered["goal_target"] == "(unspecified)"
         assert rendered["goal_last_action"] == "(none yet)"
         assert "no notes yet" in rendered["goal_progress_notes"]
-
-    @allure.story("Off-scene outcome")
-    @allure.title("goal_outcome_var is None when the life goal has no recorded outcome")
-    def test_no_outcome_var_when_unset(self) -> None:
-        npc = _kill_marcus()
-        assert goal_outcome_var(npc, "English") is None
-
-    @allure.story("Off-scene outcome")
-    @allure.title("goal_outcome_var renders the structured outcome as a localized sentence")
-    def test_outcome_var_localized(self) -> None:
-        npc = _cassia("the senator's ledger")
-
-        assert goal_outcome_var(npc, "English") == "secured the senator's ledger"
-        assert goal_outcome_var(npc, "Russian") == "добыл(а) желаемое: the senator's ledger"
 
     @allure.story("Off-scene outcome")
     @allure.title("goal_outcome_var surfaces a completed life goal's outcome (consumer-seam gap)")

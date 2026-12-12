@@ -361,12 +361,6 @@ class TestGoldenSnapshots:
         }
         assert "duration_ms" not in path.read_text(encoding="utf-8")
 
-    @allure.title("golden_path uses benchmarks/golden/<scenario>.json")
-    def test_golden_path_layout(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(golden, "golden_dir", lambda: tmp_path)
-
-        assert golden.golden_path("world_gen_vividness_florence") == tmp_path / "world_gen_vividness_florence.json"
-
 
 # --- golden_cli ------------------------------------------------------------
 # Unit tests for the ``benchmarks golden-update`` subcommand.

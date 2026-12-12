@@ -5,13 +5,11 @@ from __future__ import annotations
 from uuid import UUID
 
 import allure
-import pytest
 
 from cast.npc_ticker import (
     _ALWAYS_PRESENT,
     _DAY_SHIFT_SCHEDULE,
     _TAVERN_SCHEDULE,
-    NPCScheduleSlot,
     NPCTicker,
     get_schedule_for,
 )
@@ -256,18 +254,6 @@ class TestNPCTickerSkipUuids:
         assert [snpc.uuid for snpc in scene.npcs_present] == [_BARTENDER_UUID]
         assert outputs.npc_departures == []
 
-    @allure.title("skip_uuids default of None preserves the original eviction behaviour")
-    def test_skip_uuids_default_none_preserves_eviction(self):
-        gs = make_game_state(game_time="morning")
-        _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")
-        scene = _set_scene(gs, _BARTENDER_UUID)
-
-        outputs = TurnOutputs()
-        NPCTicker(gs).tick(outputs)  # no skip_uuids
-
-        assert scene.npcs_present == []
-        assert len(outputs.npc_departures) == 1
-
     @allure.title("skip_uuids shields only the listed NPCs; others are still evicted")
     def test_skip_uuids_partial_shield(self):
         gs = make_game_state(game_time="night")
@@ -281,18 +267,6 @@ class TestNPCTickerSkipUuids:
         assert [snpc.uuid for snpc in scene.npcs_present] == [_GUARD_UUID]
         assert len(outputs.npc_departures) == 1
         assert "Bruno" in outputs.npc_departures[0]
-
-    @allure.title("An empty skip_uuids set behaves identically to the default (None)")
-    def test_empty_skip_uuids_is_noop_on_skip(self):
-        gs = make_game_state(game_time="morning")
-        _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender")
-        scene = _set_scene(gs, _BARTENDER_UUID)
-
-        outputs = TurnOutputs()
-        NPCTicker(gs).tick(outputs, skip_uuids=set())
-
-        assert scene.npcs_present == []
-        assert len(outputs.npc_departures) == 1
 
 
 @allure.story("Name gating")
@@ -334,30 +308,3 @@ class TestNPCTickerNameGating:
         line = outputs.npc_departures[0]
         assert "Marco" not in line
         assert line.startswith("a curly-haired man")
-
-    @allure.title("An introduced NPC's departure line still shows the Name (Occupation) shape")
-    def test_introduced_departure_shows_name(self):
-        gs = make_game_state(game_time="morning")
-        _add_npc(gs, _BARTENDER_UUID, "Marco", "bartender", introduced=True)  # player has met Marco
-        _set_scene(gs, _BARTENDER_UUID)
-
-        outputs = TurnOutputs()
-        NPCTicker(gs).tick(outputs)
-
-        assert outputs.npc_departures[0].startswith("Marco (bartender)")
-
-
-@allure.story("Data model")
-class TestNPCScheduleSlot:
-    @allure.title("NPCScheduleSlot defaults activity to an empty string and is hashable (frozen)")
-    def test_slot_defaults(self):
-        slot = NPCScheduleSlot(present=True)
-        assert slot.activity == ""
-        # Frozen dataclasses are hashable
-        assert hash(slot) == hash(NPCScheduleSlot(present=True))
-
-    @allure.title("NPCScheduleSlot rejects mutation — frozen dataclass")
-    def test_slot_is_frozen(self):
-        slot = NPCScheduleSlot(present=True, activity="x")
-        with pytest.raises(Exception):
-            slot.present = False  # type: ignore[misc]

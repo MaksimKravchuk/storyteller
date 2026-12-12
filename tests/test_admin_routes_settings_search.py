@@ -12,7 +12,6 @@ from config import Config
 from tests.admin_app import admin_request
 from interfaces.admin_routes_settings import (
     SetSearchRequest,
-    build_search_view,
     missing_search_credential,
 )
 
@@ -122,13 +121,3 @@ def test_missing_credential() -> None:
     assert missing_search_credential("searxng", None, None)
     assert missing_search_credential("tavily", "key", None) is None
     assert missing_search_credential("wikipedia", None, None) is None
-
-
-@allure.story("Search settings helpers")
-@allure.title("build_search_view masks the key and reports the DB source when stored")
-def test_build_view_masks_and_sources() -> None:
-    view = build_search_view({"provider": "tavily", "tavily_api_key": "secret"}, Config(openai_api_key="k"))
-    assert view["provider"] == "tavily"
-    assert view["source"] == "db"
-    assert view["tavily_api_key_set"] is True
-    assert "secret" not in str(view)

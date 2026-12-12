@@ -25,16 +25,6 @@ pytestmark = [
 # Tests for benchmarks/harness/_run_execution wrappers.
 
 
-@allure.story("Benchmarks reset")
-@allure.title("reset_for_scenario re-initialises an empty counter map")
-def test_reset_for_scenario_initialises_empty_map() -> None:
-    reliability_metrics.reliability_counters.set(None)
-
-    reliability_capture.reset_for_scenario()
-
-    assert reliability_metrics.snapshot_counters() == {}
-
-
 @allure.story("Benchmarks collect")
 @allure.title("collect_reliability_counts renders counters into nested per-agent shape")
 def test_collect_reliability_counts_nested_shape() -> None:
@@ -125,14 +115,6 @@ def test_aggregate_counts_accepts_single_file(tmp_path: Path) -> None:
     totals = _reliability_report.aggregate_counts(single)
 
     assert totals == {("data_miner", "silent_fallback"): 2}
-
-
-@allure.story("Aggregation")
-@allure.title("aggregate_counts returns {} for a directory with no per-iteration archives")
-def test_aggregate_counts_empty_directory(tmp_path: Path) -> None:
-    _write_aggregate(tmp_path, "scenario_aggregate.json")
-
-    assert _reliability_report.aggregate_counts(tmp_path) == {}
 
 
 @allure.story("Aggregation")

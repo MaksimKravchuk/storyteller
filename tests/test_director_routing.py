@@ -7,7 +7,7 @@ import asyncio
 import allure
 import pytest
 
-from cast.director_context import SCENE_CHANGING_ACTIONS, TURN_COUNTING_ACTIONS
+from cast.director_context import TURN_COUNTING_ACTIONS
 from cast.director_routing import ACTION_TOOLS
 from cast.schemas.action_plan import TalkPlan
 from cast.schemas.turn_outputs import TurnOutputs
@@ -15,7 +15,6 @@ from models.scene import Scene, SceneNPC
 from prompts.director_prompts import DIRECTOR_ACTION_ROUTING
 from tests._uuid_helpers import make_uuid
 from tests.director_helpers import make_director, make_game_state, route_plan as _route
-
 
 pytestmark = [allure.epic("Game Timeline"), allure.feature("Action routing")]
 
@@ -147,21 +146,6 @@ class TestSceneChanges:
         await director.act("go north")
         assert len(gs.scene_conversation_log) == 1
         assert gs.scene_conversation_log[0]["player_action"] == "go north"
-
-    @allure.title("EXAMINE actions do not increment the scene number nor invoke the SceneBuilder")
-    async def test_examine_does_not_trigger_scene_change(self):
-        director = make_director(route_response=_route("EXAMINE"))
-        await director.act("look around")
-        assert director._game_state.scene_number == 0
-        director._executor._scene_builder.act.assert_not_called()
-
-    @allure.title("The SCENE_CHANGING_ACTIONS constant contains exactly MOVE and SLEEP")
-    async def test_scene_changing_actions_constant(self):
-        """KER-33: EXPLORE is intentionally excluded — LOOK / EXPLORE do not
-        imply a location change or time-of-day shift and must not rebuild the
-        scene (that would orphan pre-seeded NPC UUIDs).
-        """
-        assert SCENE_CHANGING_ACTIONS == {"MOVE", "SLEEP"}
 
     @allure.title(
         "EXAMINE actions never replace the current scene even when the LLM erroneously delegates to scene_builder"

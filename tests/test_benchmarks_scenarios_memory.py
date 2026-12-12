@@ -52,16 +52,6 @@ class TestMemoryGraphOnlyState:
 
         assert len(witnessed) >= 2
 
-    @allure.title("Two independent build_state calls produce separate objects — no shared mutable state")
-    def test_build_state_independence(self):
-        first = memory_follow_up_marcus_graph_only.build_state()
-        second = memory_follow_up_marcus_graph_only.build_state()
-
-        assert first.game_state is not second.game_state
-        assert first.game_state.npcs.get(memory_follow_up_marcus.MARCUS_BAKER_UUID) is not second.game_state.npcs.get(
-            memory_follow_up_marcus.MARCUS_BAKER_UUID
-        )
-
 
 # --- memory_return_visit ---------------------------------------------------
 # Deterministic rubric checks of the ``memory_return_visit`` benchmark scenario.

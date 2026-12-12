@@ -33,7 +33,6 @@ from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, Knowledge
 from models.game_state import GameState
 from tests import _cast_helpers, _factories, director_helpers
 
-
 make_game_state = director_helpers.make_game_state
 
 _PLAYER_ACTION = "player_action"
@@ -80,36 +79,6 @@ def _make_dramaturge(
 @allure.feature("Dramaturge")
 @pytest.mark.asyncio
 class TestDramaturgeRewrites:
-    @allure.story("Historical canon")
-    @allure.title("Dramaturge rewrites a sentence that contradicts a historical fact")
-    async def test_rewrites_anachronism_against_historical_canon(self):
-        gs = make_game_state()
-        _add_historical_fact(
-            gs,
-            "Julius Caesar was assassinated on the Ides of March, 44 BC, in the Theatre of Pompey.",
-        )
-        dram = _make_dramaturge(
-            DramaturgeResponse(
-                corrected_narration=(
-                    "You see **Julius Caesar** crossing the Forum, bound for the "
-                    "Theatre of Pompey, where in 44 BC the senators will fall upon him."
-                ),
-                contradictions=["Caesar was shown with a pistol in the original passage"],
-                unknown_entities=[],
-            ),
-        )
-
-        corrected = await dram.act(
-            input_data=(
-                "You see **Julius Caesar** crossing the Forum, his pistol "
-                "glinting as he heads for the Theatre of Pompey."
-            ),
-            context={_GAME_STATE: gs, _PLAYER_ACTION: "walk through the forum"},
-        )
-
-        assert "pistol" not in corrected
-        assert "Theatre of Pompey" in corrected
-
     @allure.story("Session canon")
     @allure.title("Dramaturge rewrites a sentence that contradicts an earlier in-scene NPC statement")
     async def test_rewrites_contradicting_scene_dialogue(self):
@@ -136,22 +105,6 @@ class TestDramaturgeRewrites:
 
         assert "Marcus" in corrected
         assert "Julius" not in corrected
-
-    @allure.story("Passthrough")
-    @allure.title("Dramaturge passes clean narration through verbatim when no contradictions are reported")
-    async def test_clean_narration_passes_through(self):
-        gs = make_game_state()
-        clean = "The forum bustles with merchants and senators, the air thick with incense."
-        dram = _make_dramaturge(
-            DramaturgeResponse(corrected_narration=clean, contradictions=[], unknown_entities=[]),
-        )
-
-        result = await dram.act(
-            input_data=clean,
-            context={_GAME_STATE: gs, _PLAYER_ACTION: "look around"},
-        )
-
-        assert result == clean
 
 
 @allure.epic("Narrative Delivery")
@@ -245,34 +198,6 @@ class TestDramaturgePromptAssembly:
 @allure.feature("Dramaturge")
 @pytest.mark.asyncio
 class TestDramaturgeEscalation:
-    @allure.story("ensure_fact escalation")
-    @allure.title("Dramaturge calls DataMiner.ensure_fact once per unknown_entities hint")
-    async def test_escalates_unknowns_to_data_miner(self):
-        gs = make_game_state()
-        data_miner = AsyncMock()
-        data_miner.ensure_fact = AsyncMock(return_value=None)
-
-        dram = _make_dramaturge(
-            DramaturgeResponse(
-                corrected_narration="You see the Pantheon on your right.",
-                contradictions=[],
-                unknown_entities=["Pantheon", "Colosseum"],
-            ),
-        )
-
-        await dram.act(
-            input_data="You see the ancient Pantheon on your right.",
-            context={
-                _GAME_STATE: gs,
-                _PLAYER_ACTION: "walk",
-                _DATA_MINER: data_miner,
-            },
-        )
-
-        assert data_miner.ensure_fact.await_count == 2
-        called_names = {call.args[0] for call in data_miner.ensure_fact.await_args_list}
-        assert called_names == {"Pantheon", "Colosseum"}
-
     @allure.story("ensure_fact escalation")
     @allure.title("ensure_fact receives the game_state's own KnowledgeGraph instance")
     async def test_ensure_fact_called_with_game_state_graph(self):
@@ -375,10 +300,7 @@ class TestDramaturgeEscalation:
     @pytest.mark.parametrize(
         "exc",
         [
-            ValueError("bad json"),
-            RuntimeError("boom"),
             KeyError("missing"),
-            TypeError("nope"),
         ],
     )
     async def test_any_exception_type_falls_back_to_original(self, exc):

@@ -130,24 +130,18 @@ class TestIsBaselineAggregate:
 
 class TestIsSetAggregate:
     @allure.story("Set-aggregate matching")
-    @allure.title("Matches the per-set aggregate for the named set and scenario")
-    def test_matches_for_named_set(self) -> None:
-        assert _gather.is_set_aggregate(_SET_AGG, "economy", "memory_follow_up_marcus") is True
-
-    @allure.story("Set-aggregate matching")
-    @allure.title("Baseline aggregates are rejected for any named set")
-    def test_rejects_baseline(self) -> None:
-        assert _gather.is_set_aggregate(_BASELINE_AGG, "economy", "memory_follow_up_marcus") is False
-
-    @allure.story("Scenario-id collision safety")
-    @allure.title("Querying `marcus` does not match the `marcus_graph_only` set aggregate")
-    def test_rejects_scenario_id_substring_collision(self) -> None:
-        assert _gather.is_set_aggregate(_SET_AGG_GRAPH_ONLY, "max", "memory_follow_up_marcus") is False
-
-    @allure.story("Set-aggregate matching")
-    @allure.title("A set's aggregate does not match a different set name")
-    def test_rejects_other_set(self) -> None:
-        assert _gather.is_set_aggregate(_SET_AGG, "max", "memory_follow_up_marcus") is False
+    @allure.title("is_set_aggregate: {scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "name", "set_name", "expected"),
+        [
+            ("matches the per-set aggregate for the named set and scenario", _SET_AGG, "economy", True),
+            ("rejects baseline aggregates for any named set", _BASELINE_AGG, "economy", False),
+            ("does not match `marcus_graph_only` when querying `marcus`", _SET_AGG_GRAPH_ONLY, "max", False),
+            ("does not match a different set name", _SET_AGG, "max", False),
+        ],
+    )
+    def test_is_set_aggregate(self, scenario: str, name: str, set_name: str, expected: bool) -> None:
+        assert _gather.is_set_aggregate(name, set_name, "memory_follow_up_marcus") is expected
 
 
 @allure.story("Iteration matching")

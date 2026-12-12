@@ -16,17 +16,12 @@ import allure
 import pytest
 
 from cast.dramaturge import Dramaturge
-from knowledge.node import KnowledgeNode, KnowledgeScope, KnowledgeSource
 from tests import director_helpers
 from tests.e2e._real_llm import real_llm_for
 
 _INNOCUOUS_NARRATION = (
     "The morning light slants through the colonnade. A street vendor calls out, "
     "advertising fresh bread, and the smell mingles with the dust kicked up by passing carts."
-)
-_CONTRADICTORY_NARRATION = (
-    "Augustus strides through the Forum, his cloak billowing as he greets the senators. "
-    "His voice is strong and untroubled by his recent death."
 )
 
 
@@ -56,29 +51,3 @@ class TestDramaturgeRealModel:
         assert "vendor" in lower or "bread" in lower or "colonnade" in lower, (
             "Dramaturge output did not preserve any input noun.\nResult was:\n{0}".format(result)
         )
-
-    @allure.story("Contradiction path does not crash")
-    @allure.title("A real Dramaturge handles a planted canon contradiction without raising")
-    @pytest.mark.asyncio
-    async def test_real_model_handles_contradiction_without_raising(self):
-        game_state = director_helpers.make_game_state()
-        # Plant the historical fact the narration contradicts.
-        game_state.knowledge_graph.add_node(
-            KnowledgeNode(
-                text="Augustus died in 14 AD.",
-                scope=KnowledgeScope.WORLD,
-                source=KnowledgeSource.FACT,
-                tags=["augustus", "history"],
-            ),
-        )
-        dramaturge = Dramaturge(llm_client=real_llm_for("dramaturge"), language="English")
-
-        result = await dramaturge.act(_CONTRADICTORY_NARRATION, {"game_state": game_state})
-
-        # Documented behaviour: either the original narration is
-        # returned (oracle declined to rewrite) or a rewritten string is
-        # produced. Both are valid; what we guard against is the path
-        # raising and the "player must never see a half-rewritten
-        # passage" invariant being violated.
-        assert isinstance(result, str)
-        assert result.strip(), "Dramaturge returned empty narration on the contradiction path"

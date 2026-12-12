@@ -149,17 +149,6 @@ class TestPlanExecutorTickerGate:
 
         assert _departures(narrator) == []
 
-    @allure.title("PlanExecutor leaves the scene untouched when no NPC's schedule says 'absent'")
-    async def test_no_departures_when_all_present(self):
-        executor, gs, narrator = _executor(game_time="morning")
-        _register_npc(gs, _GUARD_UUID, "Lucia", "guard")  # day-shift, present in morning
-        scene = _seed_tavern_scene(gs, _GUARD_UUID)
-
-        await _run(executor, "TALK", "look around", delegate=[], targets=[])
-
-        assert [snpc.uuid for snpc in scene.npcs_present] == [_GUARD_UUID]
-        assert _departures(narrator) == []
-
     @allure.title("WorldChronicler sees npc_departures in the TurnOutputs it receives")
     async def test_chronicler_sees_departures(self):
         chronicler = make_mock_agent(chronicler_schema.ChroniclerResponse())

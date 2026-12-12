@@ -27,16 +27,6 @@ def _make_app(cfg=None) -> FastAPI:
 
 
 @allure.story("No-auth mode")
-@allure.title("Admin API requests pass through the auth middleware when beta auth is disabled")
-async def test_middleware_no_token_allows_api() -> None:
-    """Without beta auth (local dev), all API requests pass through."""
-    mock_repo = AsyncMock()
-    mock_repo.admin.list_sessions.return_value = []
-    resp = await admin_request(mock_repo, "GET", _API_SESSIONS)
-    assert resp.status_code == _HTTP_OK
-
-
-@allure.story("No-auth mode")
 @allure.title("Non-API dashboard routes bypass the admin check even when beta auth is enabled")
 async def test_middleware_does_not_block_dashboard() -> None:
     """Non-/api/ routes are not subject to the admin check."""

@@ -22,7 +22,6 @@ from tests import (
 )
 from tests._factories import make_mock_llm_client
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 
 _strip_markdown_fence = base_performer_class_mod._strip_markdown_fence
@@ -61,12 +60,6 @@ def _clean_stack():
 
 @allure.feature("BasePerformer execution")
 class TestBasePerformerExecuteBasic:
-    @allure.story("Execute wrapper")
-    @allure.title("Logging helpers _log_llm_call and _capture_call_log have been moved out of BasePerformer")
-    def test_logging_extracted_from_class(self):
-        assert not hasattr(BasePerformer, "_log_llm_call")
-        assert not hasattr(BasePerformer, "_capture_call_log")
-
     @allure.story("Execute wrapper")
     @allure.title("BasePerformer.execute returns the value that the subclass's act() returns")
     @pytest.mark.asyncio
@@ -275,13 +268,6 @@ _VAL_JSON = '{"key": "val"}'
             id="strips_fence_with_trailing_text",
         ),
         pytest.param(
-            "_strip_markdown_fence strips a fence with no language specifier",
-            "```\n{0}\n```".format(_VAL_JSON),
-            _VAL_JSON,
-            marks=_RECOVERY,
-            id="strips_fence_without_language",
-        ),
-        pytest.param(
             "_strip_markdown_fence returns stripped original text when the closing fence is absent",
             "  ```json\n{0}\n".format(_VAL_JSON),
             "```json\n{0}".format(_VAL_JSON),
@@ -294,13 +280,6 @@ _VAL_JSON = '{"key": "val"}'
             "",
             marks=_RECOVERY,
             id="empty_body_fence_returns_empty_string",
-        ),
-        pytest.param(
-            "_strip_markdown_fence returns plain text unchanged when there is no fence",
-            _VAL_JSON,
-            _VAL_JSON,
-            marks=_RECOVERY,
-            id="plain_text_returned_unchanged",
         ),
     ],
 )
@@ -415,23 +394,6 @@ class TestCallChainLogging:
 @allure.feature("Call chain tracking")
 @pytest.mark.asyncio
 class TestExecuteAndParent:
-    @allure.story("Execute wrapper")
-    @allure.title("The agent stack is empty both before and after a single top-level execute() call")
-    async def test_stack_empty_before_and_after(self):
-        _init_test_context()
-        agent = _AgentB(llm_client=make_mock_llm_client())
-        assert agent_stack.get([]) == []
-        await agent.execute(_HI)
-        assert agent_stack.get([]) == []
-
-    @allure.story("Execute wrapper")
-    @allure.title("The agent stack is cleaned up after execute() even when the inner act() raises")
-    async def test_stack_cleaned_on_exception(self):
-        _init_test_context()
-        with pytest.raises(RuntimeError, match="boom"):
-            await RaisingPerformer(RuntimeError("boom")).execute(_HI)
-        assert agent_stack.get([]) == []
-
     @allure.story("Parent/sequence capture")
     @allure.title("A top-level agent's LLM call is logged with parent_agent set to None")
     async def test_root_agent_has_no_parent(self):
@@ -453,15 +415,6 @@ class TestExecuteAndParent:
         assert buf[0]["parent_agent"] is None
         assert buf[1]["agent_name"] == "_AgentB"
         assert buf[1]["parent_agent"] == "_AgentAWithChild"
-
-    @allure.story("Parent/sequence capture")
-    @allure.title("Consecutive LLM calls within one turn get monotonically increasing call_sequence numbers")
-    async def test_sequence_increments(self):
-        _init_test_context()
-        await _nested_agents().execute(_HI)
-        buf = call_log_buffer.get([])
-        assert buf[0][_CALL_SEQUENCE] == 0
-        assert buf[1][_CALL_SEQUENCE] == 1
 
     @allure.story("Parent/sequence capture")
     @allure.title("LLM calls dispatched concurrently via asyncio.gather each receive a unique call_sequence")

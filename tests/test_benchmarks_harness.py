@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import zlib
+
 import allure
 import pytest
 
@@ -50,11 +52,6 @@ class TestDeterministicResult:
     def test_negative_awarded_raises(self):
         with pytest.raises(ValueError, match="non-negative"):
             DeterministicResult(awarded=-1, reason="bad")
-
-    @allure.title("DeterministicResult accepts zero and positive awarded values")
-    def test_zero_and_positive_allowed(self):
-        DeterministicResult(awarded=0, reason="none")
-        DeterministicResult(awarded=3, reason="full")
 
 
 @allure.story("Type invariants")
@@ -240,7 +237,8 @@ class TestDiceSeed:
     @allure.story("Stability")
     @allure.title("Same scenario + iteration always yields the same seed")
     def test_seed_is_stable(self) -> None:
-        assert _dice_seed("npc_autonomy_murder_plot", 0) == _dice_seed("npc_autonomy_murder_plot", 0)
+        # Pinned literal: a salted ``hash()`` would differ per process (ADR-0015).
+        assert _dice_seed("npc_autonomy_murder_plot", 0) == zlib.crc32(b"npc_autonomy_murder_plot:0") == 3472442131
 
     @allure.story("Variation")
     @allure.title("Iteration index changes the seed so dice vary across iterations")

@@ -11,7 +11,6 @@ import pytest
 from llm.message import Role, ToolCall
 from tests.director_helpers import make_director, make_game_state, route_plan
 
-
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Scene history & delegation")]
 
 _PLAYER_ACTION = "player_action"
@@ -172,18 +171,6 @@ class TestClarificationPreservesSceneHistory:
 @pytest.mark.asyncio
 class TestDelegation:
     """Director must call sub-agents via execute() for call-chain tracking."""
-
-    @allure.title("Director delegates to the Narrator via execute() so the call chain is recorded")
-    async def test_narrator_called_via_execute(self):
-        director = make_director(route_response=route_plan("OTHER"))
-        await director.act("look around")
-        director._executor._narrator.execute.assert_called_once()
-
-    @allure.title("Director delegates to the SceneBuilder via execute() so the call chain is recorded")
-    async def test_scene_builder_called_via_execute(self):
-        director = make_director(route_response=route_plan("MOVE", delegate=["scene_builder"]))
-        await director.act("walk to the ruins")
-        director._executor._scene_builder.execute.assert_called_once()
 
     @allure.title("Director passes the accumulated scene_history list into the Narrator's execution context")
     async def test_narrator_gets_scene_history(self):

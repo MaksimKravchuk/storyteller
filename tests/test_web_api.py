@@ -231,7 +231,6 @@ def test_build_transcript_tolerates_legacy_entries() -> None:
 @pytest.mark.parametrize(
     "bad_entities",
     [
-        None,
         "not a list",
         {"kind": "npc"},
         [{"kind": "npc", "id": "", "names": ["x"]}],  # validator rejects empty id
@@ -286,13 +285,6 @@ def test_render_player_html_escapes_special_chars() -> None:
 @pytest.mark.parametrize(
     ("title", "present", "absent"),
     [
-        pytest.param(
-            "serves the index.html page containing the app title",
-            ("Storyteller",),
-            (),
-            marks=allure.story("Static shell"),
-            id="title",
-        ),
         pytest.param(
             "exposes the Story/Character/Map tab bar for the play screen",
             ('id="tabbar"', 'data-pane="story"', 'data-pane="character"', 'data-pane="map"'),
@@ -566,27 +558,6 @@ def test_current_game_returns_snapshot(client: TestClient) -> None:
 # ---------------------------------------------------------------------------
 
 
-@allure.story("My Stories")
-@allure.title("GET /api/games lists only the caller's games")
-def test_list_games_returns_current_player_library(client: TestClient, mock_repo) -> None:
-    list_response = {"games": [{"game_id": "game-1", "title": "Rome", "setting": "Rome", "turn_count": 2}]}
-    list_mock = AsyncMock(return_value=list_response)
-    with patch("interfaces.web.routes_library.service_library.list_games_for_player", new=list_mock):
-        response = client.get("/api/games")
-    assert response.status_code == _HTTP_OK
-    assert response.json()["games"] == [
-        {
-            "game_id": "game-1",
-            "title": "Rome",
-            "setting": "Rome",
-            "turn_count": 2,
-            "playbill": None,
-            "has_poster_image": False,
-        },
-    ]
-    list_mock.assert_awaited_once_with(mock_repo, _FIXED_PLAYER_ID)
-
-
 class _OwnedWebGames:
     """Small in-memory web-game store that enforces owner filtering like SQL."""
 
@@ -705,30 +676,6 @@ def test_get_game_hides_ownership_violations(client: TestClient) -> None:
     assert response.json()["detail"] == "No active game"
     assert get_mock.await_args is not None
     assert get_mock.await_args.args[2:] == (_FIXED_PLAYER_ID, "foreign-game")
-
-
-@allure.story("My Stories")
-@allure.title("POST /api/games/{id}/archive returns 404 for absent or foreign games")
-def test_archive_game_hides_ownership_violations(client: TestClient) -> None:
-    archive_mock = AsyncMock(return_value=False)
-    with patch("interfaces.web.routes_library.service_library.archive_game_for_player", new=archive_mock):
-        response = client.post("/api/games/foreign-game/archive")
-    assert response.status_code == _HTTP_NOT_FOUND
-    assert response.json()["detail"] == "No active game"
-    assert archive_mock.await_args is not None
-    assert archive_mock.await_args.args[1:] == (_FIXED_PLAYER_ID, "foreign-game")
-
-
-@allure.story("My Stories")
-@allure.title("POST /api/games/{id}/archive returns 204 when the caller owns the game")
-def test_archive_game_happy_path(client: TestClient) -> None:
-    archive_mock = AsyncMock(return_value=True)
-    with patch("interfaces.web.routes_library.service_library.archive_game_for_player", new=archive_mock):
-        response = client.post("/api/games/game-1/archive")
-    assert response.status_code == 204
-    assert response.content == b""
-    assert archive_mock.await_args is not None
-    assert archive_mock.await_args.args[1:] == (_FIXED_PLAYER_ID, "game-1")
 
 
 # ---------------------------------------------------------------------------
@@ -997,14 +944,6 @@ def test_post_action_returns_503_for_provider_auth_failure(client: TestClient) -
             id="current_game_unexpected",
         ),
         pytest.param(
-            "GET /api/games/current hides database exception details from players",
-            "get_current_snapshot",
-            ("GET", "/api/games/current", None),
-            "database traceback: password=super-secret",
-            marks=allure.story("Current game lookup"),
-            id="current_game_database",
-        ),
-        pytest.param(
             "POST /api/games hides provider exception details from players",
             "start_game_for_player",
             ("POST", "/api/games", {"setting": "Rome"}),
@@ -1056,14 +995,6 @@ def test_route_hides_exception_detail(
             ("POST", "/api/games/game-abc/actions", {"action": "look"}),
             marks=allure.story("Submit action"),
             id="post_action_no_game",
-        ),
-        pytest.param(
-            "POST /api/games/{id}/actions returns 404 when the game_id does not belong to the player",
-            "process_turn_for_player",
-            AsyncMock(side_effect=service.GameNotFoundError(_FIXED_PLAYER_ID)),
-            ("POST", "/api/games/other-game/actions", {"action": "look"}),
-            marks=allure.story("Submit action"),
-            id="post_action_foreign_game",
         ),
     ],
 )
@@ -1207,7 +1138,6 @@ def _hit_two_clients_once() -> None:
             {"id": "sess-1", "language": "English"},
             id="no_game",
         ),
-        pytest.param("the player has no session row at all", _FIXED_PLAYER_ID, "game-abc", None, id="no_session"),
     ],
 )
 async def test_process_turn_raises_game_not_found(

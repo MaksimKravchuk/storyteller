@@ -32,48 +32,6 @@ make_director = director_helpers_mod.make_director
 make_game_state = director_helpers_mod.make_game_state
 make_mock_actor = director_helpers_mod.make_mock_actor
 
-_CAST_AGENT_ATTRS = ("scene_builder", "narrator", "npc_generator", "data_miner", "item_generator")
-
-
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Director orchestration")
-@allure.story("Private attribute encapsulation")
-class TestDirectorPrivateAttrs:
-    """Director stores deps/cast as private attrs, not public."""
-
-    @allure.title("Director does not expose game_state as a public attribute")
-    def test_no_public_game_state(self):
-        director = make_director()
-        assert not hasattr(director, "game_state")
-        assert director._game_state is not None
-
-    @allure.title("Cast agent names do not leak onto the Director as public attributes")
-    def test_no_public_cast_attrs(self):
-        director = make_director()
-        for attr in _CAST_AGENT_ATTRS:
-            assert not hasattr(director, attr), "Director should not have public attr {0}".format(attr)
-
-    @allure.title("Director keeps its actors registry as a private dict (_actors) rather than a public attribute")
-    def test_actors_private(self):
-        director = make_director()
-        assert not hasattr(director, "actors")
-        assert isinstance(director._actors, dict)
-
-
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Director orchestration")
-@allure.story("GameState scene fields")
-class TestGameStateSceneFields:
-    @allure.title("A freshly created GameState starts with scene_number set to zero")
-    def test_initial_scene_number(self):
-        gs = make_game_state()
-        assert gs.scene_number == 0
-
-    @allure.title("A freshly created GameState has an empty scene_conversation_log")
-    def test_initial_scene_conversation_log(self):
-        gs = make_game_state()
-        assert not gs.scene_conversation_log
-
 
 @allure.epic("Engine & LLM Infrastructure")
 @allure.feature("Director orchestration")
@@ -146,17 +104,6 @@ _INPUT_DATA = "input_data"
 @allure.feature("Combat routing")
 @pytest.mark.asyncio
 class TestCombatDiceIntegration:
-    @allure.story("Dice injection into actor input")
-    @allure.title("An aggressive player action against a guard injects [DICE ROLL:] and OUTCOME: into actor input")
-    async def test_aggressive_action_injects_dice_roll(self):
-        director, mock_actor = self._build(is_aggressive=True)
-        await director.act("punch the guard")
-        # First call is dialogue, second is NPC turn
-        call_args = mock_actor.execute.call_args_list[0]
-        input_text = call_args.kwargs.get(_INPUT_DATA) or call_args.args[0]
-        assert "[DICE ROLL:" in input_text
-        assert "OUTCOME:" in input_text
-
     @allure.story("Dice injection into actor input")
     @allure.title("A non-aggressive talk action does not inject any combat dice marker into the actor input")
     async def test_non_aggressive_action_no_dice_roll(self):

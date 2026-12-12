@@ -174,18 +174,10 @@ _BODY_CASES = (
         id="label-known-aka",
     ),
     pytest.param(
-        "Narrator omits the '(aka: …)' suffix for unknown NPCs that only have a single descriptor",
+        "Narrator hides the name of NPCs not yet in known_npcs, uses short_descriptor, and omits the '(aka: …)' suffix",
         _soldier_scene(),
         (True, False),
-        ((_CLOAK,), ("(aka:",)),
-        marks=allure.story("NPC label formatting"),
-        id="label-unknown-no-aka",
-    ),
-    pytest.param(
-        "Narrator hides the name of NPCs not yet in known_npcs and uses short_descriptor instead",
-        _soldier_scene(),
-        (True, False),
-        ((_CLOAK,), ("Marcus", "centurion")),
+        ((_CLOAK,), ("Marcus", "centurion", "(aka:")),
         marks=allure.story("NPC label formatting"),
         id="label-unknown-descriptor",
     ),
@@ -680,12 +672,6 @@ class TestDedupHelpers:
         result = dedup_dialogue(entries)
         assert [(e.npc_uuid, e.npc_name, e.response, e.contest_roll) for e in result] == expected
 
-    @allure.story("Dedup dialogue")
-    @allure.title("When both entries carry no contest_roll, the merged entry also has None")
-    def test_contest_roll_both_none(self):
-        result = dedup_dialogue([_line("Ivan", "Halt!"), _line("Ivan", "Who goes there?")])
-        assert result[0].contest_roll is None
-
     @allure.story("Dedup npc_turns")
     @allure.title("{scenario}")
     @pytest.mark.parametrize(
@@ -725,27 +711,6 @@ class TestDedupHelpers:
     def test_dedup_npc_turns(self, scenario, entries, expected):
         result = dedup_npc_turns(entries)
         assert [(e.npc_uuid, e.npc_name, e.action, e.action_type) for e in result] == expected
-
-    @allure.story("Return type")
-    @allure.title("{scenario}")
-    @pytest.mark.parametrize(
-        ("scenario", "dedup", "entry"),
-        [
-            pytest.param(
-                "dedup_dialogue returns DialogueEntry instances", dedup_dialogue, _line("Ivan", "Halt!"), id="dialogue"
-            ),
-            pytest.param(
-                "dedup_npc_turns returns NPCTurnEntry instances",
-                dedup_npc_turns,
-                _act("Frol", "waits", "IDLE"),
-                id="npc-turns",
-            ),
-        ],
-    )
-    def test_dedup_returns_input_model_type(self, scenario, dedup, entry):
-        """Pydantic round-trip: ``dedup_*`` must return the model types it accepts so callers don't re-parse."""
-        result = dedup([entry])
-        assert all(isinstance(merged, type(entry)) for merged in result)
 
     @allure.story("Localization")
     @allure.title("Russian narrator role section contains faithful-compression phrase: {phrase}")

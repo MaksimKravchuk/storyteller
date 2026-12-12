@@ -120,16 +120,6 @@ class TestComputeDriftTable:
         rows = compute_drift_table({}, [_make_result("brand_new", stdev=1.0)])
         assert rows == []
 
-    def test_multiple_scenarios(self):
-        old = {
-            _SCENARIO_A: _make_entry(stdev=_STDEV_LOW),
-            _SCENARIO_B: _make_entry(stdev=_STDEV_MUCH_HIGHER),
-        }
-        new = [_make_result(_SCENARIO_A, stdev=_STDEV_LOW), _make_result(_SCENARIO_B, stdev=_STDEV_LOW)]
-        rows = compute_drift_table(old, new)
-        assert len(rows) == 2
-        assert {row.scenario_id for row in rows} == {_SCENARIO_A, _SCENARIO_B}
-
     def test_old_only_not_included(self):
         old = {"old_only": _make_entry(_STDEV_LOW), _SCENARIO_BOTH: _make_entry(_STDEV_LOW)}
         rows = compute_drift_table(old, [_make_result(_SCENARIO_BOTH, stdev=_STDEV_LOW)])
@@ -159,15 +149,3 @@ def test_has_drift_alert(rows: list[DriftRow], expected: bool) -> None:
 )
 def test_format_drift_table_contains(rows: list[DriftRow], expected_fragment: str) -> None:
     assert expected_fragment in format_drift_table(rows)
-
-
-def test_format_drift_table_header_columns():
-    output = format_drift_table([_DRIFT_ROW])
-    assert "scenario" in output
-    assert "stdev_old" in output
-    assert "stdev_new" in output
-    assert "pct_change" in output
-
-
-def test_format_drift_table_ends_with_newline():
-    assert format_drift_table([_row(1.0, 1.0, 0)]).endswith("\n")

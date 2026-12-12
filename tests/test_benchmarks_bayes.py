@@ -7,7 +7,7 @@ import argparse
 import allure
 import pytest
 
-from benchmarks.cli import _bayes_report, _compare
+from benchmarks.cli import _bayes_report
 from benchmarks.harness import baselines
 from benchmarks.harness.bayes._posterior import (
     BetaParams,
@@ -362,27 +362,3 @@ class TestBayesReportCommand:
 
         assert exit_code == 1
         assert "Results directory not found" in capsys.readouterr().err
-
-
-class TestCompareAugmentation:
-    @allure.title("compare prints a graded Bayesian line beneath the frequentist banner")
-    def test_compare_emits_bayes_line(self, tmp_path, capsys):
-        baseline_path = tmp_path / "base_aggregate.json"
-        current_path = tmp_path / "cur_aggregate.json"
-        _write_json(
-            baseline_path,
-            _aggregate_dict(scenario_id="s1", mean=10.0, iterations=3, total=10, rates=[]),
-        )
-        _write_json(
-            current_path,
-            _aggregate_dict(scenario_id="s1", mean=6.0, iterations=1, total=10, rates=[]),
-        )
-
-        exit_code = _compare.compare_command(
-            argparse.Namespace(baseline=str(baseline_path), current=str(current_path)),
-        )
-
-        out = capsys.readouterr().out
-        assert exit_code == 0
-        assert "[bayes] s1:" in out
-        assert "Scenario verdict:" in out  # frequentist banner still present

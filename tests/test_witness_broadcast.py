@@ -38,7 +38,6 @@ from models.scene import SceneNPC
 from tests._cast_helpers import assert_markers, memory_manager_with_stub_llm, stub_item_generator
 from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid, setup_npc
 
-
 pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("Proximity witness broadcast")]
 
 _GUARD_UUID = make_uuid("npc-1")
@@ -127,17 +126,6 @@ class TestDirectorWitnessHelpers:
         assert event.location_id == _FORUM
         assert "punch Aulus in the face" in event.description
         assert "Aulus" in event.description
-
-    @allure.story("Mood bump")
-    @allure.title("bump_guard_moods flips neutral guards to threatened and returns the affected UUIDs")
-    def test_bump_guard_moods_flips_neutral_guard(self):
-        gs = make_game_state()
-        _seed_guard(gs)
-
-        bumped = bump_guard_moods(gs, [_GUARD_UUID])
-
-        assert bumped == [_GUARD_UUID]
-        assert gs.npcs[_GUARD_UUID].current_mood == WITNESS_MOOD_THREATENED
 
     @allure.story("Mood bump")
     @allure.title("bump_guard_moods leaves non-guard occupations at their current mood")

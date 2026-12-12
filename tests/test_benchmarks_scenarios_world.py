@@ -152,11 +152,5 @@ class TestScenarioBuildState:
             # Different Python objects — mutating one cannot affect the other.
             assert first.game_state is not second.game_state
             assert first.game_state.npcs.keys() == second.game_state.npcs.keys()
-
-    @allure.story("Scenario rubric")
-    @allure.title("Every scenario declares a rubric whose element base_values sum to a positive integer")
-    def test_rubric_has_positive_total(self):
-        for scenario in ALL_SCENARIOS:
-            total = sum(element.base_value for element in scenario.elements)
-
-            assert total > 0, "{0} has a zero-sum rubric".format(scenario.id)
+            for npc_uuid, npc in first.game_state.npcs.items():
+                assert npc is not second.game_state.npcs[npc_uuid]

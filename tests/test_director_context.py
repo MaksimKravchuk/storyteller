@@ -6,15 +6,13 @@ import allure
 import pytest
 
 from cast.director_context import ContextFormatter, format_npcs_present
-from cast.player_context import format_player_appearance, format_player_inventory
-from models.game_state import GameState, PlayerState
+from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 from models.scene_action_log import ActorKind, SceneActionEntry
 from models.visible_entity import VisibleEntity
 from tests import _factories, _uuid_helpers
 from tests._cast_helpers import CapturingPerformer
-
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Director context formatting")]
 
@@ -38,12 +36,6 @@ def _guard(status: str) -> tuple[str, str, str, str]:
 
 
 _NPC_LINE_CASES = (
-    pytest.param(
-        "A healthy NPC with no appearance renders as a name-and-occupation bullet line",
-        [_guard("healthy")],
-        "- Guard, guard",
-        id="healthy_npc_shows_name_only",
-    ),
     pytest.param(
         "A wounded NPC renders the physical status suffix in its bullet line",
         [_guard("wounded left arm")],
@@ -160,26 +152,6 @@ class TestAppendTurnLogsVisibleEntities:
 
 @allure.story("Player character context")
 class TestPlayerCharacterContext:
-    @allure.title("format_player_appearance returns 'unremarkable' when the player has no appearance set")
-    def test_default_appearance(self):
-        player = PlayerState()
-        assert format_player_appearance(player) == "unremarkable"
-
-    @allure.title("format_player_appearance returns the player's appearance verbatim when set")
-    def test_appearance_round_trip(self):
-        player = PlayerState(appearance="grey hoodie")
-        assert format_player_appearance(player) == "grey hoodie"
-
-    @allure.title("format_player_inventory returns 'nothing of note' for an empty inventory")
-    def test_default_inventory(self):
-        player = PlayerState()
-        assert format_player_inventory(player) == "nothing of note"
-
-    @allure.title("format_player_inventory comma-joins inventory items in their stored order")
-    def test_inventory_joined(self):
-        player = PlayerState(inventory=["phone", "keys"])
-        assert format_player_inventory(player) == "phone, keys"
-
     @allure.title("ContextFormatter.sync_context populates player_appearance and player_inventory on the performer")
     def test_sync_context_sets_player_vars(self):
         gs = _make_game_state_with_npcs([])

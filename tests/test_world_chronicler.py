@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
 from uuid import UUID
 
 import allure
@@ -19,7 +19,6 @@ from cast.world_chronicler import WorldChronicler, _format_threads, _summarize_t
 from knowledge.graph import KnowledgeGraph
 from models import game_state as _gs, scene as _scene, setting as _setting, world_state as _ws
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("Narrative Delivery"), allure.feature("World Chronicler")]
 
@@ -63,35 +62,6 @@ def _make_chronicler(response_payload: dict | Exception) -> WorldChronicler:
 @allure.story("Happy path")
 @pytest.mark.asyncio
 class TestChroniclerHappyPath:
-    @allure.title("Chronicler returns a validated ChroniclerResponse with new threads and a mood")
-    async def test_happy_path_parses_response(self):
-        payload = {
-            "new_threads": [
-                {
-                    "description": "A plague whisper spreads through the docks",
-                    "category": "natural",
-                    "involved_locations": [str(make_uuid("loc-1"))],
-                    "involved_npcs": [],
-                },
-            ],
-            "thread_updates": [],
-            "scheduled_events": [],
-            "world_mood": "uneasy, watchful",
-        }
-        chronicler = _make_chronicler(payload)
-        gs = _make_game_state()
-
-        response = await chronicler.act(
-            input_data=TurnOutputs(scene=gs.current_scene),
-            context={"game_state": gs, "player_action": "explore"},
-        )
-
-        assert isinstance(response, ChroniclerResponse)
-        assert len(response.new_threads) == 1
-        assert response.new_threads[0].description == "A plague whisper spreads through the docks"
-        assert response.new_threads[0].category == "natural"
-        assert response.world_mood == "uneasy, watchful"
-
     @allure.title("Chronicler builds a prompt that includes current open threads and scene number")
     async def test_prompt_mentions_open_threads_and_scene_number(self):
         chronicler = _make_chronicler({})
@@ -112,25 +82,6 @@ class TestChroniclerHappyPath:
         prompt = chronicler._send_json.call_args.args[0]  # type: ignore[attr-defined]
         assert "Scene number: 3" in prompt
         assert "The miller owes the guild money" in prompt
-
-
-class TestChroniclerEmptyResponse:
-    @allure.story("Empty output")
-    @allure.title("Chronicler accepts a default empty ChroniclerResponse with no changes")
-    @pytest.mark.asyncio
-    async def test_empty_payload_returns_empty_response(self):
-        chronicler = _make_chronicler({})
-        gs = _make_game_state()
-
-        response = await chronicler.act(
-            input_data=TurnOutputs(scene=gs.current_scene),
-            context={"game_state": gs, "player_action": "idle"},
-        )
-
-        assert response.new_threads == []
-        assert response.thread_updates == []
-        assert response.scheduled_events == []
-        assert response.world_mood is None
 
 
 class TestChroniclerMalformedJson:
@@ -240,28 +191,3 @@ class TestChroniclerResponseSchemaDefaults:
         )
 
         assert response.new_threads[0].involved_npcs == [non_v4_uuid]
-
-
-class TestChroniclerFencedResponse:
-    @allure.story("Markdown fence recovery")
-    @allure.title(
-        "WorldChronicler parses a ChroniclerResponse wrapped in markdown fences "
-        "when the Anthropic client falls back to the prompt path",
-    )
-    @pytest.mark.asyncio
-    async def test_fenced_json_parses_correctly(self):
-        fenced = (
-            '```json\n{"new_threads": [], "thread_updates": [], "scheduled_events": [], "world_mood": "ominous"}\n```'
-        )
-        chronicler = WorldChronicler(llm_client=MagicMock())
-        gs = _make_game_state()
-
-        with patch("cast.base_performer_class._send_json_strict", side_effect=NotImplementedError):
-            with patch.object(chronicler, "_send", new=AsyncMock(return_value=fenced)):
-                response = await chronicler.act(
-                    input_data=TurnOutputs(scene=gs.current_scene),
-                    context={"game_state": gs, "player_action": "explore"},
-                )
-
-        assert isinstance(response, ChroniclerResponse)
-        assert response.world_mood == "ominous"

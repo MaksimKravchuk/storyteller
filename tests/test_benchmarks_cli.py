@@ -28,18 +28,18 @@ pytestmark = [
 
 @allure.story("CLI parsing")
 class TestParseJudgeOverrides:
-    @allure.title("_parse_judge_overrides returns None for empty input so the default roster is used")
-    def test_empty_returns_none(self):
-        assert _run._parse_judge_overrides(None) is None
-        assert _run._parse_judge_overrides("") is None
-
-    @allure.title("_parse_judge_overrides splits on commas and strips per-entry whitespace")
-    def test_splits_and_strips(self):
-        assert _run._parse_judge_overrides("opus, gpt-x ,haiku") == ["opus", "gpt-x", "haiku"]
-
-    @allure.title("_parse_judge_overrides drops empty entries so stray commas do not produce blank aliases")
-    def test_drops_empty_entries(self):
-        assert _run._parse_judge_overrides("opus,,haiku,") == ["opus", "haiku"]
+    @allure.title("_parse_judge_overrides maps {raw!r} to {expected!r}")
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            (None, None),
+            ("", None),
+            ("opus, gpt-x ,haiku", ["opus", "gpt-x", "haiku"]),
+            ("opus,,haiku,", ["opus", "haiku"]),
+        ],
+    )
+    def test_parse(self, raw, expected):
+        assert _run._parse_judge_overrides(raw) == expected
 
 
 @allure.story("CLI parsing")
@@ -56,17 +56,15 @@ class TestRunArgs:
         with pytest.raises(SystemExit):
             _args.parse_args(["run", "--iterations", "-3"])
 
-    @allure.title("run defaults --no-compare and --update-baselines-on-improvement to False")
-    def test_compare_flags_default_false(self):
-        args = _args.parse_args(["run"])
-        assert args.no_compare is False
-        assert args.update_baselines_on_improvement is False
+    @allure.title("--no-compare and --update-baselines-on-improvement default to False and flip to True when passed")
+    def test_compare_flags(self):
+        default = _args.parse_args(["run"])
+        assert default.no_compare is False
+        assert default.update_baselines_on_improvement is False
 
-    @allure.title("--no-compare and --update-baselines-on-improvement flip to True when passed")
-    def test_compare_flags_flip(self):
-        args = _args.parse_args(["run", "--no-compare", "--update-baselines-on-improvement"])
-        assert args.no_compare is True
-        assert args.update_baselines_on_improvement is True
+        flipped = _args.parse_args(["run", "--no-compare", "--update-baselines-on-improvement"])
+        assert flipped.no_compare is True
+        assert flipped.update_baselines_on_improvement is True
 
 
 @allure.story("CLI parsing")

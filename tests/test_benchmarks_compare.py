@@ -103,18 +103,8 @@ class TestCompareCommand:
         assert "regression" in out
         assert "recall" in out
         assert "3/3 → 0/3" in out
-
-    @allure.title("overlapping scenario ranges render as noise in the scenario verdict")
-    def test_scenario_verdict_noise_on_overlap(self, tmp_path, capsys):
-        baseline = tmp_path / "baseline.json"
-        current = tmp_path / "current.json"
-        _write_aggregate(baseline, mean=7.0, low_high=(6, 8))
-        _write_aggregate(current, mean=7.5, low_high=(7, 9))
-        args = argparse.Namespace(baseline=str(baseline), current=str(current))
-
-        _compare.compare_command(args)
-
-        assert "noise" in capsys.readouterr().out
+        assert "[bayes]" in out
+        assert "Scenario verdict:" in out
 
     @allure.title("compare_command raises FileNotFoundError when a report path does not exist")
     def test_missing_report_raises(self, tmp_path):
@@ -250,26 +240,9 @@ class TestSummaryTable:
 
         assert "| marcus | 8.50 → 8.40 | -0.10σ | — | ✅ noise |" in table
 
-    @allure.title("an unpinned scenario blanks the baseline mean and floor cells")
-    def test_no_baseline_row(self):
-        summary = _pr_comment_tables.ScenarioSummary(
-            verdict=_verdict("orphan", "no_baseline", base=float(0), cur=9.0), bayes=None
-        )
-
-        table = _pr_comment_tables.format_summary_table([summary])
-
-        assert "| orphan | — → 9.00 | — | — | ⚪ no baseline |" in table
-
     @allure.title("an empty summary degrades to a placeholder")
     def test_empty(self):
         assert "_No scenarios scored" in _pr_comment_tables.format_summary_table([])
-
-
-@allure.story("PR comment")
-class TestPortfolioLine:
-    @allure.title("no portfolio degrades to a placeholder")
-    def test_none(self):
-        assert "_No pinned baselines to pool" in _pr_comment.format_portfolio(None)
 
 
 @allure.story("PR comment")

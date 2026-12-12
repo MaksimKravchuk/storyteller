@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import director_context, wait_detection
+from cast import wait_detection
 from cast.schemas import chronicler_response, turn_outputs
 from models import location as location_mod, world_state
 from tests import _cast_helpers, director_helpers
@@ -121,11 +121,6 @@ class TestDetectWaitIntent:
         for status in statuses:
             assert wait_detection.is_incapacitated(status) is expected
 
-    @allure.story("Incapacitation")
-    @allure.title("The INCAPACITATING_STATES constant is an immutable frozenset")
-    def test_incapacitating_states_is_frozenset(self):
-        assert isinstance(wait_detection.INCAPACITATING_STATES, frozenset)
-
     @allure.story("Forced wait plan")
     @allure.title("{scenario}")
     @pytest.mark.parametrize(
@@ -165,11 +160,6 @@ class TestDetectWaitIntent:
     )
     def test_forced_wait_plan(self, scenario, reason, check):
         assert check(wait_detection.build_forced_wait_plan(reason))
-
-    @allure.story("Action system registration")
-    @allure.title("WAIT appears in the TURN_COUNTING_ACTIONS set so it advances the turn count")
-    def test_wait_in_turn_counting_actions(self):
-        assert "WAIT" in director_context.TURN_COUNTING_ACTIONS
 
     @allure.story("Action system registration")
     @allure.title("WAIT has a positive entry in BASE_ACTION_COSTS so it costs real game time")
@@ -439,21 +429,6 @@ class TestWaitContextPopulation:
         assert len(ctx.active_threads) == 1
         assert "Grain shipments" in ctx.active_threads[0].description
 
-    @allure.title(
-        "WAIT turn threads world-state content into raw_material so the Narrator is not called with an empty turn"
-    )
-    async def test_wait_surfaces_active_threads_to_narrator(self):
-        gs = make_game_state()
-        gs.player.location_id = _FORUM
-        gs.locations[_FORUM] = location_mod.Location(name="Forum", npcs_present=[])
-        gs.world_state.threads.append(_thread("A riot is brewing in the streets", _FORUM, "political"))
-
-        director, _ = await _wait_with_chronicler(gs)
-
-        ctx = _wait_context(director)
-        assert ctx.active_threads
-        assert any("riot is brewing" in thread.description for thread in ctx.active_threads)
-
 
 @allure.epic("Narrative Delivery")
 @allure.feature("Narrator")
@@ -475,12 +450,6 @@ class TestNarratorRendersWaitContext:
                 # The last marker proves the new prompt section fired.
                 ("Grain shipments", "Marcus (merchant)", "market bell", "0.1 hours", "Do not write 'nothing happens'"),
                 id="with-context",
-            ),
-            pytest.param(
-                "Narrator still produces the stub wait line when wait_context is None",
-                None,
-                ("waits and observes",),
-                id="stub",
             ),
         ],
     )

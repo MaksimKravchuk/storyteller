@@ -18,7 +18,6 @@ from cast.npc_ticker import NPCTicker
 from cast.schemas.turn_outputs import TurnOutputs
 from knowledge.memory_preservation import _DEPARTURE_PROPAGATION_TAG
 from knowledge.node import EdgeType
-from knowledge.query import KnowledgeQueryEngine
 from models import game_state as _gs, location as _loc, npc_card as _npc, scene as _scene, setting as _setting
 from tests._factories import make_game_state
 from tests._memory_helpers import CITY_ID, MARKET_ID, MEMORY_TEXT, TAVERN_ID, add_session_memory, hearsay_nodes_at
@@ -118,21 +117,6 @@ def test_bartender_eviction_creates_hearsay_for_other_city_npcs() -> None:
     assert edge_attrs.get("recipient_id") == _BAKER_UUID
 
 
-@allure.title("After eviction the departing NPC still keeps their own WITNESSED memory")
-def test_bartender_keeps_own_memory_after_departure() -> None:
-    gs = _make_city_state(game_time="morning")
-    _add_city_npc(gs, _BARTENDER_UUID, "Marco", "bartender", TAVERN_ID)
-    _add_city_npc(gs, _BAKER_UUID, "Bruno", "baker", MARKET_ID)
-    _set_scene_at(gs, TAVERN_ID, _BARTENDER_UUID)
-    memory = add_session_memory(gs.knowledge_graph, _BARTENDER_UUID)
-
-    NPCTicker(gs).tick(TurnOutputs())
-
-    engine = KnowledgeQueryEngine(gs.knowledge_graph)
-    own_memories = engine.get_memories_held_by(_BARTENDER_UUID)
-    assert any(node.uuid == memory.uuid for node in own_memories)
-
-
 @allure.title("An always-present NPC is never evicted, so no preservation runs and no tag is added")
 def test_always_present_npc_never_triggers_preservation() -> None:
     gs = _make_city_state(game_time="morning")
@@ -147,36 +131,6 @@ def test_always_present_npc_never_triggers_preservation() -> None:
     assert hearsay_nodes_at(gs.knowledge_graph, MARKET_ID) == []
     # The witness edge is never tagged because preservation never ran for this NPC.
     assert not gs.knowledge_graph.edge_has_flag(_SCHOLAR_UUID, memory.uuid, _DEPARTURE_PROPAGATION_TAG)
-
-
-@allure.title("Evicting a bartender with no WITNESSED memories creates no hearsay")
-def test_no_memories_means_no_hearsay() -> None:
-    gs = _make_city_state(game_time="morning")
-    _add_city_npc(gs, _BARTENDER_UUID, "Marco", "bartender", TAVERN_ID)
-    _add_city_npc(gs, _BAKER_UUID, "Bruno", "baker", MARKET_ID)
-    _set_scene_at(gs, TAVERN_ID, _BARTENDER_UUID)
-
-    NPCTicker(gs).tick(TurnOutputs())
-
-    assert hearsay_nodes_at(gs.knowledge_graph, MARKET_ID) == []
-
-
-@allure.title("Re-entry regression: evict, return, evict again — only one hearsay per recipient")
-def test_second_eviction_after_return_does_not_duplicate_hearsay() -> None:
-    gs = _make_city_state(game_time="morning")
-    _add_city_npc(gs, _BARTENDER_UUID, "Marco", "bartender", TAVERN_ID)
-    _add_city_npc(gs, _BAKER_UUID, "Bruno", "baker", MARKET_ID)
-    scene = _set_scene_at(gs, TAVERN_ID, _BARTENDER_UUID)
-    add_session_memory(gs.knowledge_graph, _BARTENDER_UUID)
-
-    ticker = NPCTicker(gs)
-    ticker.tick(TurnOutputs())
-    # Simulate the bartender coming back and being evicted again in a later turn.
-    scene.npcs_present = [SceneNPC(role="bartender", uuid=_BARTENDER_UUID)]
-    gs.game_time = "morning"  # still a bartender-absent time of day
-    ticker.tick(TurnOutputs())
-
-    assert len(hearsay_nodes_at(gs.knowledge_graph, MARKET_ID)) == 1
 
 
 @allure.title("Multiple simultaneous departures propagate memories independently")

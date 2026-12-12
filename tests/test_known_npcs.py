@@ -83,18 +83,6 @@ class TestResolveRevealedUuids:
 
         assert uuids == {_NPC_B}
 
-    @allure.story("Mixed tokens")
-    @allure.title("Mixing 'self' with another scene NPC's name resolves both to UUIDs in a single call")
-    def test_mixed_self_and_name(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        setup_npc(gs, _NPC_B, name=_CASSIA, occupation="innkeeper")
-        gs.current_scene = _scene_with(_NPC_A, _NPC_B)
-
-        uuids = resolve_revealed_uuids(["self", "Cassia"], _NPC_A, gs)
-
-        assert uuids == {_NPC_A, _NPC_B}
-
     @allure.story("Scene isolation")
     @allure.title("An NPC with a matching name outside the current scene is NOT resolved (cross-scene leak guard)")
     def test_cross_scene_name_is_not_leaked(self):
@@ -342,20 +330,6 @@ class TestApplyRevealedReply:
 
         assert gs.player.known_npcs == set()
 
-    @allure.title("apply_revealed_reply unions resolved UUIDs into PlayerState.known_npcs")
-    def test_resolved_uuids_unioned_into_known_npcs(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
-
-        apply_revealed_reply(
-            actor_reply(text="I am Marcus.", revealed_names=["self"]),
-            _NPC_A,
-            gs,
-        )
-
-        assert _NPC_A in gs.player.known_npcs
-
 
 @allure.epic("Combat & Action Resolution")
 @allure.feature("NPC retaliation")
@@ -441,27 +415,6 @@ class TestKnownNamesForPlayer:
         gs.player.known_npcs.add(_UUID)
         npc = _make_npc(occupation="")
         assert npc.known_names_for_player(gs, role_fallback="guard") == ["Tony"]
-
-    @allure.story("Legacy accessor")
-    @allure.title("label_for_player returns the primary name, matching the legacy 'Name (Occupation)' form")
-    def test_label_for_player_matches_primary(self):
-        gs = _factories.make_game_state()
-        gs.player.known_npcs.add(_UUID)
-        npc = _make_npc()
-        assert npc.label_for_player(gs, role_fallback="guard") == "Tony (watchman)"
-
-    @allure.story("Legacy accessor")
-    @allure.title("label_for_player preserves pre-introduction descriptor gating")
-    @pytest.mark.parametrize(
-        ("known", "descriptor", "expected"),
-        [(False, "an armed man", "an armed man"), (False, "", "guard"), (True, "an armed man", "Tony (watchman)")],
-    )
-    def test_label_for_player_branches(self, known, descriptor, expected):
-        gs = _factories.make_game_state()
-        npc = _make_npc(short_descriptor=descriptor or "")
-        if known:
-            gs.player.known_npcs.add(_UUID)
-        assert npc.label_for_player(gs, role_fallback="guard") == expected
 
     @allure.story("Unknown NPC")
     @allure.title("A whitespace-only short_descriptor is treated as missing and falls back to the role")

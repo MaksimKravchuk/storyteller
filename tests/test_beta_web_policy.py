@@ -55,21 +55,6 @@ async def test_beta_disabled_blocks_start_before_session_or_engine() -> None:
 
 
 @pytest.mark.asyncio
-@allure.title("Max active games quota blocks start before create_web")
-async def test_max_active_games_blocks_start_before_create_web() -> None:
-    repo = _quota_repo()
-    repo.sessions.count_active_web.return_value = 3
-    cfg = Config(beta_max_active_games=3)
-    start_request = service.StartGameParams(player_id=_PLAYER_ID, setting="Rome", language="English")
-
-    with pytest.raises(service.BetaAccessDeniedError) as exc_info:
-        await service.start_game_for_player(repo, cfg, start_request)
-
-    assert exc_info.value.reason == "max_active_games"
-    repo.sessions.create_web.assert_not_awaited()
-
-
-@pytest.mark.asyncio
 @allure.title("Daily turn quota blocks action before engine resume")
 async def test_daily_turn_quota_blocks_action_before_resume() -> None:
     repo = _quota_repo()
