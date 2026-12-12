@@ -21,6 +21,9 @@ from llm.message import LLMResponse
 from models.scene import Scene, SceneNPC
 from tests.director_helpers import make_game_state, make_mock_actor, make_uuid, setup_npc
 
+
+pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Identity resolution")]
+
 DialogueHandler = _dlg_mod.DialogueHandler
 KnowledgeGraph = _graph_mod.KnowledgeGraph
 MemoryEvent = _memory_mod.MemoryEvent
@@ -64,8 +67,6 @@ def _attach_memory(
     return memory
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestKnowledgeNodeSubjectIdField:
     @allure.story("Field default")
     @allure.title("KnowledgeNode.subject_id defaults to None when not supplied")
@@ -96,8 +97,6 @@ class TestKnowledgeNodeSubjectIdField:
         assert restored.subject_id is None
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestMemoryManagerStampsSubjectId:
     @allure.story("Subject stamping at creation")
     @allure.title("create_memory_from_event stamps subject_id on the shared LOCAL node every witness sees")
@@ -196,8 +195,6 @@ class TestMemoryManagerStampsSubjectId:
         assert memories[0].subject_id == _BOB
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestResolveSubjectIdentity:
     @allure.story("resolve_subject_identity")
     @allure.title("resolve_subject_identity backfills subject_id on holder's matching anonymous memories")
@@ -273,8 +270,6 @@ class TestResolveSubjectIdentity:
         assert updated == 0
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestGetMemoriesAboutSubject:
     @allure.story("get_memories_about_subject")
     @allure.title("get_memories_about_subject returns only the holder's memories tagged with the subject")
@@ -328,8 +323,6 @@ def _stub_item_generator(response: _item_resp.ObjectInteractionResponse) -> _ig_
     return gen
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Identity resolution")
 class TestSubjectStampingConsumerSeams:
     """Reads the persisted node at each wiring site, not just the producer kwarg."""
 

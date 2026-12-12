@@ -27,11 +27,12 @@ from models.values_vector import ValuesVector
 from tests._uuid_helpers import make_uuid
 from timeline import event as timeline_event
 
+
+pytestmark = [allure.epic("Persistence"), allure.feature("Domain↔row converters")]
+
 GAME_STATE_ID = "gs-1"
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestSettingConverter:
     @allure.story("Round-trip")
     @allure.title("Setting survives a domain→row→domain round-trip preserving every field")
@@ -65,8 +66,6 @@ class TestSettingConverter:
         assert restored.social_structure == original.social_structure
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestLocationConverter:
     @allure.story("Round-trip")
     @allure.title("Location round-trips including npcs_present, points_of_interest, and object_states")
@@ -102,8 +101,6 @@ class TestLocationConverter:
         assert restored.object_states == {"shutter": "splintered; frame torn loose"}
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestNPCConverter:
     @allure.story("Round-trip")
     @allure.title("NPCCard round-trips with all identity, state, and history fields")
@@ -308,8 +305,6 @@ class TestNPCConverter:
         assert restored_missing.values_vector.honor == pytest.approx(0)
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestPlayerConverter:
     @allure.story("Round-trip")
     @allure.title("PlayerState round-trips including inventory and known NPCs")
@@ -341,8 +336,6 @@ class TestPlayerConverter:
         assert restored.learned_facts == {make_uuid("fact-a"), make_uuid("fact-b")}
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestSceneConverter:
     @allure.story("Round-trip")
     @allure.title("Scene round-trips preserving SceneNPC role/uuid pairs via to_dict serialization")
@@ -395,8 +388,6 @@ class TestSceneConverter:
         assert restored.npcs_present[0].uuid == make_uuid("npc-legacy-uuid")
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestKnowledgeConverter:
     @allure.story("Round-trip")
     @allure.title("KnowledgeNode round-trips preserving scope, source, canon, education, and salience")
@@ -480,8 +471,6 @@ class TestKnowledgeConverter:
         assert restored.charge_category == ""
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestGameEventConverter:
     @allure.story("Round-trip")
     @allure.title("GameEvent round-trips preserving effects, status, and completes_at")
@@ -579,8 +568,6 @@ class TestGameEventConverter:
         assert restored.effects[0].effect_data == {}
 
 
-@allure.epic("Persistence")
-@allure.feature("Domain↔row converters")
 class TestTransientFieldsNotPersisted:
     @allure.story("Transient fields")
     @allure.title("Transient per-turn fields never reach a DB row and do not survive a reload")

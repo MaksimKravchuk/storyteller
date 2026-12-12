@@ -11,6 +11,9 @@ import pytest
 from llm.message import Role, ToolCall
 from tests.director_helpers import make_director, make_game_state, route_plan
 
+
+pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Scene history & delegation")]
+
 _PLAYER_ACTION = "player_action"
 _RESPONSE_SUMMARY = "response_summary"
 _ACTION_TYPE = "action_type"
@@ -37,8 +40,6 @@ def _interact_tool_call() -> ToolCall:
     )
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Scene history & delegation")
 class TestSceneHistory:
     @allure.story("Message pair building")
     @allure.title("build_scene_history returns None when the scene conversation log is empty")
@@ -122,8 +123,6 @@ class TestSceneHistory:
         assert "action-4" not in summary
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Scene history & delegation")
 class TestClarificationPreservesSceneHistory:
     @allure.story("Clarification follow-up")
     @allure.title("A clarification follow-up prepends prior scene history ahead of the pending clarification turns")
@@ -171,8 +170,6 @@ class TestClarificationPreservesSceneHistory:
         assert len(conversation_val) == 2
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Scene history & delegation")
 class TestDelegation:
     """Director must call sub-agents via execute() for call-chain tracking."""
 

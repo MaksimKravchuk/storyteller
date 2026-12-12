@@ -12,6 +12,9 @@ from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
 from tests.director_helpers import actor_reply, make_director, make_game_state
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC turn integration")]
+
 _NPC_A = make_uuid("npc-1")
 _GUARD = "Guard"
 
@@ -73,8 +76,6 @@ def _idle_reply():
     return actor_reply(text=_idle_json())
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC turn integration")
 class TestDirectorCallsNPCTurns:
     @allure.story("NPC turn after talk")
     @allure.title("After a TALK action a routine addressee answers once and sits its autonomous turn out")
@@ -178,8 +179,6 @@ class TestDirectorCallsNPCTurns:
         assert resolve_mock.await_args.kwargs.get("is_aggressive") is True
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC turn integration")
 class TestDirectorThreadsIsAggressive:
     """Aggressive plans must propagate the flag to NPCTurnResolver.
 
@@ -227,8 +226,6 @@ class TestDirectorThreadsIsAggressive:
         assert resolve_mock.await_args.kwargs.get("is_aggressive") is False
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC turn integration")
 class TestNPCTurnsPassedToNarrator:
     @allure.story("NPC turns in narrator input")
     @allure.title("Resolved NPC turns are passed to the narrator under the 'npc_turns' field with NPC names")

@@ -12,8 +12,9 @@ from cast.wait_detection import (
 )
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait intent detection")
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Wait intent detection")]
+
+
 class TestDetectWaitIntentEnglish:
     """English wait keyword detection."""
 
@@ -80,8 +81,6 @@ class TestDetectWaitIntentEnglish:
         assert detect_wait_intent("stand still") is True
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait intent detection")
 class TestDetectWaitIntentRussian:
     """Russian wait keyword detection."""
 
@@ -111,8 +110,6 @@ class TestDetectWaitIntentRussian:
         assert detect_wait_intent("атакую стражника", language="Russian") is False
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait intent detection")
 class TestIsIncapacitated:
     """Player state incapacitation check."""
 
@@ -163,8 +160,6 @@ class TestIsIncapacitated:
         assert isinstance(INCAPACITATING_STATES, frozenset)
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait intent detection")
 class TestBuildForcedWaitPlan:
     """Forced wait produces a valid WaitPlan."""
 
@@ -199,8 +194,6 @@ class TestBuildForcedWaitPlan:
         assert plan.wait_reason == "unconscious"
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Wait intent detection")
 class TestWaitInActionTypes:
     """WAIT is properly registered in the action system."""
 

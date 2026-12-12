@@ -26,6 +26,9 @@ from tests._uuid_helpers import make_uuid
 from tests.director_helpers import actor_reply, make_director, make_game_state, make_mock_actor, setup_npc
 from tests.test_director_retaliation import _fixed_combat
 
+
+pytestmark = [allure.epic("NPC behavior"), allure.feature("Hostility escalation")]
+
 _NPC_A = make_uuid("npc-1")
 _GUARD = "guard"
 _ATTACK_ROLL = 15
@@ -85,8 +88,6 @@ def _retaliation_input_of(actor: AsyncMock, call_index: int) -> str:
     return call.kwargs.get("input_data") or ""
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestDirectorBumpsHostility:
     @allure.story("Pre-dialogue bump")
     @allure.title("Aggressive turn bumps the target NPC's hostility_level and raises current_mood deterministically")
@@ -129,8 +130,6 @@ class TestDirectorBumpsHostility:
         assert npc.recent_hostile_actions == []
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestForcedRetaliation:
     @allure.story("Same-turn counter-attack")
     @allure.title("An NPC whose hostility has crossed the retaliation threshold gets a forced counter-attack call")
@@ -200,8 +199,6 @@ class TestForcedRetaliation:
         assert actor.execute.call_count == 2
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestMultiTargetAndRoleResolution:
     @allure.story("Pre-dialogue bump")
     @allure.title("Multi-target aggressive turn bumps hostility independently for every named NPC")
@@ -241,8 +238,6 @@ class TestMultiTargetAndRoleResolution:
         assert quintus.recent_hostile_actions[0]["action"] == "punch the sentry"
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestRetaliationHandlerSkipForceInteraction:
     @allure.story("Handler contract")
     @allure.title("When a UUID appears in both skip_uuids and force_uuids, skip wins")
@@ -264,8 +259,6 @@ class TestRetaliationHandlerSkipForceInteraction:
         assert actor.execute.call_count == 0
 
 
-@allure.epic("NPC behavior")
-@allure.feature("Hostility escalation")
 class TestHostilityHistory:
     @allure.story("FIFO history")
     @allure.title("Consecutive aggressive turns accumulate recent_hostile_actions in FIFO order, cap 3")

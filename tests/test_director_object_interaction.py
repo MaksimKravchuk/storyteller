@@ -23,6 +23,9 @@ from llm.message import LLMResponse
 from models import location as location_mod, scene as scene_mod
 from tests.director_helpers import make_game_state, make_uuid, setup_npc
 
+
+pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Object interaction persistence")]
+
 MemoryManager = _km.MemoryManager
 KnowledgeQueryEngine = _kq.KnowledgeQueryEngine
 all_scene_deltas = scene_state.all_scene_deltas
@@ -54,8 +57,6 @@ def _memory_manager_with_stub_llm(graph) -> MemoryManager:
     return MemoryManager(graph=graph, llm_client=memory_llm)
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Object interaction persistence")
 class TestApplyObjectInteractions:
     @allure.story("Narration + delta")
     @allure.title("apply_object_interactions returns narration strings and writes a scene_state delta to the graph")
@@ -239,8 +240,6 @@ class TestApplyObjectInteractions:
         assert nodes_after - nodes_before == 1
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Object interaction persistence")
 class TestSceneBuilderDeltaInjection:
     @allure.story("Cross-rebuild persistence")
     @allure.title(
@@ -324,8 +323,6 @@ class TestSceneBuilderDeltaInjection:
         assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == 1
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Object interaction persistence")
 class TestApplyObjectInteractionsDualSink:
     """KER-16 — ``_persist_delta`` must write the knowledge-graph delta
     and the typed ``Location.object_states`` entry in lockstep so the

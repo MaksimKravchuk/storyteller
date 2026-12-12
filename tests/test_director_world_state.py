@@ -32,6 +32,9 @@ from tests.director_helpers import make_uuid, route_plan
 from timeline.event_manager import EventManager
 
 
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("World Chronicler wiring")]
+
+
 def _make_plan_executor_pieces(*, with_chronicler: bool):
     setting = setting_mod.Setting(name="Rome", time_period="1 AD", region="Italy", summary="")
     gs = gs_mod.GameState(setting=setting, knowledge_graph=graph_mod.KnowledgeGraph())
@@ -101,8 +104,6 @@ def _make_plan_executor_pieces(*, with_chronicler: bool):
     return executor, gs, chronicler, event_mgr
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("World Chronicler wiring")
 class TestPlanExecutorChroniclerGate:
     @allure.story("Chronicler gate")
     @allure.title("PlanExecutor applies ChroniclerResponse when a scene was built and a chronicler is wired")
@@ -197,8 +198,6 @@ class TestPlanExecutorChroniclerGate:
         assert gs.world_state.last_chronicled_scene == 0
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("World Chronicler wiring")
 class TestApplyThreadUpdates:
     @allure.story("Thread updates")
     @allure.title("_apply_thread_updates bumps last_advanced_scene and honours status changes by UUID")

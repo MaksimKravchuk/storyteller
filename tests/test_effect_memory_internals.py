@@ -18,6 +18,9 @@ from tests._uuid_helpers import make_uuid
 from timeline.effect_memory import WitnessWrite, _plan_text, write_witness_memories
 from timeline.event import EventEffect
 
+
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Effect memory wording")]
+
 _LOC = make_uuid("loc-1")
 _WITNESS = make_uuid("npc-witness")
 _TARGET = make_uuid("npc-target")
@@ -29,8 +32,6 @@ def _effect(effect_type: str, **effect_data) -> EventEffect:
     return EventEffect(effect_type=effect_type, target_id=str(_TARGET), effect_data=effect_data)
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect memory wording")
 class TestPlanTextExactWording:
     @allure.story("Memory wording")
     @allure.title("_plan_text renders the exact witness sentence for each effect type")
@@ -74,8 +75,6 @@ class TestPlanTextExactWording:
         assert _plan_text(_effect("REMOVE_NPC"), "Livia") == "Livia is no longer here"
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect memory wording")
 class TestWriteWitnessMemories:
     @allure.story("Node fields")
     @allure.title("A CITY-scope write emits a wider RUMOR node and a shared personal node, both fully populated")

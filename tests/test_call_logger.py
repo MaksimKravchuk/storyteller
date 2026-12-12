@@ -13,6 +13,9 @@ from llm.call_logger import (
     reset_buffer,
 )
 
+
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Call logger context")]
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -21,8 +24,6 @@ _AGENT_NAME = "agent_name"
 _DIRECTOR = "Director"
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Call logger context")
 class TestResetBuffer:
     @allure.story("Buffer reset")
     @allure.title("reset_buffer clears the accumulated call_log_buffer back to an empty list")
@@ -56,8 +57,6 @@ class TestResetBuffer:
         assert call_sequence_counter.get([0])[0] == 0
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Call logger context")
 class TestAgentStack:
     @allure.story("Agent stack context")
     @allure.title("After reset_buffer the agent_stack context variable defaults to an empty list")
@@ -83,8 +82,6 @@ class TestAgentStack:
         assert agent_stack.get([]) == [_DIRECTOR]
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Call logger context")
 class TestCallSequenceCounter:
     @allure.story("Sequence counter")
     @allure.title("call_sequence_counter defaults to zero after reset_buffer")
@@ -101,8 +98,6 @@ class TestCallSequenceCounter:
         assert next_sequence() == 2
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Call logger context")
 class TestGetAndClearBuffer:
     @allure.story("Buffer reset")
     @allure.title("get_and_clear_buffer returns an empty list (not None) when the call buffer was never initialised")

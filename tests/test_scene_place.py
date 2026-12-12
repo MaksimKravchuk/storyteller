@@ -12,6 +12,9 @@ from cast import place_residents, scene_place
 from models.location import Location
 from tests.director_helpers import GameState, KnowledgeGraph, NPCCard, Scene, SceneNPC, make_setting, make_uuid
 
+
+pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Scene places")]
+
 _LANDING = make_uuid("scene-place-landing")
 _TOWN = make_uuid("scene-place-town")
 
@@ -39,8 +42,6 @@ def _new_scene(**fields: Any) -> Scene:
     return Scene(location_id=scene_place.UNKNOWN_SCENE_LOCATION, **fields)
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Scene places")
 class TestEnterScene:
     @allure.story("Known place")
     @allure.title("A scene at a known place moves the player there and links it to where they came from")
@@ -156,8 +157,6 @@ class TestEnterScene:
         assert hall.connected_locations == [_LANDING]
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Scene places")
 class TestSeatResidents:
     @allure.story("Residents")
     @allure.title("Residents who are there now are seated ahead of the Scene Builder's newcomers")
@@ -208,8 +207,6 @@ class TestSeatResidents:
         assert [snpc.role for snpc in scene.npcs_present] == ["Eira"]
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Scene places")
 class TestPresentResidents:
     @allure.story("Residents")
     @allure.title("Dead residents and residents whose schedule says they are away are not present")
@@ -245,8 +242,6 @@ class TestPresentResidents:
         assert place_residents.present_residents(gs, _LANDING) == []
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Scene places")
 class TestResidentNamed:
     @allure.story("Residents")
     @allure.title("A living resident is found by name case-insensitively, whatever their schedule says")
@@ -267,8 +262,6 @@ class TestResidentNamed:
         assert place_residents.resident_named(gs, None, "Bodil") is None
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Scene places")
 class TestFormatKnownPlaces:
     @allure.story("Scene Builder prompt")
     @allure.title("Known places: short id, current place marked, present people named as the player knows them")
@@ -313,8 +306,6 @@ class TestFormatKnownPlaces:
         assert scene_place.format_known_places(gs) == ""
 
 
-@allure.epic("Scene & Exploration")
-@allure.feature("Scene places")
 class TestAllTargetsInScene:
     @allure.story("Walking over vs travelling")
     @allure.title("Targets match scene NPCs by role, name or occupation; anyone absent means travel")

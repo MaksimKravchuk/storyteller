@@ -16,6 +16,9 @@ from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_s
 from timeline import event as event_mod, event_manager as event_manager_mod
 
 
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-screen social write-back")]
+
+
 _SOCIAL_EFFECT = "SOCIAL_MEMORY"
 
 
@@ -49,8 +52,6 @@ class DelayedSocialMemoryManager(RecordingMemoryManager):
         return await super().create_memory_from_event(event)
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Off-screen social write-back")
 class TestOffScreenSocialEvents:
     """Remote social event effects persist memories and seed follow-on goals."""
 
@@ -233,8 +234,6 @@ async def _relationship_after(kind: str) -> relationship_mod.Relationship:
     return next(rel for rel in target.relationships if rel.target_uuid == str(actor.uuid))
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("Off-screen social write-back")
 class TestOffScreenSocialRelationships:
     """Remote social events move the target's directed relationship toward the actor."""
 

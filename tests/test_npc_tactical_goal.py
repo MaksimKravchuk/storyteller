@@ -16,8 +16,9 @@ from tests._aftermath_helpers import make_actor_target_state
 from tests._uuid_helpers import make_uuid
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomous goals")
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomous goals")]
+
+
 class TestAssignDefendGoals:
     """``assign_defend_goals_from_aggression`` deterministically reacts to player attacks."""
 
@@ -58,8 +59,6 @@ class TestAssignDefendGoals:
         assert all(npc.tactical_goal is None for npc in state.npcs.values())
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomous goals")
 class TestLifeOnSightPromotion:
     """``promote_life_goals_on_sight`` mirrors a life-tier KILL into the tactical slot."""
 
@@ -128,8 +127,6 @@ class TestLifeOnSightPromotion:
         assert actor.tactical_goal is None
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomous goals")
 class TestTacticalTTL:
     """``tick_tactical_ttl`` retires stale tactical goals."""
 
@@ -184,8 +181,6 @@ class TestTacticalTTL:
         assert actor.tactical_goal.status is GoalStatus.ACTIVE
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomous goals")
 class TestActiveTacticalQuery:
     """``has_active_tactical_goal`` powers NPCTicker's eviction skip."""
 

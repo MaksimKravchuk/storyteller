@@ -20,6 +20,9 @@ from models.scene_action_log import ActorKind, SceneActionEntry
 from models.setting import Setting
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC short-term memory"), allure.feature("Scene log in NPC prompt")]
+
 _NPC_UUID_A = make_uuid("npc-a")
 _NPC_UUID_B = make_uuid("npc-b")
 
@@ -48,8 +51,6 @@ def _seed_scene(gs: GameState, *npcs: NPCCard) -> None:
     )
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene log in NPC prompt")
 class TestPromptContainsSceneLog:
     @allure.story("Prompt rendering")
     @allure.title("Each scene_action_log entry's description and actor name appear verbatim in the NPC prompt")
@@ -99,8 +100,6 @@ class TestPromptContainsSceneLog:
         assert "THIS SCENE SO FAR:" not in prompt
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene log in NPC prompt")
 class TestPromptLiteraryPlayerEntries:
     @allure.story("Literary phrasing")
     @allure.title("Player scene-log entries render via PlayerUtterance when player.appearance is set")
@@ -155,8 +154,6 @@ class TestPromptLiteraryPlayerEntries:
         assert "Recent events: Player looks around, doing: I look around." in prompt
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene log in NPC prompt")
 class TestPromptCapsLogSize:
     @allure.story("Prompt rendering")
     @allure.title("Long scene logs are capped to the most recent N entries; earliest are dropped")

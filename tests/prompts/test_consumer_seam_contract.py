@@ -66,6 +66,9 @@ from tests.prompts import (
     _consumer_seam_state as state_mod,
 )
 
+
+pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Prompt consumer-seam contract")]
+
 # --------------------------------------------------------------------
 # Section presence assertion — re-renders each section against the
 # same kwargs the consumer should have set, then asserts the rendered
@@ -116,8 +119,6 @@ def _assert_every_section_present(
         ).format(section.name)
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Prompt consumer-seam contract")
 class TestConsumerSeamContract:
     """Per-performer contract: every PromptSection's required vars must be
     populated by the consumer agent on every ``act()`` call.
@@ -170,8 +171,6 @@ def _set_context_dropping_physical_status(performer: Any, **kwargs: str) -> None
     performer._system_prompt_vars.update(kwargs)
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("Prompt consumer-seam contract")
 class TestContrivedBugIsCaught:
     """Proves the section-presence assertion is load-bearing.
 

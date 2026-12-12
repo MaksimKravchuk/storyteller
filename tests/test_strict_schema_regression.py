@@ -15,6 +15,9 @@ from cast import schemas as schemas_pkg
 from llm.openai_client import _StrictSchemaNormalizer
 
 
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("OpenAI client — strict schema regression")]
+
+
 class _ResponseModel(NamedTuple):
     name: str
     model: type[BaseModel]
@@ -70,8 +73,6 @@ def _wrapped_schema(response: _ResponseModel) -> dict:
     return wrapped["json_schema"]["schema"]
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("OpenAI client — strict schema regression")
 @allure.story("Performer response schemas are strict-mode compatible")
 @allure.title("{response.name} wrapped schema carries no free-form object node")
 @pytest.mark.parametrize(
@@ -88,8 +89,6 @@ def test_performer_response_has_no_free_form_object(response: _ResponseModel) ->
     )
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("OpenAI client — strict schema regression")
 @allure.story("Performer response schemas are strict-mode compatible")
 @allure.title("{response.name} wrapped schema rewrites pydantic's UUID4 format to standard uuid")
 @pytest.mark.parametrize(

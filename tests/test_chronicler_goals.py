@@ -14,6 +14,9 @@ from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("World Chronicler"), allure.feature("Chronicler goal emission")]
+
 _BRUTUS = make_uuid("npc-brutus")
 _MARCUS = make_uuid("npc-marcus")
 _GHOST = make_uuid("ghost")
@@ -26,8 +29,6 @@ def _make_npc(uuid: UUID, name: str) -> NPCCard:
     return npc
 
 
-@allure.epic("World Chronicler")
-@allure.feature("Chronicler goal emission")
 class TestApplyGoalDrafts:
     """``apply_goal_drafts`` validates UUIDs and refuses to overwrite ACTIVE goals."""
 
@@ -151,8 +152,6 @@ class TestApplyGoalDrafts:
         assert brutus.life_goal.kind is GoalKind.PROTECT
 
 
-@allure.epic("World Chronicler")
-@allure.feature("Chronicler goal emission")
 class TestChroniclerSchemaUuidPinning:
     """Pin that every Chronicler-emitted identifier rejects non-UUID input at parse time."""
 
@@ -181,8 +180,6 @@ class TestChroniclerSchemaUuidPinning:
             WorldThreadUpdate.model_validate({"thread_uuid": "not-a-uuid", "status": "resolved"})
 
 
-@allure.epic("World Chronicler")
-@allure.feature("Chronicler goal emission")
 class TestApplyGoalUpdates:
     """``apply_goal_updates`` flips ACTIVE life goals to ABANDONED or BLOCKED."""
 

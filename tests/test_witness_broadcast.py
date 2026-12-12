@@ -41,6 +41,9 @@ from llm.message import LLMResponse
 from models.scene import SceneNPC
 from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid, setup_npc
 
+
+pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("Proximity witness broadcast")]
+
 _GUARD_UUID = make_uuid("npc-1")
 _TAILOR_UUID = make_uuid("npc-tailor")
 _FORUM = make_uuid("forum")
@@ -78,8 +81,6 @@ def _seed_tailor(gs) -> None:
     gs.current_scene.npcs_present.append(SceneNPC(role="tailor", uuid=_TAILOR_UUID))
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Proximity witness broadcast")
 class TestDirectorWitnessHelpers:
     @allure.story("Occupation classification")
     @allure.title("is_guard_occupation matches common watcher keywords case-insensitively")
@@ -177,8 +178,6 @@ class TestDirectorWitnessHelpers:
         assert roll_aggression(WITNESS_MOOD_THREATENED) is not None
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Proximity witness broadcast")
 class TestInteractWithObjectsWitnessPublication:
     @allure.story("Witness publication")
     @allure.title("_interact_with_objects with is_aggressive=True publishes a WitnessedAggression to raw_outputs")
@@ -282,8 +281,6 @@ class TestInteractWithObjectsWitnessPublication:
         assert gs.npcs[_GUARD_UUID].current_mood == _NEUTRAL
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Proximity witness broadcast")
 class TestBuildTurnPromptIncidentClause:
     @allure.story("Incident clause")
     @allure.title("_build_turn_prompt appends the INCIDENT clause for a guard in the witnessed location")
@@ -366,8 +363,6 @@ class TestBuildTurnPromptIncidentClause:
         assert "Marcus's turn" in prompt
 
 
-@allure.epic("Combat & Action Resolution")
-@allure.feature("Proximity witness broadcast")
 class TestShutterSmashRegression:
     @allure.story("Same-turn NPC reaction")
     @allure.title(

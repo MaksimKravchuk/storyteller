@@ -15,6 +15,9 @@ from models.goal import GoalKind, GoalScope
 from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC Generator")]
+
 _MARCUS = make_uuid("npc-marcus")
 
 _SEND_JSON = "_send_json"
@@ -44,8 +47,6 @@ def _seed_marcus(game_state) -> NPCCard:
     return marcus
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC Generator")
 class TestGoalApplier:
     """``build_life_goal`` filters draft → :class:`Goal` with target resolution."""
 
@@ -152,8 +153,6 @@ class TestGoalApplier:
         assert goal.target_uuid is None
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC Generator")
 class TestCandidateTargets:
     """``candidate_goal_targets`` lists the NPCs the LLM may reference by name."""
 
@@ -165,8 +164,6 @@ class TestCandidateTargets:
         assert "Marcus" in targets
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC Generator")
 class TestGeneratorGoalIntegration:
     """End-to-end: NPCGenerator.act applies emitted goals with per-batch rate limit."""
 

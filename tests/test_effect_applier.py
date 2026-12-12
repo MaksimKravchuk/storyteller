@@ -15,6 +15,9 @@ from tests._uuid_helpers import make_uuid
 from timeline.effect_applier import EffectApplier
 from timeline.event import EventEffect
 
+
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Effect application")]
+
 _LOC_1 = make_uuid("loc-1")
 _LOC_2 = make_uuid("loc-2")
 
@@ -35,8 +38,6 @@ def _empty_game_state() -> GameState:
     )
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestChangeStatusEffect:
     @allure.story("Change status")
     @allure.title("CHANGE_STATUS effect updates the target NPC's physical_status field in place")
@@ -85,8 +86,6 @@ class TestChangeStatusEffect:
         assert npc.physical_status == "wounded left arm"
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestMoveNpcEffect:
     @allure.story("Move NPC")
     @allure.title("MOVE_NPC removes the NPC from the old location and adds them to the new one")
@@ -164,8 +163,6 @@ class TestMoveNpcEffect:
         )
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestItemEffects:
     @allure.story("Add item")
     @allure.title("ADD_ITEM appends the item to the target NPC's inventory")
@@ -228,8 +225,6 @@ class TestItemEffects:
         assert npc.inventory == ["shield"]
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestAddKnowledgeEffect:
     @allure.story("Add knowledge")
     @allure.title("ADD_KNOWLEDGE inserts a FACT KnowledgeNode into the graph with scope/tags/location")
@@ -295,8 +290,6 @@ class TestAddKnowledgeEffect:
         assert graph.all_nodes() == []
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestChangeAttributeEffect:
     @allure.story("Change attribute")
     @allure.title("CHANGE_ATTRIBUTE updates an NPC's attribute dict in place")
@@ -329,8 +322,6 @@ class TestChangeAttributeEffect:
         assert npc.attributes == {"strength": 5}
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestRemoveNpcEffect:
     @allure.story("Remove NPC")
     @allure.title("REMOVE_NPC drops the NPC from game_state, its location, and the current scene")
@@ -362,8 +353,6 @@ class TestRemoveNpcEffect:
         )
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestUnknownEffect:
     @allure.story("Unknown effect type")
     @allure.title("Unknown effect types like SPAWN_NPC are silently skipped by the applier")
@@ -379,8 +368,6 @@ class TestUnknownEffect:
 _OTHER_ID = make_uuid("some-other-id")
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestNpcIdResolution:
     """The npc_id effect_data key takes priority; target_id is only the fallback.
 
@@ -536,8 +523,6 @@ class TestNpcIdResolution:
         assert npc.location_id == _LOC_2
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestChangeAttributeDefaults:
     @allure.story("Attribute defaults")
     @allure.title("CHANGE_ATTRIBUTE with no value key writes the numeric default of 0")
@@ -562,8 +547,6 @@ class TestChangeAttributeDefaults:
         assert npc.attributes == {"strength": 5}
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestMoveAndRemoveLocationGuards:
     @allure.story("Stale location")
     @allure.title("MOVE_NPC tolerates an NPC whose current location is no longer registered")
@@ -622,8 +605,6 @@ def _state_with_location(loc_id) -> GameState:
     return gs
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Effect application")
 class TestObjectDamageResolution:
     @allure.story("Object damage")
     @allure.title("APPLY_OBJECT_DAMAGE uses the location_id key over target_id when both are present")

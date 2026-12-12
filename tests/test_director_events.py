@@ -16,6 +16,9 @@ from tests._uuid_helpers import make_uuid
 from timeline.event import GameEvent
 from timeline.event_manager import EventManager
 
+
+pytestmark = [allure.epic("Game Timeline"), allure.feature("Director event processor")]
+
 KnowledgeGraph = _kg.KnowledgeGraph
 KnowledgeScope = _kn.KnowledgeScope
 
@@ -44,8 +47,6 @@ def _make_processor(gs: GameState, memory_mgr: AsyncMock | None = None) -> Event
     return EventProcessor(gs, event_mgr, memory_mgr)
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Director event processor")
 class TestAdvanceAndResolve:
     @allure.story("Time advance")
     @allure.title("advance_and_resolve() delegates to EventManager with the action's time cost")
@@ -71,8 +72,6 @@ class TestAdvanceAndResolve:
         assert hours == pytest.approx(4.5)
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Director event processor")
 class TestPartitionEvents:
     @allure.story("Local/remote partition")
     @allure.title("partition_events() groups events by whether they share the player's location")
@@ -100,8 +99,6 @@ class TestPartitionEvents:
         assert remote == [floating]
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Director event processor")
 class TestBuildMemoryEvent:
     @allure.story("Memory event")
     @allure.title("build_memory_event() uses on_complete_description as the event summary when present")
@@ -152,8 +149,6 @@ class TestBuildMemoryEvent:
         assert memory_event.witness_ids == []
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Director event processor")
 class TestProcessRemoteEvents:
     @allure.story("Remote event memories")
     @pytest.mark.asyncio
@@ -192,8 +187,6 @@ class TestProcessRemoteEvents:
             assert ev_arg.salience == pytest.approx(salience_presets.REMOTE_EVENT)
 
 
-@allure.epic("Game Timeline")
-@allure.feature("Director event processor")
 class TestScopeFromString:
     @allure.story("Scope mapping")
     @allure.title("_scope_from_string maps known scope labels to KnowledgeScope enum values")

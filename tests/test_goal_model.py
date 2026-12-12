@@ -9,6 +9,9 @@ from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomous goals")]
+
 _MARCUS = make_uuid("npc-marcus")
 
 # Append-only guard: the historical kinds keep their order/values so old
@@ -49,8 +52,6 @@ def _kill_marcus_goal(last_attempted_action: str | None = None) -> Goal:
     )
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomous goals")
 class TestGoalKindVocabulary:
     """The GoalKind enum exposes the social/standing kinds without disturbing legacy values."""
 
@@ -92,8 +93,6 @@ class TestGoalKindVocabulary:
         assert revived.kind is GoalKind.KILL
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC autonomous goals")
 class TestGoalModel:
     """Persistent NPC intentions carry across turns and round-trip through JSON."""
 

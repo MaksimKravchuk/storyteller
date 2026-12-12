@@ -34,6 +34,9 @@ from tests.director_helpers import make_setting, make_uuid, route_plan
 from tests.prompts import _consumer_seam_kwargs as kwargs_mod
 from timeline.event_manager import EventManager
 
+
+pytestmark = [allure.epic("Memory & Persistence"), allure.feature("NPC place persistence")]
+
 NPCCard = npc_card_mod.NPCCard
 Scene = scene_mod.Scene
 SceneNPC = scene_mod.SceneNPC
@@ -158,8 +161,6 @@ async def _leave_and_return(executor: director_execution.PlanExecutor) -> None:
     await _play(executor, route_plan("MOVE", direction="the landing"), "I walk back down to the landing.")
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestReturningToAPlace:
     @allure.story("Leave and return")
     @allure.title("The NPC the player talked to is back in the scene when the player returns")
@@ -211,8 +212,6 @@ class TestReturningToAPlace:
         assert smith.location_id == path_id
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestCallingOutToAResident:
     @allure.story("Name targeting")
     @allure.title("Addressing a resident by name who is not seated brings that NPC into the scene, not a namesake")
@@ -229,8 +228,6 @@ class TestCallingOutToAResident:
         ]
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestWalkingBackToAnNPC:
     @allure.story("Leave and return")
     @allure.title("Walking back to an NPC who is not in the current scene travels instead of staying put")
@@ -251,8 +248,6 @@ class TestWalkingBackToAnNPC:
         assert _EIRA in {snpc.uuid for snpc in world.gs.current_scene.npcs_present}
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("NPC place persistence")
 class TestResidentWandersOff:
     @allure.story("Residency")
     @allure.title("A resident who walks off on their own turn leaves the scene but keeps their place and comes back")

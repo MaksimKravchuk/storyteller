@@ -20,6 +20,9 @@ from knowledge.graph import KnowledgeGraph
 from models import game_state as _gs, goal as _goal, npc_card as _npc, scene as _scene, setting as _setting
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC schedule ticker")]
+
 GameState = _gs.GameState
 Goal = _goal.Goal
 GoalKind = _goal.GoalKind
@@ -63,8 +66,6 @@ def _set_scene(gs: GameState, *npc_uuids: UUID) -> Scene:
     return scene
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC schedule ticker")
 class TestGetScheduleFor:
     @allure.story("Occupation lookup")
     @allure.title("Unknown occupation falls back to the always-present schedule")
@@ -91,8 +92,6 @@ class TestGetScheduleFor:
         assert get_schedule_for("barmaid") is _TAVERN_SCHEDULE
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC schedule ticker")
 class TestNPCTickerNoOp:
     @allure.story("No-op paths")
     @allure.title("tick() is a no-op when there is no current scene")
@@ -158,8 +157,6 @@ class TestNPCTickerNoOp:
         assert len(scene.npcs_present) == 1
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC schedule ticker")
 class TestNPCTickerEvictions:
     @allure.story("Eviction")
     @allure.title("A bartender in the tavern in the morning is evicted with an activity line")
@@ -269,8 +266,6 @@ class TestNPCTickerEvictions:
         assert outputs_b.npc_departures == []
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC schedule ticker")
 class TestNPCTickerSkipUuids:
     @allure.story("Skip uuids")
     @allure.title("skip_uuids shields a would-be-evicted NPC from removal")
@@ -327,8 +322,6 @@ class TestNPCTickerSkipUuids:
         assert len(outputs.npc_departures) == 1
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC schedule ticker")
 class TestNPCTickerNameGating:
     """Departure lines must gate proper names on ``player.known_npcs``.
 
@@ -383,8 +376,6 @@ class TestNPCTickerNameGating:
         assert outputs.npc_departures[0].startswith("Marco (bartender)")
 
 
-@allure.epic("NPC Interaction")
-@allure.feature("NPC schedule ticker")
 class TestNPCScheduleSlot:
     @allure.story("Data model")
     @allure.title("NPCScheduleSlot defaults activity to an empty string and is hashable (frozen)")

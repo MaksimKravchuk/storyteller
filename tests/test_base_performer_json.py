@@ -22,6 +22,9 @@ from cast._performer_retry import _strip_markdown_fence
 from cast.base_performer_class import BasePerformer
 from prompts.base_template import PromptTemplate
 
+
+pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("BasePerformer JSON send")]
+
 _SEND_METHOD = "_send"
 _PROMPT = "prompt"
 _EMPTY_PROMPT = PromptTemplate([])
@@ -47,8 +50,6 @@ async def _bad_send(*args, **kwargs):
     raise UnicodeDecodeError("utf-8", b"", 0, 1, "reason")
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("BasePerformer JSON send")
 class TestSendJson:
     @allure.story("Successful parse")
     @allure.title("BasePerformer._send_json parses a clean JSON response from the LLM into the response model")
@@ -130,8 +131,6 @@ class TestSendJson:
         return _JsonPerformer(llm_client=MagicMock(), system_prompt_template=_EMPTY_PROMPT)
 
 
-@allure.epic("Engine & LLM Infrastructure")
-@allure.feature("BasePerformer JSON send")
 class TestStripMarkdownFence:
     """Unit tests for ``_strip_markdown_fence`` (cast/_performer_retry.py).
 

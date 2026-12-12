@@ -43,13 +43,14 @@ from timeline import (
 )
 
 
+pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Structured memory slots")]
+
+
 # ---------------------------------------------------------------------------
 # KnowledgeNode model — slot defaults
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestKnowledgeNodeSlotDefaults:
     @allure.story("Model defaults")
     @allure.title("KnowledgeNode defaults all four structured slots to None")
@@ -81,8 +82,6 @@ class TestKnowledgeNodeSlotDefaults:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestKnowledgeConverterSlotRoundTrip:
     @allure.story("DB round-trip")
     @allure.title("knowledge_node_to_row preserves all four slots, and row_to_knowledge_node restores them")
@@ -126,8 +125,6 @@ class TestKnowledgeConverterSlotRoundTrip:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestCombatMemorySlotsAtConsumerSeam:
     @allure.story("Combat slots")
     @allure.title("persist_combat_memory writes a node carrying subject=attacker, object=target, action=killed")
@@ -197,8 +194,6 @@ class TestCombatMemorySlotsAtConsumerSeam:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestDialogueSummaryPairCarriesSlots:
     @allure.story("Dialogue slots")
     @allure.title("format_dialogue_summary_pairs sets subject=NPC name, object=player name, action=said")
@@ -229,8 +224,6 @@ class TestDialogueSummaryPairCarriesSlots:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestSummariserWritesSlotsOntoNode:
     @allure.story("Summariser slots")
     @allure.title("summarize_interactions_batch carries DialoguePair.slots through to the produced KnowledgeNode")
@@ -260,8 +253,6 @@ class TestSummariserWritesSlotsOntoNode:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestCowitnessSlotsAtConsumerSeam:
     @allure.story("Overheard slots")
     @allure.title("broadcast_cowitness_memories writes node with subject=player, object=targeted, action=said")
@@ -294,8 +285,6 @@ class TestCowitnessSlotsAtConsumerSeam:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestEventProcessorSlots:
     @allure.story("Event slots")
     @allure.title("EventProcessor.build_memory_event threads name → action and description → outcome")
@@ -328,8 +317,6 @@ class TestEventProcessorSlots:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestEffectMemorySlotsAtConsumerSeam:
     @allure.story("Effect slots")
     @allure.title("CHANGE_STATUS=dead writes subject=NPC, action=died, outcome=dead onto every witness memory")
@@ -404,8 +391,6 @@ class TestEffectMemorySlotsAtConsumerSeam:
             assert node.outcome == expected_outcome
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestUnknownEffectFallsBackToEmptySlots:
     @allure.story("Effect slots")
     @allure.title("Unknown effect_type falls back to EMPTY_SLOTS via slots_for_effect")
@@ -435,8 +420,6 @@ class TestUnknownEffectFallsBackToEmptySlots:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestObjectInteractionSlotsAtConsumerSeam:
     @allure.story("Object-interaction slots")
     @allure.title("apply_object_interactions writes subject=player, action=interacted_with onto every witness node")
@@ -459,8 +442,6 @@ class TestObjectInteractionSlotsAtConsumerSeam:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestRetaliationSlotsAtConsumerSeam:
     @allure.story("Retaliation slots")
     @allure.title("summarize_retaliations carries subject=NPC, object=player, action=retaliated_against to the node")
@@ -491,8 +472,6 @@ class TestRetaliationSlotsAtConsumerSeam:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestEmptySlotsLeaveNodeFieldsNone:
     @allure.story("Empty slots")
     @allure.title("create_memory_from_event without slots leaves every slot field None on the produced node")
@@ -526,8 +505,6 @@ class TestEmptySlotsLeaveNodeFieldsNone:
 # ---------------------------------------------------------------------------
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Structured memory slots")
 class TestMemorySlotsDataclass:
     @allure.story("Slot defaults")
     @allure.title("EMPTY_SLOTS has every field set to None")

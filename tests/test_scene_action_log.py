@@ -16,6 +16,9 @@ from models.scene_action_log import ActorKind, SceneActionEntry, this_turn_npc_r
 from models.setting import Setting
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("NPC short-term memory"), allure.feature("Scene action log")]
+
 _NPC_UUID = make_uuid("npc-marcus")
 _TARGET_UUID = make_uuid("npc-target")
 
@@ -53,8 +56,6 @@ class _FakeNPCAction:
     contest_roll: object
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene action log")
 class TestSceneActionEntryRoundTrip:
     @allure.story("Persistence")
     @allure.title("SceneActionEntry round-trips through model_dump(mode='json') losslessly")
@@ -85,8 +86,6 @@ class TestSceneActionEntryRoundTrip:
         assert restored.metadata == original.metadata
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene action log")
 class TestAppendPlayerAction:
     @allure.story("Append helpers")
     @allure.title("append_player_action records action_type and routine TALK is not significant")
@@ -113,8 +112,6 @@ class TestAppendPlayerAction:
         assert gs.scene_action_log[0].metadata.get("player_is_aggressive") is True
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene action log")
 class TestAppendNPCAction:
     @allure.story("Append helpers")
     @allure.title("Routine NPC IDLE is not significant; ATTACK is significant")
@@ -171,8 +168,6 @@ class TestAppendNPCAction:
         assert gs.scene_action_log[1].significant is False
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene action log")
 class TestAppendNPCDialogue:
     @allure.story("Append helpers")
     @allure.title("NPC dialogue lands as a TALK entry pointing at the player")
@@ -188,8 +183,6 @@ class TestAppendNPCDialogue:
         assert entry.significant is False
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene action log")
 class TestAppendEvent:
     @allure.story("Append helpers")
     @allure.title("Witnessed events are significant and carry already_persisted flag")
@@ -211,8 +204,6 @@ class TestAppendEvent:
         assert str(_NPC_UUID) in entry.metadata["witness_ids"]
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene action log")
 class TestActorKindInvariant:
     """The ``actor_kind`` ↔ ``actor_uuid``/``actor_name`` matrix is enforced.
 
@@ -297,8 +288,6 @@ class TestActorKindInvariant:
         assert SceneActionEntry(**event.model_dump()).actor_kind == ActorKind.EVENT
 
 
-@allure.epic("NPC short-term memory")
-@allure.feature("Scene action log")
 class TestThisTurnNPCReplies:
     @allure.story("Anti-echo")
     @allure.title("Only NPC TALK entries after the latest player action are returned, in log order")

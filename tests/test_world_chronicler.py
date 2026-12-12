@@ -20,6 +20,9 @@ from knowledge.graph import KnowledgeGraph
 from models import game_state as _gs, scene as _scene, setting as _setting, world_state as _ws
 from tests._uuid_helpers import make_uuid
 
+
+pytestmark = [allure.epic("Narrative Delivery"), allure.feature("World Chronicler")]
+
 GameState = _gs.GameState
 Scene = _scene.Scene
 SceneNPC = _scene.SceneNPC
@@ -57,8 +60,6 @@ def _make_chronicler(response_payload: dict | Exception) -> WorldChronicler:
     return chronicler
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("World Chronicler")
 class TestChroniclerHappyPath:
     @allure.story("Happy path")
     @allure.title("Chronicler returns a validated ChroniclerResponse with new threads and a mood")
@@ -115,8 +116,6 @@ class TestChroniclerHappyPath:
         assert "The miller owes the guild money" in prompt
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("World Chronicler")
 class TestChroniclerEmptyResponse:
     @allure.story("Empty output")
     @allure.title("Chronicler accepts a default empty ChroniclerResponse with no changes")
@@ -136,8 +135,6 @@ class TestChroniclerEmptyResponse:
         assert response.world_mood is None
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("World Chronicler")
 class TestChroniclerMalformedJson:
     @allure.story("Retries exhausted")
     @allure.title("Chronicler surfaces ValueError from _send_json when retries are exhausted")
@@ -153,8 +150,6 @@ class TestChroniclerMalformedJson:
             )
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("World Chronicler")
 class TestChroniclerHelpers:
     @allure.story("Prompt helpers")
     @allure.title("_format_threads renders a placeholder when there are no open threads")
@@ -205,8 +200,6 @@ class TestChroniclerHelpers:
         assert "Player waited" in summary
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("World Chronicler")
 class TestChroniclerResponseSchemaDefaults:
     @allure.story("Schema defaults")
     @allure.title("ChroniclerResponse fields all default to empty/None for a conservative agent")
@@ -258,8 +251,6 @@ class TestChroniclerResponseSchemaDefaults:
         assert response.new_threads[0].involved_npcs == [non_v4_uuid]
 
 
-@allure.epic("Narrative Delivery")
-@allure.feature("World Chronicler")
 class TestChroniclerFencedResponse:
     @allure.story("Markdown fence recovery")
     @allure.title(
