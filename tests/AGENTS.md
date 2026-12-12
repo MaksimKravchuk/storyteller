@@ -24,6 +24,9 @@ feature, story, and title labels. Production code must not import from here.
   `pytest_collection_modifyitems` Allure-label enforcement hook.
 - `_db_stubs.py` — stubs `db.engine` / `db.repository` in `sys.modules` so
   unit tests never open a real connection.
+- `_factories.py` — shared `make_game_state` / `make_npc` / `make_scene` /
+  `make_setting` / `make_mock_llm_client` builders; prefer them over per-file
+  `_make_*` helpers.
 - `director_helpers.py`, `actor_helpers.py`, `base_performer_helpers.py`,
   `_uuid_helpers.py`, `_benchmark_helpers.py` and other `_*_helpers.py` — shared builders and mocks.
 - `TEST_TAXONOMY.md` — the epic/feature table; source of truth for labels.
