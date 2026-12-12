@@ -11,8 +11,9 @@ from db.repo_loader import load_knowledge_graph
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine
+from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
-from tests.db.conftest import GameRepository
+from tests.db.conftest import GameRepository, save_and_load
 
 pytestmark = [
     pytest.mark.db,
@@ -59,11 +60,7 @@ class TestLoadHappyPath:
         test_session_id: str,
     ) -> None:
         game_state, kg, events = populated_game_state
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, loaded_kg, loaded_events = loaded
+        loaded_state, loaded_kg, loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
 
         assert loaded_state.turn_count == game_state.turn_count
         assert loaded_state.round_number == game_state.round_number
@@ -122,21 +119,10 @@ class TestLoadKnowledgeGraph:
         npc_id = next(iter(game_state.npcs))
         kg = KnowledgeGraph()
         kg.register_actor_node(npc_id, label="Guard")
-        memory = KnowledgeNode(
-            text="The guard saw the player hide a blade.",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-        )
-        kg.add_node(memory)
-        kg.add_edge(npc_id, memory.uuid, EdgeType.WITNESSED)
+        memory = attach_memory(kg, npc_id, "The guard saw the player hide a blade.", canon=CanonSource.SESSION)
         kg.flag_edge(npc_id, memory.uuid, "propagated_on_departure")
 
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        _loaded_state, loaded_kg, _loaded_events = loaded
+        _loaded_state, loaded_kg, _loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
         memories = KnowledgeQueryEngine(loaded_kg).get_memories_held_by(npc_id)
         assert [node.text for node in memories] == [memory.text]
         assert loaded_kg.edge_has_flag(npc_id, memory.uuid, "propagated_on_departure") is True
@@ -173,11 +159,7 @@ class TestLoadKnowledgeGraph:
             metadata={"recipient_id": recipient_id},
         )
 
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, loaded_kg, _loaded_events = loaded
+        loaded_state, loaded_kg, _loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
         engine = KnowledgeQueryEngine(loaded_kg)
         recipient_context = engine.get_context_for_npc(loaded_state.npcs[recipient_id])
         nonrecipient_context = engine.get_context_for_npc(loaded_state.npcs[nonrecipient_id])
@@ -211,11 +193,7 @@ class TestLoadKnowledgeGraph:
         kg.add_node(hearsay)
         kg.add_edge(hearsay.uuid, make_uuid("legacy-rumor-source"), EdgeType.TOLD_BY)
 
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, loaded_kg, _loaded_events = loaded
+        loaded_state, loaded_kg, _loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
         engine = KnowledgeQueryEngine(loaded_kg)
         first_context = engine.get_context_for_npc(loaded_state.npcs[first_npc_id])
         second_context = engine.get_context_for_npc(loaded_state.npcs[second_npc_id])

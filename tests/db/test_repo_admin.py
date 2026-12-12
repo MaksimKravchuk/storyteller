@@ -7,13 +7,14 @@ from datetime import datetime, timezone
 
 import allure
 import pytest
-from sqlalchemy import insert, select
+from sqlalchemy import insert
 
 from db import tables as tbl
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
-from tests.db.conftest import GameRepository
+from tests.db.conftest import GameRepository, create_account, game_id_for_session
 
 pytestmark = [
     pytest.mark.db,
@@ -25,21 +26,6 @@ pytestmark = [
 
 def _player_id() -> str:
     return str(_uuid.uuid4())
-
-
-async def _create_account(async_session, email: str) -> dict:
-    account_rows = await async_session.execute(
-        insert(tbl.accounts).values(supabase_user_id=str(_uuid.uuid4()), email=email).returning(tbl.accounts),
-    )
-    return dict(account_rows.mappings().one())
-
-
-async def _game_id_for_session(async_session, session_id: str) -> str:
-    """Return the game_states.id row created by save_game_state for a session."""
-    result = await async_session.execute(
-        select(tbl.game_states.c.id).where(tbl.game_states.c.session_id == session_id),
-    )
-    return str(result.scalar_one())
 
 
 async def _insert_feedback(async_session, *, fields: dict) -> None:
@@ -67,8 +53,8 @@ async def _log_ai_call(repo: GameRepository, session_id: str, user_id: str, prom
 
 
 async def _create_account_pair(async_session) -> tuple[dict, dict]:
-    account = await _create_account(async_session, "player@example.com")
-    other_account = await _create_account(async_session, "other@example.com")
+    account = await create_account(async_session, "player@example.com")
+    other_account = await create_account(async_session, "other@example.com")
     return account, other_account
 
 
@@ -112,11 +98,11 @@ async def _seed_account_with_saved_game(
     email: str,
 ) -> tuple[dict, str]:
     """Seed an account, web session, and saved game state; return (account, game_id)."""
-    account = await _create_account(async_session, email)
+    account = await create_account(async_session, email)
     session_row = await repo.sessions.create_web(str(account["id"]))
     game_state, kg, events = populated_game_state
     await repo.save_game_state(session_row["id"], game_state, kg, events)
-    game_id = await _game_id_for_session(async_session, session_row["id"])
+    game_id = await game_id_for_session(async_session, session_row["id"])
     return account, game_id
 
 
@@ -168,7 +154,7 @@ class TestListSessionsFiltering:
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "owner@example.com")
+        account = await create_account(async_session, "owner@example.com")
         created = await repo.sessions.create_web(str(account["id"]))
 
         rows = await repo.admin.list_sessions(web_player_id=str(account["id"]))
@@ -259,8 +245,8 @@ class TestUserManagement:
     @allure.story("User list")
     @allure.title("list_users(email_query=...) returns only accounts whose email matches the substring")
     async def test_list_users_email_query_filters_substring(self, repo: GameRepository, async_session) -> None:
-        alice = await _create_account(async_session, "alice@example.com")
-        await _create_account(async_session, "bob@example.com")
+        alice = await create_account(async_session, "alice@example.com")
+        await create_account(async_session, "bob@example.com")
 
         rows = await repo.admin.list_users(email_query="ali")
         emails = {row["email"] for row in rows}
@@ -270,7 +256,7 @@ class TestUserManagement:
     @allure.story("User list")
     @allure.title("list_users(email_query=%) escapes LIKE wildcards literally instead of matching everything")
     async def test_list_users_email_query_escapes_like_wildcards(self, repo: GameRepository, async_session) -> None:
-        await _create_account(async_session, "alice@example.com")
+        await create_account(async_session, "alice@example.com")
 
         rows = await repo.admin.list_users(email_query="%")
         assert rows == []
@@ -282,7 +268,7 @@ class TestUserManagement:
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "invitee@example.com")
+        account = await create_account(async_session, "invitee@example.com")
         await async_session.execute(
             insert(tbl.beta_invites).values(email="invitee@example.com", status="invited"),
         )
@@ -302,7 +288,7 @@ class TestUserManagement:
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "no-invite@example.com")
+        account = await create_account(async_session, "no-invite@example.com")
 
         detail = await repo.admin.get_user_detail(str(account["id"]))
 
@@ -390,14 +376,7 @@ class TestNPCDetail:
         npc_id = next(iter(game_state.npcs))
         kg = KnowledgeGraph()
         kg.register_actor_node(npc_id, label="Guard")
-        memory = KnowledgeNode(
-            text="The guard saw the player hide a blade.",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-        )
-        kg.add_node(memory)
-        kg.add_edge(npc_id, memory.uuid, EdgeType.WITNESSED)
+        memory = attach_memory(kg, npc_id, "The guard saw the player hide a blade.", canon=CanonSource.SESSION)
 
         await repo.save_game_state(test_session_id, game_state, kg, events)
 
@@ -483,7 +462,7 @@ class TestSessionDetail:
         repo: GameRepository,
         async_session,
     ) -> None:
-        account = await _create_account(async_session, "owner@example.com")
+        account = await create_account(async_session, "owner@example.com")
         created = await repo.sessions.create_web(str(account["id"]))
 
         detail = await repo.admin.get_session_detail(created["id"])

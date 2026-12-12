@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import insert, select
 
 _DOCKER_CHECK_TIMEOUT_SEC = 5
 _STUBBED_DB_MODULES = ("db.engine", "db.repository", "db")
@@ -65,6 +66,7 @@ _engine_module, _repo_module = _load_real_db_modules()
 # Re-export names used by tests and fixtures within this package.
 create_async_engine = _engine_module.create_async_engine
 GameRepository = _repo_module.GameRepository
+_tables = importlib.import_module("db.tables")
 
 
 @asynccontextmanager
@@ -159,6 +161,31 @@ async def test_session_id(repo) -> str:
     """Create a fresh sessions row and return its id."""
     row = await repo.sessions.create_web(str(_uuid.uuid4()))
     return row["id"]
+
+
+async def create_account(async_session, email: str, **extra) -> dict:
+    """Insert an ``accounts`` row (``extra`` columns such as ``created_at`` allowed) and return it as a dict."""
+    values = {"supabase_user_id": str(_uuid.uuid4()), "email": email, **extra}
+    rows = await async_session.execute(
+        insert(_tables.accounts).values(**values).returning(_tables.accounts),
+    )
+    return dict(rows.mappings().one())
+
+
+async def game_id_for_session(async_session, session_id: str) -> str:
+    """Return the game_states.id row created by save_game_state for a session."""
+    games = _tables.game_states
+    query = select(games.c.id).where(games.c.session_id == session_id)
+    result = await async_session.execute(query)
+    return str(result.scalar_one())
+
+
+async def save_and_load(repo, session_id: str, game_state, kg, events) -> tuple:
+    """Save the state, reload it, and return the non-None ``(state, kg, events)`` triple."""
+    await repo.save_game_state(session_id, game_state, kg, events)
+    loaded = await repo.load_game_state(session_id)
+    assert loaded is not None
+    return loaded
 
 
 # ---------------------------------------------------------------------------

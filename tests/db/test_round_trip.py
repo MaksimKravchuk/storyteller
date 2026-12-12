@@ -8,7 +8,7 @@ import allure
 import pytest
 
 from models.scene_action_log import ActorKind, SceneActionEntry
-from tests.db.conftest import GameRepository
+from tests.db.conftest import GameRepository, save_and_load
 
 pytestmark = [
     pytest.mark.db,
@@ -28,11 +28,7 @@ class TestSaveLoadRoundTrip:
         test_session_id: str,
     ) -> None:
         game_state, kg, events = populated_game_state
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, loaded_kg, loaded_events = loaded
+        loaded_state, loaded_kg, loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
 
         assert loaded_state.turn_count == game_state.turn_count
         assert loaded_state.round_number == game_state.round_number
@@ -78,11 +74,7 @@ class TestMutationIdempotence:
         drop_uuid = next(iter(game_state.npcs))
         game_state.npcs.pop(drop_uuid)
 
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, _loaded_kg, _loaded_events = loaded
+        loaded_state, _loaded_kg, _loaded_events = await save_and_load(repo, test_session_id, game_state, kg, events)
         assert loaded_state.turn_count == 99
         assert loaded_state.game_time == "night"
         assert len(loaded_state.npcs) == original_npc_count - 1
@@ -101,11 +93,7 @@ class TestNativeUuidRoundTrip:
         test_session_id: str,
     ) -> None:
         game_state, kg, events = populated_game_state
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, _kg, _events = loaded
+        loaded_state, _kg, _events = await save_and_load(repo, test_session_id, game_state, kg, events)
 
         assert isinstance(loaded_state.uuid, uuid_mod.UUID)
         for npc_uuid, npc in loaded_state.npcs.items():
@@ -163,10 +151,7 @@ class TestSceneActionLogRoundTrip:
             ),
         ]
 
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state, _kg, _events = loaded
+        loaded_state, _kg, _events = await save_and_load(repo, test_session_id, game_state, kg, events)
 
         npc_entry, event_entry = loaded_state.scene_action_log
         assert isinstance(npc_entry.actor_kind, ActorKind)
@@ -201,11 +186,7 @@ class TestLongLLMFields:
         npc.knowledge_scope = "the whole eastern quarter"
         game_state.player.physical_status = "bruised, " * 20
         game_state.current_scene.time_of_day = "late afternoon, just before vespers"
-        await repo.save_game_state(test_session_id, game_state, kg, events)
-
-        loaded = await repo.load_game_state(test_session_id)
-        assert loaded is not None
-        loaded_state = loaded[0]
+        loaded_state = (await save_and_load(repo, test_session_id, game_state, kg, events))[0]
         loaded_npc = loaded_state.npcs[npc.uuid]
         assert loaded_npc.current_mood == npc.current_mood
         assert loaded_npc.physical_status == npc.physical_status

@@ -30,7 +30,13 @@ from models import (
     scene_action_log as scene_action_log_mod,
     values_vector as values_vector_mod,
 )
-from tests import _cast_helpers, _factories as _factories_mod, _uuid_helpers as _uuid_helpers_mod, actor_helpers
+from tests import (
+    _cast_helpers,
+    _factories as _factories_mod,
+    _memory_helpers as _memory_helpers_mod,
+    _uuid_helpers as _uuid_helpers_mod,
+    actor_helpers,
+)
 
 make_game_state = _factories_mod.make_game_state
 make_npc = _factories_mod.make_npc
@@ -112,17 +118,6 @@ def _scene_uuids(gs: GameState) -> list:
     return [snpc.uuid for snpc in scene.npcs_present]
 
 
-def _plot_knowledge(gs: GameState, npc_uuid: UUID, text: str) -> None:
-    plot_node = KnowledgeNode(
-        text=text,
-        scope=KnowledgeScope.LOCAL,
-        source=KnowledgeSource.PERSONAL_EXPERIENCE,
-        canon=CanonSource.SESSION,
-    )
-    gs.knowledge_graph.add_node(plot_node)
-    gs.knowledge_graph.add_edge(npc_uuid, plot_node.uuid, EdgeType.WITNESSED)
-
-
 def _prompt_for(setup: tuple) -> str:
     """Build ``_build_turn_prompt`` output for ``(actor, peer, relationship, facts[, absent_name])``.
 
@@ -139,7 +134,7 @@ def _prompt_for(setup: tuple) -> str:
         target_uuid = target[0] if target else _NPC_UUID_B
         actor.relationships = [_Rel(target_uuid=str(target_uuid), kind=kind, intensity=intensity)]
     for fact in facts:
-        _plot_knowledge(gs, actor.uuid, fact)
+        _memory_helpers_mod.attach_memory(gs.knowledge_graph, actor.uuid, fact, canon=CanonSource.SESSION)
     return npc_turn_mod._build_turn_prompt(actor, "Player waits.", gs)
 
 
@@ -244,21 +239,18 @@ def _seed_player_grudge(gs: GameState, npc_uuid: UUID, subject_id: UUID) -> None
     """Give *npc_uuid* four strong charged memories blaming *subject_id*."""
     gs.knowledge_graph.register_actor_node(npc_uuid)
     for _ in range(4):
-        node_id = gs.knowledge_graph.add_node(
-            KnowledgeNode(
-                text="the player struck me",
-                scope=KnowledgeScope.LOCAL,
-                source=KnowledgeSource.PERSONAL_EXPERIENCE,
-                canon=CanonSource.SESSION,
-                valence=-0.9,
-                charge_intensity=0.85,
-                charge_category="violence",  # knowledge.charge.VIOLENCE
-                salience=0.85,
-                timestamp=0,
-                subject_id=subject_id,
-            ),
+        _memory_helpers_mod.attach_memory(
+            gs.knowledge_graph,
+            npc_uuid,
+            "the player struck me",
+            canon=CanonSource.SESSION,
+            valence=-0.9,
+            charge_intensity=0.85,
+            charge_category="violence",  # knowledge.charge.VIOLENCE
+            salience=0.85,
+            timestamp=0,
+            subject_id=subject_id,
         )
-        gs.knowledge_graph.add_edge(npc_uuid, node_id, EdgeType.WITNESSED)
 
 
 @allure.epic("NPC Interaction")

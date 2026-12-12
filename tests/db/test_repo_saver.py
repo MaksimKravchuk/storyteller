@@ -11,9 +11,9 @@ import sqlalchemy
 
 from db import tables as tbl
 from knowledge.graph import KnowledgeGraph
-from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
-from models.game_state import GameState
-from models.scene import Scene
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode
+from models import game_state as _gs, scene as _scene
+from tests._memory_helpers import attach_memory
 from tests.db.conftest import GameRepository
 
 pytestmark = [
@@ -156,7 +156,7 @@ class TestSceneHistory:
         first_scene_uuid = game_state.current_scene.uuid
         await repo.save_game_state(test_session_id, game_state, kg, events)
 
-        new_scene = Scene(
+        new_scene = _scene.Scene(
             location_id=game_state.current_scene.location_id,
             description="Later that afternoon",
             ambient_description="Shadows lengthen.",
@@ -218,7 +218,7 @@ class TestEdgeTypeRoundTrip:
         test_session_id: str,
     ) -> None:
         game_state, kg, events = populated_game_state
-        assert isinstance(game_state, GameState)
+        assert isinstance(game_state, _gs.GameState)
         await repo.save_game_state(test_session_id, game_state, kg, events)
         await repo.save_game_state(test_session_id, game_state, kg, events)
 
@@ -240,14 +240,7 @@ class TestKnowledgeEdgePersistence:
         npc_id = next(iter(game_state.npcs))
         kg = KnowledgeGraph()
         kg.register_actor_node(npc_id, label="Guard")
-        memory = KnowledgeNode(
-            text="The guard saw the player hide a blade.",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-        )
-        kg.add_node(memory)
-        kg.add_edge(npc_id, memory.uuid, EdgeType.WITNESSED)
+        memory = attach_memory(kg, npc_id, "The guard saw the player hide a blade.", canon=CanonSource.SESSION)
 
         await repo.save_game_state(test_session_id, game_state, kg, events)
 

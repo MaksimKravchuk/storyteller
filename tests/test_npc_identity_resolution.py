@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from unittest.mock import AsyncMock
-from uuid import UUID
 
 import allure
 import pytest
@@ -18,6 +17,7 @@ from knowledge import (
     query as _query_mod,
 )
 from tests._cast_helpers import memory_manager_with_stub_llm, seat_graph_actors, stub_item_generator
+from tests._memory_helpers import attach_memory
 from tests.director_helpers import make_mock_actor, make_uuid
 
 
@@ -42,27 +42,6 @@ _FORUM = make_uuid("forum")
 _GAME_STATE_ID = "game-state-1"
 _STRANGER_MEMORY = "the stranger asked me about the forum"
 _OTHER_MEMORY = "the priest blessed the merchants today"
-
-
-def _attach_memory(
-    graph: KnowledgeGraph,
-    holder_id: UUID,
-    text: str,
-    timestamp: float,
-    subject_id: UUID | None = None,
-) -> KnowledgeNode:
-    """Create a PERSONAL_EXPERIENCE memory node and link it to *holder_id*."""
-    memory = KnowledgeNode(
-        text=text,
-        scope=KnowledgeScope.LOCAL,
-        source=KnowledgeSource.PERSONAL_EXPERIENCE,
-        canon=CanonSource.SESSION,
-        timestamp=timestamp,
-        subject_id=subject_id,
-    )
-    graph.add_node(memory)
-    graph.add_edge(holder_id, memory.uuid, EdgeType.WITNESSED)
-    return memory
 
 
 class TestKnowledgeNodeSubjectIdField:
@@ -189,8 +168,8 @@ class TestResolveSubjectIdentity:
     def test_backfills_matching_anonymous_memories(self):
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
-        stranger = _attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, timestamp=1.0)
-        unrelated = _attach_memory(graph, _HOLDER_A, _OTHER_MEMORY, timestamp=2.0)
+        stranger = attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
+        unrelated = attach_memory(graph, _HOLDER_A, _OTHER_MEMORY, canon=CanonSource.SESSION, timestamp=2.0)
 
         updated = graph.resolve_subject_identity(
             holder_id=_HOLDER_A,
@@ -206,10 +185,11 @@ class TestResolveSubjectIdentity:
     def test_refuses_to_overwrite_existing_subject(self):
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
-        already_named = _attach_memory(
+        already_named = attach_memory(
             graph,
             _HOLDER_A,
             _STRANGER_MEMORY,
+            canon=CanonSource.SESSION,
             timestamp=1.0,
             subject_id=_OTHER,
         )
@@ -228,8 +208,8 @@ class TestResolveSubjectIdentity:
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
         graph.register_actor_node(_HOLDER_B, label="Cassia")
-        marcus_memory = _attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, timestamp=1.0)
-        cassia_memory = _attach_memory(graph, _HOLDER_B, _STRANGER_MEMORY, timestamp=1.0)
+        marcus_memory = attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
+        cassia_memory = attach_memory(graph, _HOLDER_B, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
 
         updated = graph.resolve_subject_identity(
             holder_id=_HOLDER_A,
@@ -261,9 +241,11 @@ class TestGetMemoriesAboutSubject:
     def test_returns_only_subject_memories(self):
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
-        bob_memory = _attach_memory(graph, _HOLDER_A, "Bob smiled", timestamp=1.0, subject_id=_BOB)
-        _attach_memory(graph, _HOLDER_A, "the priest spoke", timestamp=2.0, subject_id=_OTHER)
-        _attach_memory(graph, _HOLDER_A, "anonymous moment", timestamp=3.0)
+        bob_memory = attach_memory(
+            graph, _HOLDER_A, "Bob smiled", canon=CanonSource.SESSION, timestamp=1.0, subject_id=_BOB
+        )
+        attach_memory(graph, _HOLDER_A, "the priest spoke", canon=CanonSource.SESSION, timestamp=2.0, subject_id=_OTHER)
+        attach_memory(graph, _HOLDER_A, "anonymous moment", canon=CanonSource.SESSION, timestamp=3.0)
 
         engine = KnowledgeQueryEngine(graph)
         memories = engine.get_memories_about_subject(_HOLDER_A, _BOB)
@@ -275,7 +257,7 @@ class TestGetMemoriesAboutSubject:
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
         graph.register_actor_node(_HOLDER_B, label="Cassia")
-        _attach_memory(graph, _HOLDER_B, "Bob bought wine", timestamp=1.0, subject_id=_BOB)
+        attach_memory(graph, _HOLDER_B, "Bob bought wine", canon=CanonSource.SESSION, timestamp=1.0, subject_id=_BOB)
 
         engine = KnowledgeQueryEngine(graph)
         assert engine.get_memories_about_subject(_HOLDER_A, _BOB) == []
@@ -284,7 +266,7 @@ class TestGetMemoriesAboutSubject:
     def test_resolution_then_query_finds_backfilled_memory(self):
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
-        _attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, timestamp=1.0)
+        attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
 
         engine = KnowledgeQueryEngine(graph)
         assert engine.get_memories_about_subject(_HOLDER_A, _BOB) == []

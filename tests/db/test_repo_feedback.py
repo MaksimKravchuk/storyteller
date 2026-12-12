@@ -7,11 +7,8 @@ import uuid as _uuid
 import allure
 import pytest
 import pytest_asyncio
-from sqlalchemy import insert, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import tables as tbl
-from tests.db.conftest import GameRepository
+from tests.db.conftest import GameRepository, create_account, game_id_for_session
 
 pytestmark = [
     pytest.mark.db,
@@ -22,28 +19,14 @@ pytestmark = [
 ]
 
 
-async def _create_account(async_session: AsyncSession, email: str) -> dict:
-    rows = await async_session.execute(
-        insert(tbl.accounts).values(supabase_user_id=str(_uuid.uuid4()), email=email).returning(tbl.accounts),
-    )
-    return dict(rows.mappings().one())
-
-
-async def _game_id_for_session(async_session: AsyncSession, session_id: str) -> str:
-    result = await async_session.execute(
-        select(tbl.game_states.c.id).where(tbl.game_states.c.session_id == session_id),
-    )
-    return str(result.scalar_one())
-
-
 @pytest_asyncio.fixture
 async def feedback_setup(repo: GameRepository, async_session, populated_game_state):
     """Seed an account, a saved game, and return (account, game_id) for feedback tests."""
-    account = await _create_account(async_session, "current@example.com")
+    account = await create_account(async_session, "current@example.com")
     session_row = await repo.sessions.create_web(str(account["id"]))
     game_state, kg, events = populated_game_state
     await repo.save_game_state(session_row["id"], game_state, kg, events)
-    game_id = await _game_id_for_session(async_session, session_row["id"])
+    game_id = await game_id_for_session(async_session, session_row["id"])
     return account, game_id
 
 

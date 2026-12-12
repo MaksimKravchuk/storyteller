@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
 from db.repo_accounts import BetaInviteStore
+from tests.db.conftest import create_account
 
 pytestmark = [
     pytest.mark.db,
@@ -20,14 +21,6 @@ pytestmark = [
     allure.story("Invite management"),
     pytest.mark.asyncio,
 ]
-
-
-async def _create_account(async_session: AsyncSession, email: str, created_at=None) -> dict:
-    values: dict = {"supabase_user_id": str(_uuid.uuid4()), "email": email}
-    if created_at is not None:
-        values["created_at"] = created_at
-    rows = await async_session.execute(insert(tbl.accounts).values(**values).returning(tbl.accounts))
-    return dict(rows.mappings().one())
 
 
 class TestBetaInvites:
@@ -81,7 +74,7 @@ class TestBetaInvites:
 
     @allure.title("list_invites attaches account_id when an account with that email exists")
     async def test_list_invites_includes_account_id_when_email_matches(self, async_session: AsyncSession) -> None:
-        account = await _create_account(async_session, "tester@example.com")
+        account = await create_account(async_session, "tester@example.com")
         store = BetaInviteStore(async_session)
         await store.upsert_invite("tester@example.com")
 
@@ -107,8 +100,8 @@ class TestBetaInvites:
         # Explicit created_at avoids same-transaction func.now() ambiguity.
         older_ts = datetime(2025, 1, 1, tzinfo=timezone.utc)
         newer_ts = datetime(2025, 6, 1, tzinfo=timezone.utc)
-        await _create_account(async_session, "dup@example.com", created_at=older_ts)
-        newer = await _create_account(async_session, "dup@example.com", created_at=newer_ts)
+        await create_account(async_session, "dup@example.com", created_at=older_ts)
+        newer = await create_account(async_session, "dup@example.com", created_at=newer_ts)
         store = BetaInviteStore(async_session)
         await store.upsert_invite("dup@example.com")
 
