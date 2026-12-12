@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from benchmarks.cli._result_files import write_line
 from benchmarks.cli._bayes_report import format_scenario_block
 from benchmarks.harness.bayes._report import verdict_for_scenario
 
@@ -180,17 +180,13 @@ def _as_aggregate(payload: dict, path: str) -> dict:
     return payload
 
 
-def _write(line: str) -> None:
-    sys.stdout.write("{0}\n".format(line))
-
-
 def _print_compare_table(baseline: dict, current: dict) -> None:
     """Print the per-element pass-rate table."""
-    _write(format_table_header())
+    write_line(format_table_header())
     baseline_index = {rate["element_id"]: rate for rate in baseline["element_pass_rates"]}
     for current_rate in current["element_pass_rates"]:
         baseline_rate = baseline_index.get(current_rate["element_id"], {})
-        _write(format_element_row(baseline_rate, current_rate))
+        write_line(format_element_row(baseline_rate, current_rate))
 
 
 def _print_bayes_verdict(baseline: dict, current: dict) -> None:
@@ -205,16 +201,16 @@ def _print_bayes_verdict(baseline: dict, current: dict) -> None:
         noise_floor_stdev=baseline.get("stdev_awarded", float(0)),
     )
     for line in format_scenario_block(verdict):
-        _write(line)
+        write_line(line)
 
 
 def compare_command(args: argparse.Namespace) -> int:
     """Execute the ``compare`` subcommand."""
     baseline = _as_aggregate(_load_report_payload(args.baseline), args.baseline)
     current = _as_aggregate(_load_report_payload(args.current), args.current)
-    _write(format_header("Baseline", baseline))
-    _write(format_header("Current ", current))
-    _write(format_scenario_classification(baseline, current))
+    write_line(format_header("Baseline", baseline))
+    write_line(format_header("Current ", current))
+    write_line(format_scenario_classification(baseline, current))
     _print_bayes_verdict(baseline, current)
     _print_compare_table(baseline, current)
     return 0

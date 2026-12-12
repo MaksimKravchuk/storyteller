@@ -186,7 +186,7 @@ class TestRunScenariosMocked:
     @allure.title("_run_scenarios drains the job queue sequentially via the mocked runner")
     async def test_run_scenarios_invokes_runner_per_job(self, monkeypatch):
         captured: list[tuple[str, int]] = []
-        monkeypatch.setattr("benchmarks.cli._calibrate.run_scenario_once", _RecordingRunner(captured))
+        monkeypatch.setattr("benchmarks.cli._run.run_scenario_once", _RecordingRunner(captured))
 
         # Build two scenario sentinels by subclassing Scenario.__init__ via SimpleNamespace
         scenarios = [
@@ -207,7 +207,7 @@ class TestRunScenariosMocked:
     async def test_calibrate_command_end_to_end(self, tmp_path, monkeypatch):
         monkeypatch.setattr(baselines, "baselines_dir", lambda: tmp_path)
         captured: list[tuple[str, int]] = []
-        monkeypatch.setattr("benchmarks.cli._calibrate.run_scenario_once", _RecordingRunner(captured))
+        monkeypatch.setattr("benchmarks.cli._run.run_scenario_once", _RecordingRunner(captured))
         monkeypatch.setattr(
             "benchmarks.cli._calibrate.build_context",
             lambda args: _ctx(),
@@ -250,7 +250,7 @@ class TestCalibrateCommandDriftIntegration:
                 ),
             }
         )
-        monkeypatch.setattr("benchmarks.cli._calibrate.run_scenario_once", _RecordingRunner([]))
+        monkeypatch.setattr("benchmarks.cli._run.run_scenario_once", _RecordingRunner([]))
         monkeypatch.setattr("benchmarks.cli._calibrate.build_context", lambda args: _ctx())
         sentinel = type("Stub", (), {"id": "memory"})()
         monkeypatch.setattr(

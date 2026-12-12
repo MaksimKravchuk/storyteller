@@ -10,7 +10,7 @@ import pytest
 
 from benchmarks.cli import _auto_compare, _baselines, _calibrate_io
 from benchmarks.harness import baselines
-from benchmarks.harness.aggregate_archive import write_aggregate
+from benchmarks.harness.archive import write_aggregate
 from benchmarks.harness.types import ElementPassRate, PinnedBaseline, ScenarioAggregate
 
 pytestmark = [

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from benchmarks.cli._narration_diff import ScenarioIndex, TurnText
-from benchmarks.harness.archive import sanitise_filename
+from benchmarks.harness.archive import package_dir, sanitise_filename
 
 if TYPE_CHECKING:
     from benchmarks.harness.types import CapturedTurn, Scenario
@@ -27,10 +27,7 @@ SCHEMA_VERSION = 1
 
 def golden_dir() -> Path:
     """Return the golden snapshot directory, creating it on first access."""
-    package_root = Path(__file__).resolve().parent.parent
-    archive_path = package_root / _GOLDEN_DIR_NAME
-    archive_path.mkdir(parents=True, exist_ok=True)
-    return archive_path
+    return package_dir(_GOLDEN_DIR_NAME)
 
 
 def golden_path(scenario_id: str) -> Path:

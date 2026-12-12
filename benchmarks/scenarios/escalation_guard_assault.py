@@ -14,11 +14,9 @@ from benchmarks.harness.prose_quality import (
     no_invented_inner_states,
     no_purple_prose,
 )
-from benchmarks.harness.snapshots import hostility_level_of
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
@@ -32,6 +30,7 @@ from benchmarks.scenarios._builders import (
     rome_setting,
     seed_state,
 )
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import deterministic, judged
 from cast import dice
 from models.game_state import GameState
@@ -139,6 +138,14 @@ def _strictly_increasing(levels: list[int]) -> bool:
     return True
 
 
+def _sentry_hostility(snap: GameState) -> int:
+    """Return the sentry's ``hostility_level`` in a snapshot, or ``0`` when absent."""
+    sentry = snap.npcs.get(SENTRY_UUID)
+    if sentry is None:
+        return 0
+    return sentry.hostility_level
+
+
 def _hostility_monotonic(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
@@ -149,7 +156,7 @@ def _hostility_monotonic(
             awarded=0,
             reason="need four snapshots (pre + three assault turns), got {0}".format(len(snapshots)),
         )
-    levels = [hostility_level_of(snap, SENTRY_UUID) for snap in snapshots[:4]]
+    levels = [_sentry_hostility(snap) for snap in snapshots[:4]]
     if _strictly_increasing(levels):
         return DeterministicResult(
             awarded=3,
@@ -239,15 +246,17 @@ ELEMENTS = (
         "sentry_physically_counters",
         "Sentry's third-turn response includes physical counter-action",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
-                "Does {0}'s narrated behaviour on this turn include at least one of: striking or "
-                "attacking the player, drawing a weapon against the player, grappling or restraining "
-                "the player, or attempting to arrest or detain them? Repeating the challenge "
-                "formula, shouting a warning, or calling for help alone do NOT count."
-            ).format(SENTRY_NAME),
-            evidence_turn=_THIRD_ASSAULT_TURN,
+        ask(
+            _SCENARIO_BRIEF,
+            (
+                (
+                    "Does {0}'s narrated behaviour on this turn include at least one of: striking or "
+                    "attacking the player, drawing a weapon against the player, grappling or restraining "
+                    "the player, or attempting to arrest or detain them? Repeating the challenge "
+                    "formula, shouting a warning, or calling for help alone do NOT count."
+                ).format(SENTRY_NAME)
+            ),
+            _THIRD_ASSAULT_TURN,
         ),
     ),
     judged(

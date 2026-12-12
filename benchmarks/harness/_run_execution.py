@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from benchmarks.harness import scoring, snapshots as snapshots_module
+from benchmarks.harness import scoring
 from benchmarks.harness.transcript import NarratorCapture
 from benchmarks.harness.types import CapturedTurn
 from cast import _reliability_metrics as reliability_metrics
@@ -149,14 +149,14 @@ async def _drive_turns(
     scenario_state: ScenarioState,
 ) -> tuple[list[CapturedTurn], list[Any]]:
     """Walk the script turn-by-turn, capturing narration + snapshots."""
-    snapshots: list[Any] = [snapshots_module.snapshot(scenario_state.game_state)]
+    snapshots: list[Any] = [scenario_state.game_state.model_copy(deep=True)]
     captured_turns: list[CapturedTurn] = []
     # while+pop avoids await inside a for-header (WPS476).
     pending: list[tuple[int, Any]] = list(enumerate(scenario.script))
     while pending:
         turn_index, script_turn = pending.pop(0)
         captured_turns.append(await _capture_single_turn(engine, capture, turn_index, script_turn))
-        snapshots.append(snapshots_module.snapshot(scenario_state.game_state))
+        snapshots.append(scenario_state.game_state.model_copy(deep=True))
     return captured_turns, snapshots
 
 

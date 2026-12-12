@@ -29,13 +29,13 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
 )
 from benchmarks.scenarios._autonomy_common import seed_taberna
 from benchmarks.scenarios._builders import add_witnessed_fact, make_npc
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
 from models.game_state import GameState
 from models.goal import Goal, GoalKind, GoalScope
@@ -263,14 +263,13 @@ ELEMENTS = (
         "narration_describes_social_pursuit",
         "Narration shows Drusilla reaching out to Livia socially",
         1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the narration show Drusilla pursuing a connection "
                 "with Livia — approaching her, speaking to her, offering a kindness, a remedy, or a "
                 "shared moment — rather than only idling or waiting in silence?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

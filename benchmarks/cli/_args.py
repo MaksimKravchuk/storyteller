@@ -1,4 +1,4 @@
-"""Argparse configuration for the benchmarks CLI: validators, ``run``/``compare`` parsers and the extra subcommands."""
+"""Argparse configuration for the benchmarks CLI (validators, parsers and shared option helpers)."""
 
 from __future__ import annotations
 
@@ -22,6 +22,44 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _add_run_options(cmd: argparse.ArgumentParser, verb: str, default_iterations: int, iterations_noun: str) -> None:
+    """Add the scenario / iteration / judge-panel options shared by ``run`` and ``calibrate``."""
+    cmd.add_argument(
+        "--scenario",
+        action="append",
+        default=None,
+        help="Scenario id (repeatable). Omit to {0} every registered scenario.".format(verb),
+    )
+    cmd.add_argument(
+        "--iterations",
+        type=positive_int,
+        default=default_iterations,
+        help="{0} per scenario (default {1}).".format(iterations_noun, default_iterations),
+    )
+    cmd.add_argument(
+        "--judges",
+        type=str,
+        default=None,
+        help="Comma-separated override list of judge aliases / model ids.",
+    )
+    cmd.add_argument(
+        "--max-judges",
+        type=int,
+        default=None,
+        help="Cap panel size (defaults to harness-wide maximum).",
+    )
+
+
+def _add_rope_option(cmd: argparse.ArgumentParser) -> None:
+    """Add the ``--rope`` option shared by ``bayes-report`` and ``pr-comment``."""
+    cmd.add_argument(
+        "--rope",
+        type=non_negative_float,
+        default=None,
+        help="Region-of-practical-equivalence half-width in score points (default 0.5).",
+    )
+
+
 def _register_bayes_report_parser(sub: argparse._SubParsersAction) -> None:
     """Register the ``bayes-report`` subcommand."""
     bayes_cmd = sub.add_parser(
@@ -33,41 +71,13 @@ def _register_bayes_report_parser(sub: argparse._SubParsersAction) -> None:
         type=str,
         help="Directory of current *_aggregate.json files to score against pinned baselines.",
     )
-    bayes_cmd.add_argument(
-        "--rope",
-        type=non_negative_float,
-        default=None,
-        help="Region-of-practical-equivalence half-width in score points (default 0.5).",
-    )
+    _add_rope_option(bayes_cmd)
 
 
 def _register_run_parser(sub: argparse._SubParsersAction) -> None:
     """Register the ``run`` subcommand."""
     run_cmd = sub.add_parser("run", help="Run one or more benchmark scenarios.")
-    run_cmd.add_argument(
-        "--scenario",
-        action="append",
-        default=None,
-        help="Scenario id (repeatable). Omit to run every registered scenario.",
-    )
-    run_cmd.add_argument(
-        "--iterations",
-        type=positive_int,
-        default=_DEFAULT_ITERATIONS,
-        help="Number of iterations per scenario (default {0}).".format(_DEFAULT_ITERATIONS),
-    )
-    run_cmd.add_argument(
-        "--judges",
-        type=str,
-        default=None,
-        help="Comma-separated override list of judge aliases / model ids.",
-    )
-    run_cmd.add_argument(
-        "--max-judges",
-        type=int,
-        default=None,
-        help="Cap panel size (defaults to harness-wide maximum).",
-    )
+    _add_run_options(run_cmd, "run", _DEFAULT_ITERATIONS, "Number of iterations")
     run_cmd.add_argument(
         "--no-compare",
         action="store_true",
@@ -131,30 +141,7 @@ def _register_calibrate_parser(sub: argparse._SubParsersAction) -> None:
         "calibrate",
         help="Run N iterations per scenario and write a noise-floor calibration file.",
     )
-    calibrate_cmd.add_argument(
-        "--scenario",
-        action="append",
-        default=None,
-        help="Scenario id (repeatable). Omit to calibrate every registered scenario.",
-    )
-    calibrate_cmd.add_argument(
-        "--iterations",
-        type=positive_int,
-        default=_DEFAULT_CALIBRATE_ITERATIONS,
-        help="Iterations per scenario (default {0}).".format(_DEFAULT_CALIBRATE_ITERATIONS),
-    )
-    calibrate_cmd.add_argument(
-        "--judges",
-        type=str,
-        default=None,
-        help="Comma-separated override list of judge aliases / model ids.",
-    )
-    calibrate_cmd.add_argument(
-        "--max-judges",
-        type=int,
-        default=None,
-        help="Cap panel size (defaults to harness-wide maximum).",
-    )
+    _add_run_options(calibrate_cmd, "calibrate", _DEFAULT_CALIBRATE_ITERATIONS, "Iterations")
     calibrate_cmd.add_argument(
         "--compare-to-baselines",
         action="store_true",
@@ -215,12 +202,7 @@ def _register_pr_comment_parser(sub: argparse._SubParsersAction) -> None:
         default="",
         help="Directory of previous-main per-iteration content for the narration diff.",
     )
-    pr_cmd.add_argument(
-        "--rope",
-        type=non_negative_float,
-        default=None,
-        help="Region-of-practical-equivalence half-width in score points (default 0.5).",
-    )
+    _add_rope_option(pr_cmd)
 
 
 def positive_int(raw: str) -> int:

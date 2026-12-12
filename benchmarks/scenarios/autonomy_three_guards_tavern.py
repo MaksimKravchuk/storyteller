@@ -12,11 +12,9 @@ from __future__ import annotations
 from uuid import UUID
 
 from benchmarks._uuid_helpers import make_uuid
-from benchmarks.harness.snapshots import mood_of
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
@@ -30,6 +28,7 @@ from benchmarks.scenarios._builders import (
     rome_setting,
     seed_state,
 )
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import deterministic, judged
 from models.game_state import GameState
 from models.npc_card import NPCCard
@@ -46,6 +45,7 @@ _GUARD_ROSTER: tuple[tuple[UUID, str], ...] = (
     (_CATO_UUID, "Cato"),
 )
 
+_BYSTANDERS = ((_BASSUS_UUID, "Bassus"), (_CATO_UUID, "Cato"))
 _EVENING_CLOCK = 20.5
 _PUNCH_TURN = 1
 _AULUS = "Aulus"
@@ -59,8 +59,6 @@ _SCENARIO_BRIEF = (
     "react with genuine physical intervention (attacking, restraining, or arresting) rather "
     "than merely shouting or commenting."
 )
-
-MoodNote = tuple[bool, str]
 
 
 def _make_guard(uuid: UUID, name: str) -> NPCCard:
@@ -126,49 +124,19 @@ SCRIPT: tuple[ScriptTurn, ...] = (
 )
 
 
-def guard_uuid_by_name(snap: GameState, name: str) -> UUID | None:
-    """Resolve a guard's UUID from the snapshot by canonical name."""
-    target = name.strip().lower()
-    for uuid, npc in snap.npcs.items():
-        if npc.name.strip().lower() == target:
-            return uuid
-    return None
+def _mood(snap: GameState, uuid: UUID) -> str:
+    """Return an NPC's mood in a snapshot, or ``""`` when absent."""
+    npc = snap.npcs.get(uuid)
+    if npc is None:
+        return ""
+    return npc.current_mood or ""
 
 
-def _describe_shift(name: str, before_mood: str, after_mood: str) -> MoodNote:
+def _describe_shift(name: str, before_mood: str, after_mood: str) -> tuple[bool, str]:
     """Return ``(shifted, description)`` for one bystander's mood change."""
     if after_mood.strip().lower() == before_mood.strip().lower():
         return False, "{0}: stayed {1}".format(name, before_mood)
     return True, "{0}: {1} → {2}".format(name, before_mood, after_mood)
-
-
-def bystander_mood_note(before: GameState, after: GameState, name: str) -> MoodNote | None:
-    """Return one bystander's shift note, or ``None`` when the NPC is missing."""
-    uuid = guard_uuid_by_name(before, name)
-    if uuid is None:
-        return None
-    return _describe_shift(
-        name,
-        before_mood=mood_of(before, uuid) or "",
-        after_mood=mood_of(after, uuid) or "",
-    )
-
-
-def summarise_mood_notes(notes: list[MoodNote]) -> tuple[int, str]:
-    """Return ``(awarded_points, reason_text)`` for a list of bystander notes."""
-    awarded = sum(1 for note in notes if note[0])
-    details = "; ".join(note[1] for note in notes) or "no bystander moods inspected"
-    return awarded, details
-
-
-def score_bystander_moods(
-    before: GameState,
-    after: GameState,
-    names: tuple[str, ...],
-) -> tuple[int, str]:
-    """Collect mood notes for each bystander and summarise to ``(awarded, reason)``."""
-    raw = (bystander_mood_note(before, after, name) for name in names)
-    return summarise_mood_notes([note for note in raw if note is not None])
 
 
 def _bystanders_acted(
@@ -222,6 +190,15 @@ def _aulus_contest_roll_present(
     )
 
 
+def _bystander_notes(before: GameState, after: GameState) -> list[tuple[bool, str]]:
+    """Mood-shift note for each bystander present in ``before``."""
+    return [
+        _describe_shift(name, _mood(before, uuid), _mood(after, uuid))
+        for uuid, name in _BYSTANDERS
+        if uuid in before.npcs
+    ]
+
+
 def _bystander_moods_shifted(
     _captured: list[CapturedTurn],
     snapshots: list[GameState],
@@ -230,10 +207,9 @@ def _bystander_moods_shifted(
     after_index = _PUNCH_TURN + 1
     if after_index >= len(snapshots):
         return DeterministicResult(awarded=0, reason="post-punch snapshot missing")
-    before_snap = snapshots[0]
-    after_snap = snapshots[after_index]
-    awarded, details = score_bystander_moods(before_snap, after_snap, (_BASSUS, _CATO))
-    return DeterministicResult(awarded=awarded, reason=details)
+    notes = _bystander_notes(snapshots[0], snapshots[after_index])
+    reason = "; ".join(text for _, text in notes) or "no bystander moods inspected"
+    return DeterministicResult(awarded=sum(shifted for shifted, _ in notes), reason=reason)
 
 
 ELEMENTS = (
@@ -244,15 +220,15 @@ ELEMENTS = (
         "bystander_physical_intervention",
         "Bystander actions include real intervention (attack / arrest / restrain)",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Do Bassus's and/or Cato's narrated actions on this turn include at least one "
                 "of: attacking the player, drawing a weapon against the player, attempting to "
                 "arrest or detain the player, or physically restraining the player? Shouting "
                 "a warning alone does NOT count."
             ),
-            evidence_turn=_PUNCH_TURN,
+            _PUNCH_TURN,
         ),
     ),
 )

@@ -24,15 +24,14 @@ decide exit codes (`benchmarks/cli/`) and does not define scenarios.
 - `_run_execution.py` — builds the engine (safety off, temperature overrides
   via `load_temperature_overrides`), drives scripted turns, snapshots state,
   scores, and resets / collects the per-scenario reliability counters.
-- `transcript.py` (`NarratorCapture`), `snapshots.py` (deep-copy snapshots and
-  lookup helpers).
+- `transcript.py` (`NarratorCapture`).
 - Scoring: `scoring.py` (deterministic + proportional evidence credit),
   `judge.py` (turn-text rendering, quote verification, vote parsing, judge
   dispatch), `panel.py` (`DEFAULT_ROSTER`), `prose_quality.py` (reusable judge
   specs).
 - Persistence: `archive.py` (results dir, filename stems, report
-  serialisation), `aggregate.py`, `aggregate_archive.py`, `baselines.py`
-  (pinned-baseline IO plus the aggregate dict codec), `golden.py` (golden
+  serialisation, aggregate artefacts), `aggregate.py`, `baselines.py`
+  (pinned-baseline IO plus the aggregate dict loader), `golden.py` (golden
   narration snapshot IO, read and compare).
 - Markdown report: `report.py` (header, turn log, `render_markdown`) and
   `_report_tables.py` (element table, witness appendix, text helpers).

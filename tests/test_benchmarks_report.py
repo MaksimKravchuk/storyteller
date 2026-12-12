@@ -11,7 +11,7 @@ import allure
 import pytest
 
 from benchmarks.harness.aggregate import aggregate_reports, element_passed
-from benchmarks.harness.aggregate_archive import write_aggregate
+from benchmarks.harness.archive import write_aggregate
 from benchmarks.harness.archive import current_git_sha, file_stem, write_report
 from benchmarks.harness.types import (
     KIND_DETERMINISTIC,

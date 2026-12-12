@@ -59,7 +59,7 @@ archiving belong in `benchmarks/harness/`.
 - `build_state()` must build a fresh `GameState` on every call
   (`tests/test_benchmarks_scenarios_world.py::test_build_state_is_idempotent`).
 - Prefer deterministic `Element`s over judge calls where a fact can be checked
-  in code: `NPCSpeaksOn`, snapshot helpers from `benchmarks/harness/snapshots.py`.
+  in code: `NPCSpeaksOn` and direct `GameState.npcs[<pinned uuid>]` reads.
 - Reuse judge specs from `benchmarks/harness/prose_quality.py`
   (`escalation_guard_assault.py`).
 

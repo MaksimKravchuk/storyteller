@@ -113,6 +113,18 @@ def _to_engine_character(character: schemas.CharacterCreationInput | None) -> Pl
     )
 
 
+async def snapshot_for_session(
+    repo: GameRepository,
+    cfg: Config,
+    session_row: dict,
+) -> schemas.GameSnapshot | None:
+    """Restore the engine for a session row and snapshot it, or ``None`` when no saved state exists."""
+    engine = await restore_engine(repo, cfg, session_row)
+    if engine is None:
+        return None
+    return snapshot_from_engine(engine, session_language(session_row))
+
+
 async def get_current_snapshot(
     repo: GameRepository,
     cfg: Config,
@@ -122,10 +134,7 @@ async def get_current_snapshot(
     session_row = await repo.sessions.get_latest_web(player_id)
     if session_row is None:
         return None
-    engine = await restore_engine(repo, cfg, session_row)
-    if engine is None:
-        return None
-    return snapshot_from_engine(engine, session_language(session_row))
+    return await snapshot_for_session(repo, cfg, session_row)
 
 
 async def _mark_session_playing(repo: GameRepository, session_id: str, language: str) -> None:

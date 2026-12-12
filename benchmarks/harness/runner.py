@@ -6,6 +6,7 @@ import zlib
 from dataclasses import dataclass
 
 from benchmarks.harness._run_execution import _ExecutionResult, execute_scenario
+from benchmarks.harness.archive import engine_model_summary
 from benchmarks.harness.panel import DEFAULT_MAX_JUDGES, PanelAssembly, assemble_panel
 from benchmarks.harness.types import Scenario, ScenarioReport
 from cast.dice import set_dice_seed_base
@@ -59,17 +60,6 @@ def _resolve_max_judges(configured: int | None) -> int:
     return configured
 
 
-def _engine_model_summary(cfg: Config) -> dict[str, str]:
-    """Capture the engine's per-role model ids for the reproducibility header."""
-    return {
-        "director_model": cfg.director_model,
-        "agent_model": cfg.agent_model,
-        "narrator_model": cfg.narrator_model,
-        "dramaturge_model": cfg.dramaturge_model,
-        "dramaturge_enabled": str(cfg.dramaturge_enabled).lower(),
-    }
-
-
 def _build_report(
     scenario: Scenario,
     execution: _ExecutionResult,
@@ -88,7 +78,7 @@ def _build_report(
         panel=list(assembly.members),
         skipped_panel_candidates=list(assembly.skipped),
         engine_git_sha=options.engine_git_sha,
-        engine_models=_engine_model_summary(options.cfg),
+        engine_models=engine_model_summary(options.cfg),
         started_at=execution.started_at,
         duration_seconds=execution.duration_seconds,
         reliability_counts=execution.reliability_counts,

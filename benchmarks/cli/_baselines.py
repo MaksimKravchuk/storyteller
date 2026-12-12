@@ -14,6 +14,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from benchmarks.cli._result_files import write_line
 from benchmarks.cli._calibrate_io import read_calibration_for
 from benchmarks.harness import baselines
 from benchmarks.harness.types import PinnedBaseline
@@ -63,18 +64,14 @@ def pin_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def _write(line: str) -> None:
-    sys.stdout.write("{0}\n".format(line))
-
-
 def _list_baselines() -> int:
     """Render the pinned baseline list — one scenario id per line."""
     pinned = baselines.list_baselines()
     if not pinned:
-        _write("(no baselines pinned)")
+        write_line("(no baselines pinned)")
         return 0
     for scenario_id in pinned:
-        _write(scenario_id)
+        write_line(scenario_id)
     return 0
 
 

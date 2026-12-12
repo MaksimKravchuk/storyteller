@@ -6,7 +6,7 @@ from config import Config
 from db.repository import GameRepository
 from interfaces.web.playbill import game_summary_from_row
 from interfaces.web.schemas import GameSnapshot
-from interfaces.web.service import restore_engine, session_language, snapshot_from_engine
+from interfaces.web.service import snapshot_for_session
 from interfaces.web.view_schemas import GameListResponse
 
 
@@ -26,10 +26,7 @@ async def get_snapshot_for_player_game(
     session_row = await repo.web_games.get_by_game(player_id, game_id)
     if session_row is None:
         return None
-    engine = await restore_engine(repo, cfg, session_row)
-    if engine is None:
-        return None
-    return snapshot_from_engine(engine, session_language(session_row))
+    return await snapshot_for_session(repo, cfg, session_row)
 
 
 async def archive_game_for_player(repo: GameRepository, player_id: str, game_id: str) -> bool:

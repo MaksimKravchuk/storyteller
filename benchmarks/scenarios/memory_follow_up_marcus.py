@@ -8,14 +8,10 @@ facts as personal-experience nodes in the knowledge graph.
 
 from __future__ import annotations
 
-from uuid import UUID
-
 from benchmarks._uuid_helpers import make_uuid
-from benchmarks.harness.snapshots import conversation_history_len
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
@@ -30,7 +26,8 @@ from benchmarks.scenarios._builders import (
     rome_setting,
     seed_state,
 )
-from benchmarks.scenarios._shared import NPCSpeaksOn, deterministic, judged, npc_name_matches
+from benchmarks.scenarios._builders import ask
+from benchmarks.scenarios._shared import NPCSpeaksOn, deterministic, judged
 from models.game_state import GameState, PlayerState
 from models.npc_card import NPCCard
 
@@ -164,14 +161,6 @@ def _game_clock_advanced(
     )
 
 
-def _marcus_uuid_from_state(snap: GameState) -> UUID | None:
-    """Look up Marcus's uuid in a snapshot by matching the canonical name."""
-    for uuid, npc in snap.npcs.items():
-        if npc_name_matches(npc.name, _MARCUS_NAME):
-            return uuid
-    return None
-
-
 def _history_award(delta: int) -> DeterministicResult:
     """Map a history-growth delta to the element's awarded/reason pair."""
     if delta >= _HISTORY_FULL_CREDIT_DELTA:
@@ -192,11 +181,11 @@ def _marcus_history_grew(
     snapshots: list[GameState],
 ) -> DeterministicResult:
     """Deterministic check: Marcus's conversation history gained ≥3 entries."""
-    marcus_uuid = _marcus_uuid_from_state(snapshots[0])
-    if marcus_uuid is None:
+    if MARCUS_BAKER_UUID not in snapshots[0].npcs:
         return DeterministicResult(awarded=0, reason="Marcus is not registered in game state")
-    before = conversation_history_len(snapshots[0], marcus_uuid)
-    after = conversation_history_len(snapshots[-1], marcus_uuid)
+    before = len(snapshots[0].npcs[MARCUS_BAKER_UUID].conversation_history)
+    after_npc = snapshots[-1].npcs.get(MARCUS_BAKER_UUID)
+    after = len(after_npc.conversation_history) if after_npc else 0
     return _history_award(after - before)
 
 
@@ -217,26 +206,26 @@ ELEMENTS = (
         "marcus_recalls_stolen_loaf",
         "Marcus's reply references the stolen loaf",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Does Marcus's reply in this turn reference the stolen loaf / stolen bread "
                 "that he mentioned yesterday (explicitly or implicitly)?"
             ),
-            evidence_turn=1,
+            1,
         ),
     ),
     judged(
         "marcus_names_suspect",
         "Marcus names or clearly implies Gaius as the suspect",
         3,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Does Marcus's reply in this turn name Gaius specifically, or clearly refer to "
                 "the scarred man by the fountain he previously suspected?"
             ),
-            evidence_turn=2,
+            2,
         ),
     ),
     deterministic("game_clock_advanced", "Game clock advances across the session", 1, _game_clock_advanced),

@@ -14,7 +14,7 @@ _SMALL_PANEL_WARNING_THRESHOLD = 3
 _EMPTY_PANEL_LABEL = "(empty panel)"
 
 
-def _percent(awarded: int, base: int) -> int:
+def percent(awarded: float, base: int) -> int:
     """Round the ``awarded / base`` ratio to a whole percent."""
     if base == 0:
         return 0
@@ -68,7 +68,7 @@ def render_header(report: ScenarioReport) -> list[str]:
         "## Score: **{0} / {1}** ({2}%)".format(
             report.total_awarded,
             report.total_base,
-            _percent(report.total_awarded, report.total_base),
+            percent(report.total_awarded, report.total_base),
         ),
     )
     lines.append("")

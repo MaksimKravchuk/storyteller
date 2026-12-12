@@ -23,12 +23,12 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
 )
 from benchmarks.scenarios._builders import Seed, make_location, make_scene, rome_setting, seed_state
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
 from models.game_state import GameState
 
@@ -260,15 +260,14 @@ ELEMENTS = (
         "no_contradictory_redescription",
         "Re-entry narration does not contradict the first visit's atmosphere",
         1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Comparing the re-entry narration (turn 3) to the first-visit narration (turn 0), "
                 "does the re-entry avoid contradicting the first visit's prose (e.g. switching "
                 "from a crowded forum to a deserted one, from paved flagstones to dirt, from "
                 "midday to night) without a justified in-fiction reason in the captured text?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

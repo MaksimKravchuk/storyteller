@@ -86,7 +86,6 @@ def turn_text_for_spec(spec: EvidencePromptSpec, captured_turns: list[CapturedTu
 _VERDICT_YES: JudgeVerdict = "YES"
 _VERDICT_NO: JudgeVerdict = "NO"
 _VERDICT_ERROR: JudgeVerdict = "ERROR"
-_PARSEABLE_VERDICTS = frozenset((_VERDICT_YES, _VERDICT_NO))
 _MALFORMED_VERDICT_ERROR = "malformed verdict"
 _MALFORMED_QUOTE_REASONING = "(quote not found in turn text)"
 
@@ -109,8 +108,10 @@ def _coerce_verdict(verdict_field: object) -> JudgeVerdict | None:
     if not isinstance(verdict_field, str):
         return None
     upper = verdict_field.strip().upper()
-    if upper in _PARSEABLE_VERDICTS:
-        return upper  # type: ignore[return-value]
+    if upper == _VERDICT_YES:
+        return _VERDICT_YES
+    if upper == _VERDICT_NO:
+        return _VERDICT_NO
     return None
 
 

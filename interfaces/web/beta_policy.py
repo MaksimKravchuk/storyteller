@@ -56,12 +56,7 @@ class BetaPolicy:
         if not self._cfg.beta_enabled:
             raise BetaAccessDeniedError(self._cfg.beta_kill_message, reason="beta_disabled")
         budget = _decimal_budget(self._cfg)
-        if budget <= 0:
-            raise BetaAccessDeniedError(
-                _BetaLimits.budget_message,
-                reason="global_budget_exhausted",
-            )
-        if await self._estimated_total_spend() >= budget:
+        if budget <= 0 or await self._estimated_total_spend() >= budget:
             raise BetaAccessDeniedError(
                 _BetaLimits.budget_message,
                 reason="global_budget_exhausted",

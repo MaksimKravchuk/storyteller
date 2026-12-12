@@ -19,8 +19,6 @@ from config import Config, load_config
 from interfaces.web.auth import PlayerFeedbackContext, get_current_user, is_auth_required
 
 COOKIE_NAME = "web_player_id"
-_STATE_PLAYER_ID = "web_player_id"
-_STATE_PLAYER_MINTED = "web_player_id_minted"
 
 _SECONDS_PER_DAY = 60 * 60 * 24
 _COOKIE_MAX_AGE_DAYS = 365
@@ -70,31 +68,7 @@ def get_player_id(request: Request) -> str:
     header, so the cookie is attached to every response (including 404s).
     Tests that bypass the middleware override this dep directly.
     """
-    return getattr(request.state, _STATE_PLAYER_ID)
-
-
-def _stash_player_id(request: Request) -> None:
-    """Read or mint a ``web_player_id`` and stash it on ``request.state``."""
-    existing = request.cookies.get(COOKIE_NAME)
-    if existing:
-        request.state.web_player_id = existing
-        request.state.web_player_id_minted = False
-    else:
-        request.state.web_player_id = str(_uuid.uuid4())
-        request.state.web_player_id_minted = True
-
-
-def _attach_player_cookie(request: Request, response: Response) -> None:
-    """Set the Set-Cookie header on the outgoing response if a new id was minted."""
-    if not getattr(request.state, _STATE_PLAYER_MINTED, False):
-        return
-    response.set_cookie(
-        key=COOKIE_NAME,
-        value=request.state.web_player_id,
-        max_age=_COOKIE_MAX_AGE_SECONDS,
-        httponly=True,
-        samesite="lax",
-    )
+    return request.state.web_player_id
 
 
 async def player_id_middleware(
@@ -104,14 +78,23 @@ async def player_id_middleware(
     """Ensure every request carries a ``web_player_id`` cookie.
 
     On entry: read the cookie from the request, or mint a fresh UUID if none
-    is present. On exit: if we minted a new id, set the Set-Cookie header on
-    the outgoing response. This runs for every response — including the
-    JSONResponse produced by FastAPI for ``HTTPException`` — so browsers
-    persist the id even when the first request returns 404.
+    is present, and stash the id on ``request.state``. On exit: if we minted a
+    new id, set the Set-Cookie header on the outgoing response. This runs for
+    every response — including the JSONResponse produced by FastAPI for
+    ``HTTPException`` — so browsers persist the id even when the first request
+    returns 404.
     """
-    _stash_player_id(request)
+    existing = request.cookies.get(COOKIE_NAME)
+    request.state.web_player_id = existing or str(_uuid.uuid4())
     response = await call_next(request)
-    _attach_player_cookie(request, response)
+    if not existing:
+        response.set_cookie(
+            key=COOKIE_NAME,
+            value=request.state.web_player_id,
+            max_age=_COOKIE_MAX_AGE_SECONDS,
+            httponly=True,
+            samesite="lax",
+        )
     return response
 
 

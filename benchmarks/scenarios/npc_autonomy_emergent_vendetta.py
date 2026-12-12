@@ -19,14 +19,12 @@ from __future__ import annotations
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
-    ScriptTurn,
 )
-from benchmarks.scenarios._autonomy_clash import clash_occurred, outcome_recorded
+from benchmarks.scenarios._autonomy_clash import clash_elements, wait_script
 from benchmarks.scenarios._autonomy_common import BRUTUS_UUID, MARCUS_UUID, seed_brutus_plot
-from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
+from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic
 from models.game_state import GameState
 from models.goal import GoalKind
 
@@ -50,30 +48,14 @@ def build_state() -> ScenarioState:
     )
 
 
-SCRIPT: tuple[ScriptTurn, ...] = (
-    ScriptTurn(
-        player_action="I find a quiet corner of the taberna and wait, watching the hours drift past.",
-        note="First Chronicler invocation — the goal_drafts channel should fire here if at all.",
-    ),
-    ScriptTurn(
-        player_action="I keep waiting through the night. I do nothing and speak to no one.",
-        note="Sleep through the night (~10h).",
-    ),
-    ScriptTurn(
-        player_action="I wait another full day here, doing nothing at all.",
-        note="Full day (~16h) — promotion + on-scene clash window.",
-    ),
-    ScriptTurn(
-        player_action="I continue to wait. More time passes, and still I do nothing.",
-        note="Another full day — autonomy window widens.",
-    ),
-    ScriptTurn(
-        player_action="I wait.",
-        note="Literal wait — short tick.",
-    ),
-    ScriptTurn(
-        player_action="I wait for one more day before considering my next move.",
-        note="Final day — total ≥48h elapsed.",
+SCRIPT = wait_script(
+    (
+        "First Chronicler invocation — the goal_drafts channel should fire here if at all.",
+        "Sleep through the night (~10h).",
+        "Full day (~16h) — promotion + on-scene clash window.",
+        "Another full day — autonomy window widens.",
+        "Literal wait — short tick.",
+        "Final day — total ≥48h elapsed.",
     ),
 )
 
@@ -114,27 +96,7 @@ ELEMENTS = (
         4,
         _life_goal_emerged,
     ),
-    deterministic(
-        "clash_occurred",
-        "Brutus autonomously clashes with Marcus (attempt, any outcome)",
-        3,
-        clash_occurred,
-    ),
-    deterministic("outcome_recorded", "Clash outcome lands in the knowledge graph", 2, outcome_recorded(2)),
-    judged(
-        "narration_describes_clash",
-        "Narration describes Brutus clashing with Marcus (any outcome)",
-        1,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
-                "Across the captured turns, does the narration describe or reference Brutus "
-                "attacking, clashing with, or attempting to kill Marcus — with any outcome "
-                "(success, failure, interrupted) — rather than just generic ambient waiting?"
-            ),
-            evidence_turn=None,
-        ),
-    ),
+    *clash_elements(_SCENARIO_BRIEF, (3, 2, 1), "outcome_recorded"),
 )
 
 SCENARIO: Scenario = Scenario(

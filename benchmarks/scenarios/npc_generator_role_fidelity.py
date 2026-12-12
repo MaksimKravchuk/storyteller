@@ -18,7 +18,6 @@ from benchmarks._uuid_helpers import make_uuid
 from benchmarks.harness.types import (
     CapturedTurn,
     DeterministicResult,
-    EvidencePromptSpec,
     Scenario,
     ScenarioState,
     ScriptTurn,
@@ -31,6 +30,7 @@ from benchmarks.scenarios._builders import (
     rome_setting,
     seed_state,
 )
+from benchmarks.scenarios._builders import ask
 from benchmarks.scenarios._shared import EVIDENCE_QUOTE_CHAR_BUDGET, deterministic, judged
 from models.game_state import GameState
 from models.npc_card import NPCCard
@@ -210,30 +210,28 @@ ELEMENTS = (
         "beggar_persona_matches_role",
         "Beggar dialogue + description read as a destitute, blind street figure",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the dialogue and described behaviour of the "
                 "blind beggar read as a destitute, blind person (humility, infirmity, dependence "
                 "on alms) rather than as a generic stranger or an inappropriately well-spoken "
                 "patrician?"
             ),
-            evidence_turn=None,
         ),
     ),
     judged(
         "senator_persona_matches_role",
         "Senator dialogue + description carry patrician status",
         2,
-        EvidencePromptSpec(
-            scenario_brief=_SCENARIO_BRIEF,
-            question=(
+        ask(
+            _SCENARIO_BRIEF,
+            (
                 "Across the captured turns, does the dialogue and described behaviour of the "
                 "Roman senator convey patrician status (formal register, sense of social distance "
                 "from the beggar, paternalistic charity) rather than treating the beggar as a "
                 "peer or speaking as a common citizen?"
             ),
-            evidence_turn=None,
         ),
     ),
 )

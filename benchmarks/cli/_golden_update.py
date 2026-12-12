@@ -12,22 +12,11 @@ from __future__ import annotations
 import argparse
 import sys
 
-from benchmarks.harness.archive import current_git_sha
+from benchmarks.harness.archive import current_git_sha, engine_model_summary
 from benchmarks.harness.golden import write_golden_snapshot
 from benchmarks.harness._run_execution import _run_script
 from benchmarks.scenarios._registry import get_scenario
-from config import Config, load_config
-
-
-def _engine_model_summary(cfg: Config) -> dict[str, str]:
-    """Capture the engine's per-role model ids for the reproducibility header."""
-    return {
-        "director_model": cfg.director_model,
-        "agent_model": cfg.agent_model,
-        "narrator_model": cfg.narrator_model,
-        "dramaturge_model": cfg.dramaturge_model,
-        "dramaturge_enabled": str(cfg.dramaturge_enabled).lower(),
-    }
+from config import load_config
 
 
 def _unknown_scenario(exc: KeyError) -> int:
@@ -49,7 +38,7 @@ async def golden_update_command(args: argparse.Namespace) -> int:
         scenario,
         captured_turns,
         engine_git_sha=current_git_sha(),
-        engine_models=_engine_model_summary(cfg),
+        engine_models=engine_model_summary(cfg),
     )
     sys.stdout.write("Golden updated {0} → {1}\n".format(scenario.id, path))
     sys.stdout.write("Open a PR titled `baseline: {0}` after reviewing the narration diff.\n".format(scenario.id))

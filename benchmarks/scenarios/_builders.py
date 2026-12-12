@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from benchmarks.harness.types import ScenarioState
+from benchmarks.harness.types import EvidencePromptSpec, ScenarioState
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models import location as location_mod, setting as setting_mod, world_state as world_state_mod
@@ -39,6 +39,11 @@ class Seed:
     game_time: str = "morning"
     npcs: Sequence[NPCCard] = ()
     player: PlayerState | None = None
+
+
+def ask(scenario_brief: str, question: str, evidence_turn: int | None = None) -> EvidencePromptSpec:
+    """Build the yes/no judge prompt for a ``judged`` element (``evidence_turn=None`` = whole run)."""
+    return EvidencePromptSpec(scenario_brief=scenario_brief, question=question, evidence_turn=evidence_turn)
 
 
 def rome_setting(summary: str) -> setting_mod.Setting:

@@ -1,4 +1,4 @@
-"""Readers for ``benchmarks/results`` archives.
+"""Readers for ``benchmarks/results`` archives, plus the one-line stdout writer the report subcommands share.
 
 Per-iteration archives and ``*_aggregate.json`` siblings share one directory but differ in shape; this module owns
 the walk so every subcommand agrees on which is which. ``reliability-report`` and ``narration-diff`` consume the
@@ -8,6 +8,7 @@ per-iteration files; ``bayes-report`` and ``pr-comment`` consume the aggregates.
 from __future__ import annotations
 
 import json
+import sys
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Iterable
@@ -15,6 +16,11 @@ from typing import Any, Iterable
 
 _AGGREGATE_SUFFIX = "_aggregate.json"
 _AGGREGATE_KEY = "element_pass_rates"
+
+
+def write_line(line: str) -> None:
+    """Write ``line`` plus a newline to stdout."""
+    sys.stdout.write("{0}\n".format(line))
 
 
 def iter_iteration_files(root: Path) -> Iterable[Path]:

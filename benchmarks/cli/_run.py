@@ -93,7 +93,7 @@ async def _run_one(
     return _CompletedIteration(scenario=scenario, iteration=iteration, report=report)
 
 
-async def _iterate_runs(
+async def iterate_runs(
     jobs: list[tuple[Scenario, int]],
     ctx: RunContext,
 ) -> AsyncIterator[_CompletedIteration]:
@@ -141,7 +141,7 @@ async def _collect_reports(
     """Drive every iteration, returning (surviving reports, failure count)."""
     completed: list[ScenarioReport] = []
     failures = 0
-    async for done in _iterate_runs(jobs, ctx):
+    async for done in iterate_runs(jobs, ctx):
         _record_iteration(done)
         if done.report is None:
             failures += 1
