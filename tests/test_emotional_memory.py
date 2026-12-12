@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from cast import emotional_memory as em
 from cast.hostility import _MOOD_INTENSITY, apply_llm_mood_update, bump_hostility
 from knowledge import charge, graph as graph_mod, node as node_mod
+from tests._memory_helpers import attach_memory
 from models import npc_card as npc_card_mod, relationship as relationship_mod, values_vector as values_vector_mod
 
 KnowledgeGraph = graph_mod.KnowledgeGraph
@@ -30,45 +31,25 @@ pytestmark = [
 ]
 
 
-def _charged_memory(graph: KnowledgeGraph, npc_id: UUID, *, valence: float, **node_kwargs) -> UUID:
-    node_kwargs.setdefault("charge_intensity", 0.85)
-    node_kwargs.setdefault("charge_category", charge.VIOLENCE)
-    node_kwargs.setdefault("salience", 0.85)
-    node_kwargs.setdefault("timestamp", 0)
-    node_id = graph.add_node(
-        KnowledgeNode(
-            text="event",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-            valence=valence,
-            **node_kwargs,
-        ),
-    )
+def _charged_memory(graph: KnowledgeGraph, npc_id: UUID, *, valence: float, text: str = "event", **node_kwargs) -> UUID:
     graph.register_actor_node(npc_id)
-    graph.add_edge(npc_id, node_id, EdgeType.WITNESSED)
-    return node_id
+    charged = {"charge_intensity": 0.85, "charge_category": charge.VIOLENCE, "salience": 0.85, "timestamp": 0}
+    charged.update(node_kwargs)
+    return attach_memory(graph, npc_id, text, canon=CanonSource.SESSION, valence=valence, **charged).uuid
 
 
 def _neutral_memory(graph: KnowledgeGraph, npc_id: UUID, *, subject_id: UUID) -> UUID:
     """A neutral dialogue-summary memory: a subject_id but no emotional charge."""
-    node_id = graph.add_node(
-        KnowledgeNode(
-            text="chit-chat",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-            valence=0,
-            charge_intensity=0,
-            charge_category=charge.NEUTRAL_CATEGORY,
-            salience=0.5,
-            timestamp=0,
-            subject_id=subject_id,
-        ),
+    return _charged_memory(
+        graph,
+        npc_id,
+        valence=0,
+        text="chit-chat",
+        charge_intensity=0,
+        charge_category=charge.NEUTRAL_CATEGORY,
+        salience=0.5,
+        subject_id=subject_id,
     )
-    graph.register_actor_node(npc_id)
-    graph.add_edge(npc_id, node_id, EdgeType.WITNESSED)
-    return node_id
 
 
 @allure.story("Mood derivation")

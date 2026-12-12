@@ -67,7 +67,7 @@ performer logic live in [cast](/cast/AGENTS.md).
   `tests/test_llm_streaming.py`).
 - Sending raw Pydantic schemas: OpenAI needs `_StrictSchemaNormalizer`,
   Anthropic needs `harden_anthropic_schema` (`tests/test_strict_schema_regression.py`,
-  `tests/test_anthropic_schema.py`).
+  `tests/test_anthropic_client.py`).
 - Sending `reasoning_effort` to every model; only listed prefixes get it so
   other wire payloads stay unchanged
   (`docs/decisions/0018-default-agent-roles-to-gpt-6-luna.md`).

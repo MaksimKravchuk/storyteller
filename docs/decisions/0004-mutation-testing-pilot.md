@@ -15,7 +15,6 @@ governs:
   - prompts
   - db
   - pyproject.toml
-  - tests/test_effect_memory_internals.py
   - tests/test_effect_memory.py
   - tests/test_effect_applier.py
   - tests/test_event_manager.py
@@ -120,4 +119,4 @@ What future agents must preserve:
 - `.github/workflows/mutation-nightly.yml`
 - `CLAUDE.md`
 - `models/`, `timeline/`
-- `tests/test_effect_memory_internals.py`, `tests/test_effect_memory.py`, `tests/test_effect_applier.py`, `tests/test_event_manager.py`, `tests/test_memory_slots.py`, `tests/test_models.py`
+- `tests/test_effect_memory.py`, `tests/test_effect_applier.py`, `tests/test_event_manager.py`, `tests/test_memory_slots.py`, `tests/test_models.py`

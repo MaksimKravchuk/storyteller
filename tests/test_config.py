@@ -39,22 +39,15 @@ class TestDefaultsExports:
         assert cfg.model_id == _GPT5_4_MINI
 
     @allure.story("AI_MODELS registry")
-    @allure.title("AI_MODELS.gpt5_4_mini is preconfigured as the OpenAI gpt-5.4-mini model")
-    def test_ai_models_gpt5_4_mini(self):
-        assert AI_MODELS.gpt5_4_mini.provider == _OPENAI
-        assert AI_MODELS.gpt5_4_mini.model_id == _GPT5_4_MINI
-
-    @allure.story("AI_MODELS registry")
-    @allure.title("AI_MODELS.gpt5_4_nano is preconfigured as the OpenAI gpt-5.4-nano model")
-    def test_ai_models_gpt5_4_nano(self):
-        assert AI_MODELS.gpt5_4_nano.provider == _OPENAI
-        assert AI_MODELS.gpt5_4_nano.model_id == _GPT5_4_NANO
-
-    @allure.story("AI_MODELS registry")
-    @allure.title("AI_MODELS.gpt6_luna is preconfigured as the OpenAI gpt-6-luna model")
-    def test_ai_models_gpt6_luna(self):
-        assert AI_MODELS.gpt6_luna.provider == _OPENAI
-        assert AI_MODELS.gpt6_luna.model_id == _GPT6_LUNA
+    @allure.title("AI_MODELS.{attr} is preconfigured as the OpenAI {model_id} model")
+    @pytest.mark.parametrize(
+        ("attr", "model_id"),
+        [("gpt5_4_mini", _GPT5_4_MINI), ("gpt5_4_nano", _GPT5_4_NANO), ("gpt6_luna", _GPT6_LUNA)],
+    )
+    def test_ai_models_preset(self, attr, model_id):
+        preset = getattr(AI_MODELS, attr)
+        assert preset.provider == _OPENAI
+        assert preset.model_id == model_id
 
     @allure.story("Role model defaults")
     @allure.title("Every agent role defaults to gpt-6-luna when no *_MODEL env var is set")
@@ -73,18 +66,12 @@ class TestResolveModelConfig:
         assert cfg.provider == _OPENAI
         assert cfg.model_id == _GPT5_4_MINI
 
-    @allure.title("resolve_model_config routes any claude-* model id to the anthropic provider")
-    def test_claude_model_resolves_to_anthropic(self):
-        cfg = resolve_model_config("claude-sonnet-4-20250514")
-        assert cfg.provider == "anthropic"
-
-    @allure.title("A hyphenless claude model id (no dash after 'claude') still resolves to anthropic")
-    def test_hyphenless_claude_model_resolves_to_anthropic(self):
-        # Exercises the bare "claude" prefix element (not the "claude-" element):
-        # a dashless id like "claude3" must still detect anthropic, else it
-        # falls through to the openai default.
-        cfg = resolve_model_config("claude3")
-        assert cfg.provider == "anthropic"
+    @allure.title("resolve_model_config routes the claude model id {model_id} to the anthropic provider")
+    @pytest.mark.parametrize("model_id", ["claude-sonnet-4-20250514", "claude3"])
+    def test_claude_model_resolves_to_anthropic(self, model_id):
+        # "claude3" exercises the bare "claude" prefix element (not the "claude-" element):
+        # a dashless id must still detect anthropic, else it falls through to the openai default.
+        assert resolve_model_config(model_id).provider == "anthropic"
 
     @allure.title("resolve_model_config falls back to openai for unknown model id prefixes")
     def test_unknown_model_uses_openai_fallback(self):
@@ -112,38 +99,17 @@ class TestOpenRouterDetection:
             assert resolved.model_id == model_id
 
     @allure.story("API-key status")
-    @allure.title("list_api_key_status reports all four providers based on Config values")
-    def test_list_api_key_status_reflects_config(self):
-        cfg = Config(
-            openai_api_key="sk-a",
-            anthropic_api_key=None,
-            openrouter_api_key="or-b",
-            deepseek_api_key=None,
-        )
-        status = list_api_key_status(cfg)
-        assert status == {
-            "openai": True,
-            "anthropic": False,
-            "openrouter": True,
-            "deepseek": False,
-        }
-
-    @allure.story("API-key status")
-    @allure.title("list_api_key_status reads the anthropic and deepseek keys (True when each is set)")
-    def test_list_api_key_status_anthropic_and_deepseek_true(self):
-        cfg = Config(
-            openai_api_key=None,
-            anthropic_api_key="an-key",
-            openrouter_api_key=None,
-            deepseek_api_key="ds-key",
-        )
-        status = list_api_key_status(cfg)
-        assert status == {
-            "openai": False,
-            "anthropic": True,
-            "openrouter": False,
-            "deepseek": True,
-        }
+    @allure.title("list_api_key_status reports all four providers from Config values: {keys}")
+    @pytest.mark.parametrize(
+        "keys",
+        [
+            {"openai": "sk-a", "anthropic": None, "openrouter": "or-b", "deepseek": None},
+            {"openai": None, "anthropic": "an-key", "openrouter": None, "deepseek": "ds-key"},
+        ],
+    )
+    def test_list_api_key_status_reflects_config(self, keys):
+        cfg = Config(**{"{0}_api_key".format(provider): key for provider, key in keys.items()})
+        assert list_api_key_status(cfg) == {provider: key is not None for provider, key in keys.items()}
 
     @allure.story("API-key status")
     @allure.title("get_api_key_for_provider returns the OpenRouter key when requested")

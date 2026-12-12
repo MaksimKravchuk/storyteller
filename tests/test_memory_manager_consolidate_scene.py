@@ -8,12 +8,11 @@ from uuid import UUID
 import allure
 import pytest
 
-from knowledge.graph import KnowledgeGraph
 from knowledge.memory import MemoryManager
 from knowledge.node import KnowledgeSource
 from knowledge.scene_consolidation import SceneConsolidationRequest, consolidate_scene
-from llm.message import LLMResponse
 from models.scene_action_log import ActorKind, SceneActionEntry
+from tests._memory_helpers import make_memory_manager
 from tests._uuid_helpers import make_uuid
 
 _NPC_ALPHA = make_uuid("npc-alpha")
@@ -27,15 +26,6 @@ pytestmark = [
     pytest.mark.asyncio,
     allure.story("consolidate_scene"),
 ]
-
-
-def _make_manager() -> tuple[MemoryManager, KnowledgeGraph, AsyncMock]:
-    graph = KnowledgeGraph()
-    llm = AsyncMock()
-    llm.send_message = AsyncMock(
-        return_value=LLMResponse(body="A heated argument over silver.", model="stub", usage={}),
-    )
-    return MemoryManager(graph=graph, llm_client=llm), graph, llm
 
 
 def _captured_user_prompt(llm: AsyncMock) -> str:
@@ -101,7 +91,7 @@ def _already_persisted_event() -> SceneActionEntry:
 
 @allure.title("Empty log is a no-op — no LLM calls and no nodes are created")
 async def test_empty_log_no_op() -> None:
-    manager, graph, llm = _make_manager()
+    manager, graph, llm = make_memory_manager("A heated argument over silver.")
     await consolidate_scene(
         manager,
         SceneConsolidationRequest(
@@ -118,7 +108,7 @@ async def test_empty_log_no_op() -> None:
 
 @allure.title("No-present-NPCs short-circuits the call without creating nodes")
 async def test_no_present_npcs_no_op() -> None:
-    manager, graph, llm = _make_manager()
+    manager, graph, llm = make_memory_manager("A heated argument over silver.")
     await consolidate_scene(
         manager,
         SceneConsolidationRequest(
@@ -135,7 +125,7 @@ async def test_no_present_npcs_no_op() -> None:
 
 @allure.title("Phase 1 produces one summary memory per present NPC; Phase 2 fires per significant entry")
 async def test_summary_per_npc_plus_significant_node() -> None:
-    manager, graph, llm = _make_manager()
+    manager, graph, llm = make_memory_manager("A heated argument over silver.")
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
     graph.register_actor_node(_NPC_BETA, label="Livia")
 
@@ -167,7 +157,7 @@ async def test_summary_per_npc_plus_significant_node() -> None:
 
 @allure.title("Player appearance, when supplied, renders player entries literarily in the summariser transcript")
 async def test_player_appearance_renders_literary_in_summariser_prompt() -> None:
-    manager, graph, llm = _make_manager()
+    manager, graph, llm = make_memory_manager("A heated argument over silver.")
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
 
     await consolidate_scene(
@@ -195,7 +185,7 @@ async def test_player_appearance_renders_literary_in_summariser_prompt() -> None
 
 @allure.title("With no player_appearance, player entries fall back to the bare 'Player: ...' form")
 async def test_no_player_appearance_falls_back_to_bare_form() -> None:
-    manager, graph, llm = _make_manager()
+    manager, graph, llm = make_memory_manager("A heated argument over silver.")
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
 
     await consolidate_scene(
@@ -219,7 +209,7 @@ async def test_no_player_appearance_falls_back_to_bare_form() -> None:
 
 @allure.title("Significant entries flagged already_persisted are NOT duplicated by Phase 2")
 async def test_already_persisted_skipped_in_phase_two() -> None:
-    manager, graph, llm = _make_manager()
+    manager, graph, llm = make_memory_manager("A heated argument over silver.")
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
 
     entries = [
@@ -281,7 +271,7 @@ async def test_late_joining_npc_summary_excludes_earlier_turns() -> None:
 
 @allure.title("Phase 2 stamps salience, structured slots, and subject_id on each significant node")
 async def test_significant_node_attributes_by_action_type() -> None:
-    manager, graph, _ = _make_manager()
+    manager, graph, _ = make_memory_manager("A heated argument over silver.")
     graph.register_actor_node(_NPC_ALPHA, label="Marcus")
 
     attack = SceneActionEntry(

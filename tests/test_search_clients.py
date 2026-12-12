@@ -133,12 +133,16 @@ async def test_tavily_search_maps_results() -> None:
 
 
 @allure.feature("Search providers")
-@allure.story("Tavily adapter")
-@allure.title("TavilySearchClient returns an empty list on a non-200 response without raising")
+@allure.story("HTTP adapters")
+@allure.title("{client_cls.__name__} returns an empty list on a non-200 response without raising")
+@pytest.mark.parametrize(
+    ("client_cls", "credential"),
+    [(TavilySearchClient, "tvly-x"), (SearXNGSearchClient, "http://localhost:8888")],
+)
 @pytest.mark.asyncio
-async def test_tavily_search_non_200_returns_empty() -> None:
+async def test_http_search_non_200_returns_empty(client_cls, credential: str) -> None:
     with _patch_httpx("research.search", _FakeResponse(_HTTP_ERROR, None)):
-        assert await TavilySearchClient("tvly-x").search("Florence") == []
+        assert await client_cls(credential).search("Florence") == []
 
 
 @allure.feature("Search providers")
@@ -165,57 +169,10 @@ async def test_searxng_search_maps_results() -> None:
 
 @allure.feature("Search providers")
 @allure.story("SearXNG adapter")
-@allure.title("SearXNGSearchClient returns an empty list on a non-200 response without raising")
-@pytest.mark.asyncio
-async def test_searxng_search_non_200_returns_empty() -> None:
-    with _patch_httpx("research.search", _FakeResponse(_HTTP_ERROR, None)):
-        assert await SearXNGSearchClient("http://localhost:8888").search("Florence") == []
-
-
-@allure.feature("Search providers")
-@allure.story("SearXNG adapter")
 @allure.title("SearXNGSearchClient with no base URL raises ValueError at construction")
 def test_searxng_missing_url_raises() -> None:
     with pytest.raises(ValueError, match="SEARXNG_BASE_URL"):
         SearXNGSearchClient(None)
-
-
-_HTTP_NOT_FOUND = 404
-
-
-class _FakeResp:
-    """Minimal stand-in for an ``httpx.Response`` (``status_code`` + sync ``json``)."""
-
-    def __init__(self, status_code: int, payload: object) -> None:
-        self.status_code = status_code
-        self._payload = payload
-
-    def json(self) -> object:
-        return self._payload
-
-
-class _FakeSession:
-    """Async-context-manager fake replacing ``httpx.AsyncClient``."""
-
-    def __init__(self, resp: _FakeResp) -> None:
-        self._resp = resp
-
-    async def __aenter__(self) -> "_FakeSession":
-        return self
-
-    async def __aexit__(self, *exc: object) -> bool:
-        return False
-
-    async def get(self, url: str, params: object = None) -> _FakeResp:
-        return self._resp
-
-
-def _patch_session(resp: _FakeResp):
-    session = _FakeSession(resp)
-    return patch(
-        "research.search.httpx.AsyncClient",
-        MagicMock(return_value=session),
-    ), session
 
 
 @allure.feature("Wikipedia research")
@@ -243,9 +200,7 @@ def test_non_default_language_urls() -> None:
 async def test_get_summary_returns_dict_on_200() -> None:
     """get_summary must parse the three fields from the summary JSON."""
     payload = {"title": "Rome", "extract": "Capital of Italy.", "description": "city"}
-    fake_resp = _FakeResp(_HTTP_OK, payload)
-    session_patch, _ = _patch_session(fake_resp)
-    with session_patch:
+    with _patch_httpx("research.search", _FakeResponse(_HTTP_OK, payload)):
         result = await WikipediaClient().get_summary("Rome")
     assert result == payload
 
@@ -256,9 +211,7 @@ async def test_get_summary_returns_dict_on_200() -> None:
 @pytest.mark.asyncio
 async def test_get_summary_returns_fallback_on_404() -> None:
     """A 404 response yields the canonical fallback payload."""
-    fake_resp = _FakeResp(_HTTP_NOT_FOUND, None)
-    session_patch, _ = _patch_session(fake_resp)
-    with session_patch:
+    with _patch_httpx("research.search", _FakeResponse(404, None)):
         result = await WikipediaClient().get_summary("NoSuchPage")
     assert result == {
         "title": "NoSuchPage",
@@ -287,25 +240,17 @@ def test_base_search_client_is_abstract() -> None:
 
 @allure.feature("Search providers")
 @allure.story("Provider routing")
-@allure.title("create_search_client routes wikipedia to the zero-config Wikipedia adapter")
-def test_factory_routes_wikipedia() -> None:
-    assert isinstance(create_search_client(PROVIDER_WIKIPEDIA), WikipediaSearchClient)
-
-
-@allure.feature("Search providers")
-@allure.story("Provider routing")
-@allure.title("create_search_client routes tavily to TavilySearchClient when a key is present")
-def test_factory_routes_tavily() -> None:
-    client = create_search_client(PROVIDER_TAVILY, tavily_api_key="tvly-x")
-    assert isinstance(client, TavilySearchClient)
-
-
-@allure.feature("Search providers")
-@allure.story("Provider routing")
-@allure.title("create_search_client routes searxng to SearXNGSearchClient when a base URL is present")
-def test_factory_routes_searxng() -> None:
-    client = create_search_client(PROVIDER_SEARXNG, searxng_base_url="http://localhost:8888")
-    assert isinstance(client, SearXNGSearchClient)
+@allure.title("create_search_client routes {provider} to {expected.__name__} when its credential is present")
+@pytest.mark.parametrize(
+    ("provider", "credentials", "expected"),
+    [
+        (PROVIDER_WIKIPEDIA, {}, WikipediaSearchClient),
+        (PROVIDER_TAVILY, {"tavily_api_key": "tvly-x"}, TavilySearchClient),
+        (PROVIDER_SEARXNG, {"searxng_base_url": "http://localhost:8888"}, SearXNGSearchClient),
+    ],
+)
+def test_factory_routes_provider(provider: str, credentials: dict, expected: type) -> None:
+    assert isinstance(create_search_client(provider, **credentials), expected)
 
 
 @allure.feature("Search providers")
@@ -318,18 +263,17 @@ def test_factory_unknown_provider_raises() -> None:
 
 @allure.feature("Search providers")
 @allure.story("Fail-fast configuration")
-@allure.title("Selecting tavily without TAVILY_API_KEY raises at construction (no silent Wikipedia fallback)")
-def test_factory_tavily_missing_key_raises() -> None:
-    with pytest.raises(ValueError, match="TAVILY_API_KEY"):
-        create_search_client(PROVIDER_TAVILY, tavily_api_key=None)
-
-
-@allure.feature("Search providers")
-@allure.story("Fail-fast configuration")
-@allure.title("Selecting searxng without SEARXNG_BASE_URL raises at construction (no silent Wikipedia fallback)")
-def test_factory_searxng_missing_url_raises() -> None:
-    with pytest.raises(ValueError, match="SEARXNG_BASE_URL"):
-        create_search_client(PROVIDER_SEARXNG, searxng_base_url=None)
+@allure.title("Selecting {provider} without {env_var} raises at construction (no silent Wikipedia fallback)")
+@pytest.mark.parametrize(
+    ("provider", "env_var", "credentials"),
+    [
+        (PROVIDER_TAVILY, "TAVILY_API_KEY", {"tavily_api_key": None}),
+        (PROVIDER_SEARXNG, "SEARXNG_BASE_URL", {"searxng_base_url": None}),
+    ],
+)
+def test_factory_missing_credential_raises(provider: str, env_var: str, credentials: dict) -> None:
+    with pytest.raises(ValueError, match=env_var):
+        create_search_client(provider, **credentials)
 
 
 @allure.feature("Search providers")
@@ -359,35 +303,38 @@ async def test_load_search_override_empty() -> None:
     assert result == SearchSettings()
 
 
-@allure.feature("Search providers")
-@allure.story("Factory override")
-@allure.title("create_engine uses the env default search client when no override is given")
-def test_create_engine_default_search_client() -> None:
-    cfg = Config(openai_api_key="k")
-    assert isinstance(create_engine(cfg)._search_client, WikipediaSearchClient)
+_EngineCase = tuple[str, dict[str, str], SearchSettings | None, type]
+_ENGINE_OVERRIDE_CASES: tuple[_EngineCase, ...] = (
+    ("uses the env default search client when no override is given", {}, None, WikipediaSearchClient),
+    (
+        "flips to the DB override's chosen provider",
+        {},
+        SearchSettings(provider="searxng", searxng_base_url="http://searxng:8080"),
+        SearXNGSearchClient,
+    ),
+    (
+        "falls back to the env default provider on an empty SearchSettings override",
+        {"search_provider": "wikipedia"},
+        SearchSettings(),
+        WikipediaSearchClient,
+    ),
+    (
+        "reuses the env credential for an override provider without its own credential",
+        {"tavily_api_key": "env-key"},
+        SearchSettings(provider="tavily"),
+        TavilySearchClient,
+    ),
+)
 
 
 @allure.feature("Search providers")
 @allure.story("Factory override")
-@allure.title("A DB search override flips the engine's search client to the chosen provider")
-def test_create_engine_search_override_flips_provider() -> None:
-    cfg = Config(openai_api_key="k")
-    override = SearchSettings(provider="searxng", searxng_base_url="http://searxng:8080")
-    assert isinstance(create_engine(cfg, search_override=override)._search_client, SearXNGSearchClient)
-
-
-@allure.feature("Search providers")
-@allure.story("Factory override")
-@allure.title("An empty SearchSettings override falls back to the env default provider")
-def test_create_engine_empty_override_falls_back() -> None:
-    cfg = Config(openai_api_key="k", search_provider="wikipedia")
-    assert isinstance(create_engine(cfg, search_override=SearchSettings())._search_client, WikipediaSearchClient)
-
-
-@allure.feature("Search providers")
-@allure.story("Factory override")
-@allure.title("An override provider without its own credential reuses the env credential")
-def test_create_engine_override_reuses_env_credential() -> None:
-    cfg = Config(openai_api_key="k", tavily_api_key="env-key")
-    override = SearchSettings(provider="tavily")
-    assert isinstance(create_engine(cfg, search_override=override)._search_client, TavilySearchClient)
+@allure.title("create_engine {case}")
+@pytest.mark.parametrize(
+    ("case", "env", "override", "expected"),
+    _ENGINE_OVERRIDE_CASES,
+    ids=["default", "override", "empty-override", "env-credential"],
+)
+def test_create_engine_search_client(case: str, env: dict, override: SearchSettings | None, expected: type) -> None:
+    cfg = Config(openai_api_key="k", **env)
+    assert isinstance(create_engine(cfg, search_override=override)._search_client, expected)

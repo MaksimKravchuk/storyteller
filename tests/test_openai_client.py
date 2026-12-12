@@ -1,20 +1,24 @@
-"""Tests for llm.openai_client.OpenAIClient — SDK wiring, payload, streaming, formatting."""
+"""Tests for llm.openai_client.OpenAIClient — SDK wiring, payload, retry/backoff, streaming, formatting."""
 
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import allure
+import httpx
 import pytest
+from openai import APITimeoutError, BadRequestError, InternalServerError
 
-from llm import message as msg
-from llm.base_client import OutputFormat
-from llm.message import Tool
-from llm.openai_client import OpenAIClient, _sanitize, _StrictSchemaNormalizer
+from cast import _reliability_metrics
+from llm import base_client, message
+from llm.openai_client import OpenAIClient, _call_with_retry, _sanitize, _StrictSchemaNormalizer
+from tests._llm_stubs import OPENAI_CTOR, api_error, install_openai_sdk_mock, openai_response, openai_send, user_msg
 
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
+OutputFormat = base_client.OutputFormat
+Tool = message.Tool
 
 
 def _to_strict_schema(schema: dict, name: str) -> dict:
@@ -22,37 +26,9 @@ def _to_strict_schema(schema: dict, name: str) -> dict:
     return _StrictSchemaNormalizer.wrap(schema, name)
 
 
-_OPENAI_CTOR = "openai.AsyncOpenAI"
 _MODEL = "gpt-4"
 _JSON_MODE_TYPE = "json_object"
-
-
-def _make_response(
-    content: str | None = "hello",
-    prompt_tokens: int = 11,
-    completion_tokens: int = 3,
-    model: str = _MODEL,
-) -> SimpleNamespace:
-    return SimpleNamespace(
-        choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
-        usage=SimpleNamespace(prompt_tokens=prompt_tokens, completion_tokens=completion_tokens),
-        model=model,
-    )
-
-
-def _install_sdk_mock(response: SimpleNamespace | None = None) -> tuple[MagicMock, AsyncMock]:
-    """Patch AsyncOpenAI; return (sdk_class_mock, create_mock)."""
-    sdk_class = MagicMock()
-    sdk_instance = MagicMock()
-    payload = _make_response() if response is None else response
-    create_mock = AsyncMock(return_value=payload)
-    sdk_instance.chat.completions.create = create_mock
-    sdk_class.return_value = sdk_instance
-    return sdk_class, create_mock
-
-
-def _user_msg(body: str = "hi") -> msg.Message:
-    return msg.Message(role=msg.Role.USER, body=body)
+_SLEEP = "llm.retry.asyncio.sleep"
 
 
 @allure.feature("OpenAI client")
@@ -60,8 +36,8 @@ class TestOpenAIClient:
     @allure.story("Constructor")
     @allure.title("OpenAIClient instantiates AsyncOpenAI with the supplied api_key on construction")
     def test_constructor_wires_sdk(self) -> None:
-        sdk_class, _ = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
+        sdk_class, _ = install_openai_sdk_mock()
+        with patch(OPENAI_CTOR, sdk_class):
             client = OpenAIClient(model=_MODEL, api_key="sk-xyz")
         sdk_class.assert_called_once_with(api_key="sk-xyz", timeout=120, max_retries=0)
         assert client.model == _MODEL
@@ -70,10 +46,7 @@ class TestOpenAIClient:
     @allure.title("OpenAIClient.send_message builds a chat completion payload with model, messages, and token cap")
     @pytest.mark.asyncio
     async def test_send_message_payload(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            result = await client.send_message(messages=[_user_msg()], system_prompt="sys")
+        result, create_mock = await openai_send(system_prompt="sys")
 
         kwargs = create_mock.call_args.kwargs
         assert kwargs["model"] == _MODEL
@@ -90,10 +63,7 @@ class TestOpenAIClient:
     @allure.title("OpenAIClient.send_message forwards temperature and max_tokens overrides to the SDK call")
     @pytest.mark.asyncio
     async def test_send_message_overrides(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            await client.send_message(messages=[_user_msg()], temperature=0.25, max_tokens=64)
+        _, create_mock = await openai_send(temperature=0.25, max_tokens=64)
         kwargs = create_mock.call_args.kwargs
         assert kwargs["temperature"] == pytest.approx(0.25)
         assert kwargs["max_completion_tokens"] == 64
@@ -102,13 +72,7 @@ class TestOpenAIClient:
     @allure.title("OpenAIClient.send_message passes response_format when the caller requests JSON mode")
     @pytest.mark.asyncio
     async def test_send_message_response_format(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            await client.send_message(
-                messages=[_user_msg()],
-                output_format=OutputFormat(response_format={"type": _JSON_MODE_TYPE}),
-            )
+        _, create_mock = await openai_send(output_format=OutputFormat(response_format={"type": _JSON_MODE_TYPE}))
         assert create_mock.call_args.kwargs["response_format"] == {"type": _JSON_MODE_TYPE}
 
     @allure.story("Strict structured outputs")
@@ -118,7 +82,6 @@ class TestOpenAIClient:
     )
     @pytest.mark.asyncio
     async def test_send_message_json_schema_wraps_response_format(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
         widget_schema = {
             "type": "object",
             "properties": {
@@ -127,12 +90,9 @@ class TestOpenAIClient:
             },
             "required": ["count"],
         }
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            await client.send_message(
-                messages=[_user_msg()],
-                output_format=OutputFormat(schema=widget_schema, schema_name="WidgetResponse"),
-            )
+        _, create_mock = await openai_send(
+            output_format=OutputFormat(schema=widget_schema, schema_name="WidgetResponse"),
+        )
         wrapped = create_mock.call_args.kwargs["response_format"]
         assert wrapped["type"] == "json_schema"
         assert wrapped["json_schema"]["name"] == "WidgetResponse"
@@ -148,30 +108,20 @@ class TestOpenAIClient:
     )
     @pytest.mark.asyncio
     async def test_send_message_json_schema_overrides_response_format(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            await client.send_message(
-                messages=[_user_msg()],
-                output_format=OutputFormat(
-                    response_format={"type": _JSON_MODE_TYPE},
-                    schema={"type": "object", "properties": {"x": {"type": "string"}}},
-                    schema_name="Widget",
-                ),
-            )
+        _, create_mock = await openai_send(
+            output_format=OutputFormat(
+                response_format={"type": _JSON_MODE_TYPE},
+                schema={"type": "object", "properties": {"x": {"type": "string"}}},
+                schema_name="Widget",
+            ),
+        )
         assert create_mock.call_args.kwargs["response_format"]["type"] == "json_schema"
 
     @allure.story("Strict structured outputs")
     @allure.title("OpenAIClient.send_message defaults the schema name to 'Response' when schema_name is omitted")
     @pytest.mark.asyncio
     async def test_send_message_json_schema_defaults_name(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            await client.send_message(
-                messages=[_user_msg()],
-                output_format=OutputFormat(schema={"type": "object", "properties": {}}),
-            )
+        _, create_mock = await openai_send(output_format=OutputFormat(schema={"type": "object", "properties": {}}))
         wrapped = create_mock.call_args.kwargs["response_format"]
         assert wrapped["json_schema"]["name"] == "Response"
 
@@ -179,7 +129,6 @@ class TestOpenAIClient:
     @allure.title("OpenAIClient.send_message serialises tools into the chat completion payload")
     @pytest.mark.asyncio
     async def test_send_message_serialises_tools(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
         tool = Tool(
             name="move",
             description="Player moves.",
@@ -188,12 +137,7 @@ class TestOpenAIClient:
                 "properties": {"direction": {"type": "string"}},
             },
         )
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            await client.send_message(
-                messages=[_user_msg()],
-                output_format=OutputFormat(tools=(tool,), tool_choice="required"),
-            )
+        _, create_mock = await openai_send(output_format=OutputFormat(tools=(tool,), tool_choice="required"))
         kwargs = create_mock.call_args.kwargs
         assert kwargs["tool_choice"] == "required"
         wire_tools = kwargs["tools"]
@@ -209,18 +153,12 @@ class TestOpenAIClient:
     @allure.title("OpenAIClient.send_message maps a tool name in tool_choice to the OpenAI dict shape")
     @pytest.mark.asyncio
     async def test_tool_choice_by_name(self) -> None:
-        sdk_class, create_mock = _install_sdk_mock()
         tool = Tool(
             name="talk",
             description="Player talks.",
             parameters_schema={"type": "object", "properties": {}},
         )
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            await client.send_message(
-                messages=[_user_msg()],
-                output_format=OutputFormat(tools=(tool,), tool_choice="talk"),
-            )
+        _, create_mock = await openai_send(output_format=OutputFormat(tools=(tool,), tool_choice="talk"))
         assert create_mock.call_args.kwargs["tool_choice"] == {
             "type": "function",
             "function": {"name": "talk"},
@@ -246,10 +184,7 @@ class TestOpenAIClient:
             usage=SimpleNamespace(prompt_tokens=3, completion_tokens=2),
             model=_MODEL,
         )
-        sdk_class, _ = _install_sdk_mock(response)
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            result = await client.send_message(messages=[_user_msg()])
+        result, _ = await openai_send(response=response)
         assert len(result.tool_calls) == 1
         parsed = result.tool_calls[0]
         assert parsed.name == "move"
@@ -265,30 +200,27 @@ class TestOpenAIClient:
             usage=None,
             model=_MODEL,
         )
-        sdk_class, _ = _install_sdk_mock(blank)
-        with patch(_OPENAI_CTOR, sdk_class):
-            client = OpenAIClient(model=_MODEL, api_key="k")
-            result = await client.send_message(messages=[_user_msg("x")])
+        result, _ = await openai_send(response=blank, messages=[user_msg("x")])
         assert result.body == ""
         assert result.usage == {"prompt_tokens": 0, "completion_tokens": 0}
 
     @allure.story("Message formatting")
     @allure.title("OpenAIClient._format_messages omits the system role when the system_prompt is empty")
     def test_format_messages_omits_empty_system(self) -> None:
-        sdk_class, _ = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
+        sdk_class, _ = install_openai_sdk_mock()
+        with patch(OPENAI_CTOR, sdk_class):
             client = OpenAIClient(model=_MODEL, api_key="k")
-            formatted = client._format_messages([_user_msg()], system_prompt="")
+            formatted = client._format_messages([user_msg()], system_prompt="")
         assert formatted == [{"role": "user", "content": "hi"}]
 
     @allure.story("Message formatting")
     @allure.title("OpenAIClient._format_messages sanitizes message bodies so null bytes do not reach the SDK")
     def test_format_messages_sanitizes_bodies(self) -> None:
-        sdk_class, _ = _install_sdk_mock()
-        with patch(_OPENAI_CTOR, sdk_class):
+        sdk_class, _ = install_openai_sdk_mock()
+        with patch(OPENAI_CTOR, sdk_class):
             client = OpenAIClient(model=_MODEL, api_key="k")
             formatted = client._format_messages(
-                [_user_msg("hel\x00lo")],
+                [user_msg("hel\x00lo")],
                 system_prompt="sy\x00s",
             )
         assert formatted[0] == {"role": "system", "content": "sys"}
@@ -303,9 +235,7 @@ class TestOpenAIClient:
         Regression test for the debuggability gap where an ``httpx.HTTPStatusError``
         was bubbling up to the caller without the OpenAI error message in the logs.
         """
-        import httpx
         from loguru import logger
-        from openai import BadRequestError
 
         error_body = {
             "error": {
@@ -322,20 +252,16 @@ class TestOpenAIClient:
             response=fake_response,
             body=error_body,
         )
-
-        sdk_class = MagicMock()
-        sdk_instance = MagicMock()
-        sdk_instance.chat.completions.create = AsyncMock(side_effect=bad_request)
-        sdk_class.return_value = sdk_instance
+        sdk_class, _ = install_openai_sdk_mock(side_effect=bad_request)
 
         captured: list[str] = []
         sink_id = logger.add(lambda record: captured.append(str(record)), level="ERROR")
         try:
-            with patch(_OPENAI_CTOR, sdk_class):
+            with patch(OPENAI_CTOR, sdk_class):
                 client = OpenAIClient(model=_MODEL, api_key="k")
                 with pytest.raises(BadRequestError):
                     await client.send_message(
-                        messages=[_user_msg("trigger 400")],
+                        messages=[user_msg("trigger 400")],
                         system_prompt="director system prompt",
                         output_format=OutputFormat(response_format={"type": _JSON_MODE_TYPE}),
                     )
@@ -345,6 +271,73 @@ class TestOpenAIClient:
         assert any("OpenAI API error" in entry for entry in captured)
         assert any(_MODEL in entry for entry in captured)
         assert any("json_object" in entry for entry in captured)
+
+
+@allure.feature("OpenAI client — retry/backoff")
+@allure.story("Retry on 5xx")
+@pytest.mark.asyncio
+class TestOpenAIClientRetry:
+    @allure.title("OpenAIClient.send_message retries on OpenAI 5xx and returns the eventual success")
+    async def test_send_message_retries_5xx_then_succeeds(self) -> None:
+        sdk_class, create_mock = install_openai_sdk_mock(
+            side_effect=[api_error(InternalServerError, 503), api_error(InternalServerError, 503), openai_response()],
+        )
+        with (
+            patch(OPENAI_CTOR, sdk_class),
+            patch(_SLEEP, new=AsyncMock()) as sleep_mock,
+        ):
+            _reliability_metrics.reset_counters()
+            client = OpenAIClient(model=_MODEL, api_key="k")
+            result = await client.send_message(messages=[user_msg()])
+        assert create_mock.await_count == 3
+        assert result.body == "hello"
+        # Backoff schedule: 2.0s, 4.0s
+        assert [call.args[0] for call in sleep_mock.await_args_list] == [
+            pytest.approx(2.0),
+            pytest.approx(4.0),
+        ]
+        counters = _reliability_metrics.snapshot_counters()
+        assert counters.get(("openai_client", "validation_retry"), 0) == 2
+
+    @allure.title("OpenAIClient.send_message stops retrying after _RETRY_MAX_ATTEMPTS and raises the last 5xx")
+    async def test_send_message_5xx_exhausts_retries(self) -> None:
+        final_error = api_error(InternalServerError, 503, "final")
+        sdk_class, create_mock = install_openai_sdk_mock(
+            side_effect=[api_error(InternalServerError, 503), api_error(InternalServerError, 503), final_error],
+        )
+        with (
+            patch(OPENAI_CTOR, sdk_class),
+            patch(_SLEEP, new=AsyncMock()),
+        ):
+            client = OpenAIClient(model=_MODEL, api_key="k")
+            with pytest.raises(InternalServerError) as exc_info:
+                await client.send_message(messages=[user_msg()])
+        assert create_mock.await_count == 3
+        assert exc_info.value is final_error
+
+    @allure.title("_call_with_retry does not retry 4xx errors and propagates them on the first attempt")
+    async def test_call_with_retry_does_not_retry_4xx(self) -> None:
+        create = AsyncMock(side_effect=api_error(BadRequestError, 400, "bad request"))
+        sleep_mock = AsyncMock()
+        with patch(_SLEEP, new=sleep_mock):
+            with pytest.raises(BadRequestError):
+                await _call_with_retry(create)
+        assert create.await_count == 1
+        sleep_mock.assert_not_awaited()
+
+    @allure.title("_call_with_retry retries on APITimeoutError (transient network error) with backoff")
+    async def test_call_with_retry_retries_on_timeout(self) -> None:
+        request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+        timeouts = [APITimeoutError(request=request), APITimeoutError(request=request)]
+        create = AsyncMock(side_effect=[*timeouts, openai_response()])
+        with patch(_SLEEP, new=AsyncMock()) as sleep_mock:
+            result = await _call_with_retry(create)
+        assert create.await_count == 3
+        assert result.choices[0].message.content == "hello"
+        assert [call.args[0] for call in sleep_mock.await_args_list] == [
+            pytest.approx(2.0),
+            pytest.approx(4.0),
+        ]
 
 
 @allure.feature("OpenAI client — strict schema normalizer")

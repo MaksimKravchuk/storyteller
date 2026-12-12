@@ -23,6 +23,7 @@ from knowledge.query import (
     _memory_score,
 )
 from models.character import Character
+from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
 
 _NPC_1 = make_uuid("npc-1")
@@ -491,26 +492,6 @@ class TestQueryEngineNpcContext:
         assert "[Rumour]" in ctx
 
 
-def _attach_memory(
-    graph: KnowledgeGraph,
-    npc_id: UUID,
-    text: str,
-    timestamp: float,
-    salience: float = 0.5,
-) -> KnowledgeNode:
-    """Helper: add a PERSONAL_EXPERIENCE node and link it to an NPC via WITNESSED."""
-    memory = KnowledgeNode(
-        text=text,
-        scope=KnowledgeScope.LOCAL,
-        source=KnowledgeSource.PERSONAL_EXPERIENCE,
-        timestamp=timestamp,
-        salience=salience,
-    )
-    memory_id = graph.add_node(memory)
-    graph.add_edge(npc_id, memory_id, EdgeType.WITNESSED)
-    return memory
-
-
 @allure.epic("Scene & Exploration")
 @allure.feature("Knowledge graph")
 @allure.story("Query engine filters")
@@ -540,7 +521,7 @@ class TestQueryEnginePersonalMemoryInclusion:
         empty_graph.register_actor_node(_NPC_1, label="Guard")
         world_fact = KnowledgeNode(text="The empire is vast", scope=KnowledgeScope.WORLD)
         empty_graph.add_node(world_fact)
-        memory = _attach_memory(empty_graph, _NPC_1, "I watched the duel", timestamp=1.0)
+        memory = attach_memory(empty_graph, _NPC_1, "I watched the duel", timestamp=1.0)
         engine = KnowledgeQueryEngine(empty_graph)
         matched = engine.query(KnowledgeFilter(npc_id=_NPC_1))
         matched_uuids = [node.uuid for node in matched]
@@ -689,7 +670,7 @@ class TestQueryEngineGetMemoriesHeldBy:
     @allure.title("get_memories_held_by returns a single PERSONAL_EXPERIENCE node linked to the NPC via WITNESSED")
     def test_single_memory_returned(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = _attach_memory(empty_graph, _NPC_1, "Met a kind traveller", timestamp=1.0)
+        memory = attach_memory(empty_graph, _NPC_1, "Met a kind traveller", timestamp=1.0)
 
         engine = KnowledgeQueryEngine(empty_graph)
         memories = engine.get_memories_held_by(_NPC_1)
@@ -701,7 +682,7 @@ class TestQueryEngineGetMemoriesHeldBy:
     def test_limit_respected(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
         for idx in range(5):
-            _attach_memory(empty_graph, _NPC_1, f"memory-{idx}", timestamp=float(idx))
+            attach_memory(empty_graph, _NPC_1, f"memory-{idx}", timestamp=float(idx))
 
         engine = KnowledgeQueryEngine(empty_graph)
         assert len(engine.get_memories_held_by(_NPC_1, limit=2)) == 2
@@ -709,9 +690,9 @@ class TestQueryEngineGetMemoriesHeldBy:
     @allure.title("get_memories_held_by orders equal-salience memories by timestamp descending (newest first)")
     def test_orders_by_timestamp_descending(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        _attach_memory(empty_graph, _NPC_1, "oldest", timestamp=1.0)
-        _attach_memory(empty_graph, _NPC_1, "newest", timestamp=3.0)
-        _attach_memory(empty_graph, _NPC_1, "middle", timestamp=2.0)
+        attach_memory(empty_graph, _NPC_1, "oldest", timestamp=1.0)
+        attach_memory(empty_graph, _NPC_1, "newest", timestamp=3.0)
+        attach_memory(empty_graph, _NPC_1, "middle", timestamp=2.0)
 
         engine = KnowledgeQueryEngine(empty_graph)
         ordered_texts = [mem.text for mem in engine.get_memories_held_by(_NPC_1)]
@@ -727,9 +708,9 @@ class TestQueryEngineGetMemoriesHeldBy:
         pivotal memory in the result set.
         """
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        _attach_memory(empty_graph, _NPC_1, "witnessed-murder", timestamp=10.0, salience=0.95)
+        attach_memory(empty_graph, _NPC_1, "witnessed-murder", timestamp=10.0, salience=0.95)
         for idx in range(5):
-            _attach_memory(
+            attach_memory(
                 empty_graph,
                 _NPC_1,
                 "small-talk-{0}".format(idx),
@@ -750,8 +731,8 @@ class TestResolveSubjectIdentityCount:
     @allure.title("resolve_subject_identity returns the total count of memories it backfilled")
     def test_returns_count_of_all_updated(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        first = _attach_memory(empty_graph, _NPC_1, "the stranger paid me", timestamp=1.0)
-        second = _attach_memory(empty_graph, _NPC_1, "the stranger left town", timestamp=2.0)
+        first = attach_memory(empty_graph, _NPC_1, "the stranger paid me", timestamp=1.0)
+        second = attach_memory(empty_graph, _NPC_1, "the stranger left town", timestamp=2.0)
         subject = make_uuid("subject-x")
 
         updated = empty_graph.resolve_subject_identity(
@@ -874,7 +855,7 @@ class TestWitnessMemoryIndex:
     @allure.title("personal_memories_for returns indexed PERSONAL_EXPERIENCE nodes for the witness")
     def test_index_populated_on_witnessed_edge(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = _attach_memory(empty_graph, _NPC_1, "Met a stranger", timestamp=1.0)
+        memory = attach_memory(empty_graph, _NPC_1, "Met a stranger", timestamp=1.0)
 
         memories = empty_graph.personal_memories_for(_NPC_1)
 
@@ -884,8 +865,8 @@ class TestWitnessMemoryIndex:
     def test_index_isolates_witnesses(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
         empty_graph.register_actor_node(_NPC_2, label="Innkeeper")
-        _attach_memory(empty_graph, _NPC_1, "Saw a fight", timestamp=1.0)
-        innkeeper_memory = _attach_memory(empty_graph, _NPC_2, "Heard a song", timestamp=2.0)
+        attach_memory(empty_graph, _NPC_1, "Saw a fight", timestamp=1.0)
+        innkeeper_memory = attach_memory(empty_graph, _NPC_2, "Heard a song", timestamp=2.0)
 
         innkeeper_memories = empty_graph.personal_memories_for(_NPC_2)
 
@@ -894,8 +875,8 @@ class TestWitnessMemoryIndex:
     @allure.title("Removing a memory node evicts it from every witness's index entry")
     def test_remove_memory_node_evicts_from_index(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        survivor = _attach_memory(empty_graph, _NPC_1, "lasting", timestamp=1.0)
-        ephemeral = _attach_memory(empty_graph, _NPC_1, "removed", timestamp=2.0)
+        survivor = attach_memory(empty_graph, _NPC_1, "lasting", timestamp=1.0)
+        ephemeral = attach_memory(empty_graph, _NPC_1, "removed", timestamp=2.0)
 
         empty_graph.remove_node(ephemeral.uuid)
 
@@ -905,7 +886,7 @@ class TestWitnessMemoryIndex:
     @allure.title("Removing a witness NPC node clears that NPC's index entry but leaves the memory node intact")
     def test_remove_witness_clears_index_entry(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = _attach_memory(empty_graph, _NPC_1, "memory", timestamp=1.0)
+        memory = attach_memory(empty_graph, _NPC_1, "memory", timestamp=1.0)
 
         empty_graph.remove_node(_NPC_1)
 
@@ -915,7 +896,7 @@ class TestWitnessMemoryIndex:
     @allure.title("Removing a witness's only memory drops the now-empty witness key from the index")
     def test_remove_only_memory_evicts_empty_witness_key(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = _attach_memory(empty_graph, _NPC_1, "the only thing I saw", timestamp=1.0)
+        memory = attach_memory(empty_graph, _NPC_1, "the only thing I saw", timestamp=1.0)
         assert _NPC_1 in empty_graph._witness_memory_index
 
         empty_graph.remove_node(memory.uuid)
@@ -927,8 +908,8 @@ class TestWitnessMemoryIndex:
     @allure.title("Removing one of a witness's two memories keeps the witness key and the surviving memory")
     def test_remove_one_of_two_memories_keeps_witness(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        keep = _attach_memory(empty_graph, _NPC_1, "kept", timestamp=1.0)
-        drop = _attach_memory(empty_graph, _NPC_1, "dropped", timestamp=2.0)
+        keep = attach_memory(empty_graph, _NPC_1, "kept", timestamp=1.0)
+        drop = attach_memory(empty_graph, _NPC_1, "dropped", timestamp=2.0)
 
         empty_graph.remove_node(drop.uuid)
 
@@ -987,7 +968,7 @@ class TestWitnessMemoryIndex:
     @allure.title("KnowledgeQueryEngine._personal_memories_for delegates to the graph index")
     def test_query_engine_uses_graph_index(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = _attach_memory(empty_graph, _NPC_1, "Met a stranger", timestamp=1.0)
+        memory = attach_memory(empty_graph, _NPC_1, "Met a stranger", timestamp=1.0)
 
         engine = KnowledgeQueryEngine(empty_graph)
         retrieved = engine.get_memories_held_by(_NPC_1)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import allure
 import pytest
 
@@ -30,6 +32,18 @@ _LOC_1 = make_uuid("loc-1")
 _LOC_2 = make_uuid("loc-2")
 
 
+def _apply(
+    gs: GameState,
+    effect_type: str,
+    target_id: Any,
+    graph: KnowledgeGraph | None = None,
+    **effect_data: object,
+) -> None:
+    """Apply one ``EventEffect`` to ``gs`` (over a fresh graph unless one is given)."""
+    effect = EventEffect(effect_type=effect_type, target_id=target_id, effect_data=effect_data)
+    EffectApplier(gs, KnowledgeGraph() if graph is None else graph).apply(effect)
+
+
 def _make_game_state_with_npc(npc: NPCCard) -> GameState:
     gs = make_game_state()
     gs.npcs[npc.uuid] = npc
@@ -42,14 +56,8 @@ class TestChangeStatusEffect:
     def test_changes_physical_status(self):
         npc = NPCCard(name="Guard", occupation="guard", physical_status="wounded")
         gs = _make_game_state_with_npc(npc)
-        applier = EffectApplier(gs, KnowledgeGraph())
 
-        effect = EventEffect(
-            effect_type="CHANGE_STATUS",
-            target_id=npc.uuid,
-            effect_data={"npc_id": npc.uuid, "status": "healthy"},
-        )
-        applier.apply(effect)
+        _apply(gs, "CHANGE_STATUS", npc.uuid, npc_id=npc.uuid, status="healthy")
         assert npc.physical_status == "healthy"
 
     @allure.story("No-op on missing target")
@@ -57,15 +65,15 @@ class TestChangeStatusEffect:
     def test_noop_when_npc_not_found(self):
         npc = NPCCard(name="Guard", occupation="guard")
         gs = _make_game_state_with_npc(npc)
-        applier = EffectApplier(gs, KnowledgeGraph())
 
-        effect = EventEffect(
-            effect_type="CHANGE_STATUS",
-            target_id=str(make_uuid("nonexistent-uuid")),
-            effect_data={"npc_id": str(make_uuid("nonexistent-uuid")), "status": "wounded"},
-        )
         # Should not raise
-        applier.apply(effect)
+        _apply(
+            gs,
+            "CHANGE_STATUS",
+            str(make_uuid("nonexistent-uuid")),
+            npc_id=str(make_uuid("nonexistent-uuid")),
+            status="wounded",
+        )
         assert npc.physical_status == "healthy"
 
     @allure.story("Change status")
@@ -73,14 +81,8 @@ class TestChangeStatusEffect:
     def test_sets_multi_word_status(self):
         npc = NPCCard(name="Guard", occupation="guard")
         gs = _make_game_state_with_npc(npc)
-        applier = EffectApplier(gs, KnowledgeGraph())
 
-        effect = EventEffect(
-            effect_type="CHANGE_STATUS",
-            target_id=npc.uuid,
-            effect_data={"npc_id": npc.uuid, "status": "wounded left arm"},
-        )
-        applier.apply(effect)
+        _apply(gs, "CHANGE_STATUS", npc.uuid, npc_id=npc.uuid, status="wounded left arm")
         assert npc.physical_status == "wounded left arm"
 
 
@@ -94,12 +96,7 @@ class TestMoveNpcEffect:
         gs.locations[_LOC_1].npcs_present.append(npc.uuid)
         gs.locations[_LOC_2] = Location(name="Forum")
 
-        effect = EventEffect(
-            effect_type="MOVE_NPC",
-            target_id=npc.uuid,
-            effect_data={"npc_id": npc.uuid, "to_location_id": str(_LOC_2)},
-        )
-        EffectApplier(gs, KnowledgeGraph()).apply(effect)
+        _apply(gs, "MOVE_NPC", npc.uuid, npc_id=npc.uuid, to_location_id=str(_LOC_2))
 
         assert npc.location_id == _LOC_2
         assert npc.uuid not in gs.locations[_LOC_1].npcs_present
@@ -113,13 +110,7 @@ class TestMoveNpcEffect:
         gs.locations[_LOC_2] = Location(name="Forum")
         gs.current_scene = Scene(location_id=_LOC_2)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="MOVE_NPC",
-                target_id=npc.uuid,
-                effect_data={"npc_id": npc.uuid, "to_location_id": str(_LOC_2)},
-            )
-        )
+        _apply(gs, "MOVE_NPC", npc.uuid, npc_id=npc.uuid, to_location_id=str(_LOC_2))
 
         assert any(snpc.uuid == npc.uuid for snpc in gs.current_scene.npcs_present)
 
@@ -134,13 +125,7 @@ class TestMoveNpcEffect:
             npcs_present=[SceneNPC(role="guard", uuid=npc.uuid)],
         )
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="MOVE_NPC",
-                target_id=npc.uuid,
-                effect_data={"npc_id": npc.uuid, "to_location_id": str(_LOC_2)},
-            )
-        )
+        _apply(gs, "MOVE_NPC", npc.uuid, npc_id=npc.uuid, to_location_id=str(_LOC_2))
 
         assert sum(1 for snpc in gs.current_scene.npcs_present if snpc.uuid == npc.uuid) == 1
 
@@ -149,13 +134,7 @@ class TestMoveNpcEffect:
         gs = make_game_state()
 
         # Should not raise even though the NPC is not in game_state.
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="MOVE_NPC",
-                target_id=str(make_uuid("ghost")),
-                effect_data={"npc_id": str(make_uuid("ghost")), "to_location_id": str(_LOC_2)},
-            )
-        )
+        _apply(gs, "MOVE_NPC", str(make_uuid("ghost")), npc_id=str(make_uuid("ghost")), to_location_id=str(_LOC_2))
 
 
 class TestItemEffects:
@@ -165,13 +144,7 @@ class TestItemEffects:
         npc = NPCCard(name="Marcus", occupation="guard")
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="ADD_ITEM",
-                target_id=npc.uuid,
-                effect_data={"npc_id": npc.uuid, "item": "sword"},
-            )
-        )
+        _apply(gs, "ADD_ITEM", npc.uuid, npc_id=npc.uuid, item="sword")
         assert "sword" in npc.inventory
 
     @allure.story("Add item")
@@ -180,13 +153,7 @@ class TestItemEffects:
         npc = NPCCard(name="Marcus", occupation="guard")
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="ADD_ITEM",
-                target_id=npc.uuid,
-                effect_data={"npc_id": npc.uuid, "item": ""},
-            )
-        )
+        _apply(gs, "ADD_ITEM", npc.uuid, npc_id=npc.uuid, item="")
         assert npc.inventory == []
 
     @allure.story("Remove item")
@@ -195,13 +162,7 @@ class TestItemEffects:
         npc = NPCCard(name="Marcus", occupation="guard", inventory=["sword"])
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="REMOVE_ITEM",
-                target_id=npc.uuid,
-                effect_data={"npc_id": npc.uuid, "item": "sword"},
-            )
-        )
+        _apply(gs, "REMOVE_ITEM", npc.uuid, npc_id=npc.uuid, item="sword")
         assert "sword" not in npc.inventory
 
     @allure.story("Remove item")
@@ -210,13 +171,7 @@ class TestItemEffects:
         npc = NPCCard(name="Marcus", occupation="guard", inventory=["shield"])
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="REMOVE_ITEM",
-                target_id=npc.uuid,
-                effect_data={"npc_id": npc.uuid, "item": "sword"},
-            )
-        )
+        _apply(gs, "REMOVE_ITEM", npc.uuid, npc_id=npc.uuid, item="sword")
         assert npc.inventory == ["shield"]
 
 
@@ -227,17 +182,15 @@ class TestAddKnowledgeEffect:
         gs = make_game_state()
         graph = KnowledgeGraph()
 
-        EffectApplier(gs, graph).apply(
-            EventEffect(
-                effect_type="ADD_KNOWLEDGE",
-                target_id="",
-                effect_data={
-                    "content": "The bridge has collapsed",
-                    "scope": "city",
-                    "tags": ["news"],
-                    "location_id": str(_LOC_1),
-                },
-            )
+        _apply(
+            gs,
+            "ADD_KNOWLEDGE",
+            "",
+            graph=graph,
+            content="The bridge has collapsed",
+            scope="city",
+            tags=["news"],
+            location_id=str(_LOC_1),
         )
 
         nodes = graph.all_nodes()
@@ -252,33 +205,19 @@ class TestAddKnowledgeEffect:
     @allure.title("ADD_KNOWLEDGE defaults to LOCAL scope when 'scope' is omitted")
     def test_defaults_to_local_scope(self):
         graph = KnowledgeGraph()
-        EffectApplier(make_game_state(), graph).apply(
-            EventEffect(
-                effect_type="ADD_KNOWLEDGE",
-                target_id="",
-                effect_data={"content": "A rumor"},
-            )
-        )
+        _apply(make_game_state(), "ADD_KNOWLEDGE", "", graph=graph, content="A rumor")
         assert graph.all_nodes()[0].scope == KnowledgeScope.LOCAL
 
     @allure.title("ADD_KNOWLEDGE is a no-op when content is empty")
     def test_empty_content_is_noop(self):
         graph = KnowledgeGraph()
-        EffectApplier(make_game_state(), graph).apply(
-            EventEffect(
-                effect_type="ADD_KNOWLEDGE",
-                target_id="",
-                effect_data={"content": ""},
-            )
-        )
+        _apply(make_game_state(), "ADD_KNOWLEDGE", "", graph=graph, content="")
         assert graph.all_nodes() == []
 
     @allure.title("ADD_KNOWLEDGE writes nothing when the content key is absent entirely")
     def test_missing_content_key_is_noop(self):
         graph = KnowledgeGraph()
-        EffectApplier(make_game_state(), graph).apply(
-            EventEffect(effect_type="ADD_KNOWLEDGE", target_id="", effect_data={"scope": "city"})
-        )
+        _apply(make_game_state(), "ADD_KNOWLEDGE", "", graph=graph, scope="city")
         assert graph.all_nodes() == []
 
 
@@ -289,13 +228,7 @@ class TestChangeAttributeEffect:
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="CHANGE_ATTRIBUTE",
-                target_id=npc.uuid,
-                effect_data={"attribute": "strength", "value": 8},
-            )
-        )
+        _apply(gs, "CHANGE_ATTRIBUTE", npc.uuid, attribute="strength", value=8)
         assert npc.attributes["strength"] == 8
 
     @allure.title("CHANGE_ATTRIBUTE is a no-op when attribute name is empty")
@@ -303,13 +236,7 @@ class TestChangeAttributeEffect:
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="CHANGE_ATTRIBUTE",
-                target_id=npc.uuid,
-                effect_data={"attribute": "", "value": 99},
-            )
-        )
+        _apply(gs, "CHANGE_ATTRIBUTE", npc.uuid, attribute="", value=99)
         assert npc.attributes == {"strength": 5}
 
 
@@ -326,9 +253,7 @@ class TestRemoveNpcEffect:
             npcs_present=[SceneNPC(role="guard", uuid=npc.uuid)],
         )
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="REMOVE_NPC", target_id=npc.uuid, effect_data={}),
-        )
+        _apply(gs, "REMOVE_NPC", npc.uuid)
 
         assert npc.uuid not in gs.npcs
         assert npc.uuid not in gs.locations[_LOC_1].npcs_present
@@ -338,9 +263,7 @@ class TestRemoveNpcEffect:
     def test_noop_on_missing_npc(self):
         gs = make_game_state()
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="REMOVE_NPC", target_id=str(make_uuid("ghost")), effect_data={}),
-        )
+        _apply(gs, "REMOVE_NPC", str(make_uuid("ghost")))
 
 
 class TestUnknownEffect:
@@ -350,9 +273,7 @@ class TestUnknownEffect:
         gs = make_game_state()
 
         # SPAWN_NPC is handled by Director, not EffectApplier — it must not raise.
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="SPAWN_NPC", target_id="", effect_data={"npc_request": "merchant"}),
-        )
+        _apply(gs, "SPAWN_NPC", "", npc_request="merchant")
 
 
 _OTHER_ID = make_uuid("some-other-id")
@@ -391,13 +312,7 @@ class TestNpcIdResolution:
         gs.locations[_LOC_1] = Location(name="Gate")
         gs.locations[_LOC_2] = Location(name="Forum")
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type=effect_type,
-                target_id=str(_OTHER_ID),
-                effect_data={"npc_id": str(npc.uuid), **data},
-            )
-        )
+        _apply(gs, effect_type, str(_OTHER_ID), npc_id=str(npc.uuid), **data)
         assert getattr(npc, attr) == expected
 
     @allure.title("{effect_type} falls back to target_id when no npc_id key is present")
@@ -408,9 +323,7 @@ class TestNpcIdResolution:
         gs.locations[_LOC_1] = Location(name="Gate")
         gs.locations[_LOC_2] = Location(name="Forum")
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type=effect_type, target_id=str(npc.uuid), effect_data=data)
-        )
+        _apply(gs, effect_type, str(npc.uuid), **data)
         assert getattr(npc, attr) == expected
 
     @allure.title("{effect_type} with no payload key leaves the NPC's {attr} untouched")
@@ -428,9 +341,7 @@ class TestNpcIdResolution:
         npc = NPCCard(name="Marcus", occupation="guard", **npc_fields)
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type=effect_type, target_id=str(npc.uuid), effect_data={"npc_id": str(npc.uuid)})
-        )
+        _apply(gs, effect_type, str(npc.uuid), npc_id=str(npc.uuid))
         assert getattr(npc, attr) == expected
 
 
@@ -441,9 +352,7 @@ class TestChangeAttributeDefaults:
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="CHANGE_ATTRIBUTE", target_id=str(npc.uuid), effect_data={"attribute": "strength"})
-        )
+        _apply(gs, "CHANGE_ATTRIBUTE", str(npc.uuid), attribute="strength")
         assert npc.attributes["strength"] == 0
 
     @allure.title("CHANGE_ATTRIBUTE with no attribute key is a no-op")
@@ -451,9 +360,7 @@ class TestChangeAttributeDefaults:
         npc = NPCCard(name="Marcus", occupation="guard", attributes={"strength": 5})
         gs = _make_game_state_with_npc(npc)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="CHANGE_ATTRIBUTE", target_id=str(npc.uuid), effect_data={"value": 9})
-        )
+        _apply(gs, "CHANGE_ATTRIBUTE", str(npc.uuid), value=9)
         assert npc.attributes == {"strength": 5}
 
 
@@ -467,13 +374,7 @@ class TestMoveAndRemoveLocationGuards:
         gs = _make_game_state_with_npc(npc)
         gs.locations[_LOC_1] = Location(name="Gate")
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="MOVE_NPC",
-                target_id=str(npc.uuid),
-                effect_data={"npc_id": str(npc.uuid), "to_location_id": str(_LOC_1)},
-            )
-        )
+        _apply(gs, "MOVE_NPC", str(npc.uuid), npc_id=str(npc.uuid), to_location_id=str(_LOC_1))
         assert npc.location_id == _LOC_1
         assert npc.uuid in gs.locations[_LOC_1].npcs_present
 
@@ -486,13 +387,7 @@ class TestMoveAndRemoveLocationGuards:
         gs.locations[_LOC_2] = Location(name="Forum")
         gs.current_scene = Scene(location_id=_LOC_2)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="MOVE_NPC",
-                target_id=str(npc.uuid),
-                effect_data={"npc_id": str(npc.uuid), "to_location_id": str(_LOC_2)},
-            )
-        )
+        _apply(gs, "MOVE_NPC", str(npc.uuid), npc_id=str(npc.uuid), to_location_id=str(_LOC_2))
         arrival = next(snpc for snpc in gs.current_scene.npcs_present if snpc.uuid == npc.uuid)
         assert arrival.role == "guard"
 
@@ -503,9 +398,7 @@ class TestMoveAndRemoveLocationGuards:
         gs = _make_game_state_with_npc(npc)
         gs.locations[_LOC_1] = Location(name="Gate")
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(effect_type="REMOVE_NPC", target_id=str(npc.uuid), effect_data={}),
-        )
+        _apply(gs, "REMOVE_NPC", str(npc.uuid))
         assert npc.uuid not in gs.npcs
 
 
@@ -521,12 +414,13 @@ class TestObjectDamageResolution:
     def test_prefers_location_id_key_over_target_id(self):
         gs = _state_with_location(_LOC_1)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="APPLY_OBJECT_DAMAGE",
-                target_id=str(_OTHER_ID),
-                effect_data={"location_id": str(_LOC_1), "object_key": "window", "state_description": "shattered"},
-            )
+        _apply(
+            gs,
+            "APPLY_OBJECT_DAMAGE",
+            str(_OTHER_ID),
+            location_id=str(_LOC_1),
+            object_key="window",
+            state_description="shattered",
         )
         assert gs.locations[_LOC_1].object_states == {"window": "shattered"}
 
@@ -534,24 +428,132 @@ class TestObjectDamageResolution:
     def test_missing_object_key_records_nothing(self):
         gs = _state_with_location(_LOC_1)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="APPLY_OBJECT_DAMAGE",
-                target_id=str(_LOC_1),
-                effect_data={"state_description": "shattered"},
-            )
-        )
+        _apply(gs, "APPLY_OBJECT_DAMAGE", str(_LOC_1), state_description="shattered")
         assert gs.locations[_LOC_1].object_states == {}
 
     @allure.title("APPLY_OBJECT_DAMAGE with no state_description records nothing")
     def test_missing_state_description_records_nothing(self):
         gs = _state_with_location(_LOC_1)
 
-        EffectApplier(gs, KnowledgeGraph()).apply(
-            EventEffect(
-                effect_type="APPLY_OBJECT_DAMAGE",
-                target_id=str(_LOC_1),
-                effect_data={"object_key": "window"},
-            )
-        )
+        _apply(gs, "APPLY_OBJECT_DAMAGE", str(_LOC_1), object_key="window")
         assert gs.locations[_LOC_1].object_states == {}
+
+
+# KER-16 — ``APPLY_OBJECT_DAMAGE`` is the timeline-pipeline entry point for writing into
+# ``Location.object_states``. These pin the happy path and every no-op guard so a misrouted
+# or under-specified effect cannot corrupt the location dict or raise.
+_EFFECT_TYPE = "APPLY_OBJECT_DAMAGE"
+_LOCATION_ID = make_uuid("tavern")
+_OBJECT_KEY = "shutter"
+_STATE_DESC = "splintered; frame torn loose"
+
+
+def _damage_state() -> GameState:
+    gs = make_game_state()
+    gs.locations[_LOCATION_ID] = Location(uuid=_LOCATION_ID, name="Tavern")
+    return gs
+
+
+class TestApplyObjectDamageEffect:
+    @allure.story("Apply object damage")
+    @allure.title("APPLY_OBJECT_DAMAGE writes the state description into Location.object_states under object_key")
+    def test_writes_state_into_location(self):
+        gs = _damage_state()
+        _apply(
+            gs,
+            _EFFECT_TYPE,
+            _LOCATION_ID,
+            location_id=_LOCATION_ID,
+            object_key=_OBJECT_KEY,
+            state_description=_STATE_DESC,
+        )
+
+        assert gs.locations[_LOCATION_ID].object_states == {_OBJECT_KEY: _STATE_DESC}
+
+    @allure.story("Apply object damage")
+    @allure.title("APPLY_OBJECT_DAMAGE overwrites the prior state when the same object_key is written twice")
+    def test_overwrites_existing_entry(self):
+        gs = _damage_state()
+        gs.locations[_LOCATION_ID].object_states[_OBJECT_KEY] = "cracked"
+        _apply(
+            gs,
+            _EFFECT_TYPE,
+            _LOCATION_ID,
+            location_id=_LOCATION_ID,
+            object_key=_OBJECT_KEY,
+            state_description=_STATE_DESC,
+        )
+
+        assert gs.locations[_LOCATION_ID].object_states[_OBJECT_KEY] == _STATE_DESC
+
+    @allure.story("Apply object damage")
+    @allure.title("APPLY_OBJECT_DAMAGE falls back to target_id when effect_data omits location_id")
+    def test_target_id_fallback_for_location(self):
+        gs = _damage_state()
+        _apply(gs, _EFFECT_TYPE, _LOCATION_ID, object_key=_OBJECT_KEY, state_description=_STATE_DESC)
+
+        assert gs.locations[_LOCATION_ID].object_states == {_OBJECT_KEY: _STATE_DESC}
+
+    @allure.story("No-op on missing target")
+    @allure.title("APPLY_OBJECT_DAMAGE targeting an unknown location_id is silently ignored without raising")
+    def test_noop_when_location_missing(self):
+        gs = _damage_state()
+        nonexistent = make_uuid("nonexistent")
+        _apply(
+            gs,
+            _EFFECT_TYPE,
+            str(nonexistent),
+            location_id=str(nonexistent),
+            object_key=_OBJECT_KEY,
+            state_description=_STATE_DESC,
+        )
+
+        assert gs.locations[_LOCATION_ID].object_states == {}
+
+    @allure.story("No-op on missing target")
+    @allure.title("APPLY_OBJECT_DAMAGE with an empty object_key leaves the location's object_states untouched")
+    def test_noop_when_object_key_empty(self):
+        gs = _damage_state()
+        _apply(gs, _EFFECT_TYPE, _LOCATION_ID, location_id=_LOCATION_ID, object_key="", state_description=_STATE_DESC)
+
+        assert gs.locations[_LOCATION_ID].object_states == {}
+
+    @allure.story("No-op on missing target")
+    @allure.title("APPLY_OBJECT_DAMAGE with an empty state_description leaves the location's object_states untouched")
+    def test_noop_when_state_description_empty(self):
+        gs = _damage_state()
+        _apply(gs, _EFFECT_TYPE, _LOCATION_ID, location_id=_LOCATION_ID, object_key=_OBJECT_KEY, state_description="")
+
+        assert gs.locations[_LOCATION_ID].object_states == {}
+
+    @allure.story("No-op on missing target")
+    @allure.title("APPLY_OBJECT_DAMAGE on an unknown location warns with both the location_id and target_id")
+    def test_unknown_location_warning_names_both_ids(self, loguru_sink):
+        # Drives the same unknown-location branch as test_noop_when_location_missing
+        # (no new lines covered), but asserts the warning *content* so the
+        # message-template and interpolated-arg mutations on that branch die
+        # instead of surviving as "warning-only" no-ops.
+        gs = _damage_state()
+        nonexistent = make_uuid("nonexistent")
+        _apply(
+            gs,
+            _EFFECT_TYPE,
+            str(nonexistent),
+            location_id=str(nonexistent),
+            object_key=_OBJECT_KEY,
+            state_description=_STATE_DESC,
+        )
+
+        warnings = [rec for rec in loguru_sink if rec["level"].name == "WARNING"]
+        assert len(warnings) == 1
+        # loguru renders the message eagerly, so record["message"] is the
+        # final string with the {0}/{1} slots already interpolated.
+        rendered = warnings[0]["message"]
+        # startswith (not substring) so a message wrapped with extra chars
+        # (e.g. "XX...XX") cannot pass.
+        assert rendered.startswith("APPLY_OBJECT_DAMAGE dropped: unknown location_id=")
+        # location_id and target_id are distinct interpolation slots; both
+        # carry the id here, so it must appear *twice* — kills the
+        # ``location_id``->None and ``target_id``->None arg mutations as
+        # well as the message-template string mutations.
+        assert rendered.count(str(nonexistent)) == 2

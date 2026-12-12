@@ -12,8 +12,8 @@ from benchmarks.harness.types import CapturedTurn, EvidencePromptSpec, PanelMemb
 from cast._reliability_metrics import reset_counters, snapshot_counters
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from config import Config
-from tests import test_anthropic_client, test_openai_client
 from tests._benchmark_helpers import _cfg, _turn
+from tests._llm_stubs import ANTHROPIC_CTOR, OPENAI_CTOR, install_anthropic_sdk_mock, install_openai_sdk_mock
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -364,8 +364,8 @@ def _reasoning_cfg() -> Config:
 @allure.title("A GPT-6.1 Sol judge call sends low reasoning, no temperature, and room for reasoning tokens")
 @pytest.mark.asyncio
 async def test_sol_judge_request_is_valid_for_a_reasoning_model() -> None:
-    sdk_class, create_mock = test_openai_client._install_sdk_mock()
-    with patch(test_openai_client._OPENAI_CTOR, sdk_class):
+    sdk_class, create_mock = install_openai_sdk_mock()
+    with patch(OPENAI_CTOR, sdk_class):
         await judge._send_judge_prompt(
             PanelMember(provider="openai", model_id="gpt-6.1-sol"),
             _reasoning_judge_call(),
@@ -382,8 +382,8 @@ async def test_sol_judge_request_is_valid_for_a_reasoning_model() -> None:
 @allure.title("A Claude Opus 5.5 judge call sends low effort, no temperature, and room for thinking tokens")
 @pytest.mark.asyncio
 async def test_opus_judge_request_is_valid_for_a_thinking_model() -> None:
-    sdk_class, create_mock = test_anthropic_client._install_sdk_mock()
-    with patch(test_anthropic_client._ANTHROPIC_CTOR, sdk_class):
+    sdk_class, create_mock = install_anthropic_sdk_mock()
+    with patch(ANTHROPIC_CTOR, sdk_class):
         await judge._send_judge_prompt(
             PanelMember(provider="anthropic", model_id="claude-opus-5-5"),
             _reasoning_judge_call(),

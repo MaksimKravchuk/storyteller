@@ -13,12 +13,11 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.memory import MemoryEvent, MemoryManager
 from knowledge.node import (
     CanonSource,
-    EdgeType,
     KnowledgeNode,
     KnowledgeScope,
-    KnowledgeSource,
 )
 from knowledge.query import KnowledgeQueryEngine
+from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
 
 pytestmark = [
@@ -42,27 +41,8 @@ def _attach_tagged_memory(
     tags: list[str],
     timestamp: float,
 ) -> KnowledgeNode:
-    """Create a PERSONAL_EXPERIENCE memory node with *tags* and link it to *holder_id*."""
-    return _attach_node(
-        graph,
-        holder_id,
-        KnowledgeNode(
-            text=text,
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            canon=CanonSource.SESSION,
-            timestamp=timestamp,
-            salience=salience_presets.DEFAULT,
-            tags=tags,
-        ),
-    )
-
-
-def _attach_node(graph: KnowledgeGraph, holder_id: UUID, node: KnowledgeNode) -> KnowledgeNode:
-    """Persist *node* and witness it from *holder_id*."""
-    graph.add_node(node)
-    graph.add_edge(holder_id, node.uuid, EdgeType.WITNESSED)
-    return node
+    """Create a SESSION PERSONAL_EXPERIENCE memory node with *tags* witnessed by *holder_id*."""
+    return attach_memory(graph, holder_id, text, canon=CanonSource.SESSION, tags=tags, timestamp=timestamp)
 
 
 @allure.story("MemoryEvent.tags")
@@ -223,31 +203,23 @@ class TestGetMemoriesAboutConcept:
         graph.register_actor_node(_HOLDER_A, label="Marcus")
         # High salience + older timestamp should still outrank routine + fresh under
         # the 0.7 salience / 0.3 recency blend.
-        pivotal = _attach_node(
+        pivotal = attach_memory(
             graph,
             _HOLDER_A,
-            KnowledgeNode(
-                text="the prefect collapsed",
-                scope=KnowledgeScope.LOCAL,
-                source=KnowledgeSource.PERSONAL_EXPERIENCE,
-                canon=CanonSource.SESSION,
-                timestamp=1.0,
-                salience=salience_presets.COMBAT,
-                tags=[_FLAME_TAG],
-            ),
+            "the prefect collapsed",
+            canon=CanonSource.SESSION,
+            timestamp=1.0,
+            salience=salience_presets.COMBAT,
+            tags=[_FLAME_TAG],
         )
-        routine = _attach_node(
+        routine = attach_memory(
             graph,
             _HOLDER_A,
-            KnowledgeNode(
-                text="tablet glowed again",
-                scope=KnowledgeScope.LOCAL,
-                source=KnowledgeSource.PERSONAL_EXPERIENCE,
-                canon=CanonSource.SESSION,
-                timestamp=2.0,
-                salience=salience_presets.ROUTINE_DIALOGUE,
-                tags=[_FLAME_TAG],
-            ),
+            "tablet glowed again",
+            canon=CanonSource.SESSION,
+            timestamp=2.0,
+            salience=salience_presets.ROUTINE_DIALOGUE,
+            tags=[_FLAME_TAG],
         )
 
         engine = KnowledgeQueryEngine(graph)

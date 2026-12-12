@@ -46,6 +46,11 @@ from timeline import (
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Structured memory slots")]
 
 
+def _slots_of(node: Any) -> tuple[object, ...]:
+    """The four structured slots as a (subject, object, action, outcome) tuple."""
+    return (node.subject, node.object, node.action, node.outcome)
+
+
 # ---------------------------------------------------------------------------
 # KnowledgeNode model — slot defaults
 # ---------------------------------------------------------------------------
@@ -56,10 +61,7 @@ class TestKnowledgeNodeSlotDefaults:
     @allure.title("KnowledgeNode defaults all four structured slots to None")
     def test_slots_default_to_none(self) -> None:
         node = node_mod.KnowledgeNode(text="anything")
-        assert node.subject is None
-        assert node.object is None
-        assert node.action is None
-        assert node.outcome is None
+        assert _slots_of(node) == (None, None, None, None)
 
     @allure.title("KnowledgeNode accepts subject/object/action/outcome on init")
     def test_slots_settable_on_init(self) -> None:
@@ -70,10 +72,7 @@ class TestKnowledgeNodeSlotDefaults:
             action="killed",
             outcome="dead",
         )
-        assert node.subject == "Brutus"
-        assert node.object == "Marcus"
-        assert node.action == "killed"
-        assert node.outcome == "dead"
+        assert _slots_of(node) == ("Brutus", "Marcus", "killed", "dead")
 
 
 # ---------------------------------------------------------------------------
@@ -99,10 +98,7 @@ class TestKnowledgeConverterSlotRoundTrip:
         assert row["outcome"] == "dead"
 
         restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.subject == "Brutus"
-        assert restored.object == "Marcus"
-        assert restored.action == "killed"
-        assert restored.outcome == "dead"
+        assert _slots_of(restored) == ("Brutus", "Marcus", "killed", "dead")
 
     @allure.story("Backwards compatibility")
     @allure.title("row_to_knowledge_node defaults slots to None on legacy rows missing the columns")
@@ -113,10 +109,7 @@ class TestKnowledgeConverterSlotRoundTrip:
             row.pop(key)
 
         restored = kn_conv.row_to_knowledge_node(row)
-        assert restored.subject is None
-        assert restored.object is None
-        assert restored.action is None
-        assert restored.outcome is None
+        assert _slots_of(restored) == (None, None, None, None)
 
 
 # ---------------------------------------------------------------------------
@@ -144,10 +137,7 @@ class TestCombatMemorySlotsAtConsumerSeam:
         nodes = [n for n in graph.all_nodes() if n.source == node_mod.KnowledgeSource.PERSONAL_EXPERIENCE]
         assert nodes, "combat memory must produce at least one personal-experience node"
         for node in nodes:
-            assert node.subject == "Brutus"
-            assert node.object == "Marcus"
-            assert node.action == "killed"
-            assert node.outcome == "dead"
+            assert _slots_of(node) == ("Brutus", "Marcus", "killed", "dead")
 
     @allure.title("Non-lethal physical combat writes action=attacked, outcome=wounded")
     async def test_wounded_combat_writes_attacked_action_slot(self) -> None:
@@ -486,10 +476,7 @@ class TestEmptySlotsLeaveNodeFieldsNone:
         assert result.canonical_id is not None
         node = graph.get_node(result.canonical_id)
         assert node is not None
-        assert node.subject is None
-        assert node.object is None
-        assert node.action is None
-        assert node.outcome is None
+        assert _slots_of(node) == (None, None, None, None)
 
 
 # ---------------------------------------------------------------------------
@@ -501,10 +488,7 @@ class TestMemorySlotsDataclass:
     @allure.story("Slot defaults")
     @allure.title("EMPTY_SLOTS has every field set to None")
     def test_empty_slots_all_none(self) -> None:
-        assert slots_mod.EMPTY_SLOTS.subject is None
-        assert slots_mod.EMPTY_SLOTS.object is None
-        assert slots_mod.EMPTY_SLOTS.action is None
-        assert slots_mod.EMPTY_SLOTS.outcome is None
+        assert _slots_of(slots_mod.EMPTY_SLOTS) == (None, None, None, None)
 
     @allure.story("Frozen dataclass")
     @allure.title("MemorySlots is frozen — fields cannot be mutated post-construction")

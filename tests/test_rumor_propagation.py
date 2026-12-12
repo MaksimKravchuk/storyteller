@@ -12,6 +12,7 @@ from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard
 from tests._factories import make_game_state
+from tests._memory_helpers import CITY_ID, FORUM_ID, MARKET_ID, ROOMS, TAVERN_ID, build_rome_state, hearsay_nodes_at
 from tests._uuid_helpers import make_uuid
 from timeline.event import GameEvent
 
@@ -28,71 +29,35 @@ pytestmark = [
     allure.feature("Rumor propagation"),
 ]
 
-_CITY_ID = make_uuid("loc-city-rome")
-_FORUM_ID = make_uuid("loc-forum")
-_TAVERN_ID = make_uuid("loc-tavern")
-_MARKET_ID = make_uuid("loc-market")
-
 _WITNESS_ID = make_uuid("npc-witness")
 _ABSENT_ID = make_uuid("npc-absent")
 _EVENT_TEXT = "A ceremonial explosion rocked the Forum."
 
 
 def _build_city_state() -> GameState:
-    """Build a game state with a 3-location city hierarchy and 2 NPCs.
-
-    Layout:
-        Rome (city)
-          ├── Forum (plaza) — houses the witness NPC
-          ├── Tavern (building) — houses the absent NPC
-          └── Market (building) — unused, proves the reverse walk
-    """
-    game_state = make_game_state()
-    game_state.locations[_CITY_ID] = Location(
-        name="Rome",
-        location_type="city",
-        parent_location_id=None,
+    """Rome: witness in the Forum, absent NPC in the Tavern, empty Market (proves the reverse walk)."""
+    return build_rome_state(
+        NPCCard(
+            uuid=_WITNESS_ID,
+            name="Marcus",
+            biography="A Roman soldier on duty at the Forum.",
+            occupation="legionary",
+            knowledge_scope="city",
+            attributes={"education": 3, "social_status": 4},
+            location_id=FORUM_ID,
+        ),
+        NPCCard(
+            uuid=_ABSENT_ID,
+            name="Livia",
+            biography="A tavern keeper who missed the explosion.",
+            occupation="barkeep",
+            knowledge_scope="city",
+            attributes={"education": 2, "social_status": 3},
+            location_id=TAVERN_ID,
+        ),
+        rooms=(ROOMS[2], ROOMS[0], ROOMS[1]),
+        register_actors=False,
     )
-    game_state.locations[_FORUM_ID] = Location(
-        name="Forum",
-        location_type="plaza",
-        parent_location_id=_CITY_ID,
-        npcs_present=[_WITNESS_ID],
-    )
-    game_state.locations[_TAVERN_ID] = Location(
-        name="Tavern",
-        location_type="building",
-        parent_location_id=_CITY_ID,
-        npcs_present=[_ABSENT_ID],
-    )
-    game_state.locations[_MARKET_ID] = Location(
-        name="Market",
-        location_type="building",
-        parent_location_id=_CITY_ID,
-    )
-
-    witness = NPCCard(
-        uuid=_WITNESS_ID,
-        name="Marcus",
-        biography="A Roman soldier on duty at the Forum.",
-        occupation="legionary",
-        knowledge_scope="city",
-        attributes={"education": 3, "social_status": 4},
-        location_id=_FORUM_ID,
-    )
-    absent = NPCCard(
-        uuid=_ABSENT_ID,
-        name="Livia",
-        biography="A tavern keeper who missed the explosion.",
-        occupation="barkeep",
-        knowledge_scope="city",
-        attributes={"education": 2, "social_status": 3},
-        location_id=_TAVERN_ID,
-    )
-
-    game_state.npcs[_WITNESS_ID] = witness
-    game_state.npcs[_ABSENT_ID] = absent
-    return game_state
 
 
 def _make_event(*, scope: str) -> GameEvent:
@@ -100,16 +65,10 @@ def _make_event(*, scope: str) -> GameEvent:
         name="Ceremonial explosion",
         scheduled_at=float(0),
         duration=float(1),
-        location_id=_FORUM_ID,
+        location_id=FORUM_ID,
         scope=scope,
         on_complete_description=_EVENT_TEXT,
     )
-
-
-def _hearsay_nodes_at(graph: KnowledgeGraph, location_id: UUID) -> list:
-    return [
-        node for node in graph.all_nodes() if node.source == KnowledgeSource.HEARSAY and node.location_id == location_id
-    ]
 
 
 @allure.story("propagate_rumors")
@@ -130,7 +89,7 @@ def test_city_scope_propagates_to_absent_npc_in_same_city() -> None:
     assert hearsay.scope == KnowledgeScope.LOCAL
     assert hearsay.source == KnowledgeSource.HEARSAY
     assert hearsay.canon == CanonSource.SESSION
-    assert hearsay.location_id == _TAVERN_ID
+    assert hearsay.location_id == TAVERN_ID
 
     # The TOLD_BY edge points from the hearsay node to the originating witness.
     told_by_targets = [
@@ -173,7 +132,7 @@ def test_propagated_hearsay_does_not_leak_to_later_colocated_nonrecipient() -> N
         occupation="patron",
         knowledge_scope="city",
         attributes={"education": 3, "social_status": 3},
-        location_id=_TAVERN_ID,
+        location_id=TAVERN_ID,
     )
 
     engine = KnowledgeQueryEngine(graph)
@@ -195,8 +154,8 @@ def test_local_scope_does_not_propagate() -> None:
     created_ids = propagate_rumors(graph, game_state, [event])
 
     assert created_ids == []
-    assert _hearsay_nodes_at(graph, _TAVERN_ID) == []
-    assert _hearsay_nodes_at(graph, _MARKET_ID) == []
+    assert hearsay_nodes_at(graph, TAVERN_ID) == []
+    assert hearsay_nodes_at(graph, MARKET_ID) == []
 
 
 @allure.story("propagate_rumors")
@@ -204,7 +163,7 @@ def test_local_scope_does_not_propagate() -> None:
 def test_no_witnesses_skips_propagation() -> None:
     """Without a witness to serve as the TOLD_BY source, the rumor cannot originate."""
     game_state = _build_city_state()
-    game_state.locations[_FORUM_ID].npcs_present = []
+    game_state.locations[FORUM_ID].npcs_present = []
     graph = game_state.knowledge_graph
 
     created_ids = propagate_rumors(graph, game_state, [_make_event(scope="city")])
@@ -220,7 +179,7 @@ def test_witnesses_are_excluded_from_propagation() -> None:
     graph = game_state.knowledge_graph
     propagate_rumors(graph, game_state, [_make_event(scope="city")])
 
-    witness_hearsay = _hearsay_nodes_at(graph, _FORUM_ID)
+    witness_hearsay = hearsay_nodes_at(graph, FORUM_ID)
     assert witness_hearsay == []
 
 
@@ -236,7 +195,7 @@ def test_region_scope_also_propagates() -> None:
     hearsay = graph.get_node(created_ids[0])
     assert hearsay is not None
     assert hearsay.source == KnowledgeSource.HEARSAY
-    assert hearsay.location_id == _TAVERN_ID
+    assert hearsay.location_id == TAVERN_ID
 
 
 @allure.story("propagate_rumors")
@@ -272,7 +231,7 @@ def test_npc_at_event_location_excluded_from_recipients() -> None:
         occupation="loiterer",
         knowledge_scope="city",
         attributes={"education": 2, "social_status": 2},
-        location_id=_FORUM_ID,
+        location_id=FORUM_ID,
     )
     graph = game_state.knowledge_graph
 
@@ -280,10 +239,10 @@ def test_npc_at_event_location_excluded_from_recipients() -> None:
 
     # Only the absent tavern NPC receives the rumor — the Forum lurker does not.
     assert len(created_ids) == 1
-    assert _hearsay_nodes_at(graph, _FORUM_ID) == []
+    assert hearsay_nodes_at(graph, FORUM_ID) == []
     hearsay = graph.get_node(created_ids[0])
     assert hearsay is not None
-    assert hearsay.location_id == _TAVERN_ID
+    assert hearsay.location_id == TAVERN_ID
 
 
 @allure.story("propagate_rumors")
@@ -318,21 +277,21 @@ def _npc_at(location_id: UUID) -> NPCCard:
 def test_city_root_anchors_at_city_with_parent() -> None:
     game_state = make_game_state()
     game_state.locations[_REGION_ID] = Location(name="Latium", location_type="region", parent_location_id=None)
-    game_state.locations[_CITY_ID] = Location(name="Rome", location_type="city", parent_location_id=_REGION_ID)
-    game_state.locations[_FORUM_ID] = Location(
+    game_state.locations[CITY_ID] = Location(name="Rome", location_type="city", parent_location_id=_REGION_ID)
+    game_state.locations[FORUM_ID] = Location(
         name="Forum",
         location_type="plaza",
-        parent_location_id=_CITY_ID,
+        parent_location_id=CITY_ID,
     )
-    game_state.locations[_TAVERN_ID] = Location(
+    game_state.locations[TAVERN_ID] = Location(
         name="Tavern",
         location_type="building",
-        parent_location_id=_CITY_ID,
+        parent_location_id=CITY_ID,
     )
     # A sibling-building resident in the same city Rome.
-    game_state.npcs[_OUTSIDER_ID] = _npc_at(_TAVERN_ID)
+    game_state.npcs[_OUTSIDER_ID] = _npc_at(TAVERN_ID)
 
-    recipients = non_witness_city_npcs(game_state, _FORUM_ID, [])
+    recipients = non_witness_city_npcs(game_state, FORUM_ID, [])
     recipient_ids = {npc_id for npc_id, _loc in recipients}
 
     # The walk must recognise Rome as the city anchor (a city node counts even
@@ -363,11 +322,11 @@ def test_city_root_terminates_on_cycle() -> None:
 @allure.title("Reachability spans multiple nesting levels regardless of location insertion order")
 def test_reachable_descendants_spans_deep_nesting() -> None:
     game_state = make_game_state()
-    game_state.locations[_CITY_ID] = Location(name="Rome", location_type="city", parent_location_id=None)
-    game_state.locations[_FORUM_ID] = Location(
+    game_state.locations[CITY_ID] = Location(name="Rome", location_type="city", parent_location_id=None)
+    game_state.locations[FORUM_ID] = Location(
         name="Forum",
         location_type="plaza",
-        parent_location_id=_CITY_ID,
+        parent_location_id=CITY_ID,
     )
     # Insert the grandchild subroom BEFORE its parent building so the
     # fixed-point walk must run a second pass to reach it. If the loop exits
@@ -375,16 +334,16 @@ def test_reachable_descendants_spans_deep_nesting() -> None:
     game_state.locations[_SUBROOM_ID] = Location(
         name="Back room",
         location_type="building",
-        parent_location_id=_TAVERN_ID,
+        parent_location_id=TAVERN_ID,
     )
-    game_state.locations[_TAVERN_ID] = Location(
+    game_state.locations[TAVERN_ID] = Location(
         name="Tavern",
         location_type="building",
-        parent_location_id=_CITY_ID,
+        parent_location_id=CITY_ID,
     )
     game_state.npcs[_DEEP_ID] = _npc_at(_SUBROOM_ID)
 
-    recipients = non_witness_city_npcs(game_state, _FORUM_ID, [])
+    recipients = non_witness_city_npcs(game_state, FORUM_ID, [])
     recipient_ids = {npc_id for npc_id, _loc in recipients}
 
     # The deeply-nested NPC shares the city and must be reached.

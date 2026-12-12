@@ -55,7 +55,7 @@ to [interfaces](/interfaces/AGENTS.md).
 - Mapping plain OpenAI `violence` to `VIOLENCE`; it blocked ordinary fights
   in production (#369, ADR-0006 amendment).
 - Exempting anything beyond `VIOLENCE` and `SEXUAL` for mature content
-  (`tests/test_safety_factory.py`).
+  (`tests/test_safety_moderator.py`).
 - Reading SDK scores without `model_dump(by_alias=True)`; `sexual/minors` and
   `self-harm` silently went unenforced (#361;
   `tests/test_safety_moderator.py`).

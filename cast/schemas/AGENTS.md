@@ -62,7 +62,7 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
 - Relying on schema-only hints: for Anthropic `llm/_anthropic_schema.py`
   strips `maxItems`, integer ranges and `description`, so a capped list is
   only checked after the reply. Put must-follow rules in the prompt
-  (`tests/test_anthropic_schema.py`).
+  (`tests/test_anthropic_client.py`).
 - Putting player-facing NPC names into a payload without
   `NPCCard.label_for_player`; leaked unmet names in `npc_departures`
   (`docs/decisions/0007-gate-npc-departure-names-at-ticker-source.md`).

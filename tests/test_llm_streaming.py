@@ -8,12 +8,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
+from anthropic import InternalServerError
 
 from llm.anthropic_client import AnthropicClient
 from llm.message import Message, Role
 from llm.openai_client import OpenAIClient
+from tests._llm_stubs import api_error
 from tests._turn_stream_helpers import RecordingSink
-from tests.test_anthropic_client import _make_anthropic_5xx
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -55,7 +56,7 @@ class _FailingAnthropicStream:
     """``messages.stream`` manager whose request fails before any text arrives."""
 
     async def __aenter__(self) -> None:
-        raise _make_anthropic_5xx()
+        raise api_error(InternalServerError, 503, "Grammar compilation is temporarily unavailable.")
 
     async def __aexit__(self, *exc: object) -> bool:
         return False

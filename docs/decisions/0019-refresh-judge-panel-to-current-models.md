@@ -10,7 +10,7 @@ governs:
   - benchmarks/model_sets/smoke.py
   - tests/test_benchmarks_scoring.py
   - tests/test_openai_reasoning_effort.py
-  - tests/test_anthropic_reasoning_models.py
+  - tests/test_anthropic_client.py
   - tests/test_benchmarks_judge.py
   - .github/workflows/noise-floor-recalibration.yml
   - llm/openai_client.py
@@ -157,7 +157,7 @@ This is paid and human-gated. It never runs on CI (ADR-0002).
 - `tests/test_openai_reasoning_effort.py`:
   - `test_reasoning_only_models_send_low_effort_without_temperature` (astra, sol): `reasoning_effort: low`, no `temperature`.
   - `test_gpt6_luna_pins_reasoning_effort_none` and `test_other_models_omit_reasoning_effort` (ADR-0018 guards, unchanged).
-- `tests/test_anthropic_reasoning_models.py`:
+- `tests/test_anthropic_client.py`:
   - `test_reasoning_models_drop_temperature_and_pin_low_effort` (Opus 5.5, Sonnet 5.5).
   - `test_haiku_keeps_temperature`: Haiku keeps temperature and gets no effort field.
 - `tests/test_benchmarks_judge.py`, a consumer-seam test: `_send_judge_prompt` for `gpt-6.1-sol` and `claude-opus-5-5` reaches the SDK with low effort, no `temperature`, and a token cap of at least 4096.
@@ -175,5 +175,5 @@ This is paid and human-gated. It never runs on CI (ADR-0002).
 - `.github/workflows/benchmark-on-pr.yml`, `.github/workflows/benchmark-baseline.yml` (unchanged `--max-judges 5`)
 - `benchmarks/baselines/*.json`, `benchmarks/baselines/.calibration.json` (re-pinned in phase 2)
 - `benchmarks/model_sets/smoke.py` (shares `AI_MODELS.claude_sonnet`)
-- `tests/test_benchmarks_scoring.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_anthropic_reasoning_models.py`, `tests/test_benchmarks_judge.py`
+- `tests/test_benchmarks_scoring.py`, `tests/test_openai_reasoning_effort.py`, `tests/test_anthropic_client.py`, `tests/test_benchmarks_judge.py`
 - `docs/decisions/0013-bayesian-benchmark-comparison-layer.md`, `docs/decisions/0018-default-agent-roles-to-gpt-6-luna.md`

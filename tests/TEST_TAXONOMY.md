@@ -85,8 +85,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 
 | File | Feature | Example story |
 |---|---|---|
-| `test_effect_applier.py` | Effect application | "Change status", "No-op on missing target" |
-| `test_effect_apply_object_damage.py` | Effect application | "Apply object damage", "No-op on missing target" |
+| `test_effect_applier.py` | Effect application | "Change status", "Apply object damage", "No-op on missing target" |
 | `test_director_routing.py` | Action routing | "Turn counting", "Scene transitions", "Clarification flow" |
 | `test_director_wait.py` | Wait action | "Skips dialogue", "Advances clock" |
 | `test_wait_action.py` | Wait intent detection | "English keywords", "Forced wait", "Incapacitation" |
