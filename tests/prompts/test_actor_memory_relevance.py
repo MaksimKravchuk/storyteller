@@ -26,6 +26,7 @@ _RELEVANT_TEXT = "The player spared Aulus at the gate."
 _TARGET_TEXT = "Marcus bribed Aulus yesterday."
 _CONCEPT_TEXT = "The player used light without flame."
 _IRRELEVANT_TEXT = "Aulus counted coins at the market."
+_UNSCOPED_PERSONAL_TEXT = "Yesterday a whole wheat loaf was stolen right off my stall."
 _FALLBACK_TEXT = "Aulus drilled the recruits at dawn."
 _ACTION_REPLY_JSON = '{"action": "watch Marcus", "type": "IDLE", "target": "Marcus"}'
 
@@ -261,3 +262,35 @@ class TestActorPromptMemoryRelevance:
         )
 
         assert _FALLBACK_TEXT in kwargs_mod.capture_system_prompt(client)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("language", ["English", "Russian"])
+    @allure.story("Actor memory prompt")
+    @allure.title("Actor prompt includes unscoped personal memories alongside player-scoped memories in both locales")
+    async def test_actor_prompt_includes_unscoped_personal_memory_alongside_player_memory(self, language: str) -> None:
+        state, npc = _build_actor_state()
+        attach_memory(
+            state.knowledge_graph,
+            _ACTOR_ID,
+            _UNSCOPED_PERSONAL_TEXT,
+            timestamp=2.0,
+            salience=0.5,
+            subject_id=None,
+        )
+        client = kwargs_mod.make_mock_llm(kwargs_mod.ACTOR_REPLY_JSON)
+        actor = Actor(
+            llm_client=client,
+            npc=npc,
+            knowledge_query=KnowledgeQueryEngine(state.knowledge_graph),
+            language=language,
+        )
+
+        await actor.act(
+            input_data="How was your day yesterday?",
+            context={"game_state": state, "location_name": "the gate"},
+        )
+
+        captured = kwargs_mod.capture_system_prompt(client)
+        assert _RELEVANT_TEXT in captured
+        assert _UNSCOPED_PERSONAL_TEXT in captured
+        assert _IRRELEVANT_TEXT not in captured
