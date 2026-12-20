@@ -189,8 +189,8 @@ class KnowledgeQueryEngine:
         lines = [f"- {_SOURCE_PREFIXES.get(node.source, '')}{node.text}" for node in nodes]
         return "\n".join(lines)
 
-    def get_memories_held_by(self, npc_id: UUID, limit: int = 5) -> list[KnowledgeNode]:
-        """Return the NPC's PERSONAL_EXPERIENCE memories ranked by salience+recency."""
+    def get_memories_held_by(self, npc_id: UUID, limit: int | None = 5) -> list[KnowledgeNode]:
+        """Return the NPC's PERSONAL_EXPERIENCE memories ranked by salience+recency (``limit=None`` = all)."""
         return _rank_by_score(self._graph.personal_memories_for(npc_id))[:limit]
 
     def get_memories_about_subject(

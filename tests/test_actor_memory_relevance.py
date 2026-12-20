@@ -73,3 +73,40 @@ class TestActorMemorySelection:
         assert len(selected_ids) == 5
         assert len(selected_ids) == len(set(selected_ids))
         assert selected_ids.count(duplicate.uuid) == 1
+
+    @allure.story("Personal unscoped memories")
+    @allure.title(
+        "Unscoped personal memories (subject_id=None) backfill remaining slots behind player memories "
+        "without leaking other-NPC memories",
+    )
+    def test_unscoped_personal_memories_backfill_alongside_player_memories(self):
+        state, actor, graph = _state_with_actor()
+        player_mem = attach_memory(
+            graph,
+            _ACTOR_ID,
+            "Met the traveller at the Forum stall.",
+            timestamp=1.0,
+            salience=0.2,
+            subject_id=state.player.uuid,
+        )
+        personal_mem = attach_memory(
+            graph,
+            _ACTOR_ID,
+            "Yesterday a whole wheat loaf was stolen right off my stall.",
+            timestamp=2.0,
+            salience=0.5,
+            subject_id=None,
+        )
+        for idx in range(5):
+            attach_memory(
+                graph,
+                _ACTOR_ID,
+                "Other NPC memory {0}".format(idx),
+                timestamp=10.0 + idx,
+                salience=1.0,
+                subject_id=_OTHER_ID,
+            )
+
+        selected = select_actor_memories(actor, KnowledgeQueryEngine(graph), {"game_state": state})
+
+        assert [memory.uuid for memory in selected] == [player_mem.uuid, personal_mem.uuid]

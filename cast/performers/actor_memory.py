@@ -62,8 +62,12 @@ class _MemorySelector:
     def select(self, limit: int) -> list[KnowledgeNode]:
         scoped_memories = self._scoped_memories()
         if scoped_memories:
-            return _dedupe_memories(scoped_memories)[:limit]
+            return _dedupe_memories(scoped_memories + self._unscoped_memories())[:limit]
         return self._knowledge_query.get_memories_held_by(self._npc.uuid, limit=limit)
+
+    def _unscoped_memories(self) -> list[KnowledgeNode]:
+        held = self._knowledge_query.get_memories_held_by(self._npc.uuid, limit=None)
+        return [memory for memory in held if memory.subject_id is None]
 
     def _scoped_memories(self) -> list[KnowledgeNode]:
         memories: list[KnowledgeNode] = []
