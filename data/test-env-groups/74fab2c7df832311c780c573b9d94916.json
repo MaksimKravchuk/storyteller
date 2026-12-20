@@ -1,1 +1,1 @@
-{"id":"74fab2c7df832311c780c573b9d94916","fullName":"tests.test_models.TestSetting#test_optional_lists_default_empty","name":"A new Setting has empty ('traditions', 'technologies') lists by default","status":"passed","testResultsByEnv":{"default":"c0716e01dc89edee7e281f82b71093c6"}}
+{"id":"74fab2c7df832311c780c573b9d94916","fullName":"tests.test_models.TestSetting#test_optional_lists_default_empty","name":"A new Setting has empty ('traditions', 'technologies') lists by default","status":"passed","testResultsByEnv":{"default":"bc5fd6a4b0d66cd2f481372f4efd6a13"}}

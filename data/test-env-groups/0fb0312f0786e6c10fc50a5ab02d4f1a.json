@@ -1,1 +1,1 @@
-{"id":"0fb0312f0786e6c10fc50a5ab02d4f1a","fullName":"tests.test_failed_turn_spend#test_failed_turn_commits_spend","name":"A turn that fails after paid LLM calls rolls back state but commits the call logs","status":"passed","testResultsByEnv":{"default":"ad26b3dfa474c2d3429bbc1892121594"}}
+{"id":"0fb0312f0786e6c10fc50a5ab02d4f1a","fullName":"tests.test_failed_turn_spend#test_failed_turn_commits_spend","name":"A turn that fails after paid LLM calls rolls back state but commits the call logs","status":"passed","testResultsByEnv":{"default":"918b7b4b5e1ba6d12b4e2893a2aee90a"}}

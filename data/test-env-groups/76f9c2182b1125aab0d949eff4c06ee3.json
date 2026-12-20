@@ -1,1 +1,1 @@
-{"id":"76f9c2182b1125aab0d949eff4c06ee3","fullName":"tests.test_entity_markup.TestToHtml#test_renders","name":"Generic HTML renderer turns Markdown '`**not bold**`' into '<p><code>**not bold**</code></p>'","status":"passed","testResultsByEnv":{"default":"e973d9fde88a2099d799d17f71ec508e"}}
+{"id":"76f9c2182b1125aab0d949eff4c06ee3","fullName":"tests.test_entity_markup.TestToHtml#test_renders","name":"Generic HTML renderer turns Markdown '' into ''","status":"passed","testResultsByEnv":{"default":"4e5c9cdb6277c5fb28149e5fa24f7a67"}}

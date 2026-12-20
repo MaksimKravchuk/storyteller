@@ -1,1 +1,1 @@
-{"id":"3644c86af3e3516dd6379ce54fe8c801","fullName":"tests.test_web_poster#test_route_get_image","name":"GET /api/games/{id}/poster serves the stored image as an immutable private resource","status":"passed","testResultsByEnv":{"default":"a918e7f8b8d25f774b46e4bb2cddb9a8"}}
+{"id":"3644c86af3e3516dd6379ce54fe8c801","fullName":"tests.test_web_poster#test_route_get_image","name":"GET /api/games/{id}/poster serves the stored image as an immutable private resource","status":"passed","testResultsByEnv":{"default":"5a6c0dce4b13de022c0b075fbd532ae6"}}

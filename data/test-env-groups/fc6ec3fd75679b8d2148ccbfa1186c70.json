@@ -1,1 +1,1 @@
-{"id":"fc6ec3fd75679b8d2148ccbfa1186c70","fullName":"tests.test_dice.TestContestSkillMap#test_skill_routing","name":"ContestType.PERSUASION contests route skills to ('persuasion_skill', 'persuasion_skill')","status":"passed","testResultsByEnv":{"default":"1e42965b540a4b9317c87ae84370de4d"}}
+{"id":"fc6ec3fd75679b8d2148ccbfa1186c70","fullName":"tests.test_dice.TestContestSkillMap#test_skill_routing","name":"ContestType.COMBAT contests route skills to ('combat_skill', 'combat_skill')","status":"passed","testResultsByEnv":{"default":"bc9fbc4e453d9e2980c36df1d4bf4821"}}

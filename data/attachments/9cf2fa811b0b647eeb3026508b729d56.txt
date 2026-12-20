@@ -1,0 +1,3 @@
+2026-12-20 01:42:06.048 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-20 01:42:06.050 | WARNING  | safety.moderator:_score_all:116 - content_safety.provider_error provider=raising error_type=RuntimeError error=openai down
+2026-12-20 01:42:06.050 | WARNING  | safety.moderator:_log_flagged:146 - content_safety.flagged direction=input categories=['prompt_injection'] severities={'prompt_injection': 'HIGH'} length=52 provider=heuristic,raising

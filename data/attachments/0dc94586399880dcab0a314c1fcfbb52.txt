@@ -1,0 +1,2 @@
+2026-12-20 01:42:02.473 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-20 01:42:02.476 | WARNING  | llm.retry:call_with_retry:56 - openai_client transient error (attempt 1/3); retrying in 60.0s: slow down

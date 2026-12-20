@@ -1,1 +1,1 @@
-{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"action_type is preserved from the first-seen entry when two entries merge","status":"passed","testResultsByEnv":{"default":"0f314297a6a738887795c3554e3d3d87"}}
+{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"Empty input returns an empty list","status":"passed","testResultsByEnv":{"default":"9efa791b4da4d8bc2b92d83b0b4362b0"}}

@@ -1,1 +1,1 @@
-{"id":"df7af0c2241d5061d5f2eb6a4136150a","fullName":"tests.test_entity_markup.TestWrapEntities#test_russian_inflections","name":"A Russian alias matches every grammatical case via lemmatization","status":"passed","testResultsByEnv":{"default":"9ea2570b680f4368f32ad16efe0eb9ec"}}
+{"id":"df7af0c2241d5061d5f2eb6a4136150a","fullName":"tests.test_entity_markup.TestWrapEntities#test_russian_inflections","name":"A Russian alias matches every grammatical case via lemmatization","status":"passed","testResultsByEnv":{"default":"77c81cb2f9bffd9257a65da5a74235e0"}}

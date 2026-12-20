@@ -1,1 +1,1 @@
-{"id":"dd7a1fab9d3cd27f6aa0443ce5e678fd","fullName":"tests.test_known_npcs.TestScanPlayerText#test_cyrillic_name_matches","name":"A Cyrillic NPC name is matched via Unicode-aware word boundaries","status":"passed","testResultsByEnv":{"default":"ece5ba142e64bd2ee61689c530218e8f"}}
+{"id":"dd7a1fab9d3cd27f6aa0443ce5e678fd","fullName":"tests.test_known_npcs.TestScanPlayerText#test_cyrillic_name_matches","name":"A Cyrillic NPC name is matched via Unicode-aware word boundaries","status":"passed","testResultsByEnv":{"default":"8f9d5f43a7b413e5175663ccc23f30ad"}}

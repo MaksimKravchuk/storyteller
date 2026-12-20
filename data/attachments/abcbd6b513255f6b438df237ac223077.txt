@@ -1,1 +1,0 @@
-2026-12-12 20:52:10.727 | WARNING  | cast.performers.npc_generator:build_life_goal:59 - NPCGenerator: goal for role 'hunter' targets 'ghost' which does not match any NPC; dropping

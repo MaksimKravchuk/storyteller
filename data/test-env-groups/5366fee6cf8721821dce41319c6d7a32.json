@@ -1,1 +1,1 @@
-{"id":"5366fee6cf8721821dce41319c6d7a32","fullName":"tests.test_benchmarks_report.TestCurrentGitSha#test_returns_stripped_sha","name":"current_git_sha returns the stripped stdout of git rev-parse HEAD","status":"passed","testResultsByEnv":{"default":"d1f0217e824acdd4c48f8c7e34aa1087"}}
+{"id":"5366fee6cf8721821dce41319c6d7a32","fullName":"tests.test_benchmarks_report.TestCurrentGitSha#test_returns_stripped_sha","name":"current_git_sha returns the stripped stdout of git rev-parse HEAD","status":"passed","testResultsByEnv":{"default":"af5525535269f35edbe2c121c680321e"}}

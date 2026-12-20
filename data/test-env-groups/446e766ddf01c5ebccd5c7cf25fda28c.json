@@ -1,1 +1,1 @@
-{"id":"446e766ddf01c5ebccd5c7cf25fda28c","fullName":"tests.test_admin_routes_settings#test_post_set_model_rejects_invalid_payload","name":"POST rejects an unknown provider with 400","status":"passed","testResultsByEnv":{"default":"b72b12655052bd9c18b9cb3206740024"}}
+{"id":"446e766ddf01c5ebccd5c7cf25fda28c","fullName":"tests.test_admin_routes_settings#test_post_set_model_rejects_invalid_payload","name":"POST rejects an unknown provider with 400","status":"passed","testResultsByEnv":{"default":"7c8dab4a242aa3460f21eb5a32d1adf8"}}

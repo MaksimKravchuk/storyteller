@@ -1,0 +1,2 @@
+2026-12-20 01:42:02.440 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-20 01:42:02.443 | WARNING  | llm.retry:call_with_retry:56 - anthropic_client transient error (attempt 1/3); retrying in 2.0s: Grammar compilation is temporarily unavailable.

@@ -1,1 +1,1 @@
-{"id":"61917abd8faea1fce306cd7f8f53849e","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_wait_has_time_cost","name":"WAIT has a positive entry in BASE_ACTION_COSTS so it costs real game time","status":"passed","testResultsByEnv":{"default":"54bc0e85263895111701783392396afd"}}
+{"id":"61917abd8faea1fce306cd7f8f53849e","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_wait_has_time_cost","name":"WAIT has a positive entry in BASE_ACTION_COSTS so it costs real game time","status":"passed","testResultsByEnv":{"default":"45e19c22489c78066ac25794bbc18d09"}}

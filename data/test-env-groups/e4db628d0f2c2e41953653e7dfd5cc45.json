@@ -1,1 +1,1 @@
-{"id":"e4db628d0f2c2e41953653e7dfd5cc45","fullName":"tests.test_narrator.TestNarratorPromptBody#test_world_mood","name":"Narrator system prompt omits world_mood on non-scene turns when it is None","status":"passed","testResultsByEnv":{"default":"bd3fd99df6e70253e8fb3aa49a67cf28"}}
+{"id":"e4db628d0f2c2e41953653e7dfd5cc45","fullName":"tests.test_narrator.TestNarratorPromptBody#test_world_mood","name":"Narrator system prompt omits world_mood on non-scene turns when it is None","status":"passed","testResultsByEnv":{"default":"a75f74c4e87abadf845d01c91fcdb5fb"}}
