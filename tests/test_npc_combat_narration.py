@@ -8,6 +8,7 @@ import pytest
 from cast.npc import dice
 from cast.performers.narrator import Narrator
 from cast.schemas.action_plan import WaitPlan
+from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from tests import _aftermath_helpers, _cast_helpers, _factories
 
 pytestmark = [
@@ -94,3 +95,24 @@ async def test_wait_after_death() -> None:
     assert "on shift nearby: marcus" not in body.lower()
     assert "on shift: marcus" not in body.lower()
     assert "Marcus was killed." in body
+
+
+@allure.title("A failed counterattack remains a distinct action when the Narrator merges replies")
+@pytest.mark.parametrize(
+    ("language", "cue"),
+    [("English", "failed counterattack"), ("Russian", "неудачную контратаку")],
+)
+async def test_failed_counterattack(language: str, cue: str) -> None:
+    client = _factories.make_mock_llm_client("Scene.")
+    narrator = Narrator(llm_client=client, language=language)
+    outputs = TurnOutputs(
+        dialogue=[
+            DialogueEntry(npc_name="Guard", response="I reel from the blow."),
+            DialogueEntry(npc_name="Guard", response="I lunge, but you parry and I fall."),
+        ],
+    )
+    await narrator.act(outputs, {"game_state": _factories.make_game_state(), "player_action": "I punch the guard."})
+    body = _cast_helpers.last_user_message(narrator)
+    assert "I reel from the blow." in body
+    assert "I lunge, but you parry and I fall." in body
+    assert cue in client.send_message.call_args.kwargs["system_prompt"]

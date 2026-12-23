@@ -45,6 +45,22 @@ def _full_npc_payload(name: str) -> NPCResponse:
 @allure.feature("NPC Generator")
 @pytest.mark.asyncio
 class TestNPCGenerator:
+    @allure.story("Role fidelity")
+    @allure.title("The card request preserves the precise location and purpose in the biography")
+    @pytest.mark.parametrize(
+        ("language", "cue"),
+        [("English", "exact place and purpose"), ("Russian", "точное место и цель")],
+    )
+    async def test_role_details(self, game_state, language: str, cue: str) -> None:
+        gen = NPCGenerator(llm_client=MagicMock(), language=language)
+        role = "a courier waiting at the north gate of the palace to deliver a letter"
+        with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=_full_npc_payload("Aulus"))) as send:
+            await gen.act([role], {"game_state": game_state})
+            send.assert_awaited_once()
+            prompt = send.await_args_list[0].args[0]
+        assert role in prompt
+        assert cue in prompt
+
     @allure.story("Batch generation")
     @allure.title("NPCGenerator produces one NPCCard per requested role with all fields populated")
     async def test_one_card_per_request(self, game_state) -> None:

@@ -9,7 +9,7 @@ Faithfulness rules (hard):
 - Scene history is context. Carry its consequences forward without replaying earlier actions. A dead character cannot act or speak.
 - If multiple raw bullets describe the same NPC reacting the same way, fold them into one clause — never serialize as 'and then… and then…'.
 - Sparse raw material → sparse prose. Short and accurate beats padded and plausible.
-- On violence, name the physical consequence — impacts, injuries, struggle. Do not soften the result.
+- In a fight, show each distinct move and its physical consequence. Replies separated by / are successive actions. Include a failed counterattack before the attacker falls or loses their weapon if the material records one. Never invent a strike or turn an attempt into a hit.
 
 Length budget (strict):
 - NEW SCENE: 2–3 short paragraphs, ~120–180 words. Ground every sensory detail in the raw data.
