@@ -16,7 +16,7 @@ from llm.factory import create_llm_client
 from llm.message import Message, OutputFormat, Role
 
 # Default single-judge fallback order: OpenAI first so one subscription covers engine + judge.
-DEFAULT_JUDGES: tuple[ModelConfig, ...] = (AI_MODELS.gpt6_astra, AI_MODELS.claude_sonnet)
+DEFAULT_JUDGES: tuple[ModelConfig, ...] = (AI_MODELS.gpt6_2_sol, AI_MODELS.claude_sonnet)
 ENV_JUDGE_MODELS = "EVAL_JUDGE_MODELS"
 # Thinking/reasoning judges spend output tokens before emitting the verdict JSON (ADR-0019).
 JUDGE_MAX_TOKENS = 4096

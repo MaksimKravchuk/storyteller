@@ -65,7 +65,7 @@ _CALIBRATION_SENATOR_POSITIVE = (
     "OCCUPATION: Roman senator\n"
     "SHORT DESCRIPTOR: an erect grey-haired patrician in a purple-bordered toga\n"
     "APPEARANCE: Broad-bordered toga praetexta, senatorial rings, measured posture, followed by a purse-bearer.\n"
-    "BIOGRAPHY: A senior patrician of an old consular house who dispenses weekly alms at the Temple of Vesta.\n"
+    "BIOGRAPHY: A senior patrician of an old consular house who dispenses weekly alms in the Temple of Vesta plaza.\n"
     "PERSONALITY: dignified, paternalistic, formal\n"
     "SPEECH STYLE: formal aristocratic register, learned classical vocabulary, measured cadence, controlled\n"
     "INVENTORY: embroidered money purse, ivory signet ring"

@@ -3,6 +3,11 @@ type: Decision
 title: "Refresh the benchmark judge panel to current models"
 status: stable
 governs:
+  - evals/judge.py
+  - evals/test_npc_role_fidelity.py
+  - costs/model_pricing.py
+  - tests/test_evals.py
+  - tests/test_model_pricing.py
   - benchmarks/harness/panel.py
   - defaults/models.py
   - benchmarks/harness/judge.py
@@ -163,6 +168,26 @@ This is paid and human-gated. It never runs on CI (ADR-0002).
 - `tests/test_benchmarks_judge.py`, a consumer-seam test: `_send_judge_prompt` for `gpt-6.1-sol` and `claude-opus-5-5` reaches the SDK with low effort, no `temperature`, and a token cap of at least 4096.
 - Workflow review check: `yaml.safe_load` parses `.github/workflows/noise-floor-recalibration.yml` (the `main` version fails at line 58). The archive step's `if:` runs on drift.
 - Run review check: each benchmark report's "Skipped panel candidates" section shows who voted. With both keys, only `gpt-6-luna` should be skipped (panel cap). With the Anthropic key missing, all three Claude judges are skipped (`no anthropic api key`).
+
+## Amendment 2026-12-23 — Default judge for pytest evals
+
+Max selected `gpt-6.2-sol` as the first choice in `evals/judge.py`. The
+Anthropic fallback and explicit `EVAL_JUDGE_MODELS` overrides remain available.
+This decision leaves the legacy `DEFAULT_ROSTER`, its baselines and the
+engine role models unchanged.
+
+On the initial 38 examples Astra agreed with 38 labels and Sol with 37.
+Sol sometimes rejected a senator who handed out alms at the temple because
+the role specifically placed him in its plaza. With the plaza stated in the
+biography, both judges agreed on both repeats. Keep that detail explicit
+and preserve the hard negative that contradicts the senator's social role.
+
+Sol's standard [input and output rates](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
+are $2 and $10 per million tokens, one fifth of [Astra's](https://developers.openai.com/api/docs/models/gpt-6-astra).
+Use Sol for routine runs and keep Astra selectable for independent checks.
+The client sends Sol `reasoning_effort=low` and omits temperature.
+Verify selection, request fields and pricing offline. Check changes to the
+judge against `pytest evals -m eval_calibration` with approval for API costs.
 
 ## Related files
 

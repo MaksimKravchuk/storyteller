@@ -10,6 +10,7 @@ import pytest
 
 from cast.npc import dice
 from cast.schemas.turn_outputs import TurnOutputs
+from config import Config
 from evals import judge, runner
 from models.game_state import GameState
 
@@ -17,6 +18,16 @@ pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
     allure.feature("Benchmark harness"),
 ]
+
+
+@allure.story("Judge selection")
+@allure.title("Sol 6.2 is the default judge and explicit Astra selection still works")
+def test_default_eval_judge(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(judge.ENV_JUDGE_MODELS, raising=False)
+    cfg = Config(openai_api_key="test", anthropic_api_key="test")
+    assert [model.model_id for model, _ in judge.resolve_judges(cfg)] == ["gpt-6.2-sol"]
+    monkeypatch.setenv(judge.ENV_JUDGE_MODELS, "gpt-6-astra")
+    assert [model.model_id for model, _ in judge.resolve_judges(cfg)] == ["gpt-6-astra"]
 
 
 @allure.story("Quote verification")
