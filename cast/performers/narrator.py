@@ -18,7 +18,6 @@ from prompts.narrator_prompts import get_narrator_prompts
 if TYPE_CHECKING:
     from models.scene import Scene
 
-_HISTORY_PREVIEW_CHARS = 200
 _NARRATION_MAX_TOKENS = 450
 _KEY_COMPLETED_EVENTS = "completed_events"
 _KEY_WAIT_CONTEXT_LINES = "wait_context_lines"
@@ -181,14 +180,14 @@ class Narrator(BasePerformer):
 
         self.set_context(**_build_narrator_context_kwargs(game_state, self._language, is_new_scene))
 
-        raw_parts = self._build_raw_parts(input_data, game_state, context.get("scene_history", []), is_new_scene)
+        raw_parts = self._build_raw_parts(input_data, game_state)
 
         await turn_stream.emit_stage("narrating")
         with turn_stream.muted(not context.get("stream_live", True)):
             narrated = await self._send(
                 self._narrate_template.render(
                     **self._build_narration_kwargs(
-                        context.get("player_action", ""),
+                        context,
                         "\n".join(raw_parts) if raw_parts else self._labels.no_scene_data,
                         is_new_scene,
                         input_data,
@@ -202,14 +201,9 @@ class Narrator(BasePerformer):
         self,
         input_data: TurnOutputs,
         game_state: Any,
-        scene_history: list[dict],
-        is_new_scene: bool,
     ) -> list[str]:
         """Assemble the raw material parts for narration."""
         raw_parts: list[str] = []
-
-        if scene_history and not is_new_scene:
-            self._append_history_parts(raw_parts, scene_history)
 
         if input_data.scene is None:
             # CONTINUATION turns have no SceneBuilder-merged points_of_interest,
@@ -252,16 +246,16 @@ class Narrator(BasePerformer):
             raw_parts.append(labels.meanwhile.format(actor_label, npc_turn.action))
         raw_parts.extend(labels.someone_departs.format(line) for line in input_data.npc_departures)
 
-    def _append_history_parts(self, raw_parts: list[str], scene_history: list[dict]) -> None:
-        """Append scene history summary to raw_parts."""
+    def _format_history(self, scene_history: list[dict]) -> str:
+        """Keep the Director's bounded summaries intact, including outcomes at the end of a turn."""
         lines = [
             self._labels.scene_history_player_line.format(
                 entry["player_action"],
-                entry.get("response_summary", "")[:_HISTORY_PREVIEW_CHARS],
+                entry.get("response_summary", ""),
             )
             for entry in scene_history
         ]
-        raw_parts.append(self._labels.scene_history_heading.format("\n".join(lines)))
+        return "\n".join(lines)
 
     def _append_scene_parts(self, raw_parts: list[str], scene: Scene, game_state: Any) -> None:
         """Append scene description parts to raw_parts."""
@@ -278,17 +272,19 @@ class Narrator(BasePerformer):
 
     def _build_narration_kwargs(
         self,
-        player_action: str,
+        context: dict,
         raw_material: str,
         is_new_scene: bool,
         input_data: TurnOutputs,
     ) -> dict[str, str]:
         """Build keyword arguments for the narration prompt template."""
         kwargs: dict[str, str] = {
-            "player_action": player_action,
+            "player_action": context.get("player_action", ""),
             "raw_material": raw_material,
             "scene_type": "NEW_SCENE" if is_new_scene else "CONTINUATION",
         }
+        if not is_new_scene and context.get("scene_history"):
+            kwargs["scene_history"] = self._format_history(context["scene_history"])
         if input_data.completed_events:
             kwargs[_KEY_COMPLETED_EVENTS] = "\n".join(f"- {ev}" for ev in input_data.completed_events)
         if input_data.wait_context is not None:

@@ -24,6 +24,7 @@ class AI_MODELS:
 
     gpt6_astra = ModelConfig(provider=PROVIDER_OPENAI, model_id="gpt-6-astra")
     gpt6_1_sol = ModelConfig(provider=PROVIDER_OPENAI, model_id="gpt-6.1-sol")
+    gpt6_2_sol = ModelConfig(provider=PROVIDER_OPENAI, model_id="gpt-6.2-sol")
     gpt6_luna = ModelConfig(provider=PROVIDER_OPENAI, model_id="gpt-6-luna")
     gpt5_4 = ModelConfig(provider=PROVIDER_OPENAI, model_id="gpt-5.4")
     gpt5_4_mini = ModelConfig(provider=PROVIDER_OPENAI, model_id="gpt-5.4-mini")

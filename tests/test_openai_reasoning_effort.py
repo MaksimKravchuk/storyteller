@@ -58,7 +58,7 @@ async def test_default_role_model_pins_reasoning_none_on_wire() -> None:
 
 
 @allure.title("Reasoning-only GPT-6 models get reasoning_effort=low and no temperature, which they reject")
-@pytest.mark.parametrize("model", ["gpt-6-astra", "gpt-6.1-sol"])
+@pytest.mark.parametrize("model", ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol"])
 async def test_reasoning_only_models_send_low_effort_without_temperature(model: str) -> None:
     _, create_mock = await openai_send(model, temperature=0.2)
     kwargs = create_mock.call_args.kwargs

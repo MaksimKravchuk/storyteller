@@ -37,6 +37,7 @@ class CallCost:
 DEFAULT_MODEL_PRICES = MappingProxyType(
     {
         "gpt-6-luna": ModelPrice(Decimal("0.100"), Decimal("0.500")),
+        "gpt-6.2-sol": ModelPrice(Decimal("2.000"), Decimal("10.000")),
         "gpt-5.4-mini": ModelPrice(Decimal("0.750"), Decimal("4.500")),
         "gpt-5.4-nano": ModelPrice(Decimal("0.200"), Decimal("1.250")),
         # Poster illustrations (ADR-0020): text-prompt tokens in, image tokens out.

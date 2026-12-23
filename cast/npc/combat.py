@@ -154,22 +154,23 @@ def apply_contest_aftermath(
     game_state: GameState,
     memory_manager: MemoryManager | None,
     location_id: UUID | None = None,
-) -> None:
+) -> CombatEvent | None:
     """Predict the dice outcome, persist the combat memory, then commit it.
 
     Memory is written *before* the target mutates, so a write failure leaves no body without a memory.
     """
     predicted = predict_contest_outcome(contest_roll)
     if predicted is None:
-        return
+        return None
     actor, target = combatants
+    event = CombatEvent(
+        actor=actor,
+        target=target,
+        new_value=predicted.new_value,
+        kind=predicted.kind,
+        location_id=location_id,
+    )
     if memory_manager is not None:
-        event = CombatEvent(
-            actor=actor,
-            target=target,
-            new_value=predicted.new_value,
-            kind=predicted.kind,
-            location_id=location_id,
-        )
         persist_combat_memory(memory_manager, event, game_state)
     commit_outcome(actor, target, predicted, game_state.turn_count)
+    return event

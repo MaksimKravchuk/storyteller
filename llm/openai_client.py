@@ -28,7 +28,7 @@ _REQUEST_TIMEOUT_S = 120
 # function calling, which every performer relies on (ADR-0018).
 _REASONING_NONE_MODEL_PREFIXES = ("gpt-6-luna",)
 # Models that reject ``none``; ``low`` is the closest to no reasoning (ADR-0019).
-_REASONING_LOW_MODEL_PREFIXES = ("gpt-6-astra", "gpt-6.1-sol")
+_REASONING_LOW_MODEL_PREFIXES = ("gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol")
 
 
 async def _call_with_retry(create: Callable[[], Awaitable[Any]]) -> Any:

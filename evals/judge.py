@@ -16,7 +16,7 @@ from llm.factory import create_llm_client
 from llm.message import Message, OutputFormat, Role
 
 # Default single-judge fallback order: OpenAI first so one subscription covers engine + judge.
-DEFAULT_JUDGES: tuple[ModelConfig, ...] = (AI_MODELS.gpt6_astra, AI_MODELS.claude_sonnet)
+DEFAULT_JUDGES: tuple[ModelConfig, ...] = (AI_MODELS.gpt6_2_sol, AI_MODELS.claude_sonnet)
 ENV_JUDGE_MODELS = "EVAL_JUDGE_MODELS"
 # Thinking/reasoning judges spend output tokens before emitting the verdict JSON (ADR-0019).
 JUDGE_MAX_TOKENS = 4096
@@ -131,7 +131,7 @@ def parse_vote(
     *,
     speaker: str | None = None,
 ) -> Vote:
-    """Parse one judge reply and downgrade YES to NO when its quote fails verification."""
+    """Reject an unverified YES as a judge error so it cannot count as a NO vote."""
     payload = _extract_json(raw_reply)
     if payload is None:
         return Vote(model_id=model_id, verdict=VERDICT_ERROR, reasoning="unparseable JSON")
@@ -141,7 +141,7 @@ def parse_vote(
     quote = str(payload.get("quote") or "").strip()
     reasoning = str(payload.get("reasoning") or "").strip()
     if verdict == VERDICT_YES and not quote_matches(quote, allowed_corpus, speaker=speaker):
-        verdict = VERDICT_NO
+        verdict = VERDICT_ERROR
         reasoning = "{0} (quote not verified)".format(reasoning).strip()
     return Vote(model_id=model_id, verdict=verdict, quote=quote, reasoning=reasoning)
 

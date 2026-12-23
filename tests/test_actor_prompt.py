@@ -379,6 +379,21 @@ def _npc_with_goal(kind: GoalKind) -> NPCCard:
 class TestGoalCoachingReachesPromptBody:
     """Consumer seam: the selected coaching renders into the goal section body."""
 
+    @allure.title("A first friendly approach is explicit and respects a refusal")
+    @pytest.mark.parametrize(
+        ("language", "opening", "boundary"),
+        [
+            ("English", "brief greeting", "respect a refusal"),
+            ("Russian", "короткого приветствия", "уважай отказ"),
+        ],
+    )
+    def test_first_contact(self, language: str, opening: str, boundary: str) -> None:
+        npc = _npc_with_goal(GoalKind.BEFRIEND)
+        goal_vars = goal_prompt_vars(npc, "Livia", language)
+        assert goal_vars is not None
+        rendered = get_actor_prompts(language).system_action.render(**goal_vars)
+        assert_markers(rendered, ("Livia", opening, boundary, "TALK"))
+
     @allure.title("A social-kind goal renders social coaching, not combat coaching")
     def test_social_goal_renders_social_coaching(self) -> None:
         npc = _npc_with_goal(GoalKind.BEFRIEND)

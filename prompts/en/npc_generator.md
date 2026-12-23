@@ -27,7 +27,7 @@ Create an NPC: {npc_request}
 Output ONLY valid JSON with these fields:
 {{
   "name": "A historically appropriate name",
-  "biography": "2-3 sentences of backstory",
+  "biography": "2-3 sentences of backstory. Preserve the role's defining facts, including the exact place and purpose when specified. Keep both the named landmark and the particular spot there.",
   "appearance": "Physical description, clothing, distinguishing features",
   "short_descriptor": "One visible-features phrase a stranger would notice at a glance (≤80 chars). Must NOT include the NPC's name or occupation title. Example: 'a stocky woman in a bloodstained apron'.",
   "occupation": "Their trade or role",

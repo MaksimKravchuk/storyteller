@@ -31,6 +31,7 @@ def test_checked_in_openai_prices_match_published_rates() -> None:
     cfg = Config()
 
     assert price_for_model("gpt-6-luna", cfg) == ModelPrice(Decimal("0.10"), Decimal("0.50"))
+    assert price_for_model("gpt-6.2-sol", cfg) == ModelPrice(Decimal("2.00"), Decimal("10.00"))
     assert price_for_model("gpt-5.4-mini", cfg) == ModelPrice(Decimal("0.75"), Decimal("4.50"))
     assert price_for_model("gpt-5.4-nano", cfg) == ModelPrice(Decimal("0.20"), Decimal("1.25"))
 

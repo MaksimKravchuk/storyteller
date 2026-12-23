@@ -88,14 +88,15 @@ def resolve_one_aftermath(
     aftermath: ActionAftermath,
     game_state: GameState,
     memory_manager: Any,
-) -> None:
+) -> npc_combat.CombatEvent | None:
     """Apply the contest outcome, then advance the goal.
 
     A memory-write failure leaves the target untouched and the goal unadvanced.
     """
     target = npc_common.find_npc_by_name(aftermath.target_name, game_state)
+    event = None
     if target is not None:
-        npc_combat.apply_contest_aftermath(
+        event = npc_combat.apply_contest_aftermath(
             (aftermath.actor, target),
             aftermath.contest_roll,
             game_state,
@@ -105,18 +106,21 @@ def resolve_one_aftermath(
     if target is not None:
         maybe_complete_kill_goal(aftermath.actor, target, game_state)
     npc_goals.maybe_complete_social_goal(aftermath.actor, game_state)
+    return event
 
 
 def resolve_actions_aftermath(
     actions: list[NPCAction],
     game_state: GameState,
     memory_manager: Any,
-) -> None:
-    """Run the aftermath pipeline once per action, in order (a later attacker sees an earlier kill)."""
+) -> list[tuple[NPCAction, npc_combat.CombatEvent | None]]:
+    """Pair each action with its committed outcome in order, so later attackers see earlier kills."""
+    resolved = []
     for action in actions:
         aftermath = build_aftermath(action, game_state)
-        if aftermath is not None:
-            resolve_one_aftermath(aftermath, game_state, memory_manager)
+        event = None if aftermath is None else resolve_one_aftermath(aftermath, game_state, memory_manager)
+        resolved.append((action, event))
+    return resolved
 
 
 # Status names the Chronicler may emit.
