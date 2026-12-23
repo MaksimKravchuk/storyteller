@@ -69,12 +69,11 @@ async def _execute_npc_dialogue(
         game_state.game_clock,
         turn=game_state.turn_count,
     )
-    result_entry = await dlg_helpers.actor_reply_entry(
-        actor,
-        npc,
-        "Player is addressing you, {0}.\nPlayer action: {1}".format(npc.name, action_text),
-        game_state,
-    )
+    prompt = ["Player is addressing you, {0}.".format(npc.name)]
+    if game_state.player.appearance:
+        prompt.append("Player appearance: {0}".format(game_state.player.appearance))
+    prompt.append("Player action: {0}".format(action_text))
+    result_entry = await dlg_helpers.actor_reply_entry(actor, npc, "\n".join(prompt), game_state)
     if contest_roll:
         actor_total = "{0}+{1}".format(contest_roll.actor_roll, contest_roll.actor_bonus)
         target_total = "{0}+{1}".format(contest_roll.target_roll, contest_roll.target_bonus)

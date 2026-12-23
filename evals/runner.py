@@ -1,11 +1,10 @@
 """Lightweight engine driver for pytest evals."""
 
-from __future__ import annotations
-
 from collections.abc import Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
 from typing import Any, Callable
+from uuid import UUID
 
 from cast.npc import dice
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
@@ -22,6 +21,13 @@ class Turn:
     player_action: str
     narration: str
     outputs: TurnOutputs
+
+    def answered_by(self, npc_uuid: UUID) -> bool:
+        """Require a non-empty response from the intended character."""
+        for entry in self.outputs.dialogue:
+            if entry.npc_uuid == npc_uuid and entry.response.strip():
+                return True
+        return False
 
 
 class _NarratorTap:
@@ -72,7 +78,9 @@ async def _boot_engine(
 
 async def _play_turn(engine: GameEngine, tap: _NarratorTap, turn_index: int, action: str) -> Turn:
     narration = await engine.process_action(action)
-    outputs = tap.outputs.pop(0) if tap.outputs else TurnOutputs()
+    if not tap.outputs or not narration.strip():
+        raise RuntimeError("No narration for turn {0} ({1!r}): {2}".format(turn_index, action, narration))
+    outputs = tap.outputs.pop(0)
     return Turn(index=turn_index, player_action=action, narration=narration, outputs=outputs)
 
 

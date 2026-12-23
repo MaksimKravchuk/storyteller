@@ -1,20 +1,19 @@
 """Unit tests for the off-scene NPC goal ticker."""
 
-from __future__ import annotations
-
 from unittest.mock import patch
 
 import allure
 import pytest
 
-from cast.npc.dice import ContestOutcome
 from cast.npc.background_tick import NPCBackgroundTicker
+from cast.npc.dice import ContestOutcome, set_dice_seed_base
 from models.goal import Goal, GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.location import Location
 from models.npc_card import NPCCard
+from models.relationship import RelationshipKind
 from models.scene import Scene, SceneNPC
-from tests._cast_helpers import contest_roll, make_uuid
 from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_state, seed_kill_thread
+from tests._cast_helpers import contest_roll, make_uuid, memory_manager_with_stub_llm
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-scene goal pursuit")]
 
@@ -135,6 +134,45 @@ class TestNPCBackgroundTicker:
         assert actor.life_goal.last_outcome is None  # KILL never stamps last_outcome
         assert target.physical_status == "healthy"
         assert memory.calls == []
+
+    @allure.story("Off-scene grudge")
+    @allure.title("An off-scene attack leaves a memory and only survivors form a grudge")
+    @pytest.mark.parametrize(("seed", "action", "status"), [(17, "attacked", "wounded"), (5, "killed", "dead")])
+    def test_off_scene_grudge_and_memory(self, seed: int, action: str, status: str) -> None:
+        state, actor, target, _ = make_actor_target_state()
+        actor.attributes["combat_skill"] = 6
+        target.attributes["combat_skill"] = 5
+        actor.life_goal = Goal(kind=GoalKind.KILL, description="kill Marcus", target_uuid=target.uuid)
+        backroom = _move_actor_offscene(state, actor, target)
+        baseline_ids = {node.uuid for node in state.knowledge_graph.all_nodes()}
+        ticker = NPCBackgroundTicker(state, memory_manager_with_stub_llm(state.knowledge_graph))
+
+        set_dice_seed_base(seed)
+        try:
+            ticker.tick(hours_advanced=8.0)
+        finally:
+            set_dice_seed_base(None)
+
+        new_nodes = [node for node in state.knowledge_graph.all_nodes() if node.uuid not in baseline_ids]
+        expected_slots = (actor.uuid, target.name, action, status, backroom.uuid)
+        assert any(
+            (node.subject_id, node.object, node.action, node.outcome, node.location_id) == expected_slots
+            for node in new_nodes
+        )
+        assert target.physical_status == status
+        if status == "dead":
+            assert target.relationships == []
+            assert target.life_goal is None
+            assert actor.life_goal.status is GoalStatus.COMPLETED
+            return
+        assert target.hostility_level == 0  # ADR-0024: never touches player-directed hostility
+        assert any(
+            rel.target_uuid == str(actor.uuid) and rel.kind is RelationshipKind.ENEMY and rel.intensity <= -2
+            for rel in target.relationships
+        )
+        assert target.life_goal is not None
+        assert target.life_goal.kind is GoalKind.KILL
+        assert target.life_goal.target_uuid == actor.uuid
 
 
 class TestOffSceneNonKillResolvers:

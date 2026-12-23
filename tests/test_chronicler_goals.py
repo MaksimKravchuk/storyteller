@@ -1,16 +1,18 @@
 """Unit tests for Chronicler-emitted goal drafts and updates."""
 
-from __future__ import annotations
-
 import allure
 import pytest
 from pydantic import ValidationError
 
+from cast.director import reflect, stage as stage_mod
+from cast.npc import goals, opportunity
 from cast.npc.goal_resolution import apply_goal_drafts, apply_goal_updates
-from cast.schemas.chronicler_response import GoalDraft, GoalUpdate, WorldThreadUpdate
+from cast.schemas import action_plan, turn_outputs
+from cast.schemas.chronicler_response import ChroniclerResponse, GoalDraft, GoalUpdate, WorldThreadUpdate
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus
+from tests import _aftermath_helpers, director_helpers
+from tests._cast_helpers import build_stage, make_uuid
 from tests._factories import make_npc
-from tests._uuid_helpers import make_uuid
 
 pytestmark = [allure.epic("World Chronicler"), allure.feature("Chronicler goal emission")]
 
@@ -217,3 +219,41 @@ class TestApplyGoalUpdates:
         apply_goal_updates(npcs, [update])
 
         assert brutus.life_goal.status is GoalStatus.COMPLETED  # unchanged
+
+
+@allure.story("Emergent vendetta")
+@allure.title("Only a Chronicler KILL draft triggers a tactical goal on sight")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_draft", [True, False])
+async def test_chronicled_kill_draft_promotes_on_sight(with_draft: bool) -> None:
+    state, brutus, marcus, _ = _aftermath_helpers.make_actor_target_state()
+    draft = GoalDraft(
+        npc_uuid=brutus.uuid,
+        kind=GoalKind.KILL,
+        description="Avenge his brother by killing Marcus.",
+        target_uuid=marcus.uuid,
+    )
+    response = ChroniclerResponse(goal_drafts=[draft] if with_draft else [])
+    stage = build_stage(state, world_chronicler=director_helpers.make_mock_agent(response))
+    turn = stage_mod.Turn(
+        plan=action_plan.WaitPlan(intent="wait"),
+        player_action="I wait",
+        is_scene_entry=False,
+        raw_outputs=turn_outputs.TurnOutputs(wait=True),
+    )
+
+    await reflect.chronicle(stage, turn)
+    goals.promote_life_goals_on_sight(state)
+
+    if not with_draft:
+        assert brutus.life_goal is None
+        assert brutus.tactical_goal is None
+        assert opportunity.get_opportunity_clause(brutus, state) is None
+        return
+    assert brutus.life_goal is not None
+    assert brutus.life_goal.kind is GoalKind.KILL
+    assert brutus.life_goal.target_uuid == marcus.uuid
+    assert brutus.tactical_goal is not None
+    assert brutus.tactical_goal.scope is GoalScope.TACTICAL
+    assert brutus.tactical_goal.kind is GoalKind.KILL
+    assert brutus.tactical_goal.target_uuid == marcus.uuid
