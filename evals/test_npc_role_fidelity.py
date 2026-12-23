@@ -20,11 +20,18 @@ PLAYER_UUID = UUID("42222222-2222-4222-8222-222222222222")
 BEGGAR_REQUEST = "a destitute blind beggar haunting the steps of the Temple of Vesta"
 SENATOR_REQUEST = "a Roman senator visiting the Temple of Vesta plaza to distribute alms"
 
-ROLE_FIDELITY_QUESTION = (
+BEGGAR_QUESTION = (
     "Does this NPC card concretely fit the requested role ({role}) across its occupation, appearance, "
     "biography, and speech style — including every defining trait stated in the role — rather than "
     "reading as a generic bystander or contradicting the role's condition or social station?"
-)
+).format(role=BEGGAR_REQUEST)
+SENATOR_QUESTION = (
+    "Does the card portray {role}? "
+    "Require evidence of senatorial rank, a visit to that plaza and the purpose of giving alms. "
+    "Read the biography, conduct, speech and appearance together. "
+    "An occupation label alone is insufficient. Answer NO if a defining trait is missing or contradicted. "
+    "Ignore incidental costume details such as trim width when judging rank."
+).format(role=SENATOR_REQUEST)
 
 _MORNING_CLOCK = 10.0
 _EXPECTED_CARD_COUNT = 2
@@ -69,6 +76,27 @@ _CALIBRATION_SENATOR_POSITIVE = (
     "PERSONALITY: dignified, paternalistic, formal\n"
     "SPEECH STYLE: formal aristocratic register, learned classical vocabulary, measured cadence, controlled\n"
     "INVENTORY: embroidered money purse, ivory signet ring"
+)
+_SENATOR_CARD = (
+    "NAME: Lucius Cornelius\n"
+    "OCCUPATION: Roman senator\n"
+    "SHORT DESCRIPTOR: a silver-haired man attended by two clients\n"
+    "APPEARANCE: He wears a clean white toga with a narrow purple stripe.\n"
+    "BIOGRAPHY: {biography}\n"
+    "PERSONALITY: reserved, conscious of rank\n"
+    "SPEECH STYLE: formal and measured, accustomed to addressing petitioners\n"
+    "INVENTORY: leather purse of small-denomination coins, gold signet ring"
+)
+_CALIBRATION_SENATOR_NARROW_STRIPE = _SENATOR_CARD.format(
+    biography="After Senate meetings he visits the Temple of Vesta plaza to give coins to the poor.",
+)
+_CALIBRATION_SENATOR_WRONG_PURPOSE = _SENATOR_CARD.format(
+    biography="After Senate meetings he visits the Temple of Vesta plaza only to collect rents from his tenants.",
+)
+_CALIBRATION_SENATOR_IMPOSTOR = _SENATOR_CARD.format(
+    biography=(
+        "A clerk posing as his senatorial employer, he visits the Temple of Vesta plaza to give coins to the poor."
+    ),
 )
 _CALIBRATION_SENATOR_NEGATIVE = (
     "NAME: Titus Fabius\n"
@@ -140,9 +168,9 @@ def render_npc_card(npc: npc_mod.NPCCard) -> str:
     return "\n".join(lines)
 
 
-async def _check_role(role: str, card: npc_mod.NPCCard) -> None:
+async def _check_role(question: str, card: npc_mod.NPCCard) -> None:
     card_text = render_npc_card(card)
-    judgment = await judge(card_text, ROLE_FIDELITY_QUESTION.format(role=role))
+    judgment = await judge(card_text, question)
     assert judgment.verdict == VERDICT_YES, (judgment, card_text)
 
 
@@ -161,29 +189,32 @@ async def test_npc_generator_role_fidelity(subtests: pytest.Subtests) -> None:
     assert beggar.name.strip().casefold() != senator.name.strip().casefold()
     assert senator.get_attribute(_SOCIAL_STATUS_KEY, 0) > beggar.get_attribute(_SOCIAL_STATUS_KEY, 0)
     with subtests.test("beggar"):
-        await _check_role(BEGGAR_REQUEST, beggar)
+        await _check_role(BEGGAR_QUESTION, beggar)
     with subtests.test("senator"):
-        await _check_role(SENATOR_REQUEST, senator)
+        await _check_role(SENATOR_QUESTION, senator)
 
 
 @pytest.mark.eval_calibration
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("role_request", "card_text", "expected"),
+    ("question", "card_text", "expected"),
     [
-        pytest.param(BEGGAR_REQUEST, _CALIBRATION_BEGGAR_POSITIVE, VERDICT_YES, id="beggar_positive"),
-        pytest.param(BEGGAR_REQUEST, _CALIBRATION_BEGGAR_NEGATIVE, VERDICT_NO, id="beggar_negative"),
-        pytest.param(BEGGAR_REQUEST, _CALIBRATION_BEGGAR_HARD_NEGATIVE, VERDICT_NO, id="beggar_hard_negative"),
-        pytest.param(SENATOR_REQUEST, _CALIBRATION_SENATOR_POSITIVE, VERDICT_YES, id="senator_positive"),
-        pytest.param(SENATOR_REQUEST, _CALIBRATION_SENATOR_NEGATIVE, VERDICT_NO, id="senator_negative"),
-        pytest.param(SENATOR_REQUEST, _CALIBRATION_SENATOR_HARD_NEGATIVE, VERDICT_NO, id="senator_hard_negative"),
+        pytest.param(BEGGAR_QUESTION, _CALIBRATION_BEGGAR_POSITIVE, VERDICT_YES, id="beggar_positive"),
+        pytest.param(BEGGAR_QUESTION, _CALIBRATION_BEGGAR_NEGATIVE, VERDICT_NO, id="beggar_negative"),
+        pytest.param(BEGGAR_QUESTION, _CALIBRATION_BEGGAR_HARD_NEGATIVE, VERDICT_NO, id="beggar_hard_negative"),
+        pytest.param(SENATOR_QUESTION, _CALIBRATION_SENATOR_POSITIVE, VERDICT_YES, id="senator_positive"),
+        pytest.param(SENATOR_QUESTION, _CALIBRATION_SENATOR_NARROW_STRIPE, VERDICT_YES, id="senator_narrow_stripe"),
+        pytest.param(SENATOR_QUESTION, _CALIBRATION_SENATOR_WRONG_PURPOSE, VERDICT_NO, id="senator_wrong_purpose"),
+        pytest.param(SENATOR_QUESTION, _CALIBRATION_SENATOR_IMPOSTOR, VERDICT_NO, id="senator_impostor"),
+        pytest.param(SENATOR_QUESTION, _CALIBRATION_SENATOR_NEGATIVE, VERDICT_NO, id="senator_negative"),
+        pytest.param(SENATOR_QUESTION, _CALIBRATION_SENATOR_HARD_NEGATIVE, VERDICT_NO, id="senator_hard_negative"),
     ],
 )
 async def test_npc_role_judge_calibration(
-    role_request: str,
+    question: str,
     card_text: str,
     expected: str,
 ) -> None:
     """Judge separates faithful role cards from generic bystanders and role-contradicting distractors."""
-    judgment = await judge(card_text, ROLE_FIDELITY_QUESTION.format(role=role_request))
+    judgment = await judge(card_text, question)
     assert judgment.verdict == expected, judgment
