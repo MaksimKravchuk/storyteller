@@ -1,1 +1,1 @@
-{"id":"278de848cd73b15493d32bdea828af30","fullName":"tests.test_known_npcs.TestKnownNamesForPlayer#test_unknown_without_descriptor","name":"Unknown NPC without a descriptor falls back to the SceneNPC role","status":"passed","testResultsByEnv":{"default":"58fb8d67ebc75e046eb2f9497044bf7a"}}
+{"id":"278de848cd73b15493d32bdea828af30","fullName":"tests.test_known_npcs.TestKnownNamesForPlayer#test_unknown_without_descriptor","name":"Unknown NPC without a descriptor falls back to the SceneNPC role","status":"passed","testResultsByEnv":{"default":"b7f889388392600d4e4cc57348e4fa5d"}}

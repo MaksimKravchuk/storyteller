@@ -1,1 +1,1 @@
-{"id":"cdc3037e44413c22dd638d38602b56d3","fullName":"tests.test_benchmarks_baselines.TestAutoCompareExit#test_non_regression_returns_0","name":"auto-compare returns 0 on no_baseline","status":"passed","testResultsByEnv":{"default":"5aa1ec872f89651f77155752da5e59ae"}}
+{"id":"cdc3037e44413c22dd638d38602b56d3","fullName":"tests.test_benchmarks_baselines.TestAutoCompareExit#test_non_regression_returns_0","name":"auto-compare returns 0 on noise","status":"passed","testResultsByEnv":{"default":"17f3a51d458475da61437d7f663f7a67"}}

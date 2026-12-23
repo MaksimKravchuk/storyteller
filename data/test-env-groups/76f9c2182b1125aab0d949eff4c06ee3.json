@@ -1,1 +1,1 @@
-{"id":"76f9c2182b1125aab0d949eff4c06ee3","fullName":"tests.test_entity_markup.TestToHtml#test_renders","name":"Generic HTML renderer turns Markdown '' into ''","status":"passed","testResultsByEnv":{"default":"4e5c9cdb6277c5fb28149e5fa24f7a67"}}
+{"id":"76f9c2182b1125aab0d949eff4c06ee3","fullName":"tests.test_entity_markup.TestToHtml#test_renders","name":"Generic HTML renderer turns Markdown '**x** *y*' into '<p><strong>x</strong> <em>y</em></p>'","status":"passed","testResultsByEnv":{"default":"4c8232a5fb16150073e077fa08dd6c9c"}}

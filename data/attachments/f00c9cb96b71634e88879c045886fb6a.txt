@@ -1,0 +1,4 @@
+2026-12-23 23:55:31.248 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:31.253 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: GET http://testserver/ "HTTP/1.1 200 OK"
+2026-12-23 23:55:31.254 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:31.258 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: GET http://testserver/static/app.js "HTTP/1.1 200 OK"

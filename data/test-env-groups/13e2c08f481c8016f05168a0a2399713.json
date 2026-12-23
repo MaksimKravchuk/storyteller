@@ -1,1 +1,1 @@
-{"id":"13e2c08f481c8016f05168a0a2399713","fullName":"tests.test_log_scrubbing.TestScrubSecretsPatterns#test_openai_key_pattern","name":"scrub_secrets replaces an ``sk-`` OpenAI-style API key inline","status":"passed","testResultsByEnv":{"default":"41ad119677cf80d6aabf05325d742d26"}}
+{"id":"13e2c08f481c8016f05168a0a2399713","fullName":"tests.test_log_scrubbing.TestScrubSecretsPatterns#test_openai_key_pattern","name":"scrub_secrets replaces an ``sk-`` OpenAI-style API key inline","status":"passed","testResultsByEnv":{"default":"c7ba442eea3dfc07c2ace86821059835"}}

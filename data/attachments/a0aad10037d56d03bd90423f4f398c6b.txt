@@ -1,2 +1,0 @@
-2026-12-20 01:42:01.464 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-20 01:42:01.472 | INFO     | cast.performers.base:_record_llm_call:89 - LLM | agent=Director model=gpt-test parent=None | prompt_tokens=None completion_tokens=None duration_ms=0

@@ -1,1 +1,1 @@
-{"id":"85dc9d9c835517f6763538ac53e1102b","fullName":"tests.test_benchmarks_compare#test_format_report","name":"format_report renders the empty-current placeholder","status":"passed","testResultsByEnv":{"default":"e1475574b72b64fa8179c9e63ead6033"}}
+{"id":"85dc9d9c835517f6763538ac53e1102b","fullName":"tests.test_benchmarks_compare#test_format_report","name":"format_report separates the previous and current blockquotes with blank lines","status":"passed","testResultsByEnv":{"default":"3edc0d2744edb3721a87e768494b0b48"}}

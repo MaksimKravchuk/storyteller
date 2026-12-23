@@ -1,0 +1,1 @@
+{"id":"9c86d78065b5e509110cfc446a8c68fe","fullName":"tests.test_evals_combat_guards.TestSentryEscalationPredicates#test_sentry_mood_can_retaliate","name":"sentry_mood_can_retaliate matches moods present in AGGRESSION_THRESHOLDS","status":"passed","testResultsByEnv":{"default":"91a6c6ef6a145641e1f072eb4642cc11"}}

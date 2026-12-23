@@ -1,0 +1,2 @@
+2026-12-23 23:55:23.946 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:23.953 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector

@@ -1,1 +1,1 @@
-{"id":"14b8566cdd9f629baad70696df4c2039","fullName":"tests.test_safety_moderator#test_exempt_category_is_never_a_violation","name":"An exempt category never counts as a violation, whatever its severity","status":"passed","testResultsByEnv":{"default":"38d2985c9f5fcfa8380d7019899ca1d5"}}
+{"id":"14b8566cdd9f629baad70696df4c2039","fullName":"tests.test_safety_moderator#test_exempt_category_is_never_a_violation","name":"An exempt category never counts as a violation, whatever its severity","status":"passed","testResultsByEnv":{"default":"b1edfc1b5737117e6b4891d8662b01b6"}}

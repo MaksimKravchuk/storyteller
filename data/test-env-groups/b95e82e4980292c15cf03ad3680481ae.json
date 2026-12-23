@@ -1,1 +1,1 @@
-{"id":"b95e82e4980292c15cf03ad3680481ae","fullName":"tests.test_npc_turn.TestBuildTurnPromptTacticalClause#test_tactical_clause","name":"Peaceful peer sees no TACTICAL CHOICE clause","status":"passed","testResultsByEnv":{"default":"572ea45de75755a0c42857ab60381837"}}
+{"id":"b95e82e4980292c15cf03ad3680481ae","fullName":"tests.test_npc_turn.TestBuildTurnPromptTacticalClause#test_tactical_clause","name":"Peaceful peer sees no TACTICAL CHOICE clause","status":"passed","testResultsByEnv":{"default":"799c5e03ed3e1ed03dbc3fd9754e7906"}}

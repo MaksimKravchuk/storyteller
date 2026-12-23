@@ -1,1 +1,0 @@
-2026-12-20 01:42:01.755 | WARNING  | cast.npc.hostility:apply_llm_mood_update:150 - Actor Иван (246b2837-d617-4ddc-a2f2-b8c23f9f6722) emitted unknown mood 'worried'; will be overridden on next hostility bump.

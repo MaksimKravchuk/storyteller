@@ -1,4 +1,0 @@
-2026-12-20 01:42:06.873 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-20 01:42:06.876 | INFO     | cast.performers.base:_record_llm_call:89 - LLM | agent=_JsonPerformer model=test-model parent=None | prompt_tokens=None completion_tokens=None duration_ms=0
-2026-12-20 01:42:06.877 | WARNING  | cast.performers.base:_send_json_strict:207 - Strict structured output returned malformed JSON on attempt 1/2; retrying
-2026-12-20 01:42:06.877 | INFO     | cast.performers.base:_record_llm_call:89 - LLM | agent=_JsonPerformer model=test-model parent=None | prompt_tokens=None completion_tokens=None duration_ms=0

@@ -1,0 +1,1 @@
+{"id":"0266dda7fa27a01e72fbba6f0fc1fb85","fullName":"tests.test_evals_combat_guards.TestSentryEscalationPredicates#test_sentry_escalated","name":"sentry_escalated requires hostility_level >= 6 and three recorded hostile turns","status":"passed","testResultsByEnv":{"default":"11f73ad73572740abfa74e473131128e"}}

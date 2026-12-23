@@ -1,0 +1,1 @@
+2026-12-23 23:55:19.256 | WARNING  | cast.npc.goal_resolution:apply_goal_drafts:152 - Chronicler GoalDraft skipped: npc '70062302-c836-4fd2-9648-21d4baffc5e0' already carries ACTIVE life_goal

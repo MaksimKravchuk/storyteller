@@ -1,0 +1,8 @@
+2026-12-23 23:55:32.596 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:32.609 | INFO     | cast.performers.base:execute:295 - agent=WorldReactor parent=None | start
+2026-12-23 23:55:32.609 | INFO     | cast.performers.base:execute:308 - agent=WorldReactor parent=None | done | duration_ms=0
+2026-12-23 23:55:32.610 | WARNING  | cast.director.world_effects:_persist_delta:89 - _persist_delta: scene.location_id=4b4b5e2f-5b45-46ed-ab1b-644ee4374376 not in game_state.locations; typed channel skipped
+2026-12-23 23:55:32.611 | WARNING  | cast.performers.scene_builder:_current_object_states:133 - SceneBuilder._current_object_states: location_id=4b4b5e2f-5b45-46ed-ab1b-644ee4374376 not in game_state.locations
+2026-12-23 23:55:32.611 | WARNING  | cast.performers.scene_builder:_current_object_states:133 - SceneBuilder._current_object_states: location_id=4b4b5e2f-5b45-46ed-ab1b-644ee4374376 not in game_state.locations
+2026-12-23 23:55:32.612 | WARNING  | cast.performers.scene_builder:_current_object_states:133 - SceneBuilder._current_object_states: location_id=00000000-0000-0000-0000-000000000000 not in game_state.locations
+2026-12-23 23:55:32.613 | WARNING  | cast.performers.scene_builder:_current_object_states:133 - SceneBuilder._current_object_states: location_id=00000000-0000-0000-0000-000000000000 not in game_state.locations

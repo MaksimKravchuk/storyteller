@@ -1,1 +1,0 @@
-2026-12-20 01:42:03.854 | WARNING  | cast.performers.npc_generator:build_life_goal:51 - NPCGenerator: dropping goal of kind 'defend' for role 'guard' (not allowed at creation)

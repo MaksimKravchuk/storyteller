@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Two same-named NPCs with distinct uuids do NOT collapse — keying is by uuid, not name","status":"passed","testResultsByEnv":{"default":"bafc12780e69b42d0da65c002ebc2b5e"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Empty input returns an empty list","status":"passed","testResultsByEnv":{"default":"e290297c43cb785f975cad4800c331cb"}}

@@ -1,0 +1,1 @@
+{"id":"6ccf8ef804b66ac43968ae1cd64d6f33","fullName":"tests.test_npc_combat_narration#test_attack_reaches_narrator","name":"The Narrator receives the committed attack result even when the Actor only describes an approach","status":"passed","testResultsByEnv":{"default":"1af6e4912556d26dab2d065095877598"}}

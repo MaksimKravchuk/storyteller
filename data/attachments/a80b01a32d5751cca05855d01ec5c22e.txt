@@ -1,0 +1,2 @@
+2026-12-23 23:55:18.073 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:18.079 | WARNING  | benchmarks.harness.judge:_log_judge_failure:241 - Benchmark judge openai/gpt-5.4-mini failed during send: RuntimeError: connection refused

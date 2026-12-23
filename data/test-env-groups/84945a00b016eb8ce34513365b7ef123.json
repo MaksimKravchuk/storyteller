@@ -1,1 +1,1 @@
-{"id":"84945a00b016eb8ce34513365b7ef123","fullName":"tests.test_web_api#test_route_rejects_invalid_body","name":"POST /api/games rejects a setting longer than 500 characters with HTTP 422","status":"passed","testResultsByEnv":{"default":"0fcbebec186c3b90ee420e1aa712eace"}}
+{"id":"84945a00b016eb8ce34513365b7ef123","fullName":"tests.test_web_api#test_route_rejects_invalid_body","name":"POST /api/games/{id}/actions rejects an empty action body with HTTP 422","status":"passed","testResultsByEnv":{"default":"e8471840761e7cf8d70238a0dd914e32"}}

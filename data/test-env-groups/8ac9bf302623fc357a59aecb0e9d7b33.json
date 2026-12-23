@@ -1,1 +1,1 @@
-{"id":"8ac9bf302623fc357a59aecb0e9d7b33","fullName":"tests.test_benchmarks_judge#test_quote_matches","name":"quote_matches: rejects a quote that does not appear in the turn text","status":"passed","testResultsByEnv":{"default":"eb5b398307308d9a82014dd43a3667fa"}}
+{"id":"8ac9bf302623fc357a59aecb0e9d7b33","fullName":"tests.test_benchmarks_judge#test_quote_matches","name":"quote_matches: folds em-dashes in the corpus against a judge that used ASCII hyphens","status":"passed","testResultsByEnv":{"default":"7c8f6db3bd8f1271338f4a5d4bf9a0b4"}}

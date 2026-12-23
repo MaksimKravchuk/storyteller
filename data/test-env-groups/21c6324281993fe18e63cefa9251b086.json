@@ -1,1 +1,1 @@
-{"id":"21c6324281993fe18e63cefa9251b086","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_forced_wait_plan","name":"A forced wait plan carries a human-readable intent string","status":"passed","testResultsByEnv":{"default":"3470c2b00d6401fb2a711bfb4cbd4cac"}}
+{"id":"21c6324281993fe18e63cefa9251b086","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_forced_wait_plan","name":"A forced wait plan records the incapacitation reason in its wait_reason field","status":"passed","testResultsByEnv":{"default":"28f505c433c69f85f70ae9d478c5a8d0"}}

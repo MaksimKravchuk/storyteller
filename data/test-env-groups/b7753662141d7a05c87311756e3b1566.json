@@ -1,1 +1,1 @@
-{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'stunned' physical status marks the player as incapacitated","status":"passed","testResultsByEnv":{"default":"a331142b8e1a21962dd3a43ee9401447"}}
+{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'healthy' physical status is not considered incapacitated","status":"passed","testResultsByEnv":{"default":"e229661ee11d27116b4f067828826a9e"}}

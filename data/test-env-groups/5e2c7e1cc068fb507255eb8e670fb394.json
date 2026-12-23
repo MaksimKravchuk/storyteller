@@ -1,1 +1,1 @@
-{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"session_detail route surfaces account_email inside the session sub-dict","status":"passed","testResultsByEnv":{"default":"adda0ddec7feac2b513baa605e71c168"}}
+{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"session_detail route returns the repository payload when the session exists","status":"passed","testResultsByEnv":{"default":"a7b56264dc2605553595f2dc54bf2c55"}}

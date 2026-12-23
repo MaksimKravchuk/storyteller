@@ -1,1 +1,1 @@
-{"id":"4c8986bc6b4488972127a2dbfd514ceb","fullName":"tests.test_narrator.TestNarratorPromptBody#test_dedup_through_act","name":"Duplicate NPC-turn actions collapse to a single 'Meanwhile' bullet","status":"passed","testResultsByEnv":{"default":"c01ffa54f597e5a4dd3b08f9eb5410c5"}}
+{"id":"4c8986bc6b4488972127a2dbfd514ceb","fullName":"tests.test_narrator.TestNarratorPromptBody#test_dedup_through_act","name":"Multiple distinct dialogue entries for one NPC merge into a single bullet","status":"passed","testResultsByEnv":{"default":"4fd3c7f5ac9c9e8d56a40fa1a2fb3663"}}

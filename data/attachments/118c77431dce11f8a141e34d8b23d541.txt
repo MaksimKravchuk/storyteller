@@ -1,0 +1,4 @@
+2026-12-23 23:55:27.197 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:27.201 | WARNING  | cast.scene.visible_entities:_make_npc_entity:42 - visible_entities._npc_entities: scene uuid=2ef4ae34-e356-497b-a5f9-2f9018d81bfa role=часовой missing from game_state.npcs
+2026-12-23 23:55:27.201 | WARNING  | cast.performers.narrator:_resolve_current_location:104 - Narrator._resolve_current_location: location_id=b1f2d0a8-8c55-42c6-aa31-b35d2d5f83cf not in game_state.locations
+2026-12-23 23:55:27.202 | INFO     | cast.performers.base:_record_llm_call:89 - LLM | agent=Narrator model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0

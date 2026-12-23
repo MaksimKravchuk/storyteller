@@ -1,0 +1,12 @@
+2026-12-23 23:55:30.522 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:30.528 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: POST http://testserver/api/games "HTTP/1.1 201 Created"
+2026-12-23 23:55:30.529 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:30.534 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+2026-12-23 23:55:30.535 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:30.540 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+2026-12-23 23:55:30.541 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:30.545 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+2026-12-23 23:55:30.546 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:30.552 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+2026-12-23 23:55:30.553 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:30.558 | INFO     | httpx._client:_send_single_request:1025 - HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"

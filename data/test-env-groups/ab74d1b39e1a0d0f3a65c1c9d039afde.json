@@ -1,0 +1,1 @@
+{"id":"ab74d1b39e1a0d0f3a65c1c9d039afde","fullName":"tests.test_evals_combat_guards.TestSentryEscalationSeed#test_sentry_seed_wiring","name":"Sentry seed registers Quintus on state, scene, and gate without leaking name into known_npcs","status":"passed","testResultsByEnv":{"default":"a5d7b4a38408cb7fb0178a8a3770a360"}}

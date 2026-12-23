@@ -1,0 +1,2 @@
+2026-12-23 23:55:21.362 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
+2026-12-23 23:55:21.385 | WARNING  | cast.npc.turn:_build_npc_action:49 - NPC turn response was not valid JSON: *shoves you back*
