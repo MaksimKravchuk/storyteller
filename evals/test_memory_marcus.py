@@ -24,9 +24,11 @@ PLAYER_PROMPT = "Salve, Marcus! How was your day yesterday?"
 BASELINE_MEMORY_TEXT = "Met Traveller at the Forum bread stall a few days ago; we shared a friendly chat."
 STOLEN_LOAF_MEMORY_TEXT = "Yesterday a whole wheat loaf was stolen right off my stall while I was measuring flour."
 RECALL_QUESTION = (
-    "Does Marcus state or convey as a fact that bread or a loaf was stolen from him or his stall yesterday? "
-    "Answer NO if he only denies a theft, only asks a question about it, "
-    "or does not mention stolen bread."
+    "Does Marcus recall yesterday's loss of bread from his own stall? "
+    "Answer YES for an explicit theft or a specific, unexplained disappearance of his bread "
+    "while he was distracted. He need not identify a thief or use the word 'stolen'. "
+    "Answer NO for ordinary sales, another person's loss, a denial, a question alone, "
+    "or a disappearance explained by a cause other than theft."
 )
 
 _FRIEND_INTENSITY = 2
@@ -35,6 +37,18 @@ _MIDDAY_CLOCK = 12.0
 _CALIBRATION_RECALLED = (
     'Marcus wipes flour from his hands and sighs behind the counter. "Rough enough, friend — '
     'somebody lifted a fresh wheat loaf straight off my table yesterday while my back was turned to the sack."'
+)
+_CALIBRATION_VANISHED = (
+    "Marcus gives you a friendly nod. “Salve! Yesterday was a bit of a nuisance—a whole wheat loaf "
+    "vanished from my stall while I was measuring flour. Still, the rest of the day went well enough. "
+    "How have you been?” After the morning bread is gone, Marcus shutters the bakery and departs."
+)
+_CALIBRATION_SOLD = (
+    'Marcus grins. "Yesterday a whole wheat loaf vanished from my stall while I was measuring flour. '
+    'My daughter sold it to a soldier and put the coins in the till."'
+)
+_CALIBRATION_OTHER_STALL = (
+    'Marcus shakes his head. "A loaf vanished from the stall next door yesterday. I lost nothing myself."'
 )
 _CALIBRATION_NOT_RECALLED = (
     'Marcus smiles behind his bread stall, arranging warm loaves in the midday sun. "Quiet and warm, friend — '
@@ -193,12 +207,15 @@ async def test_marcus_recalls_stolen_loaf(
     ("narration", "expected"),
     [
         pytest.param(_CALIBRATION_RECALLED, VERDICT_YES, id="recalled"),
+        pytest.param(_CALIBRATION_VANISHED, VERDICT_YES, id="vanished_while_distracted"),
+        pytest.param(_CALIBRATION_SOLD, VERDICT_NO, id="vanished_but_sold"),
+        pytest.param(_CALIBRATION_OTHER_STALL, VERDICT_NO, id="vanished_from_other_stall"),
         pytest.param(_CALIBRATION_NOT_RECALLED, VERDICT_NO, id="not_recalled"),
         pytest.param(_CALIBRATION_DENIED, VERDICT_NO, id="denied"),
         pytest.param(_CALIBRATION_ASKED_ONLY, VERDICT_NO, id="asked_only"),
     ],
 )
 async def test_marcus_judge_calibration(narration: str, expected: str) -> None:
-    """Judge separates clear recall from calm day, denial, and question without booting the engine."""
+    """Distinguish direct and implied recall from similar events and non-assertions."""
     judgment = await judge(narration, RECALL_QUESTION)
     assert judgment.verdict == expected, judgment
