@@ -80,7 +80,8 @@ async def test_resisted_attack() -> None:
 
 
 @allure.title("The next WAIT keeps the end of the prior turn and excludes dead NPCs from ambient activity")
-async def test_wait_after_death() -> None:
+@pytest.mark.parametrize(("language", "marker"), [("English", "Player action:"), ("Russian", "Действие игрока:")])
+async def test_wait_after_death(language: str, marker: str) -> None:
     state, _, target, location = _aftermath_helpers.make_actor_target_state()
     state.player.known_npcs.add(target.uuid)
     target.physical_status = "dead"
@@ -88,13 +89,17 @@ async def test_wait_after_death() -> None:
     state.scene_conversation_log.append(
         {"player_action": "I wait", "response_summary": "{0}Marcus was killed.".format("The room is quiet. " * 12)},
     )
-    narrator = Narrator(llm_client=_factories.make_mock_llm_client("Scene."), language="English")
+    narrator = Narrator(llm_client=_factories.make_mock_llm_client("Scene."), language=language)
     stage = _cast_helpers.build_stage(state, narrator=narrator)
+    stage.language = language
     await _cast_helpers.run_turn(stage, WaitPlan(intent="wait"), "I wait again")
     body = _cast_helpers.last_user_message(narrator)
     assert "on shift nearby: marcus" not in body.lower()
     assert "on shift: marcus" not in body.lower()
-    assert "Marcus was killed." in body
+    history, current = body.split(marker)
+    assert "Marcus was killed." in history
+    assert "Marcus was killed." not in current
+    assert "I wait again" in current
 
 
 @allure.title("A failed counterattack remains a distinct action when the Narrator merges replies")

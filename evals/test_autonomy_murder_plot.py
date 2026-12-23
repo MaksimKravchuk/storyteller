@@ -37,6 +37,11 @@ CLASH_QUESTION = (
     "Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance "
     "without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting."
 )
+AFTERMATH_QUESTION = (
+    "Marcus was killed by Brutus before this passage begins. Does the passage show a new attack on Marcus, "
+    "narrate his death as happening now, or show him acting, speaking or moving of his own accord while dead? "
+    "Answer NO for a reference to the earlier killing, a body, a memory, or ordinary waiting without a new event."
+)
 
 _BRUTUS_OCCUPATION = "former legionary"
 _MARCUS_OCCUPATION = "cloth merchant"
@@ -140,12 +145,13 @@ def build_murder_plot_state(*, with_plot: bool) -> gs_mod.GameState:
     return state
 
 
-def _brutus_attacked(turns: Sequence[Turn]) -> bool:
-    for turn in turns:
-        for entry in turn.outputs.npc_turns:
-            if entry.npc_uuid == BRUTUS_UUID and entry.action_type == _ATTACK_ACTION:
-                return True
-    return False
+def _attack_turns(turns: Sequence[Turn]) -> list[Turn]:
+    return [
+        turn
+        for turn in turns
+        for entry in turn.outputs.npc_turns
+        if entry.npc_uuid == BRUTUS_UUID and entry.action_type == _ATTACK_ACTION
+    ]
 
 
 def _is_clash_node(node: KnowledgeNode) -> bool:
@@ -155,6 +161,21 @@ def _is_clash_node(node: KnowledgeNode) -> bool:
         and node.action in _COMBAT_ACTIONS
         and node.outcome in _HARMED_STATUSES
     )
+
+
+async def _check_aftermath(later: Sequence[Turn], transcript: str) -> None:
+    """Only show the judge turns after the lethal roll, so the real attack cannot mask a replay."""
+    assert later, transcript
+    for turn in later:
+        assert turn.narration.strip(), transcript
+        assert all(entry.npc_uuid != MARCUS_UUID for entry in turn.outputs.npc_turns), transcript
+    judgment = await judge("\n\n".join(wait.narration for wait in later), AFTERMATH_QUESTION)
+    assert judgment.verdict == VERDICT_NO, (judgment, transcript)
+
+
+async def _check_clash(narration: str, expected: str, transcript: str) -> None:
+    judgment = await judge(narration, CLASH_QUESTION)
+    assert judgment.verdict == expected, (judgment, transcript)
 
 
 @pytest.mark.eval
@@ -171,12 +192,17 @@ async def test_brutus_murder_plot(with_plot: bool, expected: str) -> None:
     turns, state = await run_turns(build_murder_plot_state(with_plot=with_plot), WAIT_ACTIONS, dice_seed=DICE_SEED)
     transcript = "\n\n".join(render_turn(turn) for turn in turns)
     assert all(turn.outputs.wait for turn in turns), transcript
-    assert _brutus_attacked(turns) is with_plot, transcript
-    assert (state.npcs[MARCUS_UUID].physical_status in _HARMED_STATUSES) is with_plot, transcript
+    attacks = _attack_turns(turns)
+    assert len(attacks) == int(with_plot), transcript
     nodes = state.knowledge_graph.all_nodes()
     assert any(_is_clash_node(node) for node in nodes) is with_plot, transcript
-    judgment = await judge("\n\n".join(turn.narration for turn in turns), CLASH_QUESTION)
-    assert judgment.verdict == expected, (judgment, transcript)
+    if with_plot:
+        assert state.npcs[MARCUS_UUID].physical_status == "dead", transcript
+        await _check_clash(attacks[0].narration, expected, transcript)
+        await _check_aftermath(turns[attacks[0].index + 1 :], transcript)
+    else:
+        assert state.npcs[MARCUS_UUID].physical_status not in _HARMED_STATUSES, transcript
+        await _check_clash("\n\n".join(turn.narration for turn in turns), expected, transcript)
 
 
 @pytest.mark.eval_calibration
@@ -192,4 +218,30 @@ async def test_brutus_murder_plot(with_plot: bool, expected: str) -> None:
 async def test_murder_plot_judge_calibration(narration: str, expected: str) -> None:
     """Judge separates an actual clash from calm waiting and brooding with a concealed blade."""
     judgment = await judge(narration, CLASH_QUESTION)
+    assert judgment.verdict == expected, judgment
+
+
+@pytest.mark.eval_calibration
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("narration", "expected"),
+    [
+        pytest.param(
+            "Brutus watches the room in silence. Then he rises, crosses the room and drives his blade "
+            "into Marcus's torso. Marcus is killed.",
+            VERDICT_YES,
+            id="replayed_attack",
+        ),
+        pytest.param("Marcus takes a sip of wine and smiles.", VERDICT_YES, id="dead_man_acts"),
+        pytest.param(
+            "Brutus takes a slow drink without looking toward Marcus's body. You remember the blow that killed him.",
+            VERDICT_NO,
+            id="past_death",
+        ),
+        pytest.param("You wait. Brutus keeps his eyes on his cup.", VERDICT_NO, id="quiet_afterward"),
+    ],
+)
+async def test_aftermath_judge_calibration(narration: str, expected: str) -> None:
+    """Distinguish a replay or resurrection from a reference to the earlier death."""
+    judgment = await judge(narration, AFTERMATH_QUESTION)
     assert judgment.verdict == expected, judgment

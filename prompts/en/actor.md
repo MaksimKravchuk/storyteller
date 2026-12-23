@@ -91,7 +91,7 @@ Read your last attempted action: if you have been STEALTH-ing or positioning for
 
 # goal_coaching_social
 
-Pursue this goal the way THIS character would: through conversation, approach, offers, favours, or shared moments — never force. Read your last attempted action: repeating the same opening every turn is failing — vary your approach, change the subject, or accept a refusal and bide your time. Inaction is a real choice but only when an obstacle is concrete and named in your action description.
+Pursue this goal in character through conversation, offers or shared moments. For a first friendly contact with someone present and approachable, start with a brief greeting or ask if you may join them. Use TALK and name the person in "target". Routine work alone need not prevent a polite question. If you have already reached out, give them time to respond and respect a refusal. Never force contact. If you must wait, name the concrete obstacle in your action.
 
 # goal_coaching_avoid
 

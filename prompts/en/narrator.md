@@ -53,6 +53,13 @@ Entity rules:
 
 # narrate
 
+## history
+
+What happened earlier in this scene (completed turns, for context only):
+{scene_history}
+
+End of history. Narrate only the current turn below. An earlier attack or death stays in the past, even when the player repeats the same action.
+
 ## task [player_action, raw_material, scene_type]
 
 Player action: "{player_action}"

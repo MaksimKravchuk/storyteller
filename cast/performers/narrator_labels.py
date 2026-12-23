@@ -40,7 +40,6 @@ class NarratorLabels:
     lethal_attack: str
     wounding_attack: str
     # Scene history preamble
-    scene_history_heading: str
     scene_history_player_line: str  # "- Player: {action} → {summary}"
     # Wait bullets
     waits_and_observes: str  # stub fallback
@@ -73,7 +72,6 @@ _ENGLISH = NarratorLabels(
     meanwhile="Meanwhile, {0}: {1}",
     lethal_attack="Attack outcome — {0} was killed.",
     wounding_attack="Attack outcome — {0} was wounded.",
-    scene_history_heading="What happened earlier in this scene:\n{0}",
     scene_history_player_line="- Player: {0} → {1}",
     waits_and_observes="The player waits and observes the surroundings.",
     cannot_act="The player cannot act — they are {0}.",
@@ -103,7 +101,6 @@ _RUSSIAN = NarratorLabels(
     meanwhile="Тем временем {0}: {1}",
     lethal_attack="Цель атаки — {0}. Итог — гибель.",
     wounding_attack="Цель атаки — {0}. Итог — ранение.",
-    scene_history_heading="Что произошло раньше в этой сцене:\n{0}",
     scene_history_player_line="- Игрок: {0} → {1}",
     waits_and_observes="Игрок ждёт и наблюдает за происходящим.",
     cannot_act="Игрок не может действовать — он {0}.",
