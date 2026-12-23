@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from cast.npc import dice
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from config import Config, load_config
 from engine.factory import create_engine
@@ -80,11 +82,16 @@ async def run_turns(
     *,
     cfg: Config | None = None,
     events: Sequence[GameEvent] = (),
+    dice_seed: int | None = None,
 ) -> tuple[list[Turn], GameState]:
-    """Boot a GameEngine from ``state``, play ``actions``, and return ``(turns, state)``."""
-    engine, tap = await _boot_engine(state, cfg, events)
-    turns: list[Turn] = []
-    while len(turns) < len(actions):
-        turn_index = len(turns)
-        turns.append(await _play_turn(engine, tap, turn_index, actions[turn_index]))
-    return turns, state
+    """Play actions from ``state``, optionally seeding dice once for the entire run."""
+    with ExitStack() as cleanup:
+        if dice_seed is not None:
+            dice.set_dice_seed_base(dice_seed)
+            cleanup.callback(dice.set_dice_seed_base, None)
+        engine, tap = await _boot_engine(state, cfg, events)
+        turns: list[Turn] = []
+        while len(turns) < len(actions):
+            turn_index = len(turns)
+            turns.append(await _play_turn(engine, tap, turn_index, actions[turn_index]))
+        return turns, state

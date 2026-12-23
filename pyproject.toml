@@ -114,6 +114,7 @@ also_copy = [
   "defaults",
   "docs",
   "engine",
+  "evals",
   "fly.test.toml",
   "fly.toml",
   "formatting",
