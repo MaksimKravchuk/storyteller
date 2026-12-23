@@ -5,6 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from cast.director.stage import Stage, Turn
+from cast.npc import common as npc_common
 from cast.scene import schedule
 from cast.schemas import turn_outputs
 from models import world_state as world_state_mod
@@ -38,12 +39,13 @@ def _on_shift_npcs(stage: Stage, location_id: UUID | None) -> list[str]:
     gs = stage.game_state
     if location_id is None or location_id not in gs.locations:
         return []
-    labels: list[str] = []
-    for npc_uuid in gs.locations[location_id].npcs_present:
-        npc = gs.npcs.get(npc_uuid)
-        if npc is not None and schedule.is_on_shift(npc.occupation, gs.game_time):
-            labels.append(npc.label_for_player(gs, npc.occupation or "resident"))
-    return labels
+    present = gs.locations[location_id].npcs_present
+    residents = (gs.npcs[uid] for uid in present if uid in gs.npcs)
+    return [
+        npc.label_for_player(gs, npc.occupation or "resident")
+        for npc in residents
+        if npc_common.can_act(npc) and schedule.is_on_shift(npc.occupation, gs.game_time)
+    ]
 
 
 def _imminent_events(stage: Stage, turn: Turn, location_id: UUID | None) -> list[str]:

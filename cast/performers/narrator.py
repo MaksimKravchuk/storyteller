@@ -18,7 +18,6 @@ from prompts.narrator_prompts import get_narrator_prompts
 if TYPE_CHECKING:
     from models.scene import Scene
 
-_HISTORY_PREVIEW_CHARS = 200
 _NARRATION_MAX_TOKENS = 450
 _KEY_COMPLETED_EVENTS = "completed_events"
 _KEY_WAIT_CONTEXT_LINES = "wait_context_lines"
@@ -253,11 +252,11 @@ class Narrator(BasePerformer):
         raw_parts.extend(labels.someone_departs.format(line) for line in input_data.npc_departures)
 
     def _append_history_parts(self, raw_parts: list[str], scene_history: list[dict]) -> None:
-        """Append scene history summary to raw_parts."""
+        """Keep the Director's bounded summaries intact, including outcomes at the end of a turn."""
         lines = [
             self._labels.scene_history_player_line.format(
                 entry["player_action"],
-                entry.get("response_summary", "")[:_HISTORY_PREVIEW_CHARS],
+                entry.get("response_summary", ""),
             )
             for entry in scene_history
         ]

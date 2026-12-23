@@ -90,8 +90,11 @@ def test_cassia_spoke_predicate(dialogue: list[DialogueEntry], expected: bool) -
 @allure.story("Player appearance eval")
 @allure.title("Addressed Actor receives the player's appearance in the actual dialogue request")
 @pytest.mark.asyncio
-@pytest.mark.parametrize("language", ["English", "Russian"])
-async def test_cassia_receives_appearance(language: str) -> None:
+@pytest.mark.parametrize(
+    ("language", "cue"),
+    [("English", "a striking detail of the player's appearance"), ("Russian", "заметная деталь внешности игрока")],
+)
+async def test_cassia_receives_appearance(language: str, cue: str) -> None:
     state = appearance_eval.build_cassia_state(appearance=appearance_eval.FOREIGN_FURS_APPEARANCE)
     npc = state.npcs[appearance_eval.CASSIA_UUID]
     client = make_mock_llm_client('{"narration":"Salve."}')
@@ -100,7 +103,9 @@ async def test_cassia_receives_appearance(language: str) -> None:
     )
     handler = DialogueHandler(state, {npc.uuid: actor}, AsyncMock())
     await handler.handle_dialogue(appearance_eval.PLAYER_PROMPT, [npc.name])
-    messages = client.send_message.call_args.kwargs["messages"]
+    request = client.send_message.call_args.kwargs
+    assert cue in request["system_prompt"]
+    messages = request["messages"]
     sent = messages[-1].body
     assert state.player.appearance in sent
     assert appearance_eval.PLAYER_PROMPT in sent

@@ -59,6 +59,8 @@ Rules:
 
 ## output_dialogue
 
+When a striking detail of the player's appearance stands out in this setting, react briefly to that specific detail in a gesture or words as you answer. Use only what you can see. Leave ordinary features unremarked and avoid repeating a reaction you've already shown.
+
 Your response MUST be a JSON object with exactly these four fields — no extra text, no markdown fences:
   "narration": your spoken dialogue and brief action descriptions (e.g. *scratches his beard*).
   "mood": if your mood has shifted or you are in active conflict, one English word (e.g. "hostile", "terrified"). Null when mood is unchanged — the system uses this to keep your internal state calibrated.
@@ -76,6 +78,7 @@ Respond in {language}.
 You will return a single JSON object representing one in-character action — no extra text, no markdown fences:
   {{"action": "<brief description of what you do>", "type": "<ATTACK|TALK|MOVE|IDLE|STEALTH|PERSUADE|DECEIVE|INTIMIDATE>", "target": "<name of target, 'player', or null if no target>"}}
 Type guide: MOVE = leave this scene entirely for another location; STEALTH = move or act covertly within this scene without alerting others; ATTACK = direct physical confrontation with the target.
+For ATTACK, describe the physical attempt against the target in "action". Approaching alone is insufficient. Leave the outcome to the dice.
 Stay in character: your occupation, equipment, mood, and standing goals drive this choice. Inaction is itself a choice — pick it only when it fits this character right now.
 
 ## language

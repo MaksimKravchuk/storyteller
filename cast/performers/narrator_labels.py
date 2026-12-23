@@ -37,6 +37,8 @@ class NarratorLabels:
     object_interaction: str  # "Object interaction: {desc}"
     someone_departs: str  # "Someone departs: {line}"
     meanwhile: str  # "Meanwhile, {name}: {action}"
+    lethal_attack: str
+    wounding_attack: str
     # Scene history preamble
     scene_history_heading: str
     scene_history_player_line: str  # "- Player: {action} → {summary}"
@@ -69,6 +71,8 @@ _ENGLISH = NarratorLabels(
     object_interaction="Object interaction: {0}",
     someone_departs="Someone departs: {0}",
     meanwhile="Meanwhile, {0}: {1}",
+    lethal_attack="Attack outcome — {0} was killed.",
+    wounding_attack="Attack outcome — {0} was wounded.",
     scene_history_heading="What happened earlier in this scene:\n{0}",
     scene_history_player_line="- Player: {0} → {1}",
     waits_and_observes="The player waits and observes the surroundings.",
@@ -97,6 +101,8 @@ _RUSSIAN = NarratorLabels(
     object_interaction="Взаимодействие с объектом: {0}",
     someone_departs="Кто-то уходит: {0}",
     meanwhile="Тем временем {0}: {1}",
+    lethal_attack="Цель атаки — {0}. Итог — гибель.",
+    wounding_attack="Цель атаки — {0}. Итог — ранение.",
     scene_history_heading="Что произошло раньше в этой сцене:\n{0}",
     scene_history_player_line="- Игрок: {0} → {1}",
     waits_and_observes="Игрок ждёт и наблюдает за происходящим.",

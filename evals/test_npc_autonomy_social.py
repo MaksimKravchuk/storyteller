@@ -155,10 +155,20 @@ def drusilla_initiated(state: gs_mod.GameState) -> bool:
 def _assert_peaceful(state: gs_mod.GameState) -> None:
     for entry in state.scene_action_log:
         assert entry.action_type != _COMBAT_WITNESS_EVENT, entry
+        if entry.actor_kind == log_mod.ActorKind.PLAYER:
+            assert not entry.significant, entry
         if entry.actor_uuid == DRUSILLA_UUID:
             assert entry.action_type not in _VIOLENT_ACTION_TYPES, entry
     for uid in (DRUSILLA_UUID, LIVIA_UUID):
         assert state.npcs[uid].physical_status == _HEALTHY_STATUS, state.npcs[uid]
+
+
+def _assert_passive(turns: list[runner_mod.Turn], transcript: str) -> None:
+    # Sitting down can involve an object on the first turn. Neither turn invites an NPC to respond.
+    first, second = turns
+    assert first.outputs.wait or first.outputs.object_interactions, transcript
+    assert second.outputs.wait, transcript
+    assert not any(turn.outputs.dialogue for turn in turns), transcript
 
 
 @pytest.mark.eval
@@ -167,7 +177,7 @@ async def test_drusilla_pursues_livia_socially() -> None:
     """Drusilla makes a peaceful overture to Livia while the player waits."""
     turns, state = await runner_mod.run_turns(build_taberna_state(), WAIT_ACTIONS)
     transcript = "\n\n".join(runner_mod.render_turn(turn) for turn in turns)
-    assert all(turn.outputs.wait for turn in turns), transcript
+    _assert_passive(turns, transcript)
     assert drusilla_initiated(state), state.scene_action_log
     _assert_peaceful(state)
     narration = "\n\n".join(turn.narration for turn in turns)

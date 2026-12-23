@@ -18,7 +18,8 @@ from cast.director import (
     world_effects,
 )
 from cast.director.stage import Stage, Turn
-from cast.npc import common as npc_common, goal_resolution, goals as tactical_mod, hostility
+from cast.npc import combat, common as npc_common, dice, goal_resolution, goals as tactical_mod, hostility
+from cast.performers import narrator_labels
 from cast.performers.world_reactor import scene_hint
 from cast.scene import log as scene_log
 from cast.schemas import plan_access, turn_outputs
@@ -160,29 +161,38 @@ def _register_aggression(stage: Stage, turn: Turn, targets: list[str]) -> set[UU
     return force_uuids
 
 
+def _narrated_action(stage: Stage, action: dice.NPCAction, event: combat.CombatEvent | None) -> str:
+    """The Actor describes the attempt. Only the committed roll can establish a wound or death."""
+    if event is None or event.kind is not combat.OutcomeKind.PHYSICAL:
+        return action.action_description
+    labels = narrator_labels.get_narrator_labels(stage.language)
+    target = event.target.label_for_player(stage.game_state, event.target.occupation or labels.unknown_someone)
+    template = labels.lethal_attack if event.new_value == npc_common.STATUS_DEAD else labels.wounding_attack
+    return "{0} {1}".format(action.action_description, template.format(target))
+
+
 async def _resolve_npc_turns(stage: Stage, turn: Turn) -> None:
     """Let every NPC on stage act for itself on turn-counting or aggressive actions.
 
     Aggressive turns bypass the ``TURN_COUNTING_ACTIONS`` gate: the router sometimes
     labels a punch ``OTHER``, and bystanders must react to visible violence regardless.
     """
-    action_type = turn.plan.action_type
     is_aggressive = plan_access.is_aggressive(turn.plan)
-    if action_type not in director_context.TURN_COUNTING_ACTIONS and not is_aggressive:
+    if turn.plan.action_type not in director_context.TURN_COUNTING_ACTIONS and not is_aggressive:
         return
     npc_actions = await stage.npc_turns.resolve_npc_turns(
         turn.player_action,
         witnessed_events=turn.raw_outputs.witnessed_events,
         is_aggressive=is_aggressive,
-        player_action_type=action_type,
+        player_action_type=turn.plan.action_type,
     )
-    goal_resolution.resolve_actions_aftermath(npc_actions, stage.game_state, stage.memory_manager)
+    resolved = goal_resolution.resolve_actions_aftermath(npc_actions, stage.game_state, stage.memory_manager)
     turn.raw_outputs.npc_turns = [
         turn_outputs.NPCTurnEntry(
             npc_uuid=npc_act.npc_uuid,
             npc_name=npc_act.npc_name,
-            action=npc_act.action_description,
+            action=_narrated_action(stage, npc_act, event),
             action_type=npc_act.action_type,
         )
-        for npc_act in npc_actions or ()
+        for npc_act, event in resolved
     ]
