@@ -12,13 +12,7 @@ WITNESS_KIND_NPC_ATTACK = "npc_attack"
 
 
 class WitnessedAggression(BaseModel):
-    """A per-turn record of aggressive player behaviour witnessed by NPCs.
-
-    Attached to :class:`cast.schemas.turn_outputs.TurnOutputs` so it
-    flows through the Director's turn pipeline. Frozen because the
-    payload is a snapshot of a single turn and must not mutate between
-    the object-interaction branch and the NPC-turn resolver.
-    """
+    """Aggressive player behaviour the NPCs on stage saw this turn."""
 
     model_config = ConfigDict(frozen=True)
 

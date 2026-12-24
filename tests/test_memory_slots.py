@@ -12,24 +12,16 @@ node carries the expected slots.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
-from cast.director import (
-    dialogue as dlg_mod,
-)
-from cast.director import (
-    dialogue_helpers as dlg_helpers,
-)
-from cast.director import (
-    events as events_mod,
-)
-from cast.director import (
-    witness as director_witness_mod,
-)
+from cast.director import dialogue as dlg_mod
+from cast.director import events as events_mod
+from cast.director import witness as director_witness_mod
 from cast.npc import combat as combat_mod
+from cast.schemas.turn_outputs import DialogueEntry
 from db.converters import knowledge as kn_conv
 from knowledge import (
     graph as kg_mod,
@@ -44,16 +36,14 @@ from knowledge import (
     node as node_mod,
 )
 from llm.message import LLMResponse
-from models.npc_card import NPCCard
 from tests import _slots_helpers as helpers
+from tests._cast_helpers import memory_manager_with_stub_llm
+from tests.director_helpers import make_mock_actor
 from timeline import (
     effect_memory as effect_mod,
 )
 from timeline import (
     event as event_mod,
-)
-from timeline import (
-    event_manager as ev_mgr_mod,
 )
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Structured memory slots")]
@@ -182,27 +172,17 @@ class TestCombatMemorySlotsAtConsumerSeam:
 
 class TestDialogueSummaryPairCarriesSlots:
     @allure.story("Dialogue slots")
-    @allure.title("format_dialogue_summary_pairs sets subject=NPC name, object=player name, action=said")
-    def test_pairs_include_speaker_listener_action(self) -> None:
-        npc = NPCCard(name="Marcus", occupation="merchant")
-        npc.uuid = helpers.MARCUS
-        work_items: list[tuple] = [(npc, object(), "Player: hello\n", None)]
-        entries = [{"npc_name": "Marcus", "response": "Hail, traveller."}]
+    @allure.title("handle_dialogue sets subject=NPC name, object=player name, action=said on the summary memory")
+    @pytest.mark.asyncio
+    async def test_dialogue_memory_includes_speaker_listener_action(self) -> None:
+        state = helpers.make_cowitness_state()
+        manager = memory_manager_with_stub_llm(state.knowledge_graph, "summary text")
+        handler = dlg_mod.DialogueHandler(state, {helpers.MARCUS: make_mock_actor("Hail, traveller.")}, manager)
 
-        pairs = dlg_helpers.format_dialogue_summary_pairs(
-            work_items,
-            entries,
-            "hello",
-            player_name=helpers.PLAYER_NAME,
-        )
+        await handler.handle_dialogue("hello", ["Marcus"])
 
-        assert len(pairs) == 1
-        pair = pairs[0]
-        assert len(pair) == 3, "format_dialogue_summary_pairs must produce slot-bearing 3-tuples"
-        slots = pair[2]
-        assert slots.subject == "Marcus"
-        assert slots.object == helpers.PLAYER_NAME
-        assert slots.action == "said"
+        summary = next(node for node in state.knowledge_graph.all_nodes() if node.text == "summary text")
+        assert _slots_of(summary)[:3] == ("Marcus", helpers.PLAYER_NAME, "said")
 
 
 # ---------------------------------------------------------------------------
@@ -247,10 +227,9 @@ class TestCowitnessSlotsAtConsumerSeam:
         marcus = state.npcs[helpers.MARCUS]
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
 
-        work_items: list[tuple] = [(marcus, object(), "Player: hello\n", None)]
-        entries = [{"npc_name": "Marcus", "response": "Hail."}]
+        entries = [DialogueEntry(npc_name="Marcus", response="Hail.")]
 
-        director_witness_mod.broadcast_cowitness_memories(work_items, entries, "hello", state, manager)
+        director_witness_mod.broadcast_cowitness_memories(manager, state, [marcus], entries, "hello")
 
         # Livia is the only co-witness (Marcus is the target). She should carry an overheard memory
         # tagged with subject=player, object="Marcus", action="said".
@@ -270,18 +249,11 @@ class TestCowitnessSlotsAtConsumerSeam:
 # ---------------------------------------------------------------------------
 
 
-class TestEventProcessorSlots:
+class TestRemoteEventSlots:
     @allure.story("Event slots")
-    @allure.title("EventProcessor.build_memory_event threads name → action and description → outcome")
+    @allure.title("build_memory_event threads name → action and description → outcome")
     def test_event_slots_carry_name_and_description(self) -> None:
         state = helpers.make_event_state()
-        event_mgr = ev_mgr_mod.EventManager(state, state.knowledge_graph)
-        memory_mgr = AsyncMock()
-        memory_mgr.create_memory_from_event = MagicMock(
-            return_value=mem_mod.MemoryEventResult(canonical_id=None, all_ids=()),
-        )
-        processor = events_mod.EventProcessor(state, event_mgr, memory_mgr)
-
         ev = event_mod.GameEvent(
             name="Riot",
             scheduled_at=0,
@@ -289,7 +261,7 @@ class TestEventProcessorSlots:
             on_complete_description="A riot breaks out.",
         )
 
-        memory_event = processor.build_memory_event(ev)
+        memory_event = events_mod.build_memory_event(ev, state)
 
         assert memory_event.slots.action == "Riot"
         assert memory_event.slots.outcome == "A riot breaks out."
@@ -435,9 +407,7 @@ class TestRetaliationSlotsAtConsumerSeam:
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=llm)
 
         handler = dlg_mod.DialogueHandler(state, {}, manager)
-        retaliation_entries: list[dict] = [
-            {"npc_uuid": helpers.MARCUS, "npc_name": "Marcus", "response": "*lunges*"},
-        ]
+        retaliation_entries = [DialogueEntry(npc_uuid=helpers.MARCUS, npc_name="Marcus", response="*lunges*")]
 
         await handler.summarize_retaliations(retaliation_entries, "shout insults")
 

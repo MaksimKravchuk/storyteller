@@ -120,7 +120,7 @@ class TestNPCRetaliation:
 
         await _run_patched(_make_aggression_stub(True), director.act("attack the guard"))
 
-        actor_ref = director._actors[_NPC_A]
+        actor_ref: Any = director._actors[_NPC_A]
         # 2 calls: dialogue (combat dice resolves the aggression) + NPC turn.
         # No separate retaliation call — the dialogue response already handled it.
         assert actor_ref.execute.call_count == 2
@@ -191,7 +191,7 @@ class TestNPCRetaliation:
 
         await _run_patched(_make_aggression_stub(False), director.act("punch the guard"))
         # 2 calls: dialogue + NPC turn (no retaliation since dice failed)
-        assert director._actors[_NPC_A].execute.call_count == 2
+        assert actor_a.execute.call_count == 2
 
     @allure.story("Retaliation on mood change")
     @allure.title("Two NPCs sharing the same display name collapse into a single retaliation entry")

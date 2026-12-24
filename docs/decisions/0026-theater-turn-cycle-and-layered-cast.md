@@ -83,8 +83,7 @@ Only `cast/director/director.py: WPS211` (the `Director.__init__` signature) rem
   instead of `agent_model` (`engine/engine_wiring.py`), and runs only when
   `player.origin_era` is non-empty.
 - Then a synchronous, deterministic clock tick (`tick_time`):
-  `EventProcessor.advance_and_resolve` (which calls `EventManager.advance_time`)
-  and `NPCBackgroundTicker.tick`. No LLM call, no `await`. On-scene shift
+  `EventManager.advance_time` and `NPCBackgroundTicker.tick`. No LLM call, no `await`. On-scene shift
   arrivals and departures (`NPCTicker.tick`) run inside `InSceneTurn` (while
   `SceneEntry` seats on-shift residents via `cast/scene/residents.py`).
 - Graph memory writes are synchronous: the fake `async` and `run_sequential`

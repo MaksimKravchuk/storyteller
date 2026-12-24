@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
@@ -203,7 +204,7 @@ class TestNPCTurnsPassedToNarrator:
 
         await director.act("/wait")
 
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         narrator_call = performers.narrator.execute.call_args
         raw_outputs = narrator_call.kwargs.get("input_data") or narrator_call.args[0]
         assert raw_outputs.npc_turns

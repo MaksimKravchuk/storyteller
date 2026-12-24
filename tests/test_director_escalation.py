@@ -140,7 +140,7 @@ class TestForcedRetaliation:
 
         await director.act("punch the guard")
 
-        actor = director._actors[_NPC_A]
+        actor: Any = director._actors[_NPC_A]
         # Three calls: dialogue (defensive) + retaliation (offensive) + NPC turn.
         assert actor.execute.call_count == 3
         assert "retaliates against the player" in _retaliation_input_of(actor, 1)
@@ -165,7 +165,7 @@ class TestForcedRetaliation:
 
         await director.act("punch the guard")
 
-        actor = director._actors[_NPC_A]
+        actor: Any = director._actors[_NPC_A]
         assert actor.execute.call_count == 3, "retaliation must still fire despite [MOOD: calm]"
         # Director bumps level 3→5 before dialogue, so the floor climbs to "angry";
         # the LLM's [MOOD: calm] is below that floor and is rejected.

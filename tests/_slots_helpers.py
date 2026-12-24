@@ -97,7 +97,7 @@ def state_with_target_at(loc_id: UUID, npc_id: UUID, npc_name: str) -> tuple[Gam
 
 
 def make_event_state() -> GameState:
-    """Bare state with no scene — just enough for EventProcessor to build memories."""
+    """Bare state with no scene — just enough to build event memories."""
     return GameState(
         setting=Setting(name="Test", time_period="now", region="lab", summary=""),
         knowledge_graph=KnowledgeGraph(),

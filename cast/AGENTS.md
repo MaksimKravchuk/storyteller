@@ -56,11 +56,12 @@ this list (`schemas → scene → npc → performers → director`).
   scene, retire the outgoing one, materialise only new NPCs; no Actor, NPC
   turn or World Reactor), `in_scene.py` (World Reactor, examination, addressed
   Actors, bystander NPC turns, ticker; never Scene Builder or NPC Generator),
-  `wait_context.py`, `reflect.py` (after narration: outgoing-scene
+  `reflect.py` (after narration: outgoing-scene
   consolidation + World Chronicler, concurrently, best-effort),
   `world_effects.py` (`apply_world_effects`), plus `routing.py` (also the
-  verb tool definitions), `dialogue.py`, `dialogue_helpers.py`, `events.py`,
-  `context.py`, `retaliation.py`. `witness.py` owns witnessed-aggression
+  verb tool definitions), `dialogue.py`, `events.py` (scheduling drafts,
+  remote events as memories), `context.py` (Director prompt vars + turn logs),
+  `retaliation.py`. `witness.py` owns witnessed-aggression
   records (`publish_witnesses`), the anachronism encounter memory
   (`record_anachronism_encounter`) and every LOCAL memory about the player
   (`write_player_memory`: co-witness overhearing, object-interaction
@@ -90,8 +91,8 @@ this list (`schemas → scene → npc → performers → director`).
   `_reliability_metrics.py` (see `performers/narrator.py`, `performers/data_miner.py`).
 - Locale-dependent phrases live in `make_locale_lookup` tables
   (`performers/narrator_labels.py`, `scene/player_gesture_phrases.py`), never inline strings.
-- Keep a feature in one cohesive module up to the 15-member budget; split
-  only past it, into underscore-private helper modules.
+- Keep a feature in one cohesive module; never split one flow across files to
+  meet a size limit (ADR-0027).
 - Graph memory writes and per-NPC state mutations are synchronous: apply them
   in a plain `for` loop, never via `async`/`asyncio.gather`.
 

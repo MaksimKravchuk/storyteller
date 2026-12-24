@@ -16,6 +16,7 @@ from knowledge import node as node_mod
 from knowledge import salience as salience_presets
 from models import goal as goal_mod
 from models import relationship as relationship_mod
+from models.game_state import GameState
 from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_state
 from timeline import event as event_mod
 from timeline import event_manager as event_manager_mod
@@ -26,9 +27,14 @@ pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-screen social 
 _SOCIAL_EFFECT = "SOCIAL_MEMORY"
 
 
-def _processor_with_memory(state, memory: RecordingMemoryManager) -> director_events.EventProcessor:
-    event_mgr = event_manager_mod.EventManager(game_state=state, knowledge_graph=state.knowledge_graph)
-    return director_events.EventProcessor(state, event_mgr, cast(memory_mod.MemoryManager, memory))
+def _process_remote(state: GameState, memory: RecordingMemoryManager, *events: event_mod.GameEvent) -> None:
+    """Turn completed remote events into memories the way Decide's clock tick does."""
+    npc_social_events.process_remote_event_memories(
+        list(events),
+        state,
+        cast(memory_mod.MemoryManager, memory),
+        lambda event: director_events.build_memory_event(event, state),
+    )
 
 
 def _remote_event(effect: event_mod.EventEffect, location_id) -> event_mod.GameEvent:
@@ -59,7 +65,7 @@ class TestOffScreenSocialEvents:
         )
         event = _remote_event(effect, location.uuid)
 
-        _processor_with_memory(state, memory).process_remote_events([event])
+        _process_remote(state, memory, event)
 
         assert len(memory.calls) == 2
         social_call = memory.calls[1]
@@ -96,7 +102,7 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "kindness"},
         )
 
-        _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
+        _process_remote(state, memory, _remote_event(effect, location.uuid))
 
         assert len(memory.calls) == 2
         social_call = memory.calls[1]
@@ -120,7 +126,7 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "kindness"},
         )
 
-        _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
+        _process_remote(state, memory, _remote_event(effect, location.uuid))
 
         assert len(memory.calls) == 2
         assert target.life_goal is existing
@@ -163,9 +169,7 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "harm"},
         )
 
-        _processor_with_memory(state, memory).process_remote_events(
-            [_remote_event(kindness, location.uuid), _remote_event(harm, location.uuid)],
-        )
+        _process_remote(state, memory, _remote_event(kindness, location.uuid), _remote_event(harm, location.uuid))
 
         assert target.life_goal is not None
         assert target.life_goal.kind is goal_mod.GoalKind.HELP
@@ -174,7 +178,6 @@ class TestOffScreenSocialEvents:
     @allure.title("ScheduledEventDraft effects reach the scheduled GameEvent")
     def test_schedule_drafts_preserves_social_memory_effects(self) -> None:
         state, actor, target, location = make_actor_target_state()
-        memory = RecordingMemoryManager()
         event_mgr = event_manager_mod.EventManager(game_state=state, knowledge_graph=state.knowledge_graph)
         draft = ScheduledEventDraft.model_validate(
             {
@@ -193,9 +196,7 @@ class TestOffScreenSocialEvents:
             },
         )
 
-        director_events.EventProcessor(state, event_mgr, cast(memory_mod.MemoryManager, memory)).schedule_drafts(
-            [draft], now=5.0
-        )
+        director_events.schedule_drafts(event_mgr, [draft], now=5.0)
 
         scheduled = event_mgr.get_pending_events()
         assert len(scheduled) == 1
@@ -216,7 +217,7 @@ async def _relationship_after(kind: str) -> relationship_mod.Relationship:
         effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": kind},
     )
     memory = RecordingMemoryManager()
-    _processor_with_memory(state, memory).process_remote_events([_remote_event(effect, location.uuid)])
+    _process_remote(state, memory, _remote_event(effect, location.uuid))
     return next(rel for rel in target.relationships if rel.target_uuid == str(actor.uuid))
 
 

@@ -18,12 +18,13 @@ scene that contains a guard, the pipeline must:
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
-from cast.director.witness import build_npc_attack_witness, build_object_smash_witness, bump_guard_moods
+from cast.director.witness import build_npc_attack_witness, build_object_smash_witness, publish_witnesses
 from cast.npc import common as npc_common
 from cast.npc import dice as npc_dice
 from cast.npc import turn as npc_turn_mod
@@ -129,26 +130,25 @@ class TestDirectorWitnessHelpers:
         assert "Aulus" in event.description
 
     @allure.story("Mood bump")
-    @allure.title("bump_guard_moods leaves non-guard occupations at their current mood")
-    def test_bump_guard_moods_skips_non_guard(self):
+    @allure.title("publish_witnesses alarms the guard and leaves non-guard occupations at their current mood")
+    def test_publish_witnesses_skips_non_guard(self):
         gs = make_game_state()
         _seed_guard(gs)
         _seed_tailor(gs)
 
-        bumped = bump_guard_moods(gs, [_GUARD_UUID, _TAILOR_UUID])
+        publish_witnesses(gs, to_mod.TurnOutputs(), [])
 
-        assert bumped == [_GUARD_UUID]
+        assert gs.npcs[_GUARD_UUID].current_mood == WITNESS_MOOD_THREATENED
         assert gs.npcs[_TAILOR_UUID].current_mood == _NEUTRAL
 
     @allure.story("Mood bump")
-    @allure.title("bump_guard_moods does not downgrade an already-hostile guard")
-    def test_bump_guard_moods_does_not_downgrade_hostile(self):
+    @allure.title("publish_witnesses does not downgrade an already-hostile guard")
+    def test_publish_witnesses_does_not_downgrade_hostile(self):
         gs = make_game_state()
         setup_npc(gs, _GUARD_UUID, name="Marcus", occupation="city guard", mood="hostile")
 
-        bumped = bump_guard_moods(gs, [_GUARD_UUID])
+        publish_witnesses(gs, to_mod.TurnOutputs(), [])
 
-        assert bumped == []
         assert gs.npcs[_GUARD_UUID].current_mood == "hostile"
 
     @allure.story("Aggression thresholds")
@@ -178,7 +178,7 @@ async def _interact(
         _seed_tailor(gs)
     director = make_director(game_state=gs)
     _wire_world_reactor(director, gs, **kwargs)
-    stage = director._stage
+    stage: Any = director._stage
     stage.npc_turns.resolve_npc_turns = AsyncMock(return_value=[])
     plan = route_plan("INTERACT", targets=tuple(targets), is_aggressive=is_aggressive)
     await run_turn(stage, plan, player_action)
