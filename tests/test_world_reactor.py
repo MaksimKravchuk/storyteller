@@ -11,6 +11,7 @@ prompt on the second visit.
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
@@ -95,14 +96,15 @@ def _memories(gs) -> list:
 
 class TestApplyWorldEffects:
     @allure.story("Narration + delta")
-    @allure.title("apply_world_effects returns narration strings and writes a scene_state delta to the graph")
+    @allure.title("apply_world_effects returns the effects and writes a scene_state delta to the graph")
     async def test_persists_delta_and_returns_narration(self):
         gs = _tavern(description="The Rusty Anchor, dim and smoky.")
 
         result = await _interact(gs, ["window"], "break the window", _response("Glass shatters with a sharp crack."))
 
-        assert result.narrations == ["Glass shatters with a sharp crack."]
-        assert result.deltas == [_BROKEN]
+        assert [(effect.narration, effect.delta) for effect in result] == [
+            ("Glass shatters with a sharp crack.", _BROKEN)
+        ]
         # all_scene_deltas only returns scene_state-tagged nodes, so the tag is implied.
         assert _deltas_at(gs.knowledge_graph, _TAVERN) == [_BROKEN]
 
@@ -127,8 +129,9 @@ class TestApplyWorldEffects:
             gs, ["wall"], "shove the wall", _response("You bump into the wall; nothing gives.", "")
         )
 
-        assert result.narrations == ["You bump into the wall; nothing gives."]
-        assert result.deltas == [""]
+        assert [(effect.narration, effect.delta) for effect in result] == [
+            ("You bump into the wall; nothing gives.", "")
+        ]
         assert _deltas_at(gs.knowledge_graph, _TAVERN) == []
         # No delta → no witness memory either. The bystander's graph node
         # exists but has no PERSONAL_EXPERIENCE edges.
@@ -152,18 +155,16 @@ class TestApplyWorldEffects:
         gs = make_game_state()
         stage = build_stage(gs, memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph))
         result = await world_effects.apply_world_effects(stage, ["window"], "break the window")
-        assert result.narrations == []
-        assert result.deltas == []
+        assert result == []
 
     @allure.story("Empty target list")
     @allure.title("apply_world_effects returns early when the target list is empty")
     async def test_empty_targets_returns_empty(self):
-        reactor = stub_world_reactor(world_effect.WorldEffect())
+        reactor: Any = stub_world_reactor(world_effect.WorldEffect())
 
         result = await _interact(make_game_state(), [], "break everything", reactor=reactor)
 
-        assert result.narrations == []
-        assert result.deltas == []
+        assert result == []
         reactor._send_json.assert_not_awaited()
 
     @allure.story("Uninitialised scene stubs")
@@ -343,7 +344,7 @@ class TestWorldEffectChannels:
             hours_from_now=0.25,
             on_complete_description="Flames lick the rafters.",
         )
-        stage = build_stage(
+        stage: Any = build_stage(
             gs,
             memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph),
             world_reactor=stub_world_reactor(_response("The straw catches.", delayed_events=[delayed])),
@@ -370,7 +371,7 @@ class TestWorldEffectChannels:
             hours_from_now=hours,
             on_complete_description="Sparks catch the floorboards.",
         )
-        stage = build_stage(
+        stage: Any = build_stage(
             gs,
             memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph),
             world_reactor=stub_world_reactor(_response("Sparks spill.", delayed_events=[delayed])),
@@ -429,7 +430,7 @@ class TestAggressiveObjectInteractInScene:
         gs = _tavern()
         setup_npc(gs, _GUARD_UUID, name="Brutus", occupation="guard")
         gs.current_scene.npcs_present.append(scene_mod.SceneNPC(role="guard", uuid=_GUARD_UUID))
-        stage = build_stage(
+        stage: Any = build_stage(
             gs,
             memory_manager=MagicMock(),
             world_reactor=stub_world_reactor(_response("Glass flies.", delta)),

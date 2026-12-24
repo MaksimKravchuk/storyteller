@@ -22,8 +22,8 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
 - `action_plan.py` — the shared `_PlanBase` / `Contest`, the eight verb
   plans, the `ActionPlan` discriminated union on `action_type`, and
   `ClarificationRequest`.
-- `plan_access.py` — `targets`, `is_aggressive`, `delegate_to`, `contest`
-  accessors that work across every plan variant.
+- `plan_access.py` — `targets`, `is_aggressive` and `contest`
+  accessors for fields only some plan variants have.
 - Performer responses: `actor_reply.py`, `npc_response.py`,
   `chronicler_response.py`, `world_effect.py` (World Reactor `WorldEffect`),
   and `responses.py` (Scene Builder, Data Miner, Item Generator, anachronism
@@ -50,8 +50,7 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
   instead of `getattr` at each call site.
 - Document who populates and who consumes a field in the model docstring,
   as `TurnOutputs` does for `witnessed_events` and `intent`.
-- Keep related shapes in one module while they stay readable;
-  `plan_access.py` stays separate because `action_plan.py` is near it.
+- Keep related shapes in one module while they stay readable.
 
 # Anti-patterns
 

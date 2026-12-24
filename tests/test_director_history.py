@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
+from cast.director.context import build_context_vars
 from llm.message import Role, ToolCall
 from tests.director_helpers import make_director, make_game_state, route_plan
 
@@ -41,10 +43,10 @@ def _interact_tool_call() -> ToolCall:
 
 class TestSceneHistory:
     @allure.story("Message pair building")
-    @allure.title("build_scene_history returns None when the scene conversation log is empty")
-    def test_empty_log_returns_none(self):
+    @allure.title("build_scene_history is empty when the scene conversation log is empty")
+    def test_empty_log_returns_no_messages(self):
         director = make_director()
-        assert director._router.build_scene_history() is None
+        assert director._router.build_scene_history() == []
 
     @allure.story("Message pair building")
     @allure.title("Each log entry is rendered as a USER+ASSISTANT message pair for the LLM router")
@@ -55,7 +57,6 @@ class TestSceneHistory:
         ]
         director = make_director(game_state=gs)
         history = director._router.build_scene_history()
-        assert history is not None
         assert len(history) == 2
         assert history[0].role == Role.USER
         assert "hello" in history[0].body
@@ -83,7 +84,6 @@ class TestSceneHistory:
         ]
         director = make_director(game_state=gs)
         history = director._router.build_scene_history()
-        assert history is not None
         assert len(history) == _EXPECTED_HISTORY_PAIRS
         assert "action-5" in history[0].body
 
@@ -91,7 +91,7 @@ class TestSceneHistory:
     @allure.title("Director does not inject a scene_history_summary prompt variable when no history exists")
     def test_no_history_no_scene_history_summary(self):
         director = make_director()
-        director._ctx.sync_context(director)
+        director.set_context(**build_context_vars(director._game_state))
         assert "scene_history_summary" not in director._system_prompt_vars
 
     @allure.story("Scene history summary")
@@ -103,7 +103,7 @@ class TestSceneHistory:
             {_PLAYER_ACTION: "talk to guard", _ACTION_TYPE: _TALK},
         ]
         director = make_director(game_state=gs)
-        director._ctx.sync_context(director)
+        director.set_context(**build_context_vars(director._game_state))
         summary = director._system_prompt_vars.get("scene_history_summary", "")
         assert "look around" in summary
         assert "talk to guard" in summary
@@ -114,7 +114,7 @@ class TestSceneHistory:
         gs = make_game_state()
         gs.scene_conversation_log = [{_PLAYER_ACTION: f"action-{idx}", _ACTION_TYPE: _TALK} for idx in range(10)]
         director = make_director(game_state=gs)
-        director._ctx.sync_context(director)
+        director.set_context(**build_context_vars(director._game_state))
         summary = director._system_prompt_vars["scene_history_summary"]
         lines = [line for line in summary.split("\n") if line.strip()]
         assert len(lines) == 5
@@ -181,7 +181,7 @@ class TestDelegation:
         director = make_director(game_state=gs, route_response=route_plan(_INTERACT))
         await director.act("attack again")
 
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         narrator_call = performers.narrator.execute.call_args
         context = narrator_call.kwargs.get("context") or narrator_call.args[1]
         assert "scene_history" in context

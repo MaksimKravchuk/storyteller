@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 import allure
 import pytest
@@ -85,7 +86,7 @@ class TestSceneChanges:
         assert director._game_state.scene_number == 0
         await director.act("go to the market")
         assert director._game_state.scene_number == 1
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.scene_builder.execute.assert_called_once()
 
     @allure.title("EXPLORE reuses the current scene so pre-seeded or previously-generated NPCs are not orphaned")
@@ -108,7 +109,7 @@ class TestSceneChanges:
         await director.act("look around")
         assert gs.scene_number == 0, "EXPLORE must not increment scene_number"
         assert gs.current_scene is seeded_scene, "EXPLORE must not replace the current scene"
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.scene_builder.execute.assert_not_called()
 
     @allure.title("EXPLORE on a session with no current scene falls back to building one")
@@ -122,7 +123,7 @@ class TestSceneChanges:
         director = make_director(game_state=gs, route_response=_route("EXPLORE"))
         await director.act("explore the area")
         assert gs.scene_number == 1
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.scene_builder.execute.assert_called_once()
 
     @allure.title("SLEEP actions trigger a scene change because the player wakes in a new narrative beat")
@@ -136,7 +137,7 @@ class TestSceneChanges:
         director = make_director(route_response=_route(_TALK))
         await director.act("hello")
         assert director._game_state.scene_number == 0
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.scene_builder.act.assert_not_called()
 
     @allure.title(
@@ -170,7 +171,7 @@ class TestSceneChanges:
         await director.act("does the guard have a weapon?")
         assert gs.scene_number == 0, "scene_number must not increment on EXAMINE"
         assert gs.current_scene is original_scene, "current_scene must not be replaced"
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.scene_builder.execute.assert_not_called()
 
 
@@ -248,7 +249,7 @@ class TestRoutingPlanIntent:
 
         await director.act("go back to the forum and speak to the guard")
 
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         narrator_call = performers.narrator.execute.call_args
         raw_outputs: TurnOutputs = narrator_call.kwargs["input_data"]
         assert raw_outputs.intent == _INTENT

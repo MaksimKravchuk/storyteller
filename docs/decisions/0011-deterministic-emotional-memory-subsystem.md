@@ -66,7 +66,7 @@ Six load-bearing sub-decisions:
 5. **Intensity→kind bands with a 0.6 hysteresis dead-band.** Only affective kinds (NEUTRAL/FRIEND/ALLY/RIVAL/ENEMY) drift; structural kinds (KIN/SUBORDINATE/SUPERIOR) are frozen. ENEMY is reachable at intensity `<= -2` so the `npc_opportunity` retaliation window stays open. Intensity is clamped to `[-3, 3]`.
 6. **Option A prompt wiring:** reuse the existing `current_mood` prompt variable — no new `PromptSection`, EN+RU parity intact (`prompts/actor_prompts.py` + `prompts/actor_prompts_ru.py`). A consumer-seam test asserts the derived mood reaches the rendered prompt body in **both** locales.
 
-Orchestration: derivation is invoked from `DialogueHandler._execute_npc_dialogue` in `cast/director/dialogue.py` — the orchestrator owns state mutation, mirroring how the Director bumps hostility before dialogue — **not** inside the Actor. Combat memories now carry a COMBAT charge with `subject_id = attacker` (`cast/npc/combat.py`). Dialogue summaries are left neutral (scope boundary).
+Orchestration: derivation is invoked from `DialogueHandler._converse` in `cast/director/dialogue.py` — the orchestrator owns state mutation, mirroring how the Director bumps hostility before dialogue — **not** inside the Actor. Combat memories now carry a COMBAT charge with `subject_id = attacker` (`cast/npc/combat.py`). Dialogue summaries are left neutral (scope boundary).
 
 Persistence: migration `d7e8f9a0b1c2` adds three `knowledge_nodes` columns (`valence`, `charge_intensity`, `charge_category`) plus `npcs.values_vector`, with `server_default` backfilling neutral, so pre-existing rows contribute no emotional signal until new charged events arrive.
 
@@ -136,7 +136,7 @@ What future agents must preserve:
 - `knowledge/node.py` (the three new fields)
 - `cast/npc/emotional_memory.py`
 - `cast/npc/hostility.py` (`apply_derived_mood`, `mood_floor`, `_MOOD_INTENSITY`)
-- `cast/director/dialogue.py` (`DialogueHandler._execute_npc_dialogue`)
+- `cast/director/dialogue.py` (`DialogueHandler._converse`)
 - `cast/npc/combat.py`
 - `models/npc_card.py`, `models/values_vector.py`, `models/relationship.py`
 - `prompts/actor_prompts.py`, `prompts/actor_prompts_ru.py`

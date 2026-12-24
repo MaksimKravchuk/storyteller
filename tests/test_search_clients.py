@@ -75,7 +75,7 @@ def _patch_httpx(module: str, response: _FakeResponse, recorder: dict | None = N
 
 @allure.feature("Search providers")
 @allure.story("Wikipedia adapter")
-@allure.title("WikipediaSearchClient exposes the underlying client and its get_summary for ensure_fact")
+@allure.title("WikipediaSearchClient exposes the underlying client")
 def test_wikipedia_adapter_exposes_underlying_client() -> None:
     stub = MagicMock(spec=WikipediaClient)
     adapter = WikipediaSearchClient(stub)

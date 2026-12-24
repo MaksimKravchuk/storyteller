@@ -7,34 +7,22 @@ from typing import Any
 from cast.performers.base import BasePerformer
 from cast.schemas.chronicler_response import ChroniclerResponse
 from cast.schemas.turn_outputs import TurnOutputs
+from llm.base_client import BaseLLMClient
 from models.game_state import GameState
 from models.world_state import WorldThread
 from prompts.chronicler_prompts import get_chronicler_prompts
 
-_EMPTY_THREADS_PLACEHOLDER = "(no open threads)"
-_EMPTY_TURN_PLACEHOLDER = "(nothing notable happened)"
-_UNKNOWN_LOCATION_LABEL = "unknown"
 _TURN_SUMMARY_LIMIT = 600
-
-
-def _describe_current_location(game_state: GameState) -> str:
-    """Return a short description of the current scene, or a fallback label."""
-    scene = game_state.current_scene
-    if scene is None:
-        return _UNKNOWN_LOCATION_LABEL
-    return scene.description
 
 
 def _format_threads(threads: list[WorldThread]) -> str:
     """Render open threads as numbered bullets for the prompt."""
     open_threads = [thread for thread in threads if thread.status == "open"]
-    if not open_threads:
-        return _EMPTY_THREADS_PLACEHOLDER
     lines = [
-        f"{idx + 1}. [{thread.category}] {thread.description} — uuid={thread.uuid}"
-        for idx, thread in enumerate(open_threads)
+        f"{number}. [{thread.category}] {thread.description} — uuid={thread.uuid}"
+        for number, thread in enumerate(open_threads, start=1)
     ]
-    return "\n".join(lines)
+    return "\n".join(lines) or "(no open threads)"
 
 
 def _summarize_turn(turn: TurnOutputs) -> str:
@@ -51,18 +39,15 @@ def _summarize_turn(turn: TurnOutputs) -> str:
     lines += [f"Event resolved: {event}" for event in turn.completed_events]
     if turn.wait:
         lines.append(f"Player waited ({turn.wait_reason or 'voluntary'})")
-    return "\n".join(lines) or _EMPTY_TURN_PLACEHOLDER
+    return "\n".join(lines) or "(nothing notable happened)"
 
 
 class WorldChronicler(BasePerformer):
     """Advances world threads, schedules offscreen events, and sets world_mood."""
 
-    def __init__(self, *, llm_client: Any, language: str = "English"):
+    def __init__(self, *, llm_client: BaseLLMClient, language: str = "English"):
         prompts = get_chronicler_prompts(language)
-        super().__init__(
-            llm_client=llm_client,
-            system_prompt_template=prompts.system,
-        )
+        super().__init__(llm_client=llm_client, system_prompt_template=prompts.system)
         self._advance_template = prompts.advance
         self.set_context(language=language)
 
@@ -72,14 +57,12 @@ class WorldChronicler(BasePerformer):
         ``context`` must contain ``game_state``. Failures propagate; the caller treats them as silence.
         """
         game_state: GameState = context["game_state"]
-        current_location = _describe_current_location(game_state)
-
+        scene = game_state.current_scene
         self.set_context(
             setting_name=game_state.setting.name,
             time_period=game_state.setting.time_period,
-            current_location=current_location,
+            current_location=scene.description if scene else "unknown",
         )
-
         prompt = self._advance_template.format(
             scene_number=str(game_state.scene_number),
             open_threads=_format_threads(game_state.world_state.threads),

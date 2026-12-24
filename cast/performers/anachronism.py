@@ -10,11 +10,14 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from cast import _reliability_metrics as reliability_metrics
+from cast._reliability_metrics import record_fallback
 from cast.performers.base import BasePerformer
 from cast.schemas.responses import AnachronismAssessment
+from llm.base_client import BaseLLMClient
 from models.game_state import GameState
 from prompts.anachronism_classifier import get_anachronism_classifier_prompts
+
+logger = logging.getLogger(__name__)
 
 SEED_CONCEPT_IDENTIFIERS: tuple[str, ...] = (
     "smartphone",
@@ -49,71 +52,52 @@ SEED_CONCEPT_IDENTIFIERS: tuple[str, ...] = (
     "digital_map",
 )
 
-_DEFAULT_SETTING_DETAIL = "unknown"
-
-
-def _join_setting_list(setting_values: list[str]) -> str:
-    """Render setting list fields for compact prompt context."""
-    if not setting_values:
-        return _DEFAULT_SETTING_DETAIL
-    return ", ".join(setting_values)
+# Scores below this read as ordinary speech: no rewrite, no encounter memory.
+STRANGENESS_THRESHOLD = 3
 
 
 class AnachronismClassifier(BasePerformer):
     """Classify how an action from a player's origin era reads in the target setting."""
 
-    def __init__(self, *, llm_client: Any, language: str = "English"):
+    def __init__(self, *, llm_client: BaseLLMClient, language: str = "English"):
         prompts = get_anachronism_classifier_prompts(language)
-        super().__init__(
-            llm_client=llm_client,
-            system_prompt_template=prompts.system,
-        )
+        super().__init__(llm_client=llm_client, system_prompt_template=prompts.system)
         self._review_template = prompts.review
         self.set_context(seed_concepts=", ".join(SEED_CONCEPT_IDENTIFIERS))
 
     async def act(self, input_data: str, context: dict[str, Any]) -> AnachronismAssessment:
-        """Return an anachronism assessment; with no ``origin_era`` it is neutral and skips the LLM."""
-        origin_era = str(context.get("origin_era", "")).strip()
-        player_action = str(input_data or context.get("player_action", "")).strip()
-        if not origin_era or not player_action:
-            return AnachronismAssessment()
+        """Score the player action ``input_data`` against ``context["game_state"]``'s setting."""
         game_state: GameState = context["game_state"]
-        self._sync_setting_context(game_state, origin_era)
+        setting = game_state.setting
+        self.set_context(
+            origin_era=game_state.player.origin_era.strip(),
+            setting_name=setting.name,
+            time_period=setting.time_period,
+            setting_technologies=", ".join(setting.technologies) or "unknown",
+            social_structure=setting.social_structure or "unknown",
+        )
         return await self._send_json(
-            self._review_template.format(player_action=player_action),
+            self._review_template.format(player_action=input_data.strip()),
             response_model=AnachronismAssessment,
         )
 
-    def _sync_setting_context(self, game_state: GameState, origin_era: str) -> None:
-        """Copy current setting fields into prompt variables."""
-        setting = game_state.setting
-        self.set_context(
-            origin_era=origin_era,
-            setting_name=setting.name,
-            time_period=setting.time_period,
-            setting_technologies=_join_setting_list(setting.technologies),
-            social_structure=setting.social_structure or _DEFAULT_SETTING_DETAIL,
-        )
 
+async def assess(
+    classifier: AnachronismClassifier | None,
+    game_state: GameState,
+    player_action: str,
+) -> AnachronismAssessment | None:
+    """Classify the action of a player from another era.
 
-logger = logging.getLogger(__name__)
-
-# Scores below this read as ordinary speech: no rewrite, no encounter memory.
-STRANGENESS_THRESHOLD = 3
-
-
-async def assess(classifier: Any | None, game_state: GameState, player_action: str) -> AnachronismAssessment | None:
-    """Classify ``player_action``; ``None`` when unwired, not strange enough, or the call failed."""
-    if classifier is None:
+    ``None`` when there is nothing to classify, it is not strange enough, or the call failed.
+    """
+    if classifier is None or not game_state.player.origin_era.strip() or not player_action.strip():
         return None
     try:
-        assessment: AnachronismAssessment = await classifier.act(
-            player_action,
-            {"game_state": game_state, "origin_era": game_state.player.origin_era},
-        )
+        assessment = await classifier.act(player_action, {"game_state": game_state})
     except Exception:
         logger.exception("Anachronism classifier raised unexpectedly; treating the action as ordinary")
-        reliability_metrics.record_fallback("director", "anachronism_classify")
+        record_fallback("director", "anachronism_classify")
         return None
     return assessment if assessment.strangeness_score >= STRANGENESS_THRESHOLD else None
 

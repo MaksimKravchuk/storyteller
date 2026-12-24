@@ -6,8 +6,6 @@ strict structured-output JSON Schema, so edit them as prompt text.
 
 from __future__ import annotations
 
-from typing import NamedTuple
-
 from pydantic import BaseModel, Field
 
 
@@ -33,10 +31,3 @@ class WorldEffect(BaseModel):
         default_factory=list,
         description="Delayed physical consequences; usually empty.",
     )
-
-
-class WorldEffectResult(NamedTuple):
-    """Narrations for the Narrator and per-target deltas (aligned with the targets) for the witness broadcast."""
-
-    narrations: list[str]
-    deltas: list[str]

@@ -7,17 +7,24 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast.npc import common as npc_common
+from cast.npc.common import find_npc_by_name
 from cast.performers.base import BasePerformer
 from cast.scene.place import UNKNOWN_SCENE_LOCATION
 from cast.schemas.npc_response import NPCGoalDraft, NPCResponse
+from llm.base_client import BaseLLMClient
+from models.game_state import GameState
 from models.goal import Goal, GoalKind, GoalScope
 from models.npc_card import NPCCard
 from prompts.npc_generator_prompts import get_npc_generator_prompts
 
+_SETTING_SUMMARY_MAX = 1500
+_SCENE_DESC_MAX = 200
+_SOCIAL_STRUCTURE_MAX = 800
+_SHORT_DESCRIPTOR_MAX = 80
+
 # Standing-intent kinds allowed at NPC creation (tactical kinds and the reactive AVOID are not).
-# Must match exactly the kinds prompts/npc_generator_prompts.py advertises, or drafts are silently dropped.
-_GENERATOR_LIFE_GOAL_KINDS: frozenset[GoalKind] = frozenset(
+# Must match exactly the kinds the npc_generator prompts advertise, or drafts are silently dropped.
+_GENERATOR_LIFE_GOAL_KINDS = frozenset(
     (
         GoalKind.KILL,
         GoalKind.PURSUE,
@@ -34,18 +41,7 @@ _GENERATOR_LIFE_GOAL_KINDS: frozenset[GoalKind] = frozenset(
 )
 
 
-def candidate_goal_targets(game_state: Any) -> list[str]:
-    """Return every registered NPC name; a goal target need not be in the current scene."""
-    return [npc.name for npc in game_state.npcs.values() if npc.name]
-
-
-def _resolve_target_uuid(target_name: str | None, game_state: Any) -> UUID | None:
-    """Case-insensitive lookup of an NPC by display name (whitespace-trimmed); ``None`` when no match."""
-    target = npc_common.find_npc_by_name((target_name or "").strip(), game_state)
-    return target.uuid if target else None
-
-
-def build_life_goal(draft: NPCGoalDraft, game_state: Any, npc_request: str) -> Goal | None:
+def build_life_goal(draft: NPCGoalDraft, game_state: GameState, npc_request: str) -> Goal | None:
     """Convert an ``NPCGoalDraft`` into a :class:`Goal`; ``None`` (logged) for a bad kind or unknown target."""
     if draft.kind not in _GENERATOR_LIFE_GOAL_KINDS:
         logger.warning(
@@ -54,8 +50,8 @@ def build_life_goal(draft: NPCGoalDraft, game_state: Any, npc_request: str) -> G
             npc_request,
         )
         return None
-    target_uuid = _resolve_target_uuid(draft.target_name, game_state)
-    if draft.target_name and target_uuid is None:
+    target = find_npc_by_name((draft.target_name or "").strip(), game_state)
+    if draft.target_name and target is None:
         logger.warning(
             "NPCGenerator: goal for role '{0}' targets '{1}' which does not match any NPC; dropping",
             npc_request,
@@ -66,14 +62,8 @@ def build_life_goal(draft: NPCGoalDraft, game_state: Any, npc_request: str) -> G
         scope=GoalScope.LIFE,
         kind=draft.kind,
         description=draft.description,
-        target_uuid=target_uuid,
+        target_uuid=target.uuid if target else None,
     )
-
-
-_SETTING_SUMMARY_MAX = 1500
-_SCENE_DESC_MAX = 200
-_SOCIAL_STRUCTURE_MAX = 800
-_SHORT_DESCRIPTOR_MAX = 80
 
 
 def _sanitize_short_descriptor(raw: str, npc_request: str) -> str:
@@ -89,24 +79,7 @@ def _sanitize_short_descriptor(raw: str, npc_request: str) -> str:
     return trimmed[:_SHORT_DESCRIPTOR_MAX]
 
 
-def _taken_names(game_state: Any) -> set[str]:
-    """Collect the names of every NPC in the story, not just this scene (name-based targeting needs uniqueness)."""
-    # shortcut: grows with the cast (one name per NPC in the prompt); cap or rank if long games bloat it.
-    return {card.name for card in game_state.npcs.values() if card.name}
-
-
-def _render_vars_for(npc_request: str, game_state: Any, taken_names: set[str]) -> dict[str, str]:
-    """Build the create-template render vars, dropping empty optionals."""
-    render_vars: dict[str, str] = {"npc_request": npc_request}
-    if taken_names:
-        render_vars["forbidden_names"] = ", ".join(sorted(taken_names))
-    candidate_targets = candidate_goal_targets(game_state)
-    if candidate_targets:
-        render_vars["candidate_targets"] = ", ".join(candidate_targets)
-    return render_vars
-
-
-def _resolve_npc_location_id(game_state: Any) -> UUID | None:
+def _resolve_npc_location_id(game_state: GameState) -> UUID | None:
     """Fall back to the player's location when the scene carries the unknown-location sentinel."""
     scene = game_state.current_scene
     if scene and scene.location_id != UNKNOWN_SCENE_LOCATION:
@@ -117,7 +90,7 @@ def _resolve_npc_location_id(game_state: Any) -> UUID | None:
             "NPCGenerator: scene.location_id is UNKNOWN_SCENE_LOCATION; falling back to player location {0}",
             player_loc,
         )
-    elif scene and not player_loc:
+    elif scene:
         logger.error(
             "NPCGenerator: scene.location_id is UNKNOWN_SCENE_LOCATION and player has no location; "
             "NPC will be created with location_id=None",
@@ -125,7 +98,7 @@ def _resolve_npc_location_id(game_state: Any) -> UUID | None:
     return player_loc
 
 
-def _card_from_response(npc_data: NPCResponse, npc_request: str, game_state: Any) -> NPCCard:
+def _card_from_response(npc_data: NPCResponse, npc_request: str, game_state: GameState) -> NPCCard:
     """Project an :class:`NPCResponse` into a fresh :class:`NPCCard` located in the current scene."""
     return NPCCard(
         name=npc_data.name or "Unknown",
@@ -142,26 +115,33 @@ def _card_from_response(npc_data: NPCResponse, npc_request: str, game_state: Any
     )
 
 
-def _disambiguate_name(name: str, occupation: str, taken: set[str]) -> str:
-    """Return a deterministic name that does not collide with ``taken`` (LLM ignored ``forbidden_names``)."""
-    base = f"{name} ({occupation})" if occupation else name
-    candidate = base
-    suffix = 2
-    while candidate in taken:
-        candidate = f"{base} [{suffix}]"
-        suffix += 1
-    return candidate
+def _claim_name(card: NPCCard, npc_request: str, taken: set[str]) -> None:
+    """Add the card's name to ``taken``, renaming the card first if the LLM ignored ``forbidden_names``.
+
+    Renames log at ``error``: name-matchers silently miss the suffixed form.
+    """
+    if card.name in taken:
+        base = candidate = f"{card.name} ({card.occupation})" if card.occupation else card.name
+        suffix = 2
+        while candidate in taken:
+            candidate = f"{base} [{suffix}]"
+            suffix += 1
+        logger.error(
+            "NPCGenerator: LLM returned taken name '{0}' for role '{1}', renaming to '{2}'",
+            card.name,
+            npc_request,
+            candidate,
+        )
+        card.name = candidate
+    taken.add(card.name)
 
 
 class NPCGenerator(BasePerformer):
     """Creates NPC cards with bio, appearance, knowledge level, etc."""
 
-    def __init__(self, *, llm_client: Any, language: str = "English"):
+    def __init__(self, *, llm_client: BaseLLMClient, language: str = "English"):
         prompts = get_npc_generator_prompts(language)
-        super().__init__(
-            llm_client=llm_client,
-            system_prompt_template=prompts.system,
-        )
+        super().__init__(llm_client=llm_client, system_prompt_template=prompts.system)
         self._create_template = prompts.create
         self.set_context(language=language)
 
@@ -171,92 +151,30 @@ class NPCGenerator(BasePerformer):
         Serial, so each call knows the names already taken (parallel calls mode-collapse
         onto one name). At most one NPC per batch gets a life goal.
         """
-        from models.game_state import GameState
-
         game_state: GameState = context["game_state"]
-
+        scene = game_state.current_scene
         self.set_context(
             setting_summary=game_state.setting.summary[:_SETTING_SUMMARY_MAX],
-            location_name=(
-                game_state.current_scene.description[:_SCENE_DESC_MAX]
-                if game_state.current_scene
-                else "Unknown location"
-            ),
+            location_name=scene.description[:_SCENE_DESC_MAX] if scene else "Unknown location",
             social_structure=game_state.setting.social_structure[:_SOCIAL_STRUCTURE_MAX],
         )
-
-        return await self._generate_batch(
-            list(input_data),
-            game_state,
-            _taken_names(game_state),
-        )
-
-    async def _generate_batch(
-        self,
-        pending: list[str],
-        game_state: Any,
-        taken_names: set[str],
-    ) -> list[NPCCard]:
-        """Serially drain ``pending``, spending the per-batch goal budget at most once."""
-        goal_budget = 1
+        # Every NPC in the story, not just this scene: goal targets and later turns match by name.
+        # shortcut: grows with the cast (one name per NPC in the prompt); cap or rank if long games bloat it.
+        existing = [npc.name for npc in game_state.npcs.values() if npc.name]
+        taken = set(existing)
         cards: list[NPCCard] = []
-        while pending:
-            card, goal_budget = await self._generate_with_goal_budget(
-                pending.pop(0),
-                game_state,
-                taken_names,
-                goal_budget,
-            )
+        goal_given = False
+        for npc_request in input_data:
+            render_vars = {"npc_request": npc_request}
+            if taken:
+                render_vars["forbidden_names"] = ", ".join(sorted(taken))
+            if existing:
+                render_vars["candidate_targets"] = ", ".join(existing)
+            npc_data = await self._send_json(self._create_template.render(**render_vars), response_model=NPCResponse)
+            card = _card_from_response(npc_data, npc_request, game_state)
+            _claim_name(card, npc_request, taken)
+            if npc_data.goal is not None and not goal_given:
+                card.life_goal = build_life_goal(npc_data.goal, game_state, npc_request)
+                goal_given = card.life_goal is not None
             cards.append(card)
         return cards
-
-    async def _generate_with_goal_budget(
-        self,
-        npc_request: str,
-        game_state: Any,
-        taken_names: set[str],
-        goal_budget: int,
-    ) -> tuple[NPCCard, int]:
-        """Generate one card; spend ``goal_budget`` to attach a life-goal at most once per batch."""
-        card, goal_draft = await self._generate_unique(npc_request, game_state, taken_names)
-        if goal_draft is None or goal_budget <= 0:
-            return card, goal_budget
-        life_goal = build_life_goal(goal_draft, game_state, npc_request)
-        if life_goal is None:
-            return card, goal_budget
-        card.life_goal = life_goal
-        return card, goal_budget - 1
-
-    async def _generate_unique(
-        self,
-        npc_request: str,
-        game_state: Any,
-        taken_names: set[str],
-    ) -> tuple[NPCCard, NPCGoalDraft | None]:
-        """Generate one card (plus its raw goal draft), renaming it if the LLM ignored ``forbidden_names``.
-
-        Renames log at ``error``: name-matchers silently miss the suffixed form.
-        """
-        card, goal_draft = await self._generate_npc(npc_request, game_state, taken_names)
-        if card.name in taken_names:
-            disambiguated = _disambiguate_name(card.name, card.occupation, taken_names)
-            logger.error(
-                "NPCGenerator: LLM returned taken name '{0}' for role '{1}', renaming to '{2}'",
-                card.name,
-                npc_request,
-                disambiguated,
-            )
-            card.name = disambiguated
-        taken_names.add(card.name)
-        return card, goal_draft
-
-    async def _generate_npc(
-        self,
-        npc_request: str,
-        game_state: Any,
-        taken_names: set[str],
-    ) -> tuple[NPCCard, NPCGoalDraft | None]:
-        """Generate a single NPC card from a role description."""
-        prompt = self._create_template.render(**_render_vars_for(npc_request, game_state, taken_names))
-        npc_data = await self._send_json(prompt, response_model=NPCResponse)
-        return _card_from_response(npc_data, npc_request, game_state), npc_data.goal

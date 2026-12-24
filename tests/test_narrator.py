@@ -435,6 +435,23 @@ class TestNarratorPromptBody:
 
         assert_markers(send_kwargs["system_prompt"], *expected)
 
+    @allure.story("World mood")
+    @allure.title("The mood of a scene entry does not leak into the continuation turns that follow it")
+    async def test_world_mood_does_not_outlive_the_scene_entry(self):
+        gs = make_game_state()
+        gs.world_state = world_state.WorldState(world_mood="tense and restless")
+        narrator = make_narrator()
+        scene = scene_mod.Scene(location_id=make_uuid(_FORUM), description="The Forum.")
+        context = {_PLAYER_ACTION: "look", "game_state": gs}
+
+        await narrator.act(TurnOutputs(scene=scene), context)
+        await narrator.act(TurnOutputs(), context)
+
+        send_message: Any = narrator.llm_client.send_message
+        entry, continuation = (call.kwargs["system_prompt"] for call in send_message.await_args_list)
+        assert "Current world mood: tense and restless" in entry
+        assert "Current world mood" not in continuation
+
     @allure.story("Scene history")
     @allure.title("{scenario}")
     @pytest.mark.parametrize(

@@ -6,27 +6,12 @@ from collections.abc import Iterable
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from cast.director import (
-    decide as director_decide,
-)
-from cast.director import (
-    dialogue as director_dialogue,
-)
-from cast.director import (
-    director as director_mod,
-)
-from cast.director import (
-    events as director_events,
-)
-from cast.director import (
-    retaliation as director_retaliation,
-)
-from cast.director import (
-    routing as director_routing,
-)
-from cast.director import (
-    stage as stage_mod,
-)
+from cast.director import decide as director_decide
+from cast.director import dialogue as director_dialogue
+from cast.director import director as director_mod
+from cast.director import retaliation as director_retaliation
+from cast.director import routing as director_routing
+from cast.director import stage as stage_mod
 from cast.npc import background_tick
 from cast.npc import dice as npc_dice
 from cast.npc import ticker as npc_ticker
@@ -45,16 +30,6 @@ MemoryManager = memory_mod.MemoryManager
 Narrator = narrator_mod.Narrator
 Scene = scene_mod.Scene
 make_uuid = director_helpers.make_uuid
-
-
-class CapturingPerformer:
-    """Minimal performer stub that records ``set_context`` kwargs for assertions."""
-
-    def __init__(self) -> None:
-        self.kwargs: dict[str, str] = {}
-
-    def set_context(self, **kwargs: str) -> None:
-        self.kwargs.update(kwargs)
 
 
 def make_narrator(body: str = "Narrated text.") -> Narrator:
@@ -194,7 +169,6 @@ def build_stage(
     return stage_mod.Stage(
         game_state=gs,
         cast=stage_mod.Performers(**performers),
-        events=director_events.EventProcessor(gs, event_mgr, mem_mgr),
         event_manager=event_mgr,
         memory_manager=mem_mgr,
         router=director_routing.ActionRouter(gs, AsyncMock(), "{player_action}"),
@@ -216,7 +190,6 @@ def make_turn(stage: stage_mod.Stage, plan: Any, player_action: str, **fields: A
         player_action=player_action,
         is_scene_entry=director_decide.is_scene_entry_turn(plan, gs, is_opening=is_opening),
         raw_outputs=turn_outputs.TurnOutputs(intent=getattr(plan, "intent", None)),
-        is_opening=is_opening,
         time_of_day_before=fields.pop("time_of_day_before", gs.game_time),
         **fields,
     )

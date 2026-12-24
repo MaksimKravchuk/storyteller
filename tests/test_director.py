@@ -2,46 +2,34 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import allure
 import pytest
 
-from cast.director import context as director_context_mod
-from cast.director import decide as decide_mod
-from cast.scene import player_context as player_context_mod
+from cast.director.context import append_player_event_log, build_context_vars
+from cast.director.decide import tick_time
+from cast.scene.player_context import PlayerUtterance
 from cast.schemas import turn_outputs
 from knowledge.graph import KnowledgeGraph
-from llm import call_logger as call_logger_mod
-from llm import turn_event_logger as turn_event_logger_mod
-from models import game_state as game_state_mod
-from models import npc_card as npc_card_mod
-from models import scene as scene_mod
-from models import setting as setting_mod
+from llm.call_logger import current_session_id
+from llm.turn_event_logger import get_and_clear_events, reset_events
+from models.game_state import GameState, PlayerState
+from models.npc_card import NPCCard
+from models.scene import Scene, SceneNPC
+from models.setting import Setting
 from prompts.director_prompts import get_director_prompts
-from tests import _cast_helpers
-from tests import _uuid_helpers as _uuid_helpers_mod
-from tests import director_helpers as director_helpers_mod
+from tests._cast_helpers import make_turn
+from tests._uuid_helpers import make_uuid
+from tests.director_helpers import make_director, make_game_state, make_mock_actor, route_plan
 
-ContextFormatter = director_context_mod.ContextFormatter
-PlayerUtterance = player_context_mod.PlayerUtterance
-current_session_id = call_logger_mod.current_session_id
-get_and_clear_events = turn_event_logger_mod.get_and_clear_events
-reset_events = turn_event_logger_mod.reset_events
-GameState = game_state_mod.GameState
-NPCCard = npc_card_mod.NPCCard
-Scene = scene_mod.Scene
-SceneNPC = scene_mod.SceneNPC
-Setting = setting_mod.Setting
 DIRECTOR_SYSTEM = get_director_prompts("English").system
 DIRECTOR_SYSTEM_RU = get_director_prompts("Russian").system
-make_uuid = _uuid_helpers_mod.make_uuid
-make_director = director_helpers_mod.make_director
-make_game_state = director_helpers_mod.make_game_state
-make_mock_actor = director_helpers_mod.make_mock_actor
 
 
 def _tick(director, action_type: str, time_cost_override: float | None) -> None:
-    plan = director_helpers_mod.route_plan(action_type).model_copy(update={"time_cost_override": time_cost_override})
-    decide_mod.tick_time(director._stage, _cast_helpers.make_turn(director._stage, plan, "tick"))
+    plan = route_plan(action_type).model_copy(update={"time_cost_override": time_cost_override})
+    tick_time(director._stage, make_turn(director._stage, plan, "tick"))
 
 
 @allure.epic("Engine & LLM Infrastructure")
@@ -127,7 +115,7 @@ class TestCombatDiceIntegration:
     async def test_combat_roll_included_in_dialogue_result(self):
         director, _ = self._build(is_aggressive=True)
         await director.act("attack guard")
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         narrator_call = performers.narrator.execute.call_args
         raw_input = narrator_call.kwargs.get(_INPUT_DATA) or narrator_call.args[0]
         dialogue = raw_input.dialogue
@@ -337,16 +325,9 @@ def test_director_system_prompt_carries_npc_occupation() -> None:
         description="A quiet Roman forum.",
         npcs_present=[SceneNPC(role="forum guard", uuid=npc.uuid)],
     )
-    performer = _cast_helpers.CapturingPerformer()
-
-    ContextFormatter(gs).sync_context(performer)
-    rendered = DIRECTOR_SYSTEM.render(language="English", **performer.kwargs)
+    rendered = DIRECTOR_SYSTEM.render(language="English", **build_context_vars(gs))
 
     assert "NPCs present:\n- Marcus, forum guard" in rendered
-
-
-def _player_state() -> game_state_mod.PlayerState:
-    return game_state_mod.PlayerState()
 
 
 @allure.epic("Memory & Persistence")
@@ -354,14 +335,14 @@ def _player_state() -> game_state_mod.PlayerState:
 @allure.story("Player event log")
 @allure.title("Appends new_npcs, completed_events, and object_interactions lines verbatim")
 def test_event_log_collects_narrator_strings() -> None:
-    player = _player_state()
+    player = PlayerState()
     raw = turn_outputs.TurnOutputs(
         new_npcs=["Marcus (legionary)"],
         completed_events=["The temple bell tolls noon."],
         object_interactions=["The clay amphora shatters."],
     )
 
-    director_context_mod.append_player_event_log(player, raw)
+    append_player_event_log(player, raw)
 
     assert player.player_event_log == [
         "Marcus (legionary)",
@@ -375,10 +356,10 @@ def test_event_log_collects_narrator_strings() -> None:
 @allure.story("Player event log")
 @allure.title("Leaves the log untouched on a turn that produced none of the tracked outputs")
 def test_event_log_noop_when_nothing_to_log() -> None:
-    player = _player_state()
+    player = PlayerState()
     player.player_event_log = ["earlier entry"]
 
-    director_context_mod.append_player_event_log(player, turn_outputs.TurnOutputs())
+    append_player_event_log(player, turn_outputs.TurnOutputs())
 
     assert player.player_event_log == ["earlier entry"]
 
@@ -388,13 +369,13 @@ def test_event_log_noop_when_nothing_to_log() -> None:
 @allure.story("Player event log")
 @allure.title("Caps the log at 30 entries, trimming the oldest off the front")
 def test_event_log_trims_to_cap() -> None:
-    player = _player_state()
+    player = PlayerState()
     player.player_event_log = [f"old-{idx}" for idx in range(28)]
     raw = turn_outputs.TurnOutputs(
         new_npcs=["new-a", "new-b", "new-c", "new-d"],
     )
 
-    director_context_mod.append_player_event_log(player, raw)
+    append_player_event_log(player, raw)
 
     assert len(player.player_event_log) == 30
     assert player.player_event_log[0] == "old-2"

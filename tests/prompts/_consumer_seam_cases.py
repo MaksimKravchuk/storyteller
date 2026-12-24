@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from unittest.mock import AsyncMock
 
 from cast.director import director
+from cast.director.context import build_context_vars
 from cast.performers import actor as actor_mod
 from cast.performers import narrator as narrator_mod
 from cast.performers import npc_generator, scene_builder, world_reactor
@@ -155,7 +156,7 @@ async def _drive_director(game_state: GameState, client: AsyncMock, language: st
     surgical.
     """
     director = _build_director_for_seam(game_state, client, language)
-    director._ctx.sync_context(director)
+    director.set_context(**build_context_vars(game_state))
     await director._send("ping")
 
 

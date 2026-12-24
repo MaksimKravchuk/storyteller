@@ -262,7 +262,7 @@ class TestActorPromptOffSceneOutcome:
 
     def _render_with_goal(self, npc: NPCCard, language: str) -> str:
         template = get_actor_prompts(language).system_dialogue
-        goal_vars = goal_prompt_vars(npc, "Marcus", language) or {}
+        goal_vars = goal_prompt_vars(npc, "Marcus", language)
         outcome_text = goal_outcome_var(npc, language)
         extra = {} if outcome_text is None else {"goal_last_outcome": outcome_text}
         return template.render(**{**BASE_ACTOR_PROMPT_VARS, **goal_vars, **extra})
@@ -390,7 +390,6 @@ class TestGoalCoachingReachesPromptBody:
     def test_first_contact(self, language: str, opening: str, boundary: str) -> None:
         npc = _npc_with_goal(GoalKind.BEFRIEND)
         goal_vars = goal_prompt_vars(npc, "Livia", language)
-        assert goal_vars is not None
         rendered = get_actor_prompts(language).system_action.render(**goal_vars)
         assert_markers(rendered, ("Livia", opening, boundary, "TALK"))
 
@@ -398,7 +397,6 @@ class TestGoalCoachingReachesPromptBody:
     def test_social_goal_renders_social_coaching(self) -> None:
         npc = _npc_with_goal(GoalKind.BEFRIEND)
         goal_vars = goal_prompt_vars(npc, "Livia", "English")
-        assert goal_vars is not None
 
         rendered = get_actor_prompts("English").system_action.render(**goal_vars)
 
@@ -409,7 +407,6 @@ class TestGoalCoachingReachesPromptBody:
     def test_combat_goal_renders_combat_coaching(self) -> None:
         npc = _npc_with_goal(GoalKind.KILL)
         goal_vars = goal_prompt_vars(npc, "Marcus", "English")
-        assert goal_vars is not None
 
         rendered = get_actor_prompts("English").system_action.render(**goal_vars)
 
@@ -434,18 +431,18 @@ class TestGoalPromptVars:
     """``goal_prompt_vars`` gates the optional Actor goal section by NPC state."""
 
     @allure.story("Section gating")
-    @allure.title("Returns None when the NPC has no goal at all")
-    def test_no_goal_returns_none(self) -> None:
+    @allure.title("Returns no vars when the NPC has no goal at all")
+    def test_no_goal_returns_no_vars(self) -> None:
         npc = NPCCard(name="Anon", occupation="merchant")
-        assert goal_prompt_vars(npc, "Marcus", "English") is None
+        assert goal_prompt_vars(npc, "Marcus", "English") == {}
 
     @allure.story("Section gating")
-    @allure.title("Returns None when the goal exists but is no longer ACTIVE")
-    def test_completed_goal_returns_none(self) -> None:
+    @allure.title("Returns no vars when the goal exists but is no longer ACTIVE")
+    def test_completed_goal_returns_no_vars(self) -> None:
         npc = _kill_marcus()
         assert npc.life_goal is not None
         npc.life_goal.status = GoalStatus.COMPLETED
-        assert goal_prompt_vars(npc, "Marcus", "English") is None
+        assert goal_prompt_vars(npc, "Marcus", "English") == {}
 
     @allure.story("Active goal rendering")
     @allure.title("Active goal returns the full var bundle the prompt section expects")
@@ -457,7 +454,6 @@ class TestGoalPromptVars:
 
         rendered = goal_prompt_vars(npc, "Marcus", "English")
 
-        assert rendered is not None
         assert rendered["goal_kind"] == "kill"
         assert rendered["goal_target"] == "Marcus"
         assert rendered["goal_description"] == "Avenge brother by killing Marcus"
@@ -472,7 +468,6 @@ class TestGoalPromptVars:
         npc = _kill_marcus()
         rendered = goal_prompt_vars(npc, None, "English")
 
-        assert rendered is not None
         assert rendered["goal_target"] == "(unspecified)"
         assert rendered["goal_last_action"] == "(none yet)"
         assert "no notes yet" in rendered["goal_progress_notes"]
@@ -483,5 +478,5 @@ class TestGoalPromptVars:
         npc = _cassia("a relic", completed=True)
 
         # select_active_goal would drop a COMPLETED goal, but the outcome must still surface.
-        assert goal_prompt_vars(npc, None, "English") is None
+        assert goal_prompt_vars(npc, None, "English") == {}
         assert goal_outcome_var(npc, "English") == "secured a relic"

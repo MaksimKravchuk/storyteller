@@ -10,27 +10,23 @@ from __future__ import annotations
 import asyncio
 from uuid import UUID
 
-from cast.director import (
-    context as director_context,
-)
-from cast.director import (
-    reflect,
-    wait_context,
-    world_effects,
-)
-from cast.director import (
-    witness as director_witness,
-)
+from cast.director import reflect, witness
+from cast.director.context import TURN_COUNTING_ACTIONS
 from cast.director.stage import Stage, Turn
-from cast.npc import combat, dice, goal_resolution, hostility
+from cast.director.world_effects import apply_world_effects
+from cast.npc import combat, goal_resolution, hostility
 from cast.npc import common as npc_common
-from cast.npc import goals as tactical_mod
-from cast.performers import narrator_labels
+from cast.npc import goals as npc_goals
+from cast.npc.dice import NPCAction
+from cast.performers.narrator_labels import get_narrator_labels
 from cast.performers.world_reactor import scene_hint
 from cast.scene import log as scene_log
-from cast.schemas import plan_access, turn_outputs
+from cast.scene.schedule import is_on_shift
+from cast.schemas import plan_access
+from cast.schemas.turn_outputs import NPCTurnEntry, WaitContext
+from timeline.time_costs import BASE_ACTION_COSTS
 
-_WAIT = "WAIT"
+_WAIT_EVENT_LOOKAHEAD_HOURS = 4.0
 
 
 async def play_in_scene(stage: Stage, turn: Turn) -> None:
@@ -44,20 +40,20 @@ async def play_in_scene(stage: Stage, turn: Turn) -> None:
         turn.player_action,
         is_aggressive=plan_access.is_aggressive(plan),
     )
-    if plan.action_type == _WAIT:
+    if plan.action_type == "WAIT":
         raw_outputs.wait = True
-        raw_outputs.wait_reason = getattr(plan, "wait_reason", None)
+        raw_outputs.wait_reason = plan.wait_reason
     else:
         await _act_on_targets(stage, turn)
-    tactical_mod.promote_life_goals_on_sight(stage.game_state)
+    npc_goals.promote_life_goals_on_sight(stage.game_state)
     await _resolve_npc_turns(stage, turn)
     stage.npc_ticker.tick(raw_outputs, shift_start_since=turn.time_of_day_before)
     # After the ticker, so NPCs it just evicted count as gone for tactical-goal expiry.
-    tactical_mod.tick_tactical_ttl(stage.game_state)
-    if plan.action_type == _WAIT:
+    npc_goals.tick_tactical_ttl(stage.game_state)
+    if plan.action_type == "WAIT":
         # Chronicle before narration so the ambient threads are this turn's.
         await reflect.chronicle(stage, turn)
-        raw_outputs.wait_context = wait_context.build_wait_context(stage, turn)
+        raw_outputs.wait_context = _build_wait_context(stage, turn)
 
 
 async def _act_on_targets(stage: Stage, turn: Turn) -> None:
@@ -66,51 +62,40 @@ async def _act_on_targets(stage: Stage, turn: Turn) -> None:
     targets = plan_access.targets(plan)
     # A resident called out by name may join; in-scene turns never generate strangers.
     stage.dialogue.ensure_targets_in_scene(targets, allow_strangers=False)
-    object_targets = _object_targets(stage, targets)
+    # A "guard" role without an ``NPCCard`` still counts as an NPC, so it never reaches the object handlers.
+    npc_targets = npc_common.known_npc_targets(targets, stage.game_state)
+    objects = [target for target in targets if target not in npc_targets]
     if plan.action_type == "EXAMINE":
-        turn.raw_outputs.item_examination = await _examine(stage, object_targets)
+        turn.raw_outputs.item_examination = await _examine(stage, objects)
     elif plan.action_type == "INTERACT":
-        await _react_world(stage, turn, object_targets)
-    addressed = stage.dialogue.targets_match_scene_npcs(targets) or "actor" in plan_access.delegate_to(plan)
+        await _react_world(stage, turn, objects)
+    addressed = stage.dialogue.targets_match_scene_npcs(targets) or "actor" in plan.delegate_to
     if addressed or plan.action_type == "TALK":
         await _address_npcs(stage, turn, targets)
 
 
-def _object_targets(stage: Stage, targets: list[str]) -> list[str]:
-    """Return targets that match neither an NPC name, occupation nor a scene role.
-
-    So ``"guard"`` matching a SceneNPC role without an ``NPCCard`` never reaches the object handlers.
-    """
-    npc_matches = {target.lower() for target in npc_common.known_npc_targets(targets, stage.game_state)}
-    return [target for target in targets if target.lower() not in npc_matches]
-
-
-async def _examine(stage: Stage, object_targets: list[str]) -> list[str]:
+async def _examine(stage: Stage, objects: list[str]) -> list[str]:
     """Describe examined items through the Item Generator, concurrently."""
-    item_generator = stage.cast.item_generator
-    if not object_targets or not item_generator:
-        return []
     gs = stage.game_state
     context = {"mode": "examine", "game_state": gs, "context_hint": scene_hint(gs)}
-    examinations = [item_generator.execute(input_data=name, context=context) for name in object_targets]
-    return list(await asyncio.gather(*examinations))
+    return await asyncio.gather(
+        *(stage.cast.item_generator.execute(input_data=name, context=context) for name in objects)
+    )
 
 
-async def _react_world(stage: Stage, turn: Turn, object_targets: list[str]) -> None:
+async def _react_world(stage: Stage, turn: Turn, objects: list[str]) -> None:
     """Resolve a physical INTERACT on pure objects; an aggressive one that changed something alarms guards."""
-    effect = await world_effects.apply_world_effects(stage, object_targets, turn.player_action)
-    if effect.narrations:
-        turn.raw_outputs.object_interactions = effect.narrations
-    if plan_access.is_aggressive(turn.plan) and any(effect.deltas):
-        director_witness.publish_witnesses(
-            stage.game_state,
-            turn.raw_outputs,
-            lambda location_id: [
-                director_witness.build_object_smash_witness(target, delta, turn.player_action, location_id)
-                for target, delta in zip(object_targets, effect.deltas, strict=False)
-                if delta
-            ],
-        )
+    effects = await apply_world_effects(stage, objects, turn.player_action)
+    turn.raw_outputs.object_interactions = [effect.narration for effect in effects if effect.narration]
+    if plan_access.is_aggressive(turn.plan):
+        location_id = _scene_location(stage)
+        smashed = [
+            witness.build_object_smash_witness(target, effect.delta, turn.player_action, location_id)
+            for target, effect in zip(objects, effects, strict=False)
+            if effect.delta
+        ]
+        if smashed:
+            witness.publish_witnesses(stage.game_state, turn.raw_outputs, smashed)
 
 
 async def _address_npcs(stage: Stage, turn: Turn, targets: list[str]) -> None:
@@ -119,62 +104,41 @@ async def _address_npcs(stage: Stage, turn: Turn, targets: list[str]) -> None:
     Aggressive turns bump ``hostility_level`` before dialogue. NPCs already engaged by a combat
     contest skip retaliation unless their hostility crossed the threshold (then they must counter).
     """
-    mood_snapshot = _snapshot_moods(stage)
-    force_uuids: set[UUID] = set()
-    if plan_access.is_aggressive(turn.plan):
-        force_uuids = _register_aggression(stage, turn, targets)
-    combat_engaged = await _converse(stage, turn, targets)
+    is_aggressive = plan_access.is_aggressive(turn.plan)
+    mood_snapshot = {uuid: npc.current_mood for uuid, npc in stage.game_state.npcs.items()}
+    provoked: set[UUID] = _register_aggression(stage, turn, targets) if is_aggressive else set()
+    turn.raw_outputs.dialogue, combat_engaged = await stage.dialogue.handle_dialogue(
+        turn.player_action,
+        targets,
+        is_aggressive=is_aggressive,
+        contest=plan_access.contest(turn.plan),
+        anachronism_assessment=turn.anachronism,
+    )
     retaliations = await stage.retaliation.check_retaliation(
         mood_snapshot,
-        skip_uuids=combat_engaged - force_uuids,
-        force_uuids=force_uuids,
+        skip_uuids=combat_engaged - provoked,
+        force_uuids=provoked,
     )
     if retaliations:
         await stage.dialogue.summarize_retaliations(retaliations, turn.player_action)
-        turn.raw_outputs.dialogue.extend(turn_outputs.DialogueEntry(**entry) for entry in retaliations)
-
-
-def _snapshot_moods(stage: Stage) -> dict[UUID, str]:
-    return {uuid: npc.current_mood for uuid, npc in stage.game_state.npcs.items()}
-
-
-async def _converse(stage: Stage, turn: Turn, targets: list[str]) -> set[UUID]:
-    """Route the action to the addressed Actors with Decide's anachronism assessment; return combat-engaged UUIDs."""
-    dialogue_entries, combat_engaged = await stage.dialogue.handle_dialogue(
-        turn.player_action,
-        targets,
-        is_aggressive=plan_access.is_aggressive(turn.plan),
-        contest_info=plan_access.contest_as_dict(turn.plan),
-        anachronism_assessment=turn.anachronism,
-    )
-    turn.raw_outputs.dialogue = [turn_outputs.DialogueEntry.model_validate(entry) for entry in dialogue_entries]
-    return combat_engaged
+        turn.raw_outputs.dialogue.extend(retaliations)
 
 
 def _register_aggression(stage: Stage, turn: Turn, targets: list[str]) -> set[UUID]:
-    """Raise target hostility, broadcast the attack to witnesses, and give threshold-crossers a DEFEND goal."""
+    """Raise target hostility and broadcast the attack; return threshold-crossers, who also get a DEFEND goal."""
     gs = stage.game_state
-    force_uuids = hostility.apply_aggressive_turn(gs, targets, turn.player_action)
+    provoked = hostility.apply_aggressive_turn(gs, targets, turn.player_action)
     if targets:
-        director_witness.publish_witnesses(
-            gs,
-            turn.raw_outputs,
-            lambda location_id: [
-                director_witness.build_npc_attack_witness(name, turn.player_action, location_id) for name in targets
-            ],
-        )
-        tactical_mod.assign_defend_goals_from_aggression(gs, force_uuids, turn.player_action)
-    return force_uuids
+        location_id = _scene_location(stage)
+        attacks = [witness.build_npc_attack_witness(name, turn.player_action, location_id) for name in targets]
+        witness.publish_witnesses(gs, turn.raw_outputs, attacks)
+        npc_goals.assign_defend_goals_from_aggression(gs, provoked, turn.player_action)
+    return provoked
 
 
-def _narrated_action(stage: Stage, action: dice.NPCAction, event: combat.CombatEvent | None) -> str:
-    """The Actor describes the attempt. Only the committed roll can establish a wound or death."""
-    if event is None or event.kind is not combat.OutcomeKind.PHYSICAL:
-        return action.action_description
-    labels = narrator_labels.get_narrator_labels(stage.language)
-    target = event.target.label_for_player(stage.game_state, event.target.occupation or labels.unknown_someone)
-    template = labels.lethal_attack if event.new_value == npc_common.STATUS_DEAD else labels.wounding_attack
-    return f"{action.action_description} {template.format(target)}"
+def _scene_location(stage: Stage) -> UUID | None:
+    scene = stage.game_state.current_scene
+    return scene.location_id if scene else None
 
 
 async def _resolve_npc_turns(stage: Stage, turn: Turn) -> None:
@@ -184,7 +148,7 @@ async def _resolve_npc_turns(stage: Stage, turn: Turn) -> None:
     labels a punch ``OTHER``, and bystanders must react to visible violence regardless.
     """
     is_aggressive = plan_access.is_aggressive(turn.plan)
-    if turn.plan.action_type not in director_context.TURN_COUNTING_ACTIONS and not is_aggressive:
+    if turn.plan.action_type not in TURN_COUNTING_ACTIONS and not is_aggressive:
         return
     npc_actions = await stage.npc_turns.resolve_npc_turns(
         turn.player_action,
@@ -194,11 +158,51 @@ async def _resolve_npc_turns(stage: Stage, turn: Turn) -> None:
     )
     resolved = goal_resolution.resolve_actions_aftermath(npc_actions, stage.game_state, stage.memory_manager)
     turn.raw_outputs.npc_turns = [
-        turn_outputs.NPCTurnEntry(
-            npc_uuid=npc_act.npc_uuid,
-            npc_name=npc_act.npc_name,
-            action=_narrated_action(stage, npc_act, event),
-            action_type=npc_act.action_type,
+        NPCTurnEntry(
+            npc_uuid=action.npc_uuid,
+            npc_name=action.npc_name,
+            action=_narrated_action(stage, action, event),
+            action_type=action.action_type,
         )
-        for npc_act, event in resolved
+        for action, event in resolved
     ]
+
+
+def _narrated_action(stage: Stage, action: NPCAction, event: combat.CombatEvent | None) -> str:
+    """The Actor describes the attempt. Only the committed roll can establish a wound or death."""
+    if event is None or event.kind is not combat.OutcomeKind.PHYSICAL:
+        return action.action_description
+    labels = get_narrator_labels(stage.language)
+    target = event.target.label_for_player(stage.game_state, event.target.occupation or labels.unknown_someone)
+    template = labels.lethal_attack if event.new_value == npc_common.STATUS_DEAD else labels.wounding_attack
+    return f"{action.action_description} {template.format(target)}"
+
+
+def _build_wait_context(stage: Stage, turn: Turn) -> WaitContext:
+    """Collect the living-world motion the Narrator renders on a WAIT turn.
+
+    Open threads that touch this place, NPCs on shift here, and events that just completed or are about to.
+    """
+    gs = stage.game_state
+    location_id = gs.player.location_id
+    location = gs.locations.get(location_id) if location_id else None
+    present = [gs.npcs[uid] for uid in location.npcs_present if uid in gs.npcs] if location else []
+    imminent = [
+        event
+        for event in stage.event_manager.get_pending_events()
+        if event.location_id == location_id and event.completes_at <= gs.game_clock + _WAIT_EVENT_LOOKAHEAD_HOURS
+    ]
+    return WaitContext(
+        active_threads=[
+            thread
+            for thread in gs.world_state.threads
+            if thread.status == "open" and location_id in thread.involved_locations
+        ],
+        on_shift_npcs=[
+            npc.label_for_player(gs, npc.occupation or "resident")
+            for npc in present
+            if npc_common.can_act(npc) and is_on_shift(npc.occupation, gs.game_time)
+        ],
+        imminent_events=[event.on_complete_description or event.name for event in [*turn.completed_events, *imminent]],
+        hours_waited=BASE_ACTION_COSTS["WAIT"],
+    )

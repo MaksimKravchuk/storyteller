@@ -206,7 +206,7 @@ async def _bad_send(*args, **kwargs):
 @pytest.fixture
 def _strict_unavailable():
     """Force the prompt-based fallback path by making strict outputs unsupported."""
-    with patch("cast.performers.base._send_json_strict", new=AsyncMock(side_effect=NotImplementedError)):
+    with patch.object(BasePerformer, "_send_json_strict", new=AsyncMock(side_effect=NotImplementedError)):
         yield
 
 
@@ -345,7 +345,7 @@ class TestExecuteLogging:
         performer = _json_performer()
         strict_unavailable = AsyncMock(side_effect=NotImplementedError)
         with (
-            patch("cast.performers.base._send_json_strict", new=strict_unavailable),
+            patch.object(performer, "_send_json_strict", new=strict_unavailable),
             patch.object(performer, "_send", new=AsyncMock(return_value="not json")),
             pytest.raises(ValueError, match="non-JSON response on fallback path"),
         ):

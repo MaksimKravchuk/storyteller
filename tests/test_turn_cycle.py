@@ -8,6 +8,7 @@ performer ran, in what order, and whether the parallel steps overlapped.
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import allure
@@ -148,7 +149,7 @@ class TestDecide:
 
         assert gs.model_dump(mode="json", exclude={"knowledge_graph"}) == before
         assert gs.pending_clarification is None
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.narrator.execute.assert_not_awaited()
 
     @allure.title("A forced WAIT still moderates the input but never calls the router")
@@ -159,7 +160,8 @@ class TestDecide:
         turn = await decide_mod.decide(director._stage, "wait", moderate=moderate)
 
         moderate.assert_awaited_once_with("wait")
-        director._router.route_action.assert_not_awaited()
+        router: Any = director._router
+        router.route_action.assert_not_awaited()
         classifier.act.assert_not_awaited()
         assert turn.plan.action_type == "WAIT"
 
@@ -171,7 +173,8 @@ class TestDecide:
         turn = await decide_mod.decide(director._stage, "Look around.", is_opening=True, moderate=moderate)
 
         moderate.assert_not_awaited()
-        director._router.route_action.assert_not_awaited()
+        router: Any = director._router
+        router.route_action.assert_not_awaited()
         classifier.act.assert_not_awaited()
         assert turn.is_scene_entry
 
@@ -234,7 +237,7 @@ def _resident_state() -> tuple:
 
 
 def _scene_entry_stage(gs, scene):
-    stage = _cast_helpers.build_stage(gs, memory_manager=AsyncMock(), world_reactor=make_mock_agent())
+    stage: Any = _cast_helpers.build_stage(gs, memory_manager=AsyncMock(), world_reactor=make_mock_agent())
     stage.cast.scene_builder.execute = AsyncMock(return_value=scene)
     stage.cast.npc_generator.execute = AsyncMock(return_value=[npc_card_mod.NPCCard(name="Tito", occupation="porter")])
     stage.npc_turns.resolve_npc_turns = AsyncMock(return_value=[])
@@ -279,7 +282,7 @@ class TestSceneEntry:
 def _in_scene_stage():
     gs = director_helpers.make_game_state()
     director_helpers.setup_npc(gs, _GUARD, name="Marcus", occupation="guard")
-    stage = _cast_helpers.build_stage(
+    stage: Any = _cast_helpers.build_stage(
         gs,
         memory_manager=MagicMock(),
         item_generator=make_mock_agent("A bronze statue."),
@@ -419,7 +422,7 @@ class TestReflect:
             rendezvous=rendezvous,
         )
         monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate)
-        stage = _cast_helpers.build_stage(
+        stage: Any = _cast_helpers.build_stage(
             gs,
             memory_manager=AsyncMock(),
             world_chronicler=make_mock_agent(),
@@ -441,7 +444,7 @@ class TestReflect:
     @allure.title("A failing Chronicler after narration never loses the turn")
     async def test_chronicler_failure_is_best_effort(self):
         gs = _factories.make_game_state()
-        stage = _cast_helpers.build_stage(gs, world_chronicler=make_mock_agent())
+        stage: Any = _cast_helpers.build_stage(gs, world_chronicler=make_mock_agent())
         stage.cast.world_chronicler.execute = AsyncMock(side_effect=RuntimeError("LLM down"))
 
         assert await _cast_helpers.run_turn(stage, route_plan("MOVE"), "I walk.") == "Narrated."
