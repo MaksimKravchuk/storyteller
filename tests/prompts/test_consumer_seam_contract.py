@@ -58,7 +58,7 @@ import pytest
 
 from cast.performers import actor as actor_mod
 from knowledge.query import KnowledgeQueryEngine
-from prompts.actor_prompts import ACTOR_SYSTEM_DIALOGUE
+from prompts.actor_prompts import get_actor_prompts
 from prompts.base_template import PromptTemplate
 from tests.prompts import (
     _consumer_seam_cases as cases_mod,
@@ -226,7 +226,7 @@ class TestContrivedBugIsCaught:
         # in their required_vars; the assertion fails on the first one it
         # checks, so we match either name.
         with pytest.raises(AssertionError, match=r"(constraints|output_dialogue)"):
-            _assert_every_section_present(ACTOR_SYSTEM_DIALOGUE, captured, section_kwargs)
+            _assert_every_section_present(get_actor_prompts("English").system_dialogue, captured, section_kwargs)
 
 
 # Note: the Director's plain-string ``action_routing`` template has no

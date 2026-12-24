@@ -13,7 +13,7 @@ from cast.schemas.npc_response import NPCAttributes, NPCResponse
 from db.converters import npc as npc_conv
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
-from prompts.npc_generator_prompts import NPC_GENERATOR_CREATE
+from prompts.npc_generator_prompts import get_npc_generator_prompts
 from tests._uuid_helpers import make_uuid
 
 pytestmark = [allure.epic("NPC Interaction")]
@@ -312,7 +312,7 @@ class TestNameUniquenessAcrossStory:
 
 
 def _render_create_prompt() -> str:
-    return NPC_GENERATOR_CREATE.render(npc_request="city guard")
+    return get_npc_generator_prompts("English").create.render(npc_request="city guard")
 
 
 @allure.feature("NPC Generator prompt template")

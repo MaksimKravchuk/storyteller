@@ -13,7 +13,7 @@ from cast.schemas.responses import AnachronismAssessment
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.setting import Setting
-from prompts.anachronism_classifier import ANACHRONISM_CLASSIFIER_SYSTEM, get_anachronism_classifier_prompts
+from prompts.anachronism_classifier import get_anachronism_classifier_prompts
 
 pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Anachronism classifier")]
 
@@ -54,7 +54,7 @@ class TestAnachronismAssessmentSchema:
 class TestAnachronismPrompt:
     @allure.title("System prompt has worldview, setting, and action sections plus seed reuse guidance")
     def test_system_prompt_contains_required_sections(self) -> None:
-        rendered = ANACHRONISM_CLASSIFIER_SYSTEM.render(
+        rendered = get_anachronism_classifier_prompts("English").system.render(
             origin_era="modern day",
             setting_name="Ancient Rome",
             time_period="1st century AD",

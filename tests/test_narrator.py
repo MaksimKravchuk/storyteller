@@ -499,7 +499,7 @@ class TestNarratorSystemPrompt:
     )
     def test_system_prompt(self, scenario, player_vars, expected):
         appearance, inventory = player_vars
-        rendered = narrator_prompts.NARRATOR_SYSTEM.render(
+        rendered = narrator_prompts.get_narrator_prompts("English").system.render(
             setting_name="Test",
             time_period="Now",
             time_of_day="morning",
@@ -721,7 +721,7 @@ class TestDedupHelpers:
         """Guard against EN/RU drift: the Russian role section must carry the
         same faithful-compression constraints as the English one.
         """
-        rendered = narrator_prompts.NARRATOR_SYSTEM_RU.render(
+        rendered = narrator_prompts.get_narrator_prompts("Russian").system.render(
             setting_name="Тест",
             time_period="сейчас",
             time_of_day="утро",

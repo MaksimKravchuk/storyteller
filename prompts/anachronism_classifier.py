@@ -1,43 +1,20 @@
-"""Prompt template for the anachronism classifier substrate.
-
-The text lives in ``prompts/en/anachronism_classifier.md`` and ``prompts/ru/anachronism_classifier.md``;
-this module loads it and exposes the locale-aware lookup.
-"""
+"""Locale-aware prompt bundle of the anachronism classifier (``prompts/<lang>/anachronism_classifier.md``)."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 from prompts.base_template import PromptTemplate
-from prompts.loader import load_prompts
-from prompts.locales import Locale, make_locale_lookup
-
-_EN = load_prompts("anachronism_classifier", "en")
-_RU = load_prompts("anachronism_classifier", "ru")
-
-ANACHRONISM_CLASSIFIER_SYSTEM = _EN.template("system")
-ANACHRONISM_CLASSIFIER_REVIEW = _EN.text("review")
-ANACHRONISM_CLASSIFIER_SYSTEM_RU = _RU.template("system")
-ANACHRONISM_CLASSIFIER_REVIEW_RU = _RU.text("review")
+from prompts.loader import make_bundle_lookup
 
 
 @dataclass(frozen=True)
 class AnachronismClassifierPrompts:
-    """Per-locale anachronism classifier prompt bundle."""
-
     system: PromptTemplate
     review: str
 
 
-get_anachronism_classifier_prompts = make_locale_lookup(
-    {
-        Locale.ENGLISH: AnachronismClassifierPrompts(
-            system=ANACHRONISM_CLASSIFIER_SYSTEM,
-            review=ANACHRONISM_CLASSIFIER_REVIEW,
-        ),
-        Locale.RUSSIAN: AnachronismClassifierPrompts(
-            system=ANACHRONISM_CLASSIFIER_SYSTEM_RU,
-            review=ANACHRONISM_CLASSIFIER_REVIEW_RU,
-        ),
-    }
+get_anachronism_classifier_prompts = make_bundle_lookup(
+    "anachronism_classifier",
+    lambda prompts: AnachronismClassifierPrompts(system=prompts.template("system"), review=prompts.text("review")),
 )
