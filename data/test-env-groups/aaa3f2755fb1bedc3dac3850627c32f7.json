@@ -1,1 +1,0 @@
-{"id":"aaa3f2755fb1bedc3dac3850627c32f7","fullName":"tests.test_benchmarks_report.TestAggregateReports#test_mean_min_max","name":"aggregate_reports computes mean, min, and max across iteration totals","status":"passed","testResultsByEnv":{"default":"618bbc425c739f188b1a70612eab9a03"}}

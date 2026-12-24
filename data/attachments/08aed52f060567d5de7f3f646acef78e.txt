@@ -1,2 +1,0 @@
-2026-12-23 23:55:27.555 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-23 23:55:27.556 | WARNING  | safety.moderator:_log_flagged:146 - content_safety.flagged direction=input categories=['prompt_injection'] severities={'prompt_injection': 'HIGH'} length=61 provider=heuristic

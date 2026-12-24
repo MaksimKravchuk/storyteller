@@ -1,1 +1,1 @@
-{"id":"7ec070f2a46b4a48da62603e41f48d79","fullName":"tests.test_admin#test_dashboard_is_served_by_player_app","name":"The player app serves the admin dashboard at /admin and /admin/","status":"passed","testResultsByEnv":{"default":"80899b26c85bad6102da35ceb7c28dfb"}}
+{"id":"7ec070f2a46b4a48da62603e41f48d79","fullName":"tests.test_admin#test_dashboard_is_served_by_player_app","name":"The player app serves the admin dashboard at /admin and /admin/","status":"passed","testResultsByEnv":{"default":"c363655bc430b3e6973ba0d19e1f0e52"}}

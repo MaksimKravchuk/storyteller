@@ -1,1 +1,0 @@
-{"id":"f9baac904b63c33d15714ed3709a083a","fullName":"tests.test_benchmarks_scoring.TestAggregateVerdict#test_tie_is_split","name":"_aggregate_verdict reports SPLIT on an even tie so judges' disagreement is visible in the report","status":"passed","testResultsByEnv":{"default":"cd59e633e723a427aa28e2044f37fa31"}}

@@ -1,1 +1,0 @@
-2026-12-23 23:55:19.251 | WARNING  | cast.npc.goal_resolution:apply_goal_drafts:152 - Chronicler GoalDraft skipped: unknown npc_uuid 'c4745785-181d-4931-8fd5-bd79294cb168'

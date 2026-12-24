@@ -1,1 +1,1 @@
-{"id":"93efd085cdc7469af0f0f25c9b8c430e","fullName":"tests.test_admin_routes_settings#test_get_models_env_fallback","name":"GET /api/settings/models returns env source when no DB override exists","status":"passed","testResultsByEnv":{"default":"487aee9118af51972983a46866fc4fa5"}}
+{"id":"93efd085cdc7469af0f0f25c9b8c430e","fullName":"tests.test_admin_routes_settings#test_get_models_env_fallback","name":"GET /api/settings/models returns env source when no DB override exists","status":"passed","testResultsByEnv":{"default":"1d6cb61e576db200b447bd953660b87f"}}

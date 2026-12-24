@@ -1,2 +1,0 @@
-2026-12-23 23:55:25.400 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-23 23:55:25.402 | WARNING  | cast.performers.npc_generator:_sanitize_short_descriptor:83 - NPCGenerator: short_descriptor for role 'guard' was 119 chars, truncating to 80

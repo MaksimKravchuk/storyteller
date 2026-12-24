@@ -1,1 +1,1 @@
-{"id":"6d25363b900d7ed5ac982a6639c44888","fullName":"tests.test_models.TestLocation#test_remove_npc_not_present_is_noop","name":"Removing an NPC not currently in the Location is a silent no-op","status":"passed","testResultsByEnv":{"default":"83632280b4ada352825a2449b57bd7dd"}}
+{"id":"6d25363b900d7ed5ac982a6639c44888","fullName":"tests.test_models.TestLocation#test_remove_npc_not_present_is_noop","name":"Removing an NPC not currently in the Location is a silent no-op","status":"passed","testResultsByEnv":{"default":"4ffbe18ac6809531cd23dff2159e7917"}}

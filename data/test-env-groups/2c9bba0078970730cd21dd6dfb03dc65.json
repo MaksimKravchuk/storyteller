@@ -1,1 +1,0 @@
-{"id":"2c9bba0078970730cd21dd6dfb03dc65","fullName":"tests.test_benchmarks_scoring.TestPanelOverrides#test_resolve_roster_with_overrides_preserves_order","name":"_resolve_roster preserves user-supplied override order and returns only the requested candidates","status":"passed","testResultsByEnv":{"default":"9c8999e0821db0395806a864a84b8cd7"}}

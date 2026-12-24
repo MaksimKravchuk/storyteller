@@ -1,1 +1,0 @@
-2026-12-23 23:55:24.419 | ERROR    | knowledge.memory_slots:_link_witnesses:113 - WITNESSED edge for unregistered witness 9d45ae07-f6c3-4cbd-9822-8e09bdfc2c55 on memory dd3c9c88-8ca6-4b5d-b8a3-ccf190a9ef75; auto-creating a phantom actor node (graph pollution) — NPC registration is out of sync

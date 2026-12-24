@@ -1,1 +1,1 @@
-{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence strips plain fences without language tag","status":"passed","testResultsByEnv":{"default":"3e39128927bda7d33004a2a5a434d206"}}
+{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence returns stripped original text when the closing fence is absent","status":"passed","testResultsByEnv":{"default":"80fffea4fdc32dadfeb11b9450aeb0f6"}}

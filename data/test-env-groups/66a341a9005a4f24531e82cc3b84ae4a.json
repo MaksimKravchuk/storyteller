@@ -1,1 +1,0 @@
-{"id":"66a341a9005a4f24531e82cc3b84ae4a","fullName":"tests.test_benchmarks_scenarios_world.TestScenarioRegistry#test_get_scenario_unknown_id_raises","name":"get_scenario raises KeyError for unknown ids and lists the known ids in the message","status":"passed","testResultsByEnv":{"default":"75fe991d6952ffd97d8c1c0fa88f2851"}}

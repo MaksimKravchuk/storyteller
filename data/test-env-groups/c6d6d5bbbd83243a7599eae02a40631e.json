@@ -1,1 +1,1 @@
-{"id":"c6d6d5bbbd83243a7599eae02a40631e","fullName":"tests.test_web_api#test_route_hides_exception_detail","name":"GET /api/games/current hides unexpected service exceptions from players","status":"passed","testResultsByEnv":{"default":"a16fe8c058fac024167eaaf5f549a906"}}
+{"id":"c6d6d5bbbd83243a7599eae02a40631e","fullName":"tests.test_web_api#test_route_hides_exception_detail","name":"GET /api/games/current hides unexpected service exceptions from players","status":"passed","testResultsByEnv":{"default":"948ad2bf037a0d103a8c9a3ca4a023fc"}}

@@ -1,1 +1,0 @@
-{"id":"ebc83355d5904c0fdafd1e10e22683ea","fullName":"tests.test_benchmarks_report.TestWriteAggregate#test_writes_json_and_markdown","name":"write_aggregate emits both a JSON + markdown artefact and persists the core fields","status":"passed","testResultsByEnv":{"default":"9dbabacfc321cf5c9c9a0abb9301f0e5"}}

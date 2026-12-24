@@ -1,1 +1,1 @@
-{"id":"021b3ac7a9e68a053d097b423d4e478b","fullName":"tests.test_openai_client#test_sanitize_lone_surrogate","name":"_sanitize replaces a lone UTF-16 surrogate with three U+FFFD replacement characters","status":"passed","testResultsByEnv":{"default":"ab2e55756a81ec0b854f92a9c2ec5669"}}
+{"id":"021b3ac7a9e68a053d097b423d4e478b","fullName":"tests.test_openai_client#test_sanitize_lone_surrogate","name":"_sanitize replaces a lone UTF-16 surrogate with three U+FFFD replacement characters","status":"passed","testResultsByEnv":{"default":"1987a7b665ca31e069d5db0abda163a7"}}

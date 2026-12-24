@@ -1,1 +1,0 @@
-{"id":"e500f72dd3c6531f0cee85b1a5c25b37","fullName":"tests.test_benchmarks_baselines.TestAutoCompareExit#test_regression_returns_1","name":"auto-compare returns 1 when a regression is detected against a pinned baseline","status":"passed","testResultsByEnv":{"default":"5a2aa7b05a6842b453a9be4c9d8fe04a"}}

@@ -1,1 +1,1 @@
-{"id":"dd8170ce5de4391cb18e68f13b8e8fa4","fullName":"tests.test_repo_mocked.TestAdminSettingsStore#test_set_model_issues_statement","name":"set_model runs an UPSERT-shaped statement through the session","status":"passed","testResultsByEnv":{"default":"122d0cc8d661fc4d10f62b92d00e503d"}}
+{"id":"dd8170ce5de4391cb18e68f13b8e8fa4","fullName":"tests.test_repo_mocked.TestAdminSettingsStore#test_set_model_issues_statement","name":"set_model runs an UPSERT-shaped statement through the session","status":"passed","testResultsByEnv":{"default":"236fd9d69a5945c615c6530da577440e"}}

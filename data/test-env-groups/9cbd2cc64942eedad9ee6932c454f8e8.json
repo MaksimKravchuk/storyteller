@@ -1,1 +1,0 @@
-{"id":"9cbd2cc64942eedad9ee6932c454f8e8","fullName":"tests.test_benchmarks_scenarios_memory.TestMemoryScenarioPredicates#test_game_clock_unchanged_awards_zero","name":"game_clock_advanced awards zero when the game clock did not move across the session","status":"passed","testResultsByEnv":{"default":"6656c7c191677c73e3dc1bef81d539ac"}}

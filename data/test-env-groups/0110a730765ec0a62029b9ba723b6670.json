@@ -1,1 +1,0 @@
-{"id":"0110a730765ec0a62029b9ba723b6670","fullName":"tests.test_benchmarks_harness.TestNarratorCapturePopNext#test_pop_or_empty_handles_short_circuit_and_fifo","name":"pop_or_empty returns an empty TurnOutputs when the buffer is empty and FIFO payloads otherwise","status":"passed","testResultsByEnv":{"default":"ce6763ce36b02b0f4499124ff6423da0"}}

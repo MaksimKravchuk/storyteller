@@ -1,1 +1,0 @@
-{"id":"1df5014ca19f0e6d89b146426ed0d22c","fullName":"tests.test_benchmarks_calibrate.TestGoldenUpdateCommand#test_unknown_scenario_exits_2","name":"golden-update returns exit code 2 for an unknown scenario id","status":"passed","testResultsByEnv":{"default":"aafad19fa11132f6a8428fed5b0787f6"}}

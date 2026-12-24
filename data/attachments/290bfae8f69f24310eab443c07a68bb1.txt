@@ -1,4 +1,0 @@
-2026-12-23 23:55:25.619 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-23 23:55:25.631 | INFO     | cast.performers.base:execute:295 - agent=WorldReactor parent=None | start
-2026-12-23 23:55:25.631 | INFO     | cast.performers.base:execute:308 - agent=WorldReactor parent=None | done | duration_ms=0
-2026-12-23 23:55:25.631 | WARNING  | cast.director.world_effects:_persist_delta:89 - _persist_delta: scene.location_id=732d18e7-1a68-4741-bbb8-52aed581cf2f not in game_state.locations; typed channel skipped

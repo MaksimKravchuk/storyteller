@@ -1,1 +1,0 @@
-{"id":"6091f5f92c659d7aaeb3c428934522a9","fullName":"tests.test_benchmarks_calibrate.TestCalibrationIO#test_round_trip","name":"write_calibration + read_calibration round-trips every entry field","status":"passed","testResultsByEnv":{"default":"cd30ae85f96c798dbce0aaea65cce818"}}

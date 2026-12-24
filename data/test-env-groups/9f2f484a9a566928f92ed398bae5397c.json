@@ -1,1 +1,0 @@
-{"id":"9f2f484a9a566928f92ed398bae5397c","fullName":"tests.test_benchmarks_bayes.TestBayesReportCommand#test_reports_scenarios_and_portfolio","name":"bayes-report prints a graded verdict per scenario plus a pooled portfolio line","status":"passed","testResultsByEnv":{"default":"d7eee0f2b6fda52aa24e9859ef1b470d"}}

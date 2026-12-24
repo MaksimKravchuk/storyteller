@@ -1,1 +1,0 @@
-{"id":"ee262e1956619ec7a1e71839e3245c4b","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyScenarioPredicates#test_one_mood_shifts","name":"bystander_moods_shifted awards one point when only one bystander's mood changed","status":"passed","testResultsByEnv":{"default":"c254b74d8568369abb7c8fa8502e8c77"}}

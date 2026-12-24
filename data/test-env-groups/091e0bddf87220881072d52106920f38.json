@@ -1,1 +1,0 @@
-{"id":"091e0bddf87220881072d52106920f38","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyScenarioPredicates#test_missing_post_punch_snapshot","name":"bystander_moods_shifted awards zero when the expected post-punch snapshot is missing from the list","status":"passed","testResultsByEnv":{"default":"e6b753eb963a132f2cc1250f02b78fb3"}}

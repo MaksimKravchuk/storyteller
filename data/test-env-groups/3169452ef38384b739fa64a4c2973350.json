@@ -1,1 +1,0 @@
-{"id":"3169452ef38384b739fa64a4c2973350","fullName":"tests.benchmarks.test_golden_narration.TestGoldenNarration#test_compare_reports_narration_diff","name":"Narration comparison reports an actionable unified diff when prose changes","status":"passed","testResultsByEnv":{"default":"6d50d449ee68a7b1db1381208f257b59"}}

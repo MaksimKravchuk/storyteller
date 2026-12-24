@@ -1,1 +1,1 @@
-{"id":"9ca694ee559593664951ce57379f68cb","fullName":"tests.test_llm_factory.TestCreateLLMClient#test_provider_routing","name":"create_llm_client returns an OpenAIClient for openai with model and params","status":"passed","testResultsByEnv":{"default":"891b935116bca73e2b89f36ff2fbbeb4"}}
+{"id":"9ca694ee559593664951ce57379f68cb","fullName":"tests.test_llm_factory.TestCreateLLMClient#test_provider_routing","name":"create_llm_client returns an OpenAIClient for openrouter with model and params","status":"passed","testResultsByEnv":{"default":"c678ff5ca06f09d3bc7d9562c03c519f"}}

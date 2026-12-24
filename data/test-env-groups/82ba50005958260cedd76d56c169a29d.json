@@ -1,1 +1,0 @@
-{"id":"82ba50005958260cedd76d56c169a29d","fullName":"tests.test_benchmarks_compare.TestSummaryTable#test_empty","name":"an empty summary degrades to a placeholder","status":"passed","testResultsByEnv":{"default":"42e970dca034f3ed2ef03c8a274def52"}}

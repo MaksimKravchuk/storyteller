@@ -1,1 +1,1 @@
-{"id":"d6d7a7ead4b6ac5b6d8e92c561d9b767","fullName":"tests.test_web_api#test_route_returns_404_without_active_game","name":"GET /api/games/current returns 404 when the service has no game for the player","status":"passed","testResultsByEnv":{"default":"d243f007f94820af2700d5e0795034d6"}}
+{"id":"d6d7a7ead4b6ac5b6d8e92c561d9b767","fullName":"tests.test_web_api#test_route_returns_404_without_active_game","name":"GET /api/games/current returns 404 when the service has no game for the player","status":"passed","testResultsByEnv":{"default":"f1cdbac3d58b6a93731747ce26421c38"}}

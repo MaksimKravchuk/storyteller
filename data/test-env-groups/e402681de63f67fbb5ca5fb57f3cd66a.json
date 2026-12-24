@@ -1,1 +1,0 @@
-{"id":"e402681de63f67fbb5ca5fb57f3cd66a","fullName":"tests.test_benchmarks_reliability#test_cli_prints_table","name":"reliability-report subcommand prints the aggregated table to stdout","status":"passed","testResultsByEnv":{"default":"8aa917b75901c01027b956ef7567d881"}}

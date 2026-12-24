@@ -1,1 +1,1 @@
-{"id":"3ff2d4e26157860ca1304b5b0fb28d31","fullName":"tests.test_web_api#test_readyz_checks_provider_keys","name":"GET /readyz fails when a configured LLM provider has no key","status":"passed","testResultsByEnv":{"default":"d360f62cce4c8a1ed6c304d1af0b0ffd"}}
+{"id":"3ff2d4e26157860ca1304b5b0fb28d31","fullName":"tests.test_web_api#test_readyz_checks_provider_keys","name":"GET /readyz reports ok when every configured LLM provider has a key","status":"passed","testResultsByEnv":{"default":"8d255bb7510bfa71f710032a84312354"}}

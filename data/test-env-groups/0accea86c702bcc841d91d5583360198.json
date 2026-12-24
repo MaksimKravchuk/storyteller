@@ -1,1 +1,0 @@
-{"id":"0accea86c702bcc841d91d5583360198","fullName":"tests.test_benchmarks_model_sets.TestFromAggregate#test_raises_on_missing_required_key","name":"Missing required keys raise KeyError instead of silently scoring zero","status":"passed","testResultsByEnv":{"default":"586cd8c709e1a2df6db459f8ac6c0f5f"}}

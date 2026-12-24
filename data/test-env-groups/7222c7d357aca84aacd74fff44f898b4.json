@@ -1,1 +1,1 @@
-{"id":"7222c7d357aca84aacd74fff44f898b4","fullName":"tests.test_npc_combat_narration#test_resisted_attack","name":"A resisted attack does not announce injury or death","status":"passed","testResultsByEnv":{"default":"7c42dfad7537b2fe208ed106ed6c653d"}}
+{"id":"7222c7d357aca84aacd74fff44f898b4","fullName":"tests.test_npc_combat_narration#test_resisted_attack","name":"A resisted attack does not announce injury or death","status":"passed","testResultsByEnv":{"default":"a9c6d523430f13be82b93fa9b300f0f0"}}

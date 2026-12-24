@@ -1,1 +1,0 @@
-{"id":"d0200043e12691ac4e794f02a7269618","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyScenarioPredicates#test_both_bystanders_act","name":"bystanders_not_idle awards full credit when both Bassus and Cato produce non-IDLE npc_turns","status":"passed","testResultsByEnv":{"default":"7ad498355124a97aba47821005a786e6"}}

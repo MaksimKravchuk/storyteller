@@ -1,1 +1,0 @@
-{"id":"9051be62e68ac7d4c1c39dcb1bb7e925","fullName":"tests.test_benchmarks_cli.TestFinaliseAggregates#test_no_reports","name":"empty input produces no aggregates and no output","status":"passed","testResultsByEnv":{"default":"746dce50d7cea09dd56c6c7364ba6f4f"}}

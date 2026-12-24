@@ -1,1 +1,1 @@
-{"id":"49737731ddf99aa98dca1d88fbcc7b25","fullName":"tests.test_search_clients#test_create_engine_search_client","name":"create_engine uses the env default search client when no override is given","status":"passed","testResultsByEnv":{"default":"f6d9e0453284b190a1afb574599d6cc3"}}
+{"id":"49737731ddf99aa98dca1d88fbcc7b25","fullName":"tests.test_search_clients#test_create_engine_search_client","name":"create_engine flips to the DB override's chosen provider","status":"passed","testResultsByEnv":{"default":"960795fe6f1d97c650e58588fa273b70"}}

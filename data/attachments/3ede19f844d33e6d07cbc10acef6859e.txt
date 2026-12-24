@@ -1,4 +1,0 @@
-2026-12-23 23:55:25.204 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-23 23:55:25.215 | INFO     | cast.performers.base:execute:295 - agent=Narrator parent=None | start
-2026-12-23 23:55:25.216 | INFO     | cast.performers.base:_record_llm_call:89 - LLM | agent=Narrator model=test-model parent=None | prompt_tokens=10 completion_tokens=5 duration_ms=0
-2026-12-23 23:55:25.216 | INFO     | cast.performers.base:execute:308 - agent=Narrator parent=None | done | duration_ms=0

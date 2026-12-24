@@ -1,1 +1,1 @@
-{"id":"43d407ec45c3341e268d9ca7ddd269ef","fullName":"tests.test_search_clients#test_default_language_urls","name":"WikipediaClient defaults to English Wikipedia URLs when language is not specified","status":"passed","testResultsByEnv":{"default":"8397b8babab69a184b661a6e17de1ce4"}}
+{"id":"43d407ec45c3341e268d9ca7ddd269ef","fullName":"tests.test_search_clients#test_default_language_urls","name":"WikipediaClient defaults to English Wikipedia URLs when language is not specified","status":"passed","testResultsByEnv":{"default":"bbee71e7ebbd1302b1cc68c76dcdb11e"}}

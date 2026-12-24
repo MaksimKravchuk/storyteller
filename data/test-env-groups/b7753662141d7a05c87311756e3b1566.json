@@ -1,1 +1,1 @@
-{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'healthy' physical status is not considered incapacitated","status":"passed","testResultsByEnv":{"default":"e229661ee11d27116b4f067828826a9e"}}
+{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'wounded' player can still act and is not considered incapacitated","status":"passed","testResultsByEnv":{"default":"fe364ea4667e53636cbd44f7f088c3cc"}}

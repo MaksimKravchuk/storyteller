@@ -1,1 +1,0 @@
-{"id":"fb9121cfc2a0e603ee582f3a3ced5e9c","fullName":"tests.test_benchmarks_scoring.TestScoreDeterministicElement#test_score_carries_reason_and_quote","name":"score_deterministic_element surfaces the predicate's reason and evidence_quote on the score","status":"passed","testResultsByEnv":{"default":"0998e9fd8789ba2de7129d674cc6b61e"}}

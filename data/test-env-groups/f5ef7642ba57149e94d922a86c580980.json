@@ -1,1 +1,1 @@
-{"id":"f5ef7642ba57149e94d922a86c580980","fullName":"tests.test_effect_applier.TestItemEffects#test_remove_item_absent_is_noop","name":"REMOVE_ITEM silently ignores items the NPC does not currently hold","status":"passed","testResultsByEnv":{"default":"813f09ad1f9a2b5367a06001dae8e718"}}
+{"id":"f5ef7642ba57149e94d922a86c580980","fullName":"tests.test_effect_applier.TestItemEffects#test_remove_item_absent_is_noop","name":"REMOVE_ITEM silently ignores items the NPC does not currently hold","status":"passed","testResultsByEnv":{"default":"e2877fe46f4ba70ed3ae6be0debc526d"}}

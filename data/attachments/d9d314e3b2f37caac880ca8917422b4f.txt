@@ -1,2 +1,0 @@
-2026-12-23 23:55:25.307 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-23 23:55:25.310 | ERROR    | cast.performers.npc_generator:_resolve_npc_location_id:121 - NPCGenerator: scene.location_id is UNKNOWN_SCENE_LOCATION and player has no location; NPC will be created with location_id=None

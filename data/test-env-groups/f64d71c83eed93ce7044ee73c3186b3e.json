@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Empty input returns an empty list","status":"passed","testResultsByEnv":{"default":"e290297c43cb785f975cad4800c331cb"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Dedup is per-NPC: one NPC's duplicates do not affect another NPC's distinct lines","status":"passed","testResultsByEnv":{"default":"c57a77ff862b89942325391bead22c12"}}

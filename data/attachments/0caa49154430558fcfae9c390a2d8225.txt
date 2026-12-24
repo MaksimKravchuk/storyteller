@@ -1,2 +1,0 @@
-2026-12-23 23:55:25.314 | DEBUG    | asyncio.selector_events:__init__:54 - Using selector: EpollSelector
-2026-12-23 23:55:25.316 | ERROR    | cast.performers.npc_generator:_resolve_npc_location_id:116 - NPCGenerator: scene.location_id is UNKNOWN_SCENE_LOCATION; falling back to player location 732d18e7-1a68-4741-bbb8-52aed581cf2f

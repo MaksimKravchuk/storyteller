@@ -1,1 +1,0 @@
-{"id":"53551997d8beac81a8d05b5bddd19b84","fullName":"tests.test_benchmarks_report.TestFileStem#test_missing_sha_uses_nosha","name":"file_stem falls back to 'nosha' when the engine_git_sha field is empty","status":"passed","testResultsByEnv":{"default":"53a1a3c21ce7f1ac54242ffa238b3b05"}}

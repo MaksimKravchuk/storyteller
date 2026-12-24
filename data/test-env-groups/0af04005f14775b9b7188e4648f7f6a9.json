@@ -1,1 +1,0 @@
-{"id":"0af04005f14775b9b7188e4648f7f6a9","fullName":"tests.test_benchmarks_scenarios_world.TestScenarioRegistry#test_registry_contains_flagship_scenarios","name":"ALL_SCENARIOS exposes every flagship scenario with unique, stable ids","status":"passed","testResultsByEnv":{"default":"fe49031cadac015847317f12816b60d1"}}

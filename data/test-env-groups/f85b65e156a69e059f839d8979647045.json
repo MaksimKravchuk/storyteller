@@ -1,1 +1,1 @@
-{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"Social and neutral kinds get the social bank: GoalKind.HELP","status":"passed","testResultsByEnv":{"default":"6302191f49579e5b2e82926f5d209bc8"}}
+{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"Hostile kinds get the combat escalation bank: GoalKind.DEFEND","status":"passed","testResultsByEnv":{"default":"bdce8ea9981b2d57e337e0183c107eeb"}}

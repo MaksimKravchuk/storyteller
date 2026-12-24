@@ -1,1 +1,1 @@
-{"id":"890bb47b08e902db5291ca1308ea371d","fullName":"tests.test_dice.TestAggressionRollBasic#test_aggression_decision","name":"Aggression roll of 5 for mood 'hostile' gives will_attack=True at threshold 5","status":"passed","testResultsByEnv":{"default":"a4f769c33dc634c7b3a3315734d240ca"}}
+{"id":"890bb47b08e902db5291ca1308ea371d","fullName":"tests.test_dice.TestAggressionRollBasic#test_aggression_decision","name":"Aggression roll of 7 for mood 'angry' gives will_attack=False at threshold 8","status":"passed","testResultsByEnv":{"default":"62d30cdab1e2bb9de39ff4b6e6c2c425"}}

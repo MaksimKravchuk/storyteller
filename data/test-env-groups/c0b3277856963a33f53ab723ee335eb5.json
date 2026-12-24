@@ -1,1 +1,0 @@
-{"id":"c0b3277856963a33f53ab723ee335eb5","fullName":"tests.test_benchmarks_bayes.TestBayesReportCommand#test_missing_results_dir","name":"bayes-report returns 1 when the results directory is missing","status":"passed","testResultsByEnv":{"default":"328a85e5b091654e7d4944074a7a972e"}}

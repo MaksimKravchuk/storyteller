@@ -1,1 +1,0 @@
-{"id":"04565bb36b7fc15e1aa2a5322ddc1883","fullName":"tests.test_benchmarks_scoring.TestAggregateVerdict#test_all_errors_produce_panel_collapsed","name":"_aggregate_verdict reports PANEL_COLLAPSED with zero valid votes when every judge errored","status":"passed","testResultsByEnv":{"default":"42927979d49f67501e73eaa827dd5c2c"}}

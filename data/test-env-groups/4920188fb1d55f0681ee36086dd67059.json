@@ -1,1 +1,0 @@
-{"id":"4920188fb1d55f0681ee36086dd67059","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyStateSeedsGuards#test_guards_in_location_npcs_present","name":"build_state registers each guard on the location's npcs_present (KER-33)","status":"passed","testResultsByEnv":{"default":"bb36b72f088d3c07e22c3f96597bc7f2"}}

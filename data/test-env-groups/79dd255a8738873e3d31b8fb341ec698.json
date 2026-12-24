@@ -1,1 +1,0 @@
-{"id":"79dd255a8738873e3d31b8fb341ec698","fullName":"tests.test_benchmarks_scenarios_autonomy.TestAutonomyScenarioPredicates#test_one_bystander_acts","name":"bystanders_not_idle awards partial credit when only one bystander reacts non-idly","status":"passed","testResultsByEnv":{"default":"ad6496eb0edc28fb309aa8353c8cf13a"}}

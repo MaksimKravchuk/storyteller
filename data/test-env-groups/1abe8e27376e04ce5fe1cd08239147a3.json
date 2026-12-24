@@ -1,1 +1,0 @@
-{"id":"1abe8e27376e04ce5fe1cd08239147a3","fullName":"tests.test_benchmarks_baselines.TestBaselinesListCommand#test_list_empty_sentinel","name":"baselines list reports a sentinel when nothing is pinned","status":"passed","testResultsByEnv":{"default":"6a2fa49a721ca232f40897534a6f7762"}}
