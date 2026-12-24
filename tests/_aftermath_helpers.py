@@ -1,15 +1,12 @@
-"""Shared fixtures for ``test_npc_goal_resolution`` (state, stubs, helpers).
-
-Extracted to keep the test module under the WPS201 import-count budget.
-"""
+"""Shared state builders and stubs for NPC aftermath and goal tests."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
 
-from knowledge import graph as _kg
-from knowledge import memory as _km
+from knowledge.graph import KnowledgeGraph
+from knowledge.memory import MemoryEvent, MemoryEventResult, MemoryManager
 from models.game_state import GameState, PlayerState
 from models.location import Location
 from models.npc_card import NPCCard
@@ -18,13 +15,9 @@ from models.setting import Setting
 from models.world_state import WorldThread
 from tests._uuid_helpers import make_uuid
 
-KnowledgeGraph = _kg.KnowledgeGraph
-MemoryEvent = _km.MemoryEvent
-MemoryEventResult = _km.MemoryEventResult
-
 
 @dataclass
-class RecordingMemoryManager:
+class RecordingMemoryManager(MemoryManager):
     """Captures :meth:`create_memory_from_event` calls for assertion."""
 
     calls: list[dict[str, Any]] = field(default_factory=list)
