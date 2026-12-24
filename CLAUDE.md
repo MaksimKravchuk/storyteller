@@ -168,20 +168,25 @@ When a task decomposes into **independent** units of work (different modules, no
 
 ### Demo Contract — what to ship at the end
 
+Every **functional change** (anything beyond `docs/`-only or `tests/`-only edits) must ship with a short **demo video (`.mp4`, 15–45s) with Russian OpenAI TTS voiceover**:
+1. Record and voice it using `/home/max/.local/bin/pr-demo` (see the `pr-video-demo` skill). Never commit video files or `.playwright-cli/` artifacts to git.
+2. Upload it directly to the GitHub PR via `gh pr create --attach <demo.mp4>` (or `gh pr edit` / `pr-demo attach`).
+3. **Present the demo right in chat** (embed the `.mp4` with its absolute path, like a dev team demoing to a product owner) and **wait for Max's explicit approval before merging the PR**. Do not auto-merge functional PRs before Max signs off on the demo.
+
 The assistant picks the demo form based on what the change touches (multiple may apply):
 
-| Change touches                                                   | Demo                                                                                  |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Backend / engine / db / knowledge / timeline / models            | PR link + green CI gauntlet (ruff, format, basedpyright, pytest).                     |
-| `interfaces/web/`, admin dashboard                               | Boot the app, exercise the feature, paste screenshots in the PR.                      |
-| `cast/`, `prompts/`, narrative-affecting engine paths            | Name the affected `evals/` modules; run them once Max approves the cost, post results. |
-| `db/migrations/` (alembic)                                       | Run `alembic upgrade head` against a scratch DB; paste the affected table schema.     |
-| `research/` (Wikipedia client and similar live integrations)     | Recorded request/response or stubbed integration run — CI green alone is insufficient.|
-| `evals/` additions                                               | Run the new eval and its calibration cases once (with approval), post the output.     |
-| `tests/`-only changes                                            | Green CI is sufficient — no further demo.                                             |
-| `docs/`, `.claude/`, `CLAUDE.md`, `README*`                      | PR link only — no demo expected.                                                      |
+| Change touches                                                   | Demo                                                                                                                                      |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend / engine / db / knowledge / timeline / models            | PR link + green CI gauntlet + short voiced terminal/API demo video (`pr-demo terminal`) attached to the PR and shown in chat.             |
+| `interfaces/web/`, admin dashboard                               | Boot the app, record the live flow (`playwright-cli` from `/tmp` or T3 Preview), add Russian voiceover (`pr-demo mux`), attach & show.    |
+| `cast/`, `prompts/`, narrative-affecting engine paths            | Voiced demo video attached to PR & shown in chat + name affected `evals/` modules; run them once Max approves cost, post results.         |
+| `db/migrations/` (alembic)                                       | Run `alembic upgrade head` against a scratch DB; record migration + affected table schema in a voiced demo video attached & shown.        |
+| `research/` (Wikipedia client and similar live integrations)     | Voiced demo video of recorded request/response or stubbed integration run attached & shown — CI green alone is insufficient.              |
+| `evals/` additions                                               | Run the new eval and its calibration cases once (with approval), post the output (video optional if eval-only).                           |
+| `tests/`-only changes                                            | Green CI is sufficient — no video demo required.                                                                                          |
+| `docs/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, `README*`         | PR link only — no video demo required.                                                                                                    |
 
-Git workflow from the section above still applies: short-lived branch → PR with `gh pr create` → merge to trunk when green and low-risk; never direct push to `main` unless Max explicitly says so.
+Git workflow from the section above still applies: short-lived branch → PR with `gh pr create --attach <demo.mp4>` → show demo video in chat and wait for Max's sign-off before merging functional PRs (docs/tests-only low-risk PRs may still auto-merge when green); never direct push to `main` unless Max explicitly says so.
 
 ### Escalation to feature-factory (opt-in)
 
