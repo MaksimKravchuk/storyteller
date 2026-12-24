@@ -169,7 +169,10 @@
   // back to the library and never two "New game" buttons on screen at once.
   function setScreen(name) {
     document.body.dataset.screen = name;
-    if (name !== "play") delete document.body.dataset.daypart;
+    if (name !== "play") {
+      delete document.body.dataset.daypart;
+      delete document.body.dataset.backdrop;
+    }
     els.storiesPanel.hidden = name !== "library";
     els.settingPanel.hidden = name !== "setting";
     els.gamePanel.hidden = name !== "play";
@@ -255,9 +258,33 @@
     }
   }
 
-  function renderInventoryItem(item) {
+  // Illustrate only exact inventory labels. Unrecognised items keep the regular text row.
+  const INVENTORY_ART = {
+    rome: {
+      labels: ["золотой перстень", "золотой перстень-печатка", "gold signet ring", "gold ring"],
+      src: "/static/eras/ring.webp",
+    },
+    moscow: {
+      labels: ["серебряный портсигар", "silver cigarette case"],
+      src: "/static/eras/case.webp",
+    },
+  };
+
+  function renderInventoryItem(item, backdrop) {
     const li = document.createElement("li");
-    li.textContent = item;
+    const art = INVENTORY_ART[backdrop];
+    if (!art || !art.labels.includes(item.trim().toLowerCase())) {
+      li.textContent = item;
+      return li;
+    }
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const image = new Image();
+    image.alt = "";
+    image.src = art.src;
+    summary.append(image, item);
+    details.append(summary, image.cloneNode());
+    li.append(details);
     return li;
   }
 
@@ -354,11 +381,12 @@
     renderList(els.learnedFactsList, facts, prevForDelta, renderLearnedFact, factKey);
   }
 
-  function renderCharacter(character) {
+  function renderCharacter(character, backdrop) {
     if (!character) return;
     renderCharacterHeader(character);
     const prev = prevCharacter || {};
-    renderList(els.inventoryList, character.inventory, prev.inventory, renderInventoryItem, identityKey);
+    const inventoryItem = (item) => renderInventoryItem(item, backdrop);
+    renderList(els.inventoryList, character.inventory, prev.inventory, inventoryItem, identityKey);
     renderList(els.knownNpcsList, character.known_npcs, prev.known_npcs, renderKnownNpc, npcKey);
     renderList(els.recentEventsList, character.recent_events, prev.recent_events, renderRecentEvent, identityKey);
     allFacts = character.learned_facts || [];
@@ -468,6 +496,8 @@
   }
 
   function renderWorld(world) {
+    if (world?.backdrop) document.body.dataset.backdrop = world.backdrop;
+    else delete document.body.dataset.backdrop;
     if (!world) return;
     renderStage(world);
     renderMap(world.map);
@@ -485,7 +515,7 @@
     // Seed prevCharacter/prevWorld with the snapshot itself so the first render
     // produces zero "new" items - we don't want every entry to glow on load.
     prevCharacter = snapshot.character;
-    renderCharacter(snapshot.character);
+    renderCharacter(snapshot.character, snapshot.world?.backdrop);
     prevWorld = snapshot.world;
     renderWorld(snapshot.world);
     setScreen("play");
@@ -1192,7 +1222,7 @@
       const passage = appendTurnHTML("narrator", data.narration_html);
       if (live) live.replaceWith(passage);
       else passage.classList.add("is-arriving");
-      renderCharacter(data.character);
+      renderCharacter(data.character, data.world?.backdrop);
       renderWorld(data.world);
       scrollToTurn(cue || passage, true);
     } catch (err) {

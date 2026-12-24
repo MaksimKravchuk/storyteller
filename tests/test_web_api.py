@@ -32,6 +32,7 @@ from interfaces.web.transcript import (
     render_player_html,
 )
 from interfaces.web.view_schemas import CharacterInfo
+from tests._factories import make_game_state, make_setting
 
 _HTTP_OK = 200
 _HTTP_CREATED = 201
@@ -424,10 +425,29 @@ def test_get_manifest_serves_installable_metadata(client: TestClient) -> None:
     assert manifest["display"] == "standalone"
     assert manifest["theme_color"] == "#13100d"
     assert manifest["background_color"] == "#13100d"
+    # A backdrop can paint the stage, but must never override the installed app's shell.
+    styles = client.get("/static/style.css").text
+    assert [line.strip() for line in styles.splitlines() if line.strip().startswith("--bg:")] == [
+        f"--bg: {manifest['background_color']};"
+    ]
     assert {icon["src"] for icon in manifest["icons"]} == {
         "/static/icons/icon-192.png",
         "/static/icons/icon-512.png",
     }
+
+
+@allure.story("Static shell")
+@allure.title("Historical artwork is served locally and can be revalidated without another download")
+@pytest.mark.parametrize("asset", ["rome", "moscow", "ring", "case"])
+def test_historical_artwork(client: TestClient, asset: str) -> None:
+    path = f"/static/eras/{asset}.webp"
+    first = client.get(path)
+    assert first.status_code == _HTTP_OK
+    assert first.headers["content-type"] == "image/webp"
+    assert first.content[8:12] == b"WEBP"
+    cached = client.get(path, headers={"If-None-Match": first.headers["etag"]})
+    assert cached.status_code == 304
+    assert not cached.content
 
 
 @allure.story("Static shell")
@@ -1145,6 +1165,7 @@ def _mock_game_state(game_id: str) -> MagicMock:
     """A ``GameState`` double with an empty world and a blank player, enough for snapshot rendering."""
     game_state = MagicMock()
     game_state.uuid = game_id
+    game_state.setting = make_setting()
     game_state.player = MagicMock(
         appearance="",
         physical_status="healthy",
@@ -1205,6 +1226,40 @@ class _NonMonotonicTurnEngine:
 
     def assert_running(self) -> tuple[MagicMock, MagicMock, MagicMock]:
         return self._game_state, MagicMock(), MagicMock(all_events=[])
+
+
+@allure.story("My Stories")
+@allure.title("Starting, resuming and playing a story all return the same historical stage")
+@pytest.mark.parametrize(
+    ("city", "period", "backdrop"),
+    [("Рим", "44 г. до н. э.", "rome"), ("Москва", "1908", "moscow"), ("Москва", "1812", None)],
+)
+def test_story_backdrop_across_turns(
+    client: TestClient, mock_repo: AsyncMock, city: str, period: str, backdrop: str | None
+) -> None:
+    state = make_game_state()
+    state.setting = make_setting(name=city, time_period=period, region=city)
+    session = {"id": "session", "language": "Russian"}
+    mock_repo.sessions.create_web.return_value = session
+    mock_repo.web_games.get_by_game.return_value = session
+    engine = MagicMock()
+    engine.assert_running = MagicMock(return_value=(state, MagicMock(), MagicMock()))
+    engine.start_game = AsyncMock()
+    engine.process_action = AsyncMock(return_value="Далеко за рекой зажглись огни.")
+    path = f"/api/games/{state.uuid}"
+    with (
+        patch.object(service, "begin_session", return_value=engine),
+        patch.object(service, "restore_engine_with_admin_settings", return_value=engine),
+        patch.object(service, "resume_session", return_value=engine),
+        patch.object(runtime, "persist_engine_state"),
+    ):
+        opened = client.post("/api/games", json={"setting": f"{city}, {period}", "language": "Russian"})
+        restored = client.get(path)
+        turn = client.post(f"{path}/actions", json={"action": "Смотрю на реку"})
+
+    for response in (opened, restored, turn):
+        assert response.is_success
+        assert response.json()["world"]["backdrop"] == backdrop
 
 
 @pytest.mark.asyncio
