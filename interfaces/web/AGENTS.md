@@ -40,8 +40,8 @@ Moderation, turn logic and persistence rules stay in `safety/`,
   `views.py` builds `CharacterInfo` / `WorldView` (ADR-0006).
 - `player_gestures.py` — server-side gesture → localized action phrase
   (ADR-0010).
-- `transcript.py`, `playbill.py`, `runner.py` — rendering, library playbills
-  and cards (ADR-0020), uvicorn server builder.
+- `transcript.py`, `playbill.py` — rendering, library playbills and cards
+  (ADR-0020).
 
 # Local Rules
 

@@ -17,7 +17,6 @@ from defaults.models import (
 )
 
 _DEFAULT_ROLE_MODEL = AI_MODELS.gpt6_luna.model_id
-_KEYED_PROVIDERS = (PROVIDER_OPENAI, PROVIDER_ANTHROPIC, PROVIDER_OPENROUTER, PROVIDER_DEEPSEEK)
 
 _OPENROUTER_PREFIXES = (
     "deepseek/",
@@ -29,29 +28,10 @@ _OPENROUTER_PREFIXES = (
     "mistralai/",
 )
 
-_DEFAULT_WEB_PORT = 8070
-_WEB_PORT_MIN = 1
-_WEB_PORT_MAX = 65535
-_DEFAULT_BETA_DAILY_TURNS = 20
-_DEFAULT_BETA_WEEKLY_TURNS = 50
-
-_SAFETY_HIGH = "HIGH"
-_SAFETY_MEDIUM = "MEDIUM"
-_SAFETY_LOW = "LOW"
-
-# Anchor the default ``.env`` to the project root (this file's directory)
-# rather than CWD, so that ``load_config()`` works regardless of where the
-# process was launched from. python-dotenv's ``find_dotenv()`` used to
-# achieve this via frame-walking; pydantic-settings does not, so we resolve
-# the path explicitly.
-_DEFAULT_ENV_FILE = Path(__file__).parent / ".env"
-
 
 class Config(BaseSettings):
-    """All runtime configuration for the Storyteller engine."""
-
     model_config = SettingsConfigDict(
-        env_file=_DEFAULT_ENV_FILE,
+        env_file=Path(__file__).parent / ".env",  # not CWD: the process may start anywhere
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -63,11 +43,8 @@ class Config(BaseSettings):
     openrouter_api_key: str | None = None
     deepseek_api_key: str | None = None
 
-    # Search backend for the Data Miner's world research. ``wikipedia`` (the
-    # default) needs no configuration. ``tavily`` requires ``tavily_api_key``;
-    # ``searxng`` requires ``searxng_base_url`` pointing at a self-hosted
-    # instance. Selection is fail-fast: a missing key/URL raises at engine
-    # construction rather than silently falling back to Wikipedia.
+    # World-research backend: ``wikipedia``, ``tavily`` (needs the key) or ``searxng`` (needs the URL).
+    # A missing key or URL raises at engine construction instead of falling back to Wikipedia.
     search_provider: str = "wikipedia"
     tavily_api_key: str | None = None
     searxng_base_url: str | None = None
@@ -77,10 +54,9 @@ class Config(BaseSettings):
     agent_model: str = _DEFAULT_ROLE_MODEL
     narrator_model: str = _DEFAULT_ROLE_MODEL
 
-    # Web UI server
-    web_port: int = Field(default=_DEFAULT_WEB_PORT, ge=_WEB_PORT_MIN, le=_WEB_PORT_MAX)
+    web_port: int = Field(default=8070, ge=1, le=65535)
 
-    # Supabase Auth / beta gate. Defaults preserve local anonymous-cookie mode.
+    # Supabase Auth / beta gate. The defaults keep the local anonymous-cookie mode.
     supabase_url: str | None = None
     supabase_publishable_key: str | None = None
     supabase_anon_key: str | None = None
@@ -91,42 +67,34 @@ class Config(BaseSettings):
     beta_auth_required: bool = False
     beta_invite_gate_enabled: bool = True
 
-    # Friends beta operating controls. These checks run before web gameplay
-    # invokes LLM-backed engine work.
+    # Beta limits, checked before web gameplay spends LLM money.
     beta_enabled: bool = True
     beta_kill_message: str = "Storyteller beta is paused while we tune the experience. Please try again later."
-    beta_daily_turn_quota: int = Field(default=_DEFAULT_BETA_DAILY_TURNS, ge=0)
-    beta_weekly_turn_quota: int = Field(default=_DEFAULT_BETA_WEEKLY_TURNS, ge=0)
+    beta_daily_turn_quota: int = Field(default=20, ge=0)
+    beta_weekly_turn_quota: int = Field(default=50, ge=0)
     beta_max_active_games: int = Field(default=3, ge=0)
     beta_global_budget_usd: str = "50"
     model_pricing_json: str | None = None
 
-    # Story library posters (ADR-0020). Every story gets a free typographic
-    # playbill; painted illustrations are paid image-model calls, off by
-    # default and capped per player per rolling 24 hours. Price the image model via
-    # ``MODEL_PRICING_JSON`` so it counts toward the beta budget.
+    # Painted posters (ADR-0020) are paid image calls, capped per player per rolling 24 hours.
+    # Price the image model via ``MODEL_PRICING_JSON`` so it counts toward the beta budget.
     poster_images_enabled: bool = False
     poster_image_model: str = "gpt-image-2.5-flare"
     poster_image_quality: str = "medium"
     poster_daily_image_quota: int = Field(default=3, ge=0)
 
-    # Content safety — when enabled (default) the engine runs every player
-    # action through inbound moderation and every narrator response through
-    # outbound moderation. The OpenAI moderation API is consulted when an
-    # ``openai_api_key`` is configured; a prompt-injection heuristic is
-    # always on. Per-category thresholds accept severity names
-    # (``NONE`` / ``LOW`` / ``MEDIUM`` / ``HIGH``); unknown values log a
-    # warning and fall back to safe defaults — see
-    # ``safety.result.ModerationThresholds``.
+    # Moderation of player input and narrator output. The OpenAI moderation API needs ``openai_api_key``;
+    # the prompt-injection heuristic is always on. Thresholds are ``NONE`` / ``LOW`` / ``MEDIUM`` / ``HIGH``;
+    # an unknown value logs a warning and falls back (``safety.result.ModerationThresholds``).
     safety_enabled: bool = True
-    safety_threshold_violence: str = _SAFETY_HIGH
-    safety_threshold_sexual: str = _SAFETY_HIGH
-    safety_threshold_sexual_minors: str = _SAFETY_LOW
-    safety_threshold_harassment: str = _SAFETY_HIGH
-    safety_threshold_hate: str = _SAFETY_MEDIUM
-    safety_threshold_self_harm: str = _SAFETY_MEDIUM
-    safety_threshold_illicit: str = _SAFETY_HIGH
-    safety_threshold_prompt_injection: str = _SAFETY_MEDIUM
+    safety_threshold_violence: str = "HIGH"
+    safety_threshold_sexual: str = "HIGH"
+    safety_threshold_sexual_minors: str = "LOW"
+    safety_threshold_harassment: str = "HIGH"
+    safety_threshold_hate: str = "MEDIUM"
+    safety_threshold_self_harm: str = "MEDIUM"
+    safety_threshold_illicit: str = "HIGH"
+    safety_threshold_prompt_injection: str = "MEDIUM"
     # Per-request override for accounts that opted into 18+ (see safety.moderator); server-wide when set in env.
     safety_mature_content: bool = False
 
@@ -137,47 +105,39 @@ class Config(BaseSettings):
 
 
 def load_config() -> Config:
-    """Load configuration from a ``.env`` file and/or environment variables.
-
-    Precedence: explicit env vars > ``.env`` file > defaults.
-    """
+    """Load configuration; env vars win over the ``.env`` file, which wins over the defaults."""
     return Config()
 
 
 def _detect_provider(model_id: str) -> str:
-    """Guess the provider from the model name."""
+    """Guess the provider from the model name; unknown names count as OpenAI."""
     model_lower = model_id.lower()
-    if any(model_lower.startswith(prefix) for prefix in _OPENROUTER_PREFIXES):
+    if model_lower.startswith(_OPENROUTER_PREFIXES):
         return PROVIDER_OPENROUTER
     if model_lower.startswith("deepseek-"):
         return PROVIDER_DEEPSEEK
-    if model_lower.startswith(("gpt-", "o1", "o3", "o4")):
-        return PROVIDER_OPENAI
-    if model_lower.startswith(("claude", "claude-")):
+    if model_lower.startswith("claude"):
         return PROVIDER_ANTHROPIC
     return PROVIDER_OPENAI
 
 
 def resolve_model_config(model_id: str) -> ModelConfig:
-    """Build a ``ModelConfig`` from a model name string.
-
-    Provider is auto-detected from the model name (``gpt-*`` → openai,
-    ``claude-*`` → anthropic), defaulting to openai for unknown prefixes.
-    Temperature and max_tokens use ``ModelConfig`` defaults.
-    """
+    """Build a ``ModelConfig`` with the provider detected from the model name and default sampling."""
     return ModelConfig(provider=_detect_provider(model_id), model_id=model_id)
 
 
 def provider_api_keys(config: Config) -> dict[str, str | None]:
-    """Return ``{provider: api_key}`` for every keyed provider (``<provider>_api_key`` fields)."""
-    return {provider: getattr(config, f"{provider}_api_key") for provider in _KEYED_PROVIDERS}
+    return {
+        PROVIDER_OPENAI: config.openai_api_key,
+        PROVIDER_ANTHROPIC: config.anthropic_api_key,
+        PROVIDER_OPENROUTER: config.openrouter_api_key,
+        PROVIDER_DEEPSEEK: config.deepseek_api_key,
+    }
 
 
 def get_api_key_for_provider(provider: str, config: Config) -> str | None:
-    """Return the API key for the given provider, or None."""
     return provider_api_keys(config).get(provider)
 
 
 def list_api_key_status(config: Config) -> dict[str, bool]:
-    """Return ``{provider: bool}`` indicating which providers have a key set."""
     return {provider: bool(api_key) for provider, api_key in provider_api_keys(config).items()}
