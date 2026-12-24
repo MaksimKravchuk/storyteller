@@ -8,7 +8,7 @@ from __future__ import annotations
 import contextvars
 from typing import Literal
 
-EventType = Literal["silent_fallback", "validation_retry", "schema_failure", "judge_error"]
+EventType = Literal["silent_fallback", "validation_retry", "schema_failure"]
 
 _CounterKey = tuple[str, EventType]
 _CounterMap = dict[_CounterKey, int]
@@ -44,12 +44,6 @@ def record_retry(agent: str, attempt: int) -> None:
     """Record one validation retry for ``agent`` (``attempt`` is not part of the key)."""
     assert attempt >= 0
     _bump(agent, "validation_retry")
-
-
-def record_judge_error(agent: str, attempt: int) -> None:
-    """Record one judge JSON-parse failure for ``agent`` (``attempt`` is not part of the key)."""
-    assert attempt >= 1
-    _bump(agent, "judge_error")
 
 
 def snapshot_counters() -> dict[tuple[str, str], int]:

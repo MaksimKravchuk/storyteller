@@ -21,7 +21,7 @@ from models.scene import PointOfInterest, Scene
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("Benchmark harness"),
+    allure.feature("Eval harness"),
 ]
 
 

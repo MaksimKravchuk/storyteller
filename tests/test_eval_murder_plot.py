@@ -13,7 +13,7 @@ from knowledge.node import KnowledgeNode
 
 
 @allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
+@allure.feature("Eval harness")
 @allure.story("Autonomous attack")
 @allure.title("Only the KILL goal distinguishes Brutus from his peaceful control")
 def test_only_goal_changes() -> None:
@@ -38,7 +38,7 @@ def _fatal_turn() -> runner.Turn:
 
 
 @allure.epic("Engine & LLM Infrastructure")
-@allure.feature("Benchmark harness")
+@allure.feature("Eval harness")
 @allure.story("Autonomous attack")
 @allure.title("The attack passing cannot mask a replay in a later WAIT")
 @pytest.mark.asyncio

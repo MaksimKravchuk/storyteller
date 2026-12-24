@@ -37,6 +37,8 @@ Status: Accepted
 Decision owner: Max
 Related: ADR-0002 (prompt consumer seam), ADR-0003, ADR-0005, ADR-0007 (opening turn), ADR-0016 (cold fallbacks), ADR-0018, ADR-0022 (SSE streaming), ADR-0023, ADR-0025
 
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** WPS and `setup.cfg` are being retired, and benchmark evidence means an approved `evals/` run. The turn cycle, the `cast/` layers and the Markdown prompts stand.
+
 ## Context
 
 Before this refactoring (branch `refactor/theater-architecture`) every turn ran

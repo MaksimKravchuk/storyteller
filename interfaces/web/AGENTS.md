@@ -72,7 +72,7 @@ Moderation, turn logic and persistence rules stay in `safety/`,
 - Do not resume web games outside
   `engine.session_ops.restore_engine_with_admin_settings`: it applies the current
   `admin_settings` model/search overrides. Bare `create_engine` +
-  `restore_session` is the env-only benchmark path; web resumes that used it
+  `restore_session` is the env-only eval path; web resumes that used it
   skipped the overrides (commit eb30c09).
 - Do not drop buffered AI-call logs on a failed turn; `runtime.py`
   `_commit_failed_spend` keeps them so the budget gate sees the spend

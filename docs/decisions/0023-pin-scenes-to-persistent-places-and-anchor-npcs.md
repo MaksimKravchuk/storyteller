@@ -8,8 +8,6 @@ governs:
   - tests/test_npc_place_persistence.py
   - tests/test_scene_builder.py
   - tests/test_npc_generator.py
-  - benchmarks/scenarios/memory_return_visit.py
-  - tests/test_benchmarks_scenarios_memory.py
   - tests/prompts/_consumer_seam_kwargs.py
   - cast/scene/place.py
   - cast/scene/residents.py
@@ -24,6 +22,8 @@ governs:
   - prompts/scene_builder_prompts.py
   - prompts/en/scene_builder.md
   - prompts/ru/scene_builder.md
+  - evals/test_memory_return_visit.py
+  - tests/test_eval_memory_return_visit.py
 ---
 # ADR-0023: Pin scenes to persistent places and anchor NPCs to them
 
@@ -31,6 +31,8 @@ Date: 2026-10-25
 Status: Proposed
 Decision owner: Max (player-facing behavior; the merge needs Max's approval)
 Related: [ADR-0008](0008-scope-npc-memory-ownership-and-actor-recall.md) (NPC memory ownership and Actor recall), [ADR-0007 departure gate](0007-gate-npc-departure-names-at-ticker-source.md) (NPC schedule and departures), [ADR-0014 off-scene tick](0014-generalize-off-scene-tick-beyond-kill.md), [ADR-0002 consumer-seam tests](0002-prompt-consumer-seam-contract-tests.md), branch `fix/npc-place-persistence`
+
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** the `memory_return_visit` benchmark is replaced by `evals/test_memory_return_visit.py`, with offline checks in `tests/test_eval_memory_return_visit.py`.
 
 ## Context
 

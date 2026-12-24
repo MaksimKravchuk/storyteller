@@ -4,17 +4,19 @@ title: "Seed the dice RNG in benchmark mode"
 status: stable
 governs:
   - cast/npc/dice.py
-  - benchmarks/harness/runner.py
   - llm/turn_event_logger.py
   - tests/test_dice.py
-  - tests/test_benchmarks_harness.py
+  - evals/runner.py
+  - tests/test_evals.py
 ---
 # ADR-0015: Seed the dice RNG in benchmark mode
 
 Date: 2026-06-22
-Status: Accepted
+Status: Accepted; amended by ADR-0027
 Decision owner: Storyteller engineering
 Related: ADR-0003 (engine temperature pinning), ADR-0009 (CI benchmark comparison), ADR-0013 (Bayesian comparison), `cast/npc/dice.py`, `benchmarks/harness/runner.py`, PR #327
+
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** `benchmarks/` is deleted. The seed base and per-task seeding stand, and `evals/runner.py` (`run_turns(dice_seed=...)`) now installs the seed. It is set once per run, not per scenario iteration, and cleared afterwards.
 
 ## Context
 

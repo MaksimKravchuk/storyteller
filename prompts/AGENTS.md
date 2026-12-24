@@ -46,7 +46,7 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
   `uv run python -m tests.prompts._render_snapshot` and review the diff.
 - Keep EN/RU locale pairs aligned when editing localized prompt behavior.
 - Coordinate response shape assumptions with [cast schemas](/cast/schemas/AGENTS.md).
-- Narrative-affecting prompt changes may require approved benchmark evidence.
+- Narrative-affecting prompt changes may require approved eval evidence.
 - Touching a `PromptSection` or `required_vars` is a feature-factory
   escalation trigger (root `CLAUDE.md`).
 

@@ -22,11 +22,11 @@ governs:
   - tests/test_npc_generator.py
   - tests/test_scene_builder.py
   - tests/test_item_generator.py
-  - benchmarks/scenarios/world_gen_vividness_florence.py
   - .env.example
   - cast/performers/npc_generator.py
   - cast/performers/scene_builder.py
   - cast/performers/item_generator.py
+  - evals/test_world_vividness.py
 ---
 # ADR-0007: Pluggable search-provider abstraction for world research
 
@@ -114,7 +114,7 @@ What future agents must preserve:
 - `tests/test_data_miner_search_seam.py` — **consumer-seam** assertions: `search()` results reach the rendered synthesis prompt as title+snippet; untrusted research is wrapped in `<research_data>` with the do-not-obey guard placed before the data; `ensure_fact` concatenates the top-3 snippets into a `WORLD`/`FACT` node on a multi-result backend.
 - `tests/test_config.py`, `tests/test_engine_factory.py` — `SEARCH_PROVIDER`/key/URL config plumbed through to `create_search_client` at the engine seam.
 - `tests/test_npc_generator.py`, `tests/test_scene_builder.py`, `tests/test_item_generator.py` — raised `setting_summary` (1500) / `social_structure` (800) truncation caps.
-- `benchmarks/scenarios/world_gen_vividness_florence.py` — narration benchmark scenario for enriched world-gen output.
+- `evals/test_world_vividness.py` — eval for setting details reaching the narration (replaced the `world_gen_vividness_florence` benchmark, ADR-0027).
 
 ## Related files
 

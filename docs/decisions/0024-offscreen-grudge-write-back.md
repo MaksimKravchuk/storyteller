@@ -6,6 +6,7 @@ governs:
   - cast/npc/social_events.py
   - cast/npc/combat.py
   - cast/npc/emotional_memory.py
+  - tests/test_offscreen_social_events.py
 ---
 # ADR-0024: Off-screen social write-back uses directed relationships, not `hostility_level`
 
@@ -13,6 +14,8 @@ Date: 2026-11-04
 Status: Accepted
 Decision owner: Storyteller engineering
 Related: GitHub issue #319, ADR-0011, ADR-0014, `cast/npc/social_events.py`, `cast/npc/combat.py`, `cast/npc/emotional_memory.py`
+
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** the `npc_autonomy_grudge_formed` benchmark is deleted and has no eval yet. `tests/test_offscreen_social_events.py` covers the write-back without an LLM.
 
 ## Context
 

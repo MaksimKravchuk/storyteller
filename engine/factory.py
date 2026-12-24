@@ -7,7 +7,6 @@ env defaults; anything unset falls back to ``Config``.
 from __future__ import annotations
 
 import dataclasses
-import functools
 from typing import TYPE_CHECKING, Any
 
 from config import Config, provider_api_keys, resolve_model_config
@@ -51,15 +50,10 @@ def _role_model(
     cfg: Config,
     role: str,
     overrides: dict[str, ModelConfig] | None,
-    temperatures: dict[str, float],
 ) -> ModelConfig:
-    """Return a role's ModelConfig: DB override, else ``cfg.<role>_model``; then any pinned temperature."""
+    """Return a role's ModelConfig: DB override, else ``cfg.<role>_model``."""
     pinned = (overrides or {}).get(role)
-    model_config = resolve_model_config(getattr(cfg, f"{role}_model")) if pinned is None else pinned
-    temperature = temperatures.get(role)
-    if temperature is None:
-        return model_config
-    return dataclasses.replace(model_config, temperature=temperature)
+    return resolve_model_config(getattr(cfg, f"{role}_model")) if pinned is None else pinned
 
 
 def _resolve_search_client(cfg: Config, search_override: SearchSettings | None) -> Any:
@@ -79,19 +73,16 @@ def create_engine(
     language: str = "English",
     overrides: dict[str, ModelConfig] | None = None,
     *,
-    temperature_override: dict[str, float] | None = None,
     search_override: SearchSettings | None = None,
 ) -> GameEngine:
     """Build a GameEngine from application config.
 
     ``overrides`` (from :func:`load_role_overrides`) wins over ``cfg.<role>_model``.
-    ``temperature_override`` is for the benchmark harness only; production callers must not pass it.
     """
-    role_model = functools.partial(_role_model, cfg, overrides=overrides, temperatures=temperature_override or {})
     return GameEngine(
-        director_model=role_model("director"),
-        agent_model=role_model("agent"),
-        narrator_model=role_model("narrator"),
+        director_model=_role_model(cfg, "director", overrides),
+        agent_model=_role_model(cfg, "agent", overrides),
+        narrator_model=_role_model(cfg, "narrator", overrides),
         api_keys=provider_api_keys(cfg),
         language=language,
         moderator=build_moderator(cfg),

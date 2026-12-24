@@ -1,20 +1,12 @@
 ---
 type: Decision
 title: "Engine-side temperature pinning in benchmark mode"
-status: stable
-governs:
-  - benchmarks/harness/judge.py
-  - benchmarks/harness/_run_execution.py
-  - config.py
-  - engine/factory.py
-  - engine
-  - cast
-  - tests/benchmarks/test_temperature_override.py
-  - tests/test_engine_factory.py
+status: deprecated
+governs: []
 ---
 # 0003 — Engine-side temperature pinning in benchmark mode
 
-- Status: accepted
+- Status: Superseded by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md) (2026-12-24)
 - Date: 2026-05-26
 - Issue: [#278](https://github.com/MaksimKravchuk/storyteller/issues/278)
 

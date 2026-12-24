@@ -26,7 +26,7 @@ Primary stack:
 Approximate size from local inspection:
 - 501 Python files excluding alembic/cache/venv
 - ~64k Python lines
-- tests are large and mature: ~36k test lines, 173 top-level test Python files plus db/e2e/benchmark areas
+- tests are large and mature: ~36k test lines, 173 top-level test Python files plus db/e2e/eval areas
 
 Important modules:
 - cast/: Director and performer agents
@@ -38,7 +38,7 @@ Important modules:
 - prompts/: composable prompt templates
 - db/: persistence and ORM/domain converters
 - interfaces/: web, admin
-- benchmarks/: narration-quality benchmark harness
+- evals/: opt-in LLM-judged narrative checks
 
 ## Existing commands
 
@@ -66,7 +66,7 @@ uv run ruff check . && \
 uv run ruff format --check . && \
 uv run flake8 . && \
 uv run mypy . && \
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+uv run pytest tests/ --ignore=tests/e2e
 ```
 
 E2E, paid LLM/API-key required:
@@ -74,16 +74,15 @@ E2E, paid LLM/API-key required:
 uv run pytest tests/e2e/ --alluredir=allure-results -v
 ```
 
-Benchmarks, paid LLM/API-key required:
+Evals, paid LLM/API-key required:
 ```bash
-uv run python -m benchmarks run
+uv run pytest evals -m eval -v
 ```
 
 ## CI/CD
 
 GitHub Actions workflows present:
 - .github/workflows/ci.yml
-- .github/workflows/benchmark.yml
 - .github/workflows/claude-code-review.yml
 - .github/workflows/claude.yml
 
@@ -101,7 +100,7 @@ This is already more than a toy prototype. It has:
 - real web/admin surfaces
 - persistence
 - Docker/Fly deployment
-- benchmark harness
+- evals
 - CI and coverage gates
 - explicit coding discipline in CLAUDE.md
 
@@ -110,11 +109,11 @@ The next release should be run like a product release, not a code-only milestone
 ## Main risks
 
 1. LLM cost and nondeterminism
-   - E2E and benchmark tests hit paid providers.
-   - Release gates need clear separation between cheap unit tests, paid checks, and benchmark runs.
+   - E2E and eval tests hit paid providers.
+   - Release gates need clear separation between cheap unit tests, paid checks, and eval runs.
 
 2. Product quality is hard to measure
-   - Narrative quality is subjective. Keep benchmark scenarios and release-over-release comparison central.
+   - Narrative quality is subjective. Keep eval scenarios and release-over-release comparison central.
 
 3. Multi-agent prompt regressions
    - Past guidance already notes consumer-side prompt wiring regressions. Reviews must inspect prompt boundaries, not just domain objects.

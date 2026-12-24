@@ -1,7 +1,7 @@
 ---
 type: Component
 title: Tests
-description: Deterministic unit, integration, DB, E2E, and benchmark test guidance.
+description: Deterministic unit, integration, DB, and E2E test guidance.
 resource: tests/
 tags: [tests, quality, allure]
 ---
@@ -36,19 +36,19 @@ feature, story, and title labels. Production code must not import from here.
   `seat_graph_actors`, `build_plan_executor`, `aggressive_route`, `contest_roll`, `assert_markers`,
   `CapturingPerformer`, `stub_item_generator`; reuse them instead of re-declaring per-file copies.
 - `director_helpers.py`, `actor_helpers.py`, `base_performer_helpers.py`,
-  `_uuid_helpers.py`, `_benchmark_helpers.py` and other `_*_helpers.py` — shared builders and mocks.
+  `_uuid_helpers.py` and other `_*_helpers.py` — shared builders and mocks.
 - `TEST_TAXONOMY.md` — the epic/feature table; source of truth for labels.
 - `fixtures/` — recorded data (`tests/fixtures/moderation_scores.json`)
   and its re-record script (`tests/fixtures/record_moderation_scores.py`).
-- `e2e/`, `db/`, `benchmarks/`, `prompts/` — see their own AGENTS.md files.
+- `e2e/`, `db/`, `prompts/` — see their own AGENTS.md files.
 
 # Local Rules
 
 - For bug fixes, write and observe the failing regression test before the fix.
 - Prefer consumer-side integration seams for wiring regressions.
 - Do not add lint, type, or test suppressions without explicit approval.
-- Paid E2E and benchmark checks require approval.
-- Markers `db`, `benchmark`, `live` are deselected by default via
+- Paid E2E and eval checks require approval.
+- Markers `db`, `eval`, `eval_calibration`, `live` are deselected by default via
   `addopts` in `pyproject.toml`; opt in with `-m <marker>`.
 - Async tests do not count toward mutmut's kill score: `[tool.mutmut]`
   deselects `asyncio`-marked tests. Code in the mutation scope needs sync
@@ -84,6 +84,4 @@ feature, story, and title labels. Production code must not import from here.
 
 - [E2E tests](/tests/e2e/AGENTS.md)
 - [DB tests](/tests/db/AGENTS.md)
-- [Benchmark tests](/tests/benchmarks/AGENTS.md)
 - [Prompt seam tests](/tests/prompts/AGENTS.md)
-- [Benchmarks](/benchmarks/AGENTS.md)

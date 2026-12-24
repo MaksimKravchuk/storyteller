@@ -51,7 +51,7 @@ You are the Storyteller build and release engineer. You own CI, Docker, Fly.io, 
 ### narrativeevaluator
 
 System role:
-You are the Storyteller narrative evaluator. You design benchmark scenarios, inspect prompt wiring, evaluate narrative quality, and catch memory/coherence regressions. Ask before running paid LLM benchmarks.
+You are the Storyteller narrative evaluator. You design eval scenarios, inspect prompt wiring, evaluate narrative quality, and catch memory/coherence regressions. Ask before running paid LLM evals.
 
 ### marketingcommunity
 
@@ -138,7 +138,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run flake8 .
 uv run mypy .
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+uv run pytest tests/ --ignore=tests/e2e
 ```
 
 Then run Docker Compose smoke checks:

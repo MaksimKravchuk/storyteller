@@ -82,7 +82,7 @@ def _coerce_points_of_interest(raw: Any) -> list[PointOfInterest]:
     """Accept legacy ``list[str]`` and new ``list[PointOfInterest|dict]`` inputs.
 
     The LLM scene-response schema still returns bare strings; historical
-    test fixtures, benchmark scenarios, and persisted JSON columns also
+    test fixtures, eval scenarios, and persisted JSON columns also
     use bare strings. Promoting :class:`PointOfInterest` to first-class
     while keeping backward compatibility is cheaper than migrating every
     producer at once.

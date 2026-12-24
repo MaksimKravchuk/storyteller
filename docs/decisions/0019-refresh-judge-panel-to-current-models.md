@@ -8,28 +8,20 @@ governs:
   - costs/model_pricing.py
   - tests/test_evals.py
   - tests/test_model_pricing.py
-  - benchmarks/harness/panel.py
   - defaults/models.py
-  - benchmarks/harness/judge.py
-  - benchmarks/baselines/*.json
-  - benchmarks/model_sets/smoke.py
-  - tests/test_benchmarks_scoring.py
   - tests/test_openai_reasoning_effort.py
   - tests/test_anthropic_client.py
-  - tests/test_benchmarks_judge.py
-  - .github/workflows/noise-floor-recalibration.yml
   - llm/openai_client.py
   - llm/anthropic_client.py
-  - .github/workflows/benchmark-on-pr.yml
-  - .github/workflows/benchmark-baseline.yml
-  - benchmarks/baselines/.calibration.json
 ---
 # ADR-0019: Refresh the benchmark judge panel to current models
 
 Date: 2026-09-30
-Status: Accepted
+Status: Accepted; roster, cap and recalibration ended by ADR-0027
 Decision owner: Max (approved the full roster refresh and the paid recalibration right after merge)
 Related: ADR-0002 (pinned baselines, noise floor, ratchet), ADR-0003 (temperature pinning), ADR-0013 (judge panel, odd cap, Bayesian layer; this ADR supersedes its roster composition only), ADR-0015 (seeded dice), ADR-0018 (gpt-6-luna engine default, `reasoning_effort: none` pin)
+
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** `benchmarks/` is deleted, which ends the roster, the panel cap, the panel guardrails and the recalibration plan. The wire rules (Decision 3) stand for every caller. The 4096-token judge cap and the default judge (Amendment 2026-12-23) stand in `evals/judge.py`.
 
 ## Context
 

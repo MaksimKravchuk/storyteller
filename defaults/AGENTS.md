@@ -20,7 +20,7 @@ behavior per model stays in [llm](/llm/AGENTS.md).
 # Contents
 
 - `models.py` — provider constants, frozen `ModelConfig`, and the `AI_MODELS`
-  registry shared by the engine, benchmarks and judges.
+  registry shared by the engine and eval judges.
 - `player_character.py` — `TEMPLATE_CHARACTER` for the web "Use template"
   button and deterministic test fixtures.
 - `entitlements.py` — `UserPlan` values, `PlanQuotaSettings`,
@@ -47,7 +47,7 @@ behavior per model stays in [llm](/llm/AGENTS.md).
 # Anti-patterns
 
 - Repointing a shared `AI_MODELS` entry casually: judges and smoke probes
-  read it, so it changes the benchmark instrument
+  read it, so it changes the eval instrument
   (`docs/decisions/0019-refresh-judge-panel-to-current-models.md`).
 - Removing `gpt5_4*` entries; non-judge code and tests still use them
   (ADR-0019).
@@ -59,4 +59,3 @@ behavior per model stays in [llm](/llm/AGENTS.md).
 - [LLM](/llm/AGENTS.md)
 - [Models](/models/AGENTS.md)
 - [Costs](/costs/AGENTS.md)
-- [Benchmarks](/benchmarks/AGENTS.md)

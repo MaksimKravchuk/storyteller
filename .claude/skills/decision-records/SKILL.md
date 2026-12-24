@@ -64,7 +64,7 @@ Inspect relevant files and tests before writing. Ground the ADR in artifacts:
 
 - code paths being changed
 - prompt templates
-- tests or benchmark harnesses
+- tests or evals
 - existing docs
 - linked issues/PRs if provided by the user
 - user-provided rationale from the current conversation
@@ -143,7 +143,7 @@ What future agents must preserve:
 ## Verification / tests
 
 How do we know the decision is implemented or preserved?
-List tests, review checks, benchmark evidence, smoke tests, or files to inspect.
+List tests, review checks, eval evidence, smoke tests, or files to inspect.
 
 ## Related files
 
@@ -178,7 +178,7 @@ Example:
 ```md
 We added a dedicated Narrator because player-facing prose quality is a separate concern from game-state orchestration. The Director should decide what happens and coordinate performers; the Narrator should turn scene state, NPC actions, memory, and tone into coherent player-facing text.
 
-This matters because Storyteller's differentiator is not merely simulating quest state, but producing compelling interactive fiction. Keeping Narrator separate lets us improve prose quality, continuity, tone, and benchmark evaluation without overloading Director prompts or mixing orchestration with presentation.
+This matters because Storyteller's differentiator is not merely simulating quest state, but producing compelling interactive fiction. Keeping Narrator separate lets us improve prose quality, continuity, tone, and eval evaluation without overloading Director prompts or mixing orchestration with presentation.
 ```
 
 ## Common pitfalls

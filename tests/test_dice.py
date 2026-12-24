@@ -441,7 +441,7 @@ def _roll_in_fresh_context(key: str) -> tuple[int, int]:
     return contextvars.copy_context().run(_seed_and_roll, key)
 
 
-@allure.epic("Benchmark determinism")
+@allure.epic("Eval determinism")
 @allure.feature("Deterministic dice seam")
 class TestDiceSeedBase:
     """``set_dice_seed_base`` makes dice reproducible; production stays unseeded."""
@@ -476,7 +476,7 @@ class TestDiceSeedBase:
         assert 1 <= roll.target_roll <= _D20
 
 
-@allure.epic("Benchmark determinism")
+@allure.epic("Eval determinism")
 @allure.feature("Deterministic dice seam")
 class TestPerTaskSeeding:
     """``seed_task_dice`` keeps concurrent (context-copied) rolls order-independent."""

@@ -66,7 +66,7 @@ Required skill posture:
 Owns:
 - prompt templates
 - Narrator/Director/NPC quality
-- benchmark scenario design
+- eval scenario design
 - narrative regression reports
 
 Review focus:
@@ -135,7 +135,7 @@ Each task needs:
   - linked issue/card
   - test evidence
   - screenshots/video if UI changed
-  - benchmark/e2e evidence if narrative quality changed
+  - eval/e2e evidence if narrative quality changed
 
 ## Commit gate
 
@@ -146,7 +146,7 @@ uv run ruff check . && \
 uv run ruff format --check . && \
 uv run flake8 . && \
 uv run mypy . && \
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+uv run pytest tests/ --ignore=tests/e2e
 ```
 
 If this is too slow during exploration, agents may run narrower checks while iterating, but they must run the full gauntlet before commit.
@@ -197,7 +197,7 @@ Pre-release marketing pack:
 Agents should block and ask Max when:
 - release scope is ambiguous
 - a change affects product direction/taste
-- a task requires paid LLM benchmark/e2e budget
+- a task requires paid LLM eval/e2e budget
 - a task requires production secrets
 - a task would publish/deploy publicly outside normal CI
 - a lint/test rule seems wrong and would require config suppression

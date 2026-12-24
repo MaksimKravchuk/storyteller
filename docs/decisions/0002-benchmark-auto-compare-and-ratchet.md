@@ -1,19 +1,13 @@
 ---
 type: Decision
 title: "Benchmark auto-compare on `run` + 2-sigma ratchet predicate"
-status: stable
-governs:
-  - cast
-  - prompts
-  - benchmarks/baselines/.calibration.json
-  - benchmarks/baselines
-  - tests/test_benchmarks_compare.py
-  - tests/test_benchmarks_baselines.py
+status: deprecated
+governs: []
 ---
 # ADR-0002: Benchmark auto-compare on `run` + 2-sigma ratchet predicate
 
 Date: 2026-05-25
-Status: Accepted
+Status: Superseded by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md) (2026-12-24)
 Decision owner: Max
 Related: [Issue #271 — benchmarks: pinned baselines + auto-compare on run + stdev in aggregates], `docs/decisions/0001-feature-factory-default-workflow.md`
 

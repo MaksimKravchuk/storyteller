@@ -8,16 +8,16 @@ governs:
   - db/tables.py
   - llm/call_logger.py
   - tests/test_reliability_metrics.py
-  - benchmarks/results
   - tests/test_session_ops_reliability.py
-  - tests/test_benchmarks_reliability.py
 ---
 # ADR-0002: Reliability counters persist on the turn_events.payload channel, not ai_call_logs
 
 Date: 2026-05-25
-Status: Accepted
+Status: Accepted; amended by ADR-0027
 Decision owner: Max
 Related: GitHub issue #272 ("reliability: count silent fallbacks and validation retries"), `cast/_reliability_metrics.py`, `engine/session_ops.py`, `db/tables.py`
+
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** `benchmarks/` is deleted, so `ScenarioReport.reliability_counts` and the `benchmarks reliability-report` command are gone. Production metering through `turn_events.payload` stands.
 
 ## Context
 

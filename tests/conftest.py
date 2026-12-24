@@ -16,7 +16,7 @@ from models.npc_card import NPCCard
 from models.setting import Setting
 
 _REQUIRED_ALLURE_LABELS = ("epic", "feature", "story")
-_ALLURE_EXEMPT_DIR_PARTS = ("e2e", "benchmarks", "evals")
+_ALLURE_EXEMPT_DIR_PARTS = ("e2e", "evals")
 _TAXONOMY_DOC = "tests/TEST_TAXONOMY.md"
 
 

@@ -16,7 +16,7 @@ Storyteller has a small number of recurring failure classes that *all* stem from
 - **Locale skew.** Every English template in `prompts/en/<agent>.md` has a sibling in `prompts/ru/<agent>.md` (loaded by `prompts/loader.py`). A `required_vars` added to one but not the other = section silently dropped in the other locale.
 - **Domain↔ORM mismatch.** Domain models in `models/` are separate from ORM in `db/`; `db/converters/` is the bridge. A new field on a domain model that doesn't round-trip through the converter looks fine in unit tests but disappears on reload.
 - **Scope-filtered knowledge graph.** `knowledge/` filters nodes per NPC education level / scope (WORLD→COUNTRY→REGION→CITY→LOCAL). A node added at the wrong scope is invisible to consumers without warning.
-- **EventManager side effects.** `timeline/` advances the game clock and runs scheduled effects. Code that mutates state outside this loop quietly desyncs benchmarks and saves.
+- **EventManager side effects.** `timeline/` advances the game clock and runs scheduled effects. Code that mutates state outside this loop quietly desyncs evals and saves.
 - **Async boundaries.** The codebase is async-first. A new sync call inside an `await` chain blocks the loop and is invisible to type checks.
 
 The point of this agent is to put all six of these on the table *before* anyone writes a user story, so the downstream agents can address them by name in the brief.
@@ -43,7 +43,7 @@ You read code. You do not edit. You do not run anything that mutates state. You 
 Produce a single research brief with these sections, in order. Be concrete: every claim needs a `file:line` reference. If a section is genuinely N/A for this request, write `N/A — <why>` (do not omit it).
 
 ### Relevant files
-A list of `path:line` references with one-line role explanations. Group by subsystem (`cast/`, `prompts/`, `engine/`, `models/`, `db/`, `knowledge/`, `timeline/`, `research/`, `interfaces/`, `benchmarks/`).
+A list of `path:line` references with one-line role explanations. Group by subsystem (`cast/`, `prompts/`, `engine/`, `models/`, `db/`, `knowledge/`, `timeline/`, `research/`, `interfaces/`, `evals/`).
 
 ### Producer → consumer chain
 For each piece of data the feature deals with: where it's produced, every transformation step, where it's consumed. Name `PromptSection`s and `required_vars` by exact identifier.

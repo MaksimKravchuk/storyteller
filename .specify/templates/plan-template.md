@@ -24,13 +24,13 @@
 
 **Storage**: PostgreSQL via async SQLAlchemy when persistence is needed; in-memory/domain models for engine flows; files for docs/spec artifacts
 
-**Testing**: pytest + pytest-asyncio; ruff, ruff format --check, flake8, mypy; optional paid e2e/benchmarks only with approval
+**Testing**: pytest + pytest-asyncio; ruff, ruff format --check, flake8, mypy; optional paid e2e/evals only with approval
 
 **Target Platform**: Linux server/local development via uv; web UI/admin where applicable
 
 **Project Type**: AI-powered text quest engine with FastAPI web UI, admin dashboard, async engine, and theater-style multi-agent architecture
 
-**Performance Goals**: [domain-specific, e.g., preserve existing turn latency, avoid extra LLM calls, maintain benchmark score, or NEEDS CLARIFICATION]
+**Performance Goals**: [domain-specific, e.g., preserve existing turn latency, avoid extra LLM calls, keep evals passing, or NEEDS CLARIFICATION]
 
 **Constraints**: Surgical changes, no speculative abstractions, no lint/type/test suppressions, consumer-seam tests, prompt locale parity where applicable, no paid checks without approval
 
@@ -43,9 +43,9 @@
 - **Player-visible value first**: [How the spec describes user/founder/operator value]
 - **Surgical, test-first delivery**: [Regression/new-behavior test strategy]
 - **Consumer-seam verification**: [Where the downstream consumer receives the value]
-- **Narrative safety and benchmark evidence**: [Narrative/prompt impact and required evidence]
+- **Narrative safety and eval evidence**: [Narrative/prompt impact and required evidence]
 - **Repo-tracked decisions and PR evidence**: [ADRs/founder decisions inspected; whether new ADR is required]
-- **Paid checks**: [No / e2e / benchmarks / both; approval status]
+- **Paid checks**: [No / e2e / evals / both; approval status]
 - **Bounded iteration (Principle VI)**: [Blocking findings resolved or escalated; non-blocking items listed as Known gaps; no stories/requirements/tasks added beyond the spec; new ideas moved to "Out of Scope / Follow-ups"]
 
 If any gate cannot pass, document the violation in Complexity Tracking before proceeding.
@@ -83,7 +83,7 @@ llm/                  # provider abstraction
 prompts/              # prompt templates; keep locale parity when applicable
 db/                   # persistence, Alembic, ORM/domain converters
 interfaces/           # web UI and admin
-benchmarks/           # narration-quality scenarios and scoring
+evals/                # opt-in LLM-judged narrative checks
 tests/                # pytest suites; prefer consumer-seam integration tests
 ```
 

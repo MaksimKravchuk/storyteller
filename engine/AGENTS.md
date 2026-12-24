@@ -23,8 +23,8 @@ own agent behavior ([cast](/cast/AGENTS.md)), moderation policy
 - `game_engine.py` — `GameEngine`: `start_game`, `process_action`,
   `restore_session`, `assert_running`; hides the synthetic opening prompt.
 - `engine_wiring.py` — `create_llm_clients`, `wire_director`, `restore_actors`.
-- `factory.py` — `create_engine` (config → engine, role overrides, benchmark
-  `temperature_override`), plus `load_role_overrides` / `load_search_override`
+- `factory.py` — `create_engine` (config → engine, role overrides),
+  plus `load_role_overrides` / `load_search_override`
   that read admin-panel overrides from `admin_settings` into `ModelConfig` /
   `SearchSettings`.
 - `session_ops.py` — `begin_session`, `resume_session`, `persist_engine_state`,
@@ -38,7 +38,7 @@ own agent behavior ([cast](/cast/AGENTS.md)), moderation policy
 - Keep orchestration in the engine and agent behavior in [cast](/cast/AGENTS.md).
 - Preserve persistence boundaries with [db](/db/AGENTS.md).
 - Changes to turn flow, player-facing behavior, or narrative paths need
-  consumer-side tests and may need benchmark evidence.
+  consumer-side tests and may need eval evidence.
 - Web flows enter through `session_ops.py`, not by calling `create_engine`
   directly, so buffers are bound and admin overrides apply.
 
@@ -62,8 +62,6 @@ own agent behavior ([cast](/cast/AGENTS.md)), moderation policy
 - Moving `_flush_reliability_snapshot` after `get_and_clear_events` drops the
   snapshot (`docs/decisions/0002-reliability-metering-via-turn-events-payload.md`;
   `tests/test_session_ops_reliability.py`).
-- Passing `temperature_override` from production code; it is benchmark-only
-  (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`).
 - Moderating in a client or route instead of `process_action`, or releasing
   streamed prose before `SentenceGate` checks it
   (`docs/decisions/0006-content-safety-moderation-pipeline.md`,

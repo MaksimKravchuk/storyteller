@@ -33,7 +33,7 @@ uv run ruff check . && \
 uv run ruff format --check . && \
 uv run flake8 . && \
 uv run mypy . && \
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+uv run pytest tests/ --ignore=tests/e2e
 ```
 
 Do not commit if this fails. Fix the code properly.
@@ -44,7 +44,7 @@ These may hit paid LLM APIs and require keys. Ask before running if credentials/
 
 ```bash
 uv run pytest tests/e2e/ -m live --alluredir=allure-results -v
-uv run python -m benchmarks run
+uv run pytest evals -m eval -v
 ```
 
 ## Architecture map
@@ -63,7 +63,7 @@ uv run python -m benchmarks run
 - prompts/: prompt text in `prompts/{en,ru}/<agent>.md`, loaded by `prompts/loader.py` into composable templates
 - db/: persistence and ORM/domain converters
 - interfaces/: `interfaces/web/` (player web UI) and `interfaces/admin/` (admin dashboard)
-- benchmarks/: narration-quality benchmark harness
+- evals/: opt-in LLM-judged narrative checks (ADR-0027)
 
 ## Development rules
 
@@ -71,7 +71,7 @@ uv run python -m benchmarks run
 - For non-trivial features, use Spec Kit as the repo-tracked requirements/planning layer before coding when it helps clarify scope: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` for medium work; add `/speckit-clarify` (blocking unknowns only) and one `/speckit-analyze` pass for large/risky work; `/speckit-checklist` and `/speckit-converge` are opt-in. See `docs/decisions/0017-adopt-spec-kit-as-requirements-layer.md`, `docs/studio/13-spec-driven-development.md`, and `.specify/memory/constitution.md`.
 - `/speckit-implement` is optional, not the default autopilot. Spec Kit review steps fix only blocking contradictions: one remediation pass, then escalate to Max; never grow scope while fixing findings (constitution Principle VI). Implementation still follows CLAUDE.md, accepted ADRs, deterministic verification, and PR review.
 - Agents may create branches, push them, and open PRs for code work without asking first. Direct pushes to `main` still require Max to explicitly say “push to main”.
-- Agents may merge low-risk PRs after required deterministic checks and CI pass. Stop and ask before merging product/release behavior changes, destructive data changes, paid/e2e/benchmark-dependent changes, or anything with unclear risk.
+- Agents may merge low-risk PRs after required deterministic checks and CI pass. Stop and ask before merging product/release behavior changes, destructive data changes, paid/e2e/eval-dependent changes, or anything with unclear risk.
 - Release tags are the release boundary: cut annotated tags from `main` only after Max approval and the release checklist.
 - See `docs/decisions/0014-trunk-development-with-release-tags.md` for the accepted workflow decision.
 - ADRs in `docs/decisions/` carry Open Knowledge Format frontmatter (`type: Decision`, `status`, `governs`). Before editing a file, find the decisions that constrain it: `grep -l "^  - <path or its directory>$" docs/decisions/*.md`. When you delete or move a governed path, update that ADR's `governs` list (CI checks it).
@@ -101,7 +101,7 @@ Rules:
 - Keep changes surgical and minimal.
 - For bug fixes, write or adjust the regression test first and observe it fail before fixing.
 - You may push a short-lived branch and open a PR when the implementation is verified.
-- Do not run paid/e2e/benchmark checks unless Max explicitly approved them.
+- Do not run paid/e2e/eval checks unless Max explicitly approved them.
 - After editing, report changed files and commands run.
 " \
   --allowedTools "Read,Edit,Write,Bash(git diff*),Bash(uv run pytest*),Bash(uv run ruff*),Bash(uv run mypy*),Bash(uv run flake8*)" \
@@ -131,7 +131,7 @@ Every PR should include:
 - linked issue/card if applicable
 - test evidence
 - screenshots or notes for web UI changes
-- benchmark/e2e evidence for narrative-quality changes, if approved
+- eval/e2e evidence for narrative-quality changes, if approved
 
 ## Release safety
 

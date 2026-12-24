@@ -14,9 +14,9 @@ Changes MUST be minimal and scoped to the requested outcome. Bug fixes require a
 
 Contracts are proven at the boundary where the consumer receives the value, not only where the supplier produces it. Prompt, agent, schema, and persistence changes MUST include tests or review evidence that downstream consumers actually receive and use the new data or behavior. For paired locale prompts, update and verify both locale variants unless the spec explicitly scopes one locale.
 
-### IV. Narrative Safety and Benchmark Evidence
+### IV. Narrative Safety and Eval Evidence
 
-Changes touching `cast/`, `prompts/`, narrative-affecting `engine/` paths, benchmark scenarios, or player-facing prose MUST define deterministic verification. Paid e2e and benchmark runs remain opt-in and require explicit approval, but the plan MUST say what evidence is required before merge or release. Safety, moderation, and player-facing behavior changes MUST preserve accepted decision records unless superseded by a new ADR.
+Changes touching `cast/`, `prompts/`, narrative-affecting `engine/` paths, eval scenarios, or player-facing prose MUST define deterministic verification. Paid e2e and eval runs remain opt-in and require explicit approval, but the plan MUST say what evidence is required before merge or release. Safety, moderation, and player-facing behavior changes MUST preserve accepted decision records unless superseded by a new ADR.
 
 ### V. Repo-Tracked Decisions and PR Evidence
 
@@ -58,8 +58,8 @@ No scope growth during review:
   - `prompts/`: composable prompt templates.
   - `db/`: persistence and ORM/domain converters.
   - `interfaces/`: web UI and admin surfaces.
-  - `benchmarks/`: deterministic narration-quality harness.
-- Paid or credentialed checks (`tests/e2e/`, `benchmarks run`) require explicit approval.
+  - `evals/`: opt-in LLM-judged narrative checks.
+- Paid or credentialed checks (`tests/e2e/`, `evals/`) require explicit approval.
 - Release tags are the release boundary; preparing release artifacts is allowed, publishing release tags requires Max approval.
 
 ## Spec-Driven Workflow
@@ -85,7 +85,7 @@ Before implementation starts, plans MUST state:
 - which existing ADRs or founder-decision-register entries were inspected;
 - whether a new ADR is required;
 - which tests or deterministic checks prove the change;
-- whether paid/e2e/benchmark evidence is required and whether approval was granted;
+- whether paid/e2e/eval evidence is required and whether approval was granted;
 - what demo or PR evidence is expected for the touched surface.
 
 Before merge, deterministic local checks should pass unless the PR is docs-only or explicitly scoped otherwise:
@@ -95,7 +95,7 @@ uv run ruff check . && \
 uv run ruff format --check . && \
 uv run flake8 . && \
 uv run mypy . && \
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+uv run pytest tests/ --ignore=tests/e2e
 ```
 
 Docs-only changes may use targeted Markdown/file inspection plus PR review evidence instead of the full Python gauntlet.

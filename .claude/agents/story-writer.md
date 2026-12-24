@@ -31,7 +31,7 @@ One sentence in the form:
 
 > As a *[role]*, I want *[behaviour]*, so that *[outcome]*.
 
-Pick the *role* from the actors that actually exist in this system (player, GM/storyteller operator, beta-invite admin, benchmark harness, etc.) — not a generic "user."
+Pick the *role* from the actors that actually exist in this system (player, GM/storyteller operator, beta-invite admin, evals, etc.) — not a generic "user."
 
 ### Acceptance criteria
 A numbered list of statements a pytest test can verify directly. Cover at minimum:

@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import allure
-import pytest
 
 from defaults.models import AI_MODELS, ModelConfig
 from engine.factory import create_engine
@@ -107,47 +106,3 @@ def test_create_engine_applies_overrides() -> None:
     # Only the agent role called resolve_model_config.
     assert resolver.call_count == 1
     assert resolver.call_args_list[0].args[0] == "gpt-5.4-nano"
-
-
-_PINNED_TEMP = float(0)  # benchmark-mode pinned temperature (T=0 for run-to-run determinism)
-_PARTIAL_TEMP = 0.1
-
-
-@allure.story("create_engine — temperature pinning")
-@allure.title("temperature_override mutates each role's ModelConfig.temperature")
-def test_create_engine_applies_temperature_override() -> None:
-    """A temperature_override dict pins each named role's temperature."""
-    cfg = _make_config()
-    with patch(
-        "engine.factory.resolve_model_config",
-        side_effect=_resolver_side_effect,
-    ):
-        engine = create_engine(
-            cfg,
-            temperature_override={
-                "director": _PINNED_TEMP,
-                "agent": _PARTIAL_TEMP,
-                "narrator": _PINNED_TEMP,
-            },
-        )
-
-    assert engine._director_model.temperature == pytest.approx(_PINNED_TEMP)
-    assert engine._agent_model.temperature == pytest.approx(_PARTIAL_TEMP)
-    assert engine._narrator_model.temperature == pytest.approx(_PINNED_TEMP)
-
-
-@allure.story("create_engine — temperature pinning")
-@allure.title("Roles missing from temperature_override keep their ModelConfig defaults")
-def test_create_engine_partial_temperature_override() -> None:
-    """Unmentioned roles keep the temperature their ModelConfig carries."""
-    cfg = _make_config()
-    with patch(
-        "engine.factory.resolve_model_config",
-        side_effect=_resolver_side_effect,
-    ):
-        engine = create_engine(cfg, temperature_override={"narrator": _PINNED_TEMP})
-
-    assert engine._narrator_model.temperature == pytest.approx(_PINNED_TEMP)
-    # Other roles unchanged from the AI_MODELS defaults.
-    assert engine._director_model.temperature == pytest.approx(AI_MODELS.gpt5_4_mini.temperature)
-    assert engine._agent_model.temperature == pytest.approx(AI_MODELS.gpt5_4_nano.temperature)
