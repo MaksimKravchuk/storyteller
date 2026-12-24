@@ -131,6 +131,7 @@ def build_world_view(game_state: GameState) -> WorldView:
     return WorldView(
         map=_map_view(game_state),
         people=[_scene_person(game_state, scene_npc) for scene_npc in scene.npcs_present] if scene else [],
+        scene_number=game_state.scene_number if scene else None,
         clock=WorldClock(
             day=int(clock // _HOURS_PER_DAY) + 1,
             time_of_day=game_state.game_time,

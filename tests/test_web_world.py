@@ -171,6 +171,21 @@ def test_builder_clock_derivation(game_state: GameState) -> None:
     assert clock.time_of_day in _KNOWN_TIME_LABELS
 
 
+@allure.title("A new scene at the same place gives the client a new interaction boundary")
+def test_world_scene_changes_without_travel(game_state: GameState) -> None:
+    place = _place(game_state, "Station")
+    game_state.player.location_id = place.uuid
+    _scene_with(game_state, place.uuid, [])
+    before = build_world_view(game_state)
+    game_state.scene_number += 1
+    _scene_with(game_state, place.uuid, [])
+    after = build_world_view(game_state)
+
+    assert before.map == after.map
+    assert before.scene_number != after.scene_number
+    assert after.scene_number == game_state.scene_number
+
+
 @allure.title("build_world_view returns an empty world for a fresh GameState")
 def test_builder_handles_empty_state(game_state: GameState) -> None:
     world = build_world_view(game_state)

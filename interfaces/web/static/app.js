@@ -48,6 +48,7 @@
     actionInput: $("action-input"),
     actionSubmit: $("action-submit"),
     actionStatus: $("action-status"),
+    actionHint: $("action-hint"),
     accountBtn: $("account-btn"),
     accountDialog: $("account-dialog"),
     accountCloseBtn: $("account-close-btn"),
@@ -83,6 +84,10 @@
   const isDesktop = () => desktopQuery.matches;
 
   let currentGameId = null;
+  // Keep unsent text in this tab only, scoped to the story that owns it.
+  const drafts = new Map();
+  const pendingTurns = new Map();
+  let requestedStory = null;
   const LOGIN_HASH = "#login=";
   // Whether players may ask for a painted poster (ADR-0020, operator flag).
   let postersEnabled = false;
@@ -154,6 +159,7 @@
   // Panels and top-bar buttons follow the screen, so there is always a way
   // back to the library and never two "New game" buttons on screen at once.
   function setScreen(name) {
+    requestedStory = null;
     document.body.dataset.screen = name;
     if (name !== "play") delete document.body.dataset.daypart;
     els.storiesPanel.hidden = name !== "library";
@@ -464,6 +470,11 @@
 
   function renderSnapshot(snapshot) {
     currentGameId = snapshot.game_id;
+    setTurnPending(false);
+    setStatus(els.actionStatus, "");
+    els.actionInput.value = drafts.get(currentGameId) || "";
+    setBadge("map", false);
+    setBadge("character", false);
     els.log.innerHTML = "";
     for (const entry of snapshot.transcript) {
       appendTurnHTML(entry.role, entry.html);
@@ -475,10 +486,12 @@
     prevWorld = snapshot.world;
     renderWorld(snapshot.world);
     setScreen("play");
+    els.actionHint.hidden = snapshot.turn_count > 0 || !els.log.querySelector(".poi");
     // Land on the transcript after (re)loading a game on mobile, resuming at
     // the start of the latest passage.
-    storyScrollY = null;
+    storyScrollY = 0;
     selectPane("story");
+    autosizeComposer();
     const cues = els.log.querySelectorAll(".turn.player");
     if (cues.length) scrollToTurn(cues[cues.length - 1], false);
     if (isDesktop()) els.actionInput.focus({ preventScroll: true });
@@ -490,7 +503,7 @@
     prevWorld = null;
     resetOpening();
     setScreen("setting");
-    els.settingInput.focus({ preventScroll: true });
+    if (isDesktop()) els.settingInput.focus({ preventScroll: true });
   }
 
   function showStoriesPanel() {
@@ -1013,13 +1026,30 @@
   async function submitTurn(body, optimisticEcho) {
     if (!currentGameId || turnPending()) return;
     const gameId = currentGameId;
+    const turn = runTurn(gameId, body, optimisticEcho);
+    pendingTurns.set(gameId, turn);
+    try {
+      await turn;
+    } finally {
+      pendingTurns.delete(gameId);
+    }
+  }
+
+  async function runTurn(gameId, body, optimisticEcho) {
+    // A submitted line must not show up as an unsent draft if a player switches
+    // stories before the response arrives. Gestures leave typed text alone.
+    const submitted = optimisticEcho ? drafts.get(gameId) || optimisticEcho : null;
+    if (submitted) drafts.delete(gameId);
     setTurnPending(true);
     selectPane("story");
     let cue = optimisticEcho ? appendTurnHTML("player", escapeHTML(optimisticEcho)) : null;
     const pending = showPending();
+    const isCurrent = () => currentGameId === gameId;
+    hide(els.actionHint);
     // The live passage previews streamed prose until the final HTML replaces it.
     let streamed = "";
     let live = null;
+    let confirmed = false;
     scrollToTurn(cue || pending, true);
     setStatus(els.actionStatus, "");
     try {
@@ -1034,9 +1064,8 @@
       if (!response.ok) {
         throw new Error(await parseError(response));
       }
-      setOfflineNotice(false);
       const data = await readTurnStream(response, (name, payload) => {
-        if (currentGameId !== gameId) return;
+        if (!isCurrent()) return;
         if (name === "stage" && STAGE_LABELS[payload.stage]) {
           pending.querySelector(".pending-label").textContent = STAGE_LABELS[payload.stage];
         } else if (name === "delta") {
@@ -1048,9 +1077,15 @@
           live.innerHTML = streamingHTML(streamed);
         }
       });
+      confirmed = true;
       pending.remove();
       // The player may have opened another story while this turn resolved.
-      if (currentGameId !== gameId) return;
+      if (!isCurrent()) return;
+      setOfflineNotice(false);
+      if (prevWorld?.scene_number !== data.world?.scene_number) {
+        // A new scene retires earlier actions, even when the location is unchanged.
+        els.log.querySelectorAll(".poi").forEach((span) => span.replaceWith(...span.childNodes));
+      }
       if (!cue && data.action_html) {
         cue = appendTurnHTML("player", data.action_html);
         if (live) els.log.insertBefore(cue, live);
@@ -1064,17 +1099,32 @@
     } catch (err) {
       pending.remove();
       if (live) live.remove();
-      if (isNetworkError(err)) setOfflineNotice(true);
-      if (currentGameId === gameId) setStatus(els.actionStatus, "Error: " + err.message);
+      if (submitted && !confirmed && !drafts.has(gameId)) drafts.set(gameId, submitted);
+      if (!isCurrent()) return;
+      if (confirmed) {
+        setStatus(els.actionStatus, "Turn saved. Reopen this story to see the response.");
+        return;
+      }
+      if (submitted) {
+        cue.remove();
+        els.actionInput.value = submitted;
+        autosizeComposer();
+      }
+      const offline = isNetworkError(err);
+      if (offline) setOfflineNotice(true);
+      // The server can finish a turn after disconnection. Never retry automatically.
+      setStatus(els.actionStatus, offline
+        ? "Connection lost. Check the story before sending again."
+        : "Error: " + err.message);
     } finally {
-      releaseComposer();
+      if (isCurrent()) releaseComposer();
     }
   }
 
   function onSubmitAction(event) {
     event.preventDefault();
     const action = els.actionInput.value.trim();
-    if (!action || !currentGameId) return;
+    if (!action || !currentGameId || turnPending()) return;
     els.actionInput.value = "";
     autosizeComposer();
     submitTurn({ action }, action);
@@ -1147,15 +1197,33 @@
   }
 
   async function continueStory(gameId) {
-    setStatus(els.storiesStatus, "Loading story...", "info");
+    // The library only hides the play pane. Keep its stream and composer lock
+    // intact when returning before the server has committed the turn.
+    if (gameId === currentGameId && turnPending()) {
+      setScreen("play");
+      if (prevWorld) renderStage(prevWorld);
+      selectPane("story");
+      scrollToTurn(els.log.lastElementChild, false);
+      return;
+    }
+    // Another story replaced the pane. Wait only for this story's own save,
+    // and let a later selection or leaving the library supersede this request.
+    requestedStory = gameId;
+    const turn = pendingTurns.get(gameId);
+    setStatus(els.storiesStatus, turn ? "Waiting for the narrator..." : "Loading story...", "info");
     try {
+      if (turn) await turn;
+      if (requestedStory !== gameId) return;
       const response = await fetch("/api/games/" + encodeURIComponent(gameId));
       if (!response.ok) {
         throw new Error(await parseError(response));
       }
+      const snapshot = await response.json();
+      if (requestedStory !== gameId) return;
       setOfflineNotice(false);
-      renderSnapshot(await response.json());
+      renderSnapshot(snapshot);
     } catch (err) {
+      if (requestedStory !== gameId) return;
       if (isNetworkError(err)) setOfflineNotice(true);
       setStatus(els.storiesStatus, "Could not continue story: " + err.message);
     }
@@ -1170,6 +1238,7 @@
         throw new Error(await parseError(response));
       }
       setOfflineNotice(false);
+      drafts.delete(gameId);
       await loadStories();
     } catch (err) {
       if (isNetworkError(err)) setOfflineNotice(true);
@@ -1372,8 +1441,13 @@
     const height = els.entPop.offsetHeight;
     const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
     const below = rect.bottom + 6;
-    const floor = els.actionForm.getBoundingClientRect().top;
-    const top = below + height > floor ? Math.max(8, rect.top - height - 6) : below;
+    // On a short opening the composer can sit halfway up the screen.
+    // Prefer a free side of the word, but never tuck buttons under the top bar.
+    const ceiling = Math.max(8, document.querySelector(".topbar").getBoundingClientRect().bottom + 4);
+    const floor = (isDesktop() ? window.innerHeight : els.tabbar.getBoundingClientRect().top) - 8;
+    const above = rect.top - height - 6;
+    const fitsBelow = below + height <= Math.min(floor, els.actionForm.getBoundingClientRect().top);
+    const top = !fitsBelow && above >= ceiling ? above : Math.max(ceiling, Math.min(below, floor - height));
     els.entPop.style.left = left + "px";
     els.entPop.style.top = top + "px";
     requestAnimationFrame(() => els.entPop.classList.add("open"));
@@ -1435,7 +1509,11 @@
     window.addEventListener("scroll", closePopover, { passive: true });
     els.mapConnections.addEventListener("click", onMapPlaceClick);
     els.stagePlaceBtn.addEventListener("click", () => selectPane("map"));
-    els.actionInput.addEventListener("input", autosizeComposer);
+    els.actionInput.addEventListener("input", () => {
+      if (els.actionInput.value) drafts.set(currentGameId, els.actionInput.value);
+      else drafts.delete(currentGameId);
+      autosizeComposer();
+    });
     els.actionInput.addEventListener("keydown", onComposerKeydown);
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closePopover();

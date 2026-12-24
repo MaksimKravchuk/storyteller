@@ -83,37 +83,28 @@
 
     <section id="setting-panel" hidden>
       <div class="setting-hero">
-        <p class="eyebrow">A new story</p>
-        <h2>Start a new quest</h2>
-        <p class="intro-copy">
-          Storyteller is an AI text quest demo: give it a real or imagined place,
-          era, and tone, then describe what you do as the narrator responds.
-        </p>
+        <p class="eyebrow">AI text quest demo</p>
+        <h2>Start a new story</h2>
       </div>
       <form id="setting-form">
         <div class="premise">
-          <label for="setting-input" class="premise-label">Tell Storyteller where and when the adventure should begin:</label>
-          <p class="hint setting-hint">Include a place, a time period, and the mood or situation you want.</p>
+          <label for="setting-input" class="premise-label">Where and when?</label>
           <textarea
             id="setting-input"
             name="setting"
-            rows="3"
+            rows="2"
             maxlength="500"
             required
-            placeholder="e.g. Rome, 1st century AD, during the reign of Augustus — tense political intrigue"
+            placeholder="Rome, 44 BC. I arrive just before dawn."
           ></textarea>
-          <div id="setting-examples" aria-label="Example setting prompts">
-            <span class="examples-label">Or borrow a premise</span>
-            <button type="button" data-setting-example="A rain-soaked cyberpunk bazaar on Mars, one hour before curfew">
-              Cyberpunk bazaar on Mars before curfew
-            </button>
-            <button type="button" data-setting-example="A quiet Viking fishing village in winter, after strange lights appear over the fjord">
-              Viking village after strange lights
-            </button>
-            <button type="button" data-setting-example="1920s Cairo, inside a crowded museum gala on the night an artifact vanishes">
-              1920s Cairo museum mystery
-            </button>
-          </div>
+          <details class="premise-examples">
+            <summary>Try an example</summary>
+            <div id="setting-examples">
+              <button type="button" data-setting-example="Rome, 44 BC. I arrive just before dawn.">Ancient Rome</button>
+              <button type="button" data-setting-example="Moscow, 1908. I step off the night train.">Moscow, 1908</button>
+              <button type="button" data-setting-example="Cairo, 1925. The museum is about to open.">Cairo, 1925</button>
+            </div>
+          </details>
         </div>
 
         <div class="setting-row">
@@ -232,6 +223,7 @@
           <div id="log" aria-live="polite"></div>
           <form id="action-form" class="composer">
             <p id="action-status" class="status" aria-live="polite"></p>
+            <p id="action-hint" class="hint" hidden>Tap an underlined word or type a move.</p>
             <div class="composer-row">
               <textarea
                 id="action-input"
@@ -241,6 +233,7 @@
                 required
                 autocomplete="off"
                 enterkeyhint="send"
+                aria-label="What do you do?"
                 placeholder="What do you do?"
               ></textarea>
               <button type="submit" id="action-submit" class="btn-primary">Act</button>
