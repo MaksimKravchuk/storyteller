@@ -22,7 +22,7 @@ governs:
 # ADR-0021: Gate the admin dashboard on the account admin role; switch player login to email + password
 
 Date: 2026-10-24
-Status: Accepted
+Status: Accepted; the Supabase login parts (points 2, 5, 6, the SQL grant in 4, and the matching guardrails) are superseded by ADR-0028
 Decision owner: Max
 Related: D002 (Supabase Auth) in `docs/studio/09-founder-decision-register.md`, PR #361 (audit fix that made `ADMIN_TOKEN` mandatory on Fly), `docs/studio/08-fly-release-rollback.md`
 

@@ -10,17 +10,7 @@
     loading: $("loading"),
     authPanel: $("auth-panel"),
     loginForm: $("login-form"),
-    loginEmail: $("login-email"),
-    loginPassword: $("login-password"),
-    signupBtn: $("signup-btn"),
-    resetPasswordBtn: $("reset-password-btn"),
-    newPasswordForm: $("new-password-form"),
-    newPassword: $("new-password"),
-    sendCodeBtn: $("send-code-btn"),
-    codeForm: $("code-form"),
-    loginCode: $("login-code"),
-    verifyBtn: $("verify-btn"),
-    changeEmailBtn: $("change-email-btn"),
+    loginLink: $("login-link"),
     logoutBtn: $("logout-btn"),
     authStatus: $("auth-status"),
     settingPanel: $("setting-panel"),
@@ -93,11 +83,7 @@
   const isDesktop = () => desktopQuery.matches;
 
   let currentGameId = null;
-  let supabaseClient = null;
-  let authRequired = false;
-  // A password-reset email link lands here with type=recovery in the hash
-  // (supabase-js implicit flow); read it before the client consumes the hash.
-  const recoveringPassword = /type=recovery/.test(window.location.hash);
+  const LOGIN_HASH = "#login=";
   // Whether players may ask for a painted poster (ADR-0020, operator flag).
   let postersEnabled = false;
   // Object URLs of painted posters on screen; revoked when the library re-renders.
@@ -534,7 +520,7 @@
   // Posters are behind auth, so fetch the bytes rather than pointing <img> at the URL.
   async function loadPosterImage(frame, gameId) {
     try {
-      const response = await apiFetch("/api/games/" + encodeURIComponent(gameId) + "/poster");
+      const response = await fetch("/api/games/" + encodeURIComponent(gameId) + "/poster");
       if (!response.ok) return;
       const url = URL.createObjectURL(await response.blob());
       posterUrls.push(url);
@@ -653,7 +639,7 @@
     frame.classList.add("is-painting");
     setPosterStatus(row, "");
     try {
-      const response = await apiFetch("/api/games/" + encodeURIComponent(gameId) + "/poster", { method: "POST" });
+      const response = await fetch("/api/games/" + encodeURIComponent(gameId) + "/poster", { method: "POST" });
       if (!response.ok) {
         throw new Error(await parseError(response));
       }
@@ -697,7 +683,7 @@
   }
 
   async function fetchStories() {
-    const response = await apiFetch("/api/games");
+    const response = await fetch("/api/games");
     if (!response.ok) {
       throw new Error(await parseError(response));
     }
@@ -730,23 +716,9 @@
     }
   }
 
-  async function authHeaders() {
-    if (!supabaseClient) return {};
-    const { data } = await supabaseClient.auth.getSession();
-    const token = data && data.session ? data.session.access_token : null;
-    return token ? { Authorization: "Bearer " + token } : {};
-  }
-
-  async function apiFetch(url, options) {
-    const opts = options || {};
-    const headers = Object.assign({}, opts.headers || {}, await authHeaders());
-    return fetch(url, Object.assign({}, opts, { headers }));
-  }
-
   function setSignedIn(signedIn) {
     if (els.authPanel) els.authPanel.hidden = signedIn;
     if (els.loginForm) els.loginForm.hidden = signedIn;
-    if (els.codeForm) els.codeForm.hidden = true;
     if (els.logoutBtn) els.logoutBtn.hidden = !signedIn;
     if (els.accountBtn) els.accountBtn.hidden = !signedIn;
   }
@@ -756,7 +728,7 @@
     els.matureContent.disabled = true;
     els.accountDialog.showModal();
     try {
-      const response = await apiFetch("/api/me");
+      const response = await fetch("/api/me");
       if (!response.ok) throw new Error(await parseError(response));
       els.matureContent.checked = Boolean((await response.json()).mature_content);
       els.matureContent.disabled = false;
@@ -770,7 +742,7 @@
     const wanted = els.matureContent.checked;
     els.matureContent.disabled = true;
     try {
-      const response = await apiFetch("/api/me/preferences", {
+      const response = await fetch("/api/me/preferences", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mature_content: wanted }),
@@ -785,156 +757,50 @@
     }
   }
 
-  // Resolves true when the app may load stories: auth is off or a session exists.
+  // Resolves true when the app may load stories: auth is off or this browser is signed in.
   async function loadPublicConfig() {
     const response = await fetch("/api/config/public");
     if (!response.ok) return true;
     const cfg = await response.json();
     postersEnabled = Boolean(cfg.poster_images_enabled);
-    authRequired = Boolean(cfg.beta_auth_required);
-    if (!authRequired) return true;
-    if (els.authPanel) show(els.authPanel);
-    const supabaseBrowserKey = cfg.supabase_publishable_key;
-    if (!(cfg.supabase_url && supabaseBrowserKey && window.supabase)) {
-      setStatus(els.authStatus, "Login is not configured for this deployment yet.");
-      return false;
+    if (!cfg.beta_auth_required) return true;
+    if (window.location.hash.startsWith(LOGIN_HASH)) {
+      const link = window.location.hash;
+      // Keep the key out of the address bar, screenshots and shared URLs.
+      history.replaceState(null, "", window.location.pathname);
+      if (!(await signIn(link))) return false;
     }
-    supabaseClient = window.supabase.createClient(cfg.supabase_url, supabaseBrowserKey);
-    const { data } = await supabaseClient.auth.getSession();
-    const signedIn = Boolean(data && data.session);
-    if (signedIn && recoveringPassword) {
-      showNewPasswordForm();
-      return false;
-    }
+    const signedIn = (await fetch("/api/me")).status !== 401;
     setSignedIn(signedIn);
     return signedIn;
   }
 
-  function showNewPasswordForm() {
-    show(els.authPanel);
-    hide(els.loginForm);
-    show(els.newPasswordForm);
-    setStatus(els.authStatus, "Choose a new password.", "info");
+  // Accepts a whole personal link or just its key; the server answers with an HttpOnly cookie.
+  async function signIn(link) {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ login_key: link.split(LOGIN_HASH).pop().trim() }),
+    });
+    if (response.ok) return true;
+    setSignedIn(false);
+    setStatus(els.authStatus, await parseError(response));
+    return false;
   }
 
-  function onSignedIn() {
-    hide(els.newPasswordForm);
+  async function onLogin(event) {
+    event.preventDefault();
+    if (!(await signIn(els.loginLink.value))) return;
+    els.loginLink.value = "";
     setSignedIn(true);
     setStatus(els.authStatus, "");
     show(els.loading);
     loadStories();
   }
 
-  function finishAuth(error) {
-    if (error) {
-      setStatus(els.authStatus, error.message);
-      return;
-    }
-    onSignedIn();
-  }
-
-  function credentials() {
-    return { email: els.loginEmail.value.trim(), password: els.loginPassword.value };
-  }
-
-  async function onLogin(event) {
-    event.preventDefault();
-    if (!supabaseClient) return;
-    const { error } = await supabaseClient.auth.signInWithPassword(credentials());
-    finishAuth(error);
-  }
-
-  async function onSignup() {
-    if (!supabaseClient || !els.loginForm.reportValidity()) return;
-    const { data, error } = await supabaseClient.auth.signUp(
-      Object.assign(credentials(), { options: { emailRedirectTo: window.location.origin } }),
-    );
-    if (error || data.session) {
-      finishAuth(error);
-    } else {
-      setStatus(els.authStatus, "Check your email to confirm your account, then log in.", "info");
-    }
-  }
-
-  async function onResetPassword() {
-    if (!supabaseClient) return;
-    const email = els.loginEmail.value.trim();
-    if (!email) {
-      setStatus(els.authStatus, "Enter your email first.");
-      els.loginEmail.focus();
-      return;
-    }
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
-    });
-    const message = error ? error.message : "Check your email for a link to set a new password.";
-    setStatus(els.authStatus, message, error ? "" : "info");
-  }
-
-  // Passwordless option: works inside the installed PWA, where email links open another browser.
-  // The invite gate is enforced server-side, so creating the Supabase user here is safe.
-  async function onSendCode() {
-    if (!supabaseClient) return;
-    const email = els.loginEmail.value.trim();
-    if (!email || !els.loginEmail.reportValidity()) {
-      setStatus(els.authStatus, "Enter your email first.");
-      els.loginEmail.focus();
-      return;
-    }
-    els.sendCodeBtn.disabled = true;
-    setStatus(els.authStatus, "Sending code…", "info");
-    const { error } = await supabaseClient.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
-    });
-    els.sendCodeBtn.disabled = false;
-    if (error) {
-      setStatus(els.authStatus, error.message);
-      return;
-    }
-    hide(els.loginForm);
-    show(els.codeForm);
-    setStatus(els.authStatus, "We sent a code to " + email + ".", "info");
-    els.loginCode.value = "";
-    els.loginCode.focus();
-  }
-
-  async function onVerifyCode(event) {
-    event.preventDefault();
-    if (!supabaseClient) return;
-    const email = els.loginEmail.value.trim();
-    const token = els.loginCode.value.trim();
-    if (!token) return;
-    els.verifyBtn.disabled = true;
-    const { error } = await supabaseClient.auth.verifyOtp({ email, token, type: "email" });
-    els.verifyBtn.disabled = false;
-    if (error) {
-      setStatus(els.authStatus, "That code didn't work: " + error.message);
-      return;
-    }
-    hide(els.codeForm);
-    onSignedIn();
-  }
-
-  function onChangeEmail() {
-    hide(els.codeForm);
-    show(els.loginForm);
-    setStatus(els.authStatus, "");
-    els.loginEmail.focus();
-  }
-
-  async function onSetNewPassword(event) {
-    event.preventDefault();
-    if (!supabaseClient) return;
-    const { error } = await supabaseClient.auth.updateUser({ password: els.newPassword.value });
-    finishAuth(error);
-  }
-
   async function onLogout() {
-    if (!supabaseClient) return;
-    await supabaseClient.auth.signOut();
-    setSignedIn(false);
-    setStatus(els.authStatus, "Logged out.", "info");
+    await fetch("/api/logout", { method: "POST" });
+    window.location.reload();
   }
 
   function gatherCharacter() {
@@ -954,7 +820,7 @@
   async function onUseTemplate() {
     setStatus(els.settingStatus, "Loading a character template...", "info");
     try {
-      const response = await apiFetch("/api/character-template");
+      const response = await fetch("/api/character-template");
       if (!response.ok) {
         throw new Error(await parseError(response));
       }
@@ -1071,7 +937,7 @@
     els.libraryBtn.disabled = true;
     showOpening(setting);
     try {
-      const response = await apiFetch("/api/games", {
+      const response = await fetch("/api/games", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ setting, language, character }),
@@ -1157,7 +1023,7 @@
     scrollToTurn(cue || pending, true);
     setStatus(els.actionStatus, "");
     try {
-      const response = await apiFetch(
+      const response = await fetch(
         "/api/games/" + encodeURIComponent(gameId) + "/actions/stream",
         {
           method: "POST",
@@ -1243,7 +1109,7 @@
     if (els.feedbackSubmit) els.feedbackSubmit.disabled = true;
     setStatus(els.feedbackStatus, "Sending feedback...", "info");
     try {
-      const response = await apiFetch(
+      const response = await fetch(
         "/api/games/" + encodeURIComponent(currentGameId) + "/feedback",
         {
           method: "POST",
@@ -1283,7 +1149,7 @@
   async function continueStory(gameId) {
     setStatus(els.storiesStatus, "Loading story...", "info");
     try {
-      const response = await apiFetch("/api/games/" + encodeURIComponent(gameId));
+      const response = await fetch("/api/games/" + encodeURIComponent(gameId));
       if (!response.ok) {
         throw new Error(await parseError(response));
       }
@@ -1299,7 +1165,7 @@
     if (!confirm("Archive this story?")) return;
     setStatus(els.storiesStatus, "Archiving story...", "info");
     try {
-      const response = await apiFetch("/api/games/" + encodeURIComponent(gameId) + "/archive", { method: "POST" });
+      const response = await fetch("/api/games/" + encodeURIComponent(gameId) + "/archive", { method: "POST" });
       if (!response.ok) {
         throw new Error(await parseError(response));
       }
@@ -1611,24 +1477,10 @@
   if (els.loginForm) {
     els.loginForm.addEventListener("submit", onLogin);
   }
-  if (els.signupBtn) {
-    els.signupBtn.addEventListener("click", onSignup);
-  }
-  if (els.resetPasswordBtn) {
-    els.resetPasswordBtn.addEventListener("click", onResetPassword);
-  }
-  if (els.newPasswordForm) {
-    els.newPasswordForm.addEventListener("submit", onSetNewPassword);
-  }
-  if (els.sendCodeBtn) {
-    els.sendCodeBtn.addEventListener("click", onSendCode);
-  }
-  if (els.codeForm) {
-    els.codeForm.addEventListener("submit", onVerifyCode);
-  }
-  if (els.changeEmailBtn) {
-    els.changeEmailBtn.addEventListener("click", onChangeEmail);
-  }
+  // A personal link pasted into an already open tab only changes the hash.
+  window.addEventListener("hashchange", () => {
+    if (window.location.hash.startsWith(LOGIN_HASH)) window.location.reload();
+  });
   if (els.logoutBtn) {
     els.logoutBtn.addEventListener("click", onLogout);
   }

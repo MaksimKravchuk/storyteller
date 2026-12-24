@@ -5,20 +5,15 @@ from __future__ import annotations
 from fastapi import HTTPException, Request
 
 from interfaces.admin import route_helpers as helpers
-from interfaces.web.auth import is_auth_required, verify_supabase_token
+from interfaces.web.auth import get_current_user, is_auth_required
 
 
 async def require_admin(request: Request) -> None:
-    """Raise 401/403 unless auth is off (local dev) or the bearer token belongs to an admin account."""
-    cfg = helpers.get_cfg(request)
-    if not is_auth_required(cfg):
+    """Raise 401/403 unless auth is off (local dev) or the login cookie belongs to an admin account."""
+    if not is_auth_required(helpers.get_cfg(request)):
         return
-    token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
-    try:
-        claims = await verify_supabase_token(token, cfg)
-    except Exception as exc:
-        raise HTTPException(401, "Unauthorized") from exc
     async with helpers.open_repo(request) as repo:
-        account = await repo.accounts.get_by_supabase_user_id(claims.sub)
-    if account is None or not account.get("is_admin"):
+        user = await get_current_user(request, repo)
+    if not user.is_admin:
         raise HTTPException(403, "Admin role required")
+    request.state.admin_account_id = user.account_id

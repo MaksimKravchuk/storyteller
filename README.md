@@ -41,6 +41,8 @@ cp .env.example .env
 uv run uvicorn interfaces.web.app:app --reload --host 127.0.0.1 --port 8070
 ```
 
+A local run needs no sign-in: open the page and play. On the deployed beta players sign in with a personal link ([ADR-0028](docs/decisions/0028-personal-login-links.md)).
+
 ## Configuration
 
 Copy `.env.example` to `.env` and set your values:

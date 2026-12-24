@@ -19,6 +19,7 @@ from starlette.responses import Response
 from config import Config, load_config
 from db import engine as db_engine
 from db.repository import GameRepository
+from defaults.entitlements import USER_PLAN_ADMIN
 from interfaces.web.auth import PlayerFeedbackContext, get_current_user, is_auth_required
 
 COOKIE_NAME = "web_player_id"
@@ -90,10 +91,10 @@ async def get_beta_player_context(
     repo: RepoDep,
     player_id: Annotated[str, Depends(get_player_id)],
 ) -> PlayerFeedbackContext:
-    """Return player id plus email when beta auth supplies one."""
+    """Return the signed-in account, or the anonymous cookie player without play quotas when auth is off."""
     if not is_auth_required(cfg):
-        return PlayerFeedbackContext(player_id=player_id, email=None)
-    user = await get_current_user(request, cfg, repo)
+        return PlayerFeedbackContext(player_id=player_id, email=None, plan=USER_PLAN_ADMIN)
+    user = await get_current_user(request, repo)
     return PlayerFeedbackContext(
         player_id=user.account_id,
         email=user.email,

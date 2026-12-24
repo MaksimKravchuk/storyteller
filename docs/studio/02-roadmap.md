@@ -4,7 +4,7 @@ Date: 2026-05-23
 Status: Draft
 Recommended next milestone: Friends Beta v0.2
 
-Friends Beta v0.2 builds on the Public Web Demo v0.1 foundation. The active release goal is now invite-only friend testing with PWA installability, Supabase Auth, account-owned stories, cost telemetry, quotas, and feedback capture.
+Friends Beta v0.2 builds on the Public Web Demo v0.1 foundation. The active release goal is now invite-only friend testing with PWA installability, personal login links, account-owned stories, cost telemetry, quotas, and feedback capture.
 
 ## Milestone M0: Studio operating system
 
@@ -106,7 +106,7 @@ Goal: make Storyteller usable by invited friends as an account-based PWA.
 
 Tasks:
 - Add PWA manifest, icons, service worker, and online-required offline state.
-- Add Supabase Auth integration and invite/allowlist gate.
+- Add accounts with personal login links (ADR-0028).
 - Add account ownership for sessions/games.
 - Add a minimal "My stories" game library.
 

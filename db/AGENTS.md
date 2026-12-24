@@ -33,9 +33,8 @@ domain/ORM conversion. It does not own schema migrations
   `KnowledgeGraph`, events.
 - `repo_sessions.py`, `repo_web_games.py` — sessions and the web story
   library (`WebGameStore`, `PosterStore`, `PosterImage`).
-- `repo_accounts.py` — accounts, beta invites, and beta feedback
-  (`AccountStore`, `BetaInviteStore`, `FeedbackStore`; shared
-  `normalize_email`).
+- `repo_accounts.py` — accounts with their personal login keys, and beta
+  feedback (`AccountStore`, `FeedbackStore`).
 - `repo_ai_logs.py` — AI call logs (`AILogStore`) and per-turn events
   (`TurnEventStore`).
 - `repo_settings.py` — admin key/value overrides: model roles and

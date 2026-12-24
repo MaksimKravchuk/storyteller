@@ -84,18 +84,20 @@ class TestRollback:
 @allure.story("Mature content")
 @allure.title("New accounts start with mature content off; set_mature_content flips it both ways")
 async def test_set_mature_content_round_trip(repo: GameRepository) -> None:
-    account = await repo.accounts.get_or_create_for_invited_user("supabase-user-1", "adult@example.com")
-    assert account["mature_content"] is False
+    account_id = await repo.accounts.get_or_create("adult@example.com")
+    login_key = await repo.accounts.issue_login_key(account_id)
+    assert login_key is not None
 
-    await repo.accounts.set_mature_content(str(account["id"]), True)
-    stored = await repo.accounts.get_by_supabase_user_id("supabase-user-1")
-    assert stored is not None
-    assert stored["mature_content"] is True
+    async def mature_content() -> bool:
+        account = await repo.accounts.get_by_login_key(login_key)
+        assert account is not None
+        return account["mature_content"]
 
-    await repo.accounts.set_mature_content(str(account["id"]), False)
-    stored = await repo.accounts.get_by_supabase_user_id("supabase-user-1")
-    assert stored is not None
-    assert stored["mature_content"] is False
+    assert await mature_content() is False
+    await repo.accounts.set_mature_content(account_id, True)
+    assert await mature_content() is True
+    await repo.accounts.set_mature_content(account_id, False)
+    assert await mature_content() is False
 
 
 def _player_id() -> str:

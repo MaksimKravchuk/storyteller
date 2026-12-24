@@ -263,40 +263,6 @@ class TestUserManagement:
         assert rows == []
 
     @allure.story("User detail")
-    @allure.title("get_user_detail includes invites matching the account's email")
-    async def test_get_user_detail_includes_invites_for_email(
-        self,
-        repo: GameRepository,
-        async_session,
-    ) -> None:
-        account = await create_account(async_session, "invitee@example.com")
-        await async_session.execute(
-            insert(tbl.beta_invites).values(email="invitee@example.com", status="invited"),
-        )
-
-        detail = await repo.admin.get_user_detail(str(account["id"]))
-
-        assert detail is not None
-        assert len(detail["invites"]) == 1
-        assert detail["invites"][0]["email"] == "invitee@example.com"
-        assert detail["invites"][0]["status"] == "invited"
-        assert detail["invites"][0]["invited_at"] is not None
-
-    @allure.story("User detail")
-    @allure.title("get_user_detail returns empty invites list when no invite exists for the email")
-    async def test_get_user_detail_invites_empty_when_no_match(
-        self,
-        repo: GameRepository,
-        async_session,
-    ) -> None:
-        account = await create_account(async_session, "no-invite@example.com")
-
-        detail = await repo.admin.get_user_detail(str(account["id"]))
-
-        assert detail is not None
-        assert detail["invites"] == []
-
-    @allure.story("User detail")
     @allure.title("get_user_detail includes feedback rows submitted by this account, newest first")
     async def test_get_user_detail_includes_feedback_for_user_id(
         self,

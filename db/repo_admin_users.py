@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
 from db._rows import fetch_first, fetch_rows
-from db.repo_accounts import normalize_email
 from db.repo_ai_logs import usage_columns, with_total_tokens
 
 # Session summary columns shared by the admin session list and the user detail page.
@@ -54,7 +53,6 @@ async def list_users(session: AsyncSession, *, email_query: str | None = None) -
     stmt = (
         select(
             accounts.id,
-            accounts.supabase_user_id,
             accounts.email,
             accounts.plan,
             accounts.is_admin,
@@ -74,16 +72,16 @@ async def list_users(session: AsyncSession, *, email_query: str | None = None) -
 
 
 async def get_user_detail(session: AsyncSession, account_id: str) -> dict[str, Any] | None:
-    """Return one account with aggregate AI usage, sessions, invites, and feedback."""
+    """Return one account with aggregate AI usage, sessions, and feedback."""
     account = await fetch_first(session, select(tbl.accounts).where(cast(tbl.accounts.c.id, String) == account_id))
     if account is None:
         return None
+    account["has_login_link"] = account.pop("login_key_hash") is not None
     usage = await session.execute(select(*usage_columns()).where(tbl.ai_call_logs.c.user_id == account_id))
     return {
         "account": account,
         "usage": with_total_tokens(dict(usage.mappings().one())),
         "sessions": await _user_sessions(session, account_id),
-        "invites": await _user_invites(session, account["email"]),
         "feedback": await _user_feedback(session, account_id),
     }
 
@@ -106,13 +104,6 @@ async def _user_sessions(session: AsyncSession, account_id: str) -> list[dict[st
         .order_by(tbl.sessions.c.updated_at.desc(), tbl.sessions.c.id.desc())
     )
     return [with_total_tokens(row) for row in await fetch_rows(session, stmt)]
-
-
-async def _user_invites(session: AsyncSession, email: str) -> list[dict[str, Any]]:
-    """Return invites whose lowercased email matches this account's email."""
-    invites = tbl.beta_invites
-    stmt = select(invites).where(invites.c.email == normalize_email(email))
-    return await fetch_rows(session, stmt.order_by(invites.c.invited_at.desc(), invites.c.id.desc()))
 
 
 async def _user_feedback(session: AsyncSession, account_id: str) -> list[dict[str, Any]]:
