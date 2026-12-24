@@ -39,7 +39,7 @@ behavior per model stays in [llm](/llm/AGENTS.md).
 
 - Add a model as a new `AI_MODELS` attribute built from `ModelConfig`; add its
   price in `costs/model_pricing.py`.
-- Quota numbers come from `Config` (`_quota_settings_by_plan`); `None` means
+- Quota numbers come from `Config` (`quota_settings_for_plan`); `None` means
   uncapped.
 - Unknown or missing plan values normalize to `DEFAULT_USER_PLAN`, never to
   admin.
