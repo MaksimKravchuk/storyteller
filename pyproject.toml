@@ -121,6 +121,7 @@ also_copy = [
   ".claude",
   ".env.example",
   ".github",
+  ".pre-commit-config.yaml",
   ".specify",
   "AGENTS.md",
   "CLAUDE.md",
