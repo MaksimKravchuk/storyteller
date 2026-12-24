@@ -13,6 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from interfaces.web.eras import Backdrop
+
 FactSource = Literal["FACT", "RUMOR", "PERSONAL_EXPERIENCE", "HEARSAY"]
 
 
@@ -102,6 +104,7 @@ class WorldView(BaseModel):
     map: MapView
     people: list[ScenePerson]
     clock: WorldClock
+    backdrop: Backdrop | None = None
 
 
 class PlaybillCastMember(BaseModel):

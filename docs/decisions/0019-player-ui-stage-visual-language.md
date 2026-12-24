@@ -6,6 +6,8 @@ governs:
   - docs/studio/09-founder-decision-register.md
   - interfaces/web/static/fonts
   - interfaces/web/views.py
+  - interfaces/web/eras.py
+  - interfaces/web/static/eras
   - interfaces/web/view_schemas.py
   - models/location.py
   - models/game_state.py
@@ -204,3 +206,27 @@ Guardrails:
 - The Map pane's people list (`ScenePerson.label`) remains the full roster of who is present.
 
 Verification: `tests/test_entity_markup.py` (short forms wrap; ambiguous and nested forms do not; POIs have no short forms), `tests/test_visible_entities.py`, incl. the watchman regression (role alias, no name leak before introduction).
+
+## Amendment (2026-12-24) — historical stage pilot
+
+The player can start a story in any place and period. Commissioning a separate
+illustration on each turn would add latency and cost, and a scripted scene
+could contradict the player's choices. Instead, the stage reuses one decorative
+panorama per illustrated setting. It makes no claim about the current street,
+weather or time. Place and clock still come from the live world.
+
+`interfaces/web/eras.py` selects an optional `WorldView.backdrop` from the saved
+setting's name, region and period on both snapshots and turns. The pilot covers
+ancient Rome and Moscow in 1900–1917, with common English and Russian spellings.
+An unrecognised setting keeps the standard stage. Keep the catalogue optional
+and independent of narrator text, player names, prompts and persistence.
+
+The browser selects local WebP files from a fixed list. Normal HTTP caching
+allows reuse without a model call or a service-worker precache of the catalogue.
+An inventory illustration requires both a matching backdrop and an existing
+item label. Artwork must never add an item, character, action or event.
+
+Verify period selection in `tests/test_web_world.py` and snapshot, turn and
+conditional file requests in `tests/test_web_api.py`. Check the opening, a long
+transcript, item removal and switching to an unsupported setting at phone and
+desktop widths.

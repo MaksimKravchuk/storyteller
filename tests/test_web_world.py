@@ -5,12 +5,14 @@ from __future__ import annotations
 from uuid import UUID
 
 import allure
+import pytest
 
 from interfaces.web.views import build_world_view
 from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
+from tests._factories import make_setting
 from tests._uuid_helpers import make_uuid
 
 _STORY_BUILDER = "World view builder"
@@ -43,6 +45,44 @@ def _place(
 
 def _scene_with(game_state: GameState, location_id: UUID, npcs: list[SceneNPC]) -> None:
     game_state.current_scene = Scene(location_id=location_id, npcs_present=npcs)
+
+
+@allure.title("The stage uses only the saved place and period to choose historical artwork")
+@pytest.mark.parametrize(
+    ("name", "region", "period", "expected"),
+    [
+        ("Рим", "Италия", "44 г. до н. э.", "rome"),
+        ("Ancient Rome", "Italy", "1st century AD", "rome"),
+        ("Late Republic", "Rome", "44 BCE", "rome"),
+        ("Рим", "Италия", "I век н. э.", "rome"),
+        ("Rome", "Italy", "AD 64", "rome"),
+        ("Рим", "Италия", "1908", None),
+        ("Рим", "Италия", "начало 20-го века", None),
+        ("Rome", "Italy", "21st century", None),
+        ("Rome", "Italy", "1500 BC", None),
+        ("Rome", "Italy", "AD 477", None),
+        ("Rome", "Italy", "753 BC", "rome"),
+        ("Москва", "Россия", "1908 год", "moscow"),
+        ("Москва", "Россия", "начало ХХ в. (1900–1917)", "moscow"),
+        ("Moscow", "Russia", "1900s", "moscow"),
+        ("Moscow", "Russia", "1908 BCE", None),
+        ("Moscow", "Russia", "1918", None),
+        ("Москва", "Рим", "1908", None),
+        ("Москва начала XX века", "Россия", "", "moscow"),
+        ("Москва", "Россия", "начало 20-го века", "moscow"),
+        ("Russian Empire", "Moscow", "early 20th century", "moscow"),
+        ("Москва", "Россия", "1812 год", None),
+        ("Moscow", "Russia", "1937", None),
+        ("Москва", "Россия", "конец XX века", None),
+        ("Санкт-Петербург", "Россия", "1908", None),
+        ("Paris", "France", "1908", None),
+        ("Rome", "Italy", "", None),
+    ],
+)
+def test_historical_backdrop(game_state: GameState, name: str, region: str, period: str, expected: str | None) -> None:
+    game_state.setting = make_setting(name=name, region=region, time_period=period, summary="Rome 44 BC, Москва 1908")
+    game_state.player.name = "Москва"
+    assert build_world_view(game_state).backdrop == expected
 
 
 @allure.title("build_world_view resolves the current location from player.location_id")

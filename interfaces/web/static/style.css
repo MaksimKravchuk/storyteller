@@ -125,6 +125,17 @@
   --shadow-ink: #000;
   --scrim: rgba(8, 6, 4, 0.66);
 
+  --rome-ground: #0b0907;
+  --rome-ink: #f4e3cc;
+  --rome-gold: #e5b675;
+  --moscow-ground: #04171f;
+  --moscow-elev: #0a232e;
+  --moscow-raised: #142f3c;
+  --moscow-ink: #e1eaed;
+  --moscow-soft: #b8cbd2;
+  --moscow-faint: #91aab5;
+  --moscow-gold: #efc583;
+
   /* Stage-light hues by time of day; alpha is applied where they are used. */
   --light-morning: rgb(236, 200, 140);
   --light-afternoon: rgb(242, 214, 160);
@@ -1956,6 +1967,94 @@ button.map-place:focus-visible .mp-go { opacity: 1; transform: translateX(2px); 
     right: 0.9rem;
     margin: 0;
   }
+}
+
+/* A setting gets one illustrated opening. The skyline scrolls away while
+ * the quiet lower portion frames the transcript on long and resumed games. */
+body[data-backdrop="rome"] {
+  --vista: url("/static/eras/rome.webp");
+  --skyline: 26cqw;
+  --measure: 66%;
+  --bg: var(--rome-ground);
+  --ink: var(--rome-ink);
+  --brass: var(--rome-gold);
+}
+
+body[data-backdrop="moscow"] {
+  --vista: url("/static/eras/moscow.webp");
+  --skyline: 29cqw;
+  --measure: 74%;
+  --bg: var(--moscow-ground);
+  --bg-elev: var(--moscow-elev);
+  --bg-raised: var(--moscow-raised);
+  --ink: var(--moscow-ink);
+  --ink-soft: var(--moscow-soft);
+  --ink-faint: var(--moscow-faint);
+  --brass: var(--moscow-gold);
+}
+
+body[data-backdrop] main { max-width: 1460px; }
+
+[data-backdrop] #pane-story {
+  container-type: inline-size;
+  isolation: isolate;
+  min-height: calc(100svh - 4rem - var(--tabbar-h));
+}
+
+[data-backdrop] #pane-story::before {
+  --sky-fade: linear-gradient(black calc(var(--skyline) - 5cqw), transparent var(--skyline));
+  content: "";
+  display: block;
+  position: sticky;
+  top: calc(-1 * var(--skyline));
+  z-index: -1;
+  pointer-events: none;
+  height: 66.667cqw;
+  margin-bottom: calc(var(--skyline) - 66.667cqw);
+  background: var(--vista) center top / 100% auto no-repeat;
+  mask-image: linear-gradient(black 68%, transparent), var(--sky-fade),
+    linear-gradient(to right, black 10%, transparent 17% 83%, black 91%);
+  mask-composite: intersect, add;
+}
+
+[data-backdrop] #pane-story > * {
+  max-width: min(var(--measure), 40rem);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+[data-backdrop] .stage {
+  border-color: var(--brass-dim);
+  align-items: center;
+}
+
+[data-backdrop] .stage-place { font-size: clamp(1.65rem, 4cqw, 2.5rem); }
+[data-backdrop] .stage-crumbs { color: var(--brass); }
+[data-backdrop] .stage-clock { margin: 0; }
+
+#inventory-list li:has(details) { padding-left: 0; }
+#inventory-list li:has(details)::before { display: none; }
+#inventory-list summary { color: var(--thing); cursor: zoom-in; }
+#inventory-list summary img { width: 4.5rem; vertical-align: middle; margin-right: var(--space-2); }
+#inventory-list details[open] summary { cursor: zoom-out; }
+#inventory-list details[open] summary img { display: none; }
+#inventory-list details > img { display: block; width: min(100%, 16rem); margin: var(--space-2) auto; }
+
+@media (max-width: 959px) {
+  [data-backdrop] #pane-story { margin-inline: calc(-1 * var(--gutter)); }
+}
+
+@media (max-width: 720px) {
+  [data-backdrop] #pane-story::before { mask-image: var(--sky-fade); }
+  [data-backdrop] #pane-story > * { max-width: calc(100% - 2 * var(--gutter)); }
+  [data-backdrop] .stage { padding-block: var(--space-4); }
+}
+
+@media (max-width: 460px) {
+  [data-backdrop] .stage { display: block; }
+  [data-backdrop] .stage-place-btn { width: 100%; }
+  [data-backdrop] .stage-crumbs { padding-right: 8rem; min-height: 1.4rem; }
+  [data-backdrop] .stage-clock { position: absolute; top: var(--space-4); right: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from interfaces.web.eras import stage_backdrop
 from interfaces.web.view_schemas import (
     CharacterInfo,
     FactSource,
@@ -129,6 +130,7 @@ def build_world_view(game_state: GameState) -> WorldView:
     clock = game_state.game_clock
     scene = game_state.current_scene
     return WorldView(
+        backdrop=stage_backdrop(game_state.setting),
         map=_map_view(game_state),
         people=[_scene_person(game_state, scene_npc) for scene_npc in scene.npcs_present] if scene else [],
         clock=WorldClock(
