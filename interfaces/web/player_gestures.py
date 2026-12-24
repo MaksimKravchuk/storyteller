@@ -12,14 +12,13 @@ from interfaces.web.errors import PlayerFacingError
 from interfaces.web.schemas import PlayerGesture
 from interfaces.web.views import build_world_view
 from models.game_state import GameState
-
-_HTTP_UNPROCESSABLE_ENTITY = 422
+from models.scene import Scene
 
 
 class GestureResolutionError(PlayerFacingError):
     """A gesture's target could not be resolved against current game state (HTTP 422)."""
 
-    status_code = _HTTP_UNPROCESSABLE_ENTITY
+    status_code = 422
     detail = "That is no longer available to interact with."
 
 
@@ -43,7 +42,7 @@ def compose_player_gesture(game_state: GameState, language: str, gesture: Player
     return template.format(name)
 
 
-def _require_scene(game_state: GameState):
+def _require_scene(game_state: GameState) -> Scene:
     scene = game_state.current_scene
     if scene is None:
         raise GestureResolutionError("no active scene to resolve a gesture against")
@@ -71,10 +70,8 @@ def _resolve_poi(game_state: GameState, entity_id: str) -> str:
 
 
 def _resolve_item(game_state: GameState, entity_id: str) -> str:
-    scene = _require_scene(game_state)
-    location = game_state.locations.get(scene.location_id)
-    object_states = getattr(location, "object_states", None) or {}
-    if entity_id in object_states:
+    location = game_state.locations.get(_require_scene(game_state).location_id)
+    if location is not None and entity_id in location.object_states:
         return entity_id
     raise GestureResolutionError(f"item '{entity_id}' is not present at the current location")
 
