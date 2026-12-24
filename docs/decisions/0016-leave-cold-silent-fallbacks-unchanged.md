@@ -5,7 +5,6 @@ status: stable
 governs:
   - cast/_reliability_metrics.py
   - cast/performers/narrator.py
-  - cast/performers/data_miner.py
   - cast/director/reflect.py
   - tests/test_reliability_metrics.py
 ---
@@ -33,7 +32,7 @@ The surveyed sites were:
 - `cast/dramaturge.py` scene-dispatch enrichment fallback.
 - `cast/dramaturge.py` scene-finalization enrichment fallback.
 - `cast/performers/narrator.py` visible-entities fallback.
-- `cast/performers/data_miner.py` `ensure_fact` fallback.
+- `cast/performers/data_miner.py` `ensure_fact` fallback (method removed 2026-12-24: nothing called it).
 - `cast/director/execution.py` Dramaturge execution fallback.
 - `cast/director/execution.py` scene-consolidation fallback.
 

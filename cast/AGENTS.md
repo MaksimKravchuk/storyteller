@@ -88,7 +88,7 @@ this list (`schemas → scene → npc → performers → director`).
 - Player-visible NPC names go through `NPCCard.label_for_player`, as in
   `npc/ticker.py`'s `_departure_line` (ADR-0007 departure-names).
 - Cold fallbacks call `record_fallback(agent, reason)` from
-  `_reliability_metrics.py` (see `performers/narrator.py`, `performers/data_miner.py`).
+  `_reliability_metrics.py` (see `performers/narrator.py`).
 - Locale-dependent phrases live in `make_locale_lookup` tables
   (`performers/narrator_labels.py`, `scene/player_gesture_phrases.py`), never inline strings.
 - Keep a feature in one cohesive module; never split one flow across files to
