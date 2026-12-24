@@ -9,7 +9,7 @@ sink bound every emit is a no-op, so non-streamed turns are unchanged.
 from __future__ import annotations
 
 import contextvars
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Generator
 from contextlib import contextmanager
 from typing import Protocol
 
@@ -34,7 +34,7 @@ _current_sink: contextvars.ContextVar[TurnStreamSink | None] = contextvars.Conte
 
 
 @contextmanager
-def bound(sink: TurnStreamSink | None) -> Iterator[None]:
+def bound(sink: TurnStreamSink | None) -> Generator[None]:
     """Route this context's turn events to ``sink`` (``None`` mutes them)."""
     token = _current_sink.set(sink)
     try:
@@ -44,7 +44,7 @@ def bound(sink: TurnStreamSink | None) -> Iterator[None]:
 
 
 @contextmanager
-def muted(when: bool) -> Iterator[None]:
+def muted(when: bool) -> Generator[None]:
     """Mute turn events inside the block when ``when`` holds; otherwise leave the sink as is."""
     with bound(None if when else _current_sink.get()):
         yield

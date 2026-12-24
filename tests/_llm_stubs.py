@@ -47,7 +47,7 @@ def tool_block(name: str = "noop", tool_input: dict | None = None, block_id: str
 
 def openai_response(body: str | None = "hello", prompt_tokens: int = 11, completion_tokens: int = 3) -> SimpleNamespace:
     return SimpleNamespace(
-        choices=[SimpleNamespace(message=SimpleNamespace(content=body))],
+        choices=[SimpleNamespace(message=SimpleNamespace(content=body, tool_calls=None))],
         usage=SimpleNamespace(prompt_tokens=prompt_tokens, completion_tokens=completion_tokens),
         model=OPENAI_MODEL,
     )

@@ -13,7 +13,7 @@ import pytest
 from pydantic import BaseModel
 
 from cast import schemas as schemas_pkg
-from llm.openai_client import _StrictSchemaNormalizer
+from llm._openai_tools import strict_schema
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -75,8 +75,7 @@ def _collect_paths(node: object, path: str, hits: list[str], predicate: Callable
 
 
 def _wrapped_schema(response: _ResponseModel) -> dict:
-    wrapped = _StrictSchemaNormalizer.wrap(response.model.model_json_schema(), response.name)
-    return wrapped["json_schema"]["schema"]
+    return strict_schema(response.model.model_json_schema())
 
 
 @allure.title("{response.name} wrapped schema carries no free-form object node")

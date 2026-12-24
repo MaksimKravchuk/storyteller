@@ -11,23 +11,16 @@ class ContextBuffer:
 
     The counter is a one-element list so ``asyncio.gather`` tasks (which copy
     ``ContextVar`` values by reference) share the same mutable counter.
-    ``buffer`` and ``counter`` are exposed so callers keep module-level access
-    to the underlying ``ContextVar`` objects.
     """
 
     def __init__(self, buffer_name: str, counter_name: str) -> None:
         self.buffer: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
-            buffer_name,
-            default=None,
+            buffer_name, default=None
         )
         self.counter: contextvars.ContextVar[list[int] | None] = contextvars.ContextVar(counter_name, default=None)
 
     def next_sequence(self) -> int:
-        """Atomically read and increment the sequence counter.
-
-        Because asyncio is single-threaded, mutating the shared list is safe
-        even across tasks created by ``asyncio.gather``.
-        """
+        """Read and increment the sequence counter (no lock needed: asyncio is single-threaded)."""
         counter = self.counter.get() or [0]
         seq = counter[0]
         counter[0] = seq + 1
@@ -40,15 +33,15 @@ class ContextBuffer:
 
     def append(self, entry: dict[str, Any]) -> None:
         """Append ``entry`` to the buffer, creating it when unbound."""
-        buf = self.buffer.get(None)
+        buf = self.buffer.get()
         if buf is None:
-            buf = []
-        buf.append(entry)
-        self.buffer.set(buf)
+            self.buffer.set([entry])
+        else:
+            buf.append(entry)
 
     def drain(self) -> list[dict[str, Any]]:
         """Return accumulated entries and reset the buffer."""
-        buf = self.buffer.get(None) or []
+        buf = self.buffer.get() or []
         self.buffer.set([])
         return list(buf)
 
@@ -56,8 +49,7 @@ class ContextBuffer:
 # Set by web request handlers before calling engine methods.
 current_session_id: contextvars.ContextVar[str | None] = contextvars.ContextVar("current_session_id", default=None)
 
-# Accumulates log entry dicts during a turn (flushed to DB afterward), plus an
-# auto-incrementing counter for ordering LLM calls within a turn.
+# LLM calls of the current turn, flushed to the DB afterwards.
 _calls = ContextBuffer("call_log_buffer", "call_sequence_counter")
 call_log_buffer = _calls.buffer
 call_sequence_counter = _calls.counter
@@ -67,7 +59,7 @@ agent_stack: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar("
 
 
 def next_sequence() -> int:
-    """Atomically read and increment the call sequence counter."""
+    """Read and increment the call sequence counter."""
     return _calls.next_sequence()
 
 

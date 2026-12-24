@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import TypeVar
 
 from loguru import logger
+
+_ReplyT = TypeVar("_ReplyT")
 
 _MAX_ATTEMPTS = 3
 _BASE_DELAY = 2.0
@@ -35,31 +37,24 @@ def server_delay(exc: Exception) -> float:
 
 
 async def call_with_retry(
-    create: Callable[[], Awaitable[Any]],
+    create: Callable[[], Awaitable[_ReplyT]],
     retry_on: tuple[type[Exception], ...],
     agent: str,
-    attempt: int = 0,
-) -> Any:
+) -> _ReplyT:
     """Invoke ``create`` with bounded exponential backoff on the ``retry_on`` exceptions.
 
-    Backoff is ``2s * 2**attempt`` or the server's longer ``Retry-After``; other errors propagate.
+    Backoff is 2 s, 4 s, ... or the server's longer ``Retry-After``; other errors propagate.
     """
     from cast import _reliability_metrics
 
-    try:
-        return await create()
-    except retry_on as exc:
-        if attempt + 1 >= _MAX_ATTEMPTS:
-            raise
-        delay = max(_BASE_DELAY * (2**attempt), server_delay(exc))
-        _reliability_metrics.record_retry(agent, attempt + 1)
-        logger.warning(
-            "{} transient error (attempt {}/{}); retrying in {}s: {}",
-            agent,
-            attempt + 1,
-            _MAX_ATTEMPTS,
-            delay,
-            exc,
-        )
-        await asyncio.sleep(delay)
-    return await call_with_retry(create, retry_on, agent, attempt + 1)
+    for attempt in range(1, _MAX_ATTEMPTS):
+        try:
+            return await create()
+        except retry_on as exc:
+            delay = max(_BASE_DELAY * 2 ** (attempt - 1), server_delay(exc))
+            _reliability_metrics.record_retry(agent, attempt)
+            logger.warning(
+                "{} transient error (attempt {}/{}); retrying in {}s: {}", agent, attempt, _MAX_ATTEMPTS, delay, exc
+            )
+            await asyncio.sleep(delay)
+    return await create()
