@@ -15,7 +15,6 @@ from llm import base_client, message
 from llm.openai_client import OpenAIClient, _call_with_retry, _sanitize, _StrictSchemaNormalizer
 from tests._llm_stubs import OPENAI_CTOR, api_error, install_openai_sdk_mock, openai_response, openai_send, user_msg
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 OutputFormat = base_client.OutputFormat
 Tool = message.Tool
@@ -319,9 +318,8 @@ class TestOpenAIClientRetry:
     async def test_call_with_retry_does_not_retry_4xx(self) -> None:
         create = AsyncMock(side_effect=api_error(BadRequestError, 400, "bad request"))
         sleep_mock = AsyncMock()
-        with patch(_SLEEP, new=sleep_mock):
-            with pytest.raises(BadRequestError):
-                await _call_with_retry(create)
+        with patch(_SLEEP, new=sleep_mock), pytest.raises(BadRequestError):
+            await _call_with_retry(create)
         assert create.await_count == 1
         sleep_mock.assert_not_awaited()
 

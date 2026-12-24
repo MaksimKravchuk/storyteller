@@ -18,7 +18,7 @@ pytestmark = [
 _HTTP_OK = 200
 _HTTP_NOT_FOUND = 404
 _USER_ID = "00000000-0000-0000-0000-000000000001"
-_DETAIL_URL = "/api/admin/users/{0}".format(_USER_ID)
+_DETAIL_URL = f"/api/admin/users/{_USER_ID}"
 
 
 @allure.story("User list")
@@ -34,7 +34,7 @@ async def test_admin_users_list(query: str, users: list[dict], email_query: str 
     mock_repo = AsyncMock()
     mock_repo.admin.list_users.return_value = users
 
-    resp = await admin_request(mock_repo, "GET", "/api/admin/users{0}".format(query))
+    resp = await admin_request(mock_repo, "GET", f"/api/admin/users{query}")
 
     assert resp.status_code == _HTTP_OK
     assert resp.json() == {"users": users}

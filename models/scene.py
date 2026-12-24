@@ -16,7 +16,7 @@ def clean_names(names: list[str], context: str) -> list[str]:
     """
     cleaned = [name.strip() for name in names if name and name.strip()]
     if not cleaned:
-        raise ValueError("{0}.names must contain at least one non-empty name".format(context))
+        raise ValueError(f"{context}.names must contain at least one non-empty name")
     return cleaned
 
 
@@ -74,7 +74,7 @@ def coerce_point_of_interest(entry: Any) -> PointOfInterest:
     if isinstance(entry, dict):
         return PointOfInterest.model_validate(entry)
     raise TypeError(
-        "points_of_interest entry must be str, dict, or PointOfInterest, got {0}".format(type(entry)),
+        f"points_of_interest entry must be str, dict, or PointOfInterest, got {type(entry)}",
     )
 
 

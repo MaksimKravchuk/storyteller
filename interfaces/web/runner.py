@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uvicorn
 
-_WEB_HOST = "0.0.0.0"  # noqa: S104  # bind all interfaces inside the container
+_WEB_HOST = "0.0.0.0"  # bind all interfaces inside the container
 _WEB_APP_TARGET = "interfaces.web.app:app"
 
 

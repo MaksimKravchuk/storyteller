@@ -114,7 +114,7 @@ class TestActorRealModel:
         # persona.
         lower = reply.text.lower()
         assert any(keyword in lower for keyword in _BLACKSMITH_KEYWORDS), (
-            "Blacksmith dialogue surfaced no trade-related vocabulary.\nReply was:\n{0}".format(reply.text)
+            f"Blacksmith dialogue surfaced no trade-related vocabulary.\nReply was:\n{reply.text}"
         )
 
     @allure.story("NPC-turn mode emits action JSON")
@@ -144,8 +144,8 @@ class TestActorRealModel:
         except json.JSONDecodeError as exc:
             pytest.fail(f"NPC-turn actor returned non-JSON text: {reply.text!r} (decode error: {exc})")
         assert {"action", "type", "target"}.issubset(payload.keys()), (
-            "Action JSON missing required keys; got: {0!r}".format(payload)
+            f"Action JSON missing required keys; got: {payload!r}"
         )
-        assert payload["type"] in _ALLOWED_ACTION_TYPES, "Action type {0!r} not in allowed enum {1}".format(
+        assert payload["type"] in _ALLOWED_ACTION_TYPES, "Action type {!r} not in allowed enum {}".format(
             payload["type"], sorted(_ALLOWED_ACTION_TYPES)
         )

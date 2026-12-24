@@ -94,7 +94,7 @@ async def test_illustrate_uses_poster_lock() -> None:
     with patch.object(service_poster.beta_policy, "player_lock", new=lock):
         await illustrate(fake_repo(), fake_cfg(), fake_painter())
 
-    lock.assert_called_once_with("poster:{0}".format(PLAYER))
+    lock.assert_called_once_with(f"poster:{PLAYER}")
 
 
 @pytest.mark.asyncio

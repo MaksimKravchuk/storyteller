@@ -28,8 +28,11 @@ from cast.npc.known_npcs import (
     resolve_revealed_uuids,
     scan_player_text_for_known_uuids,
 )
-from models import npc_card as npc_card_mod, scene as scene_mod
-from tests import _factories, _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
+from models import npc_card as npc_card_mod
+from models import scene as scene_mod
+from tests import _factories
+from tests import _uuid_helpers as _uuid_helpers_mod
+from tests import director_helpers as director_helpers_mod
 
 NPCCard = npc_card_mod.NPCCard
 Scene = scene_mod.Scene

@@ -12,10 +12,11 @@ from uuid import UUID
 
 from loguru import logger
 
-from models.game_state import INITIAL_GAME_CLOCK
-
-from knowledge import charge as charge_presets, node as _node, salience as salience_presets
+from knowledge import charge as charge_presets
+from knowledge import node as _node
+from knowledge import salience as salience_presets
 from knowledge.graph import KnowledgeGraph
+from models.game_state import INITIAL_GAME_CLOCK
 
 
 @dataclass(frozen=True)

@@ -69,7 +69,7 @@ def render_scene_log_entry_body(
     if entry.actor_kind == ActorKind.PLAYER and player_appearance is not None:
         return render_player_entry(entry.action_type, description, player_appearance)
     speaker = entry.actor_name or entry.action_type or "Event"
-    return "{speaker}: {desc}".format(speaker=speaker, desc=description)
+    return f"{speaker}: {description}"
 
 
 @dataclass(frozen=True)

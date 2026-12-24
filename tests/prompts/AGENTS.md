@@ -44,8 +44,8 @@ Template-only rendering or locale-parity checks stay in `tests/`
 - Cover both locales (`"English"` and `"Russian"`) for every case.
 - New performer: follow the "Adding a new performer" steps in the
   `test_consumer_seam_contract.py` docstring (kwargs builder, case, state).
-- Split helpers across the three `_consumer_seam_*` modules to stay inside
-  the WPS import-count budget rather than suppressing it.
+- Split helpers across the three `_consumer_seam_*` modules to keep each one
+  readable.
 
 # Patterns
 

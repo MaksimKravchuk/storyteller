@@ -15,7 +15,6 @@ from config import Config
 from engine.factory import SearchSettings, create_engine, load_search_override
 from research import search as search_mod
 
-
 pytestmark = [allure.epic("World Setup")]
 
 PROVIDER_SEARXNG = search_mod.PROVIDER_SEARXNG
@@ -53,7 +52,7 @@ class _FakeAsyncClient:
         self._response = response
         self._recorder = {} if recorder is None else recorder
 
-    async def __aenter__(self) -> "_FakeAsyncClient":
+    async def __aenter__(self) -> _FakeAsyncClient:
         return self
 
     async def __aexit__(self, *exc: object) -> bool:
@@ -71,7 +70,7 @@ class _FakeAsyncClient:
 
 
 def _patch_httpx(module: str, response: _FakeResponse, recorder: dict | None = None):
-    return patch("{0}.httpx.AsyncClient".format(module), return_value=_FakeAsyncClient(response, recorder))
+    return patch(f"{module}.httpx.AsyncClient", return_value=_FakeAsyncClient(response, recorder))
 
 
 @allure.feature("Search providers")

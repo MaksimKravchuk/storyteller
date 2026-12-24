@@ -13,7 +13,6 @@ from llm.call_logger import (
     reset_buffer,
 )
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Call logger context")]
 
 # ---------------------------------------------------------------------------

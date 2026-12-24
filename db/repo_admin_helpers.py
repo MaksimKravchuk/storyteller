@@ -12,7 +12,7 @@ from db import tables as tbl
 from db.repo_loader import load_first_row, rows_for_game_state
 
 
-def count_stmt(table: Any, game_state_id: str) -> Select:
+def count_stmt(table: Any, game_state_id: str) -> Select[Any]:
     """Build a COUNT query filtered by game_state_id."""
     base = select(func.count()).select_from(table)
     return base.where(table.c.game_state_id == game_state_id)
@@ -29,7 +29,7 @@ async def load_entity_counts(session: AsyncSession, detail: dict[str, Any], game
     count_results = await asyncio.gather(
         *[session.execute(count_stmt(table, game_state_id)) for _, table in count_tables],
     )
-    for (label, _), count_query in zip(count_tables, count_results):
+    for (label, _), count_query in zip(count_tables, count_results, strict=True):
         detail[label] = count_query.scalar()
 
 
@@ -46,7 +46,7 @@ async def joined_rows(
     session_id: str,
     *criteria: Any,
     order_col: Any = None,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Fetch rows from *table* joined to game_states via session_id, narrowed by *criteria*."""
     stmt = (
         select(table)
@@ -59,7 +59,7 @@ async def joined_rows(
     return list(map(dict, rows.mappings()))
 
 
-async def fetch_npc_detail(session: AsyncSession, session_id: str, npc_id: str) -> dict | None:
+async def fetch_npc_detail(session: AsyncSession, session_id: str, npc_id: str) -> dict[str, Any] | None:
     """Return an NPC detail payload (row + memory nodes + edges) or ``None``."""
     is_npc = tbl.npcs.c.id == npc_id
     npc_rows = await joined_rows(session, tbl.npcs, session_id, is_npc)
@@ -69,7 +69,7 @@ async def fetch_npc_detail(session: AsyncSession, session_id: str, npc_id: str) 
     return {"npc": npc_rows[0], "memory_nodes": nodes, "memory_edges": edges}
 
 
-async def _memory_subgraph(session: AsyncSession, game_state_id: str, npc_id: str) -> tuple[list, list]:
+async def _memory_subgraph(session: AsyncSession, game_state_id: str, npc_id: str) -> tuple[list[Any], list[Any]]:
     """Return ``(nodes, edges)`` of the knowledge subgraph rooted at ``npc_id``.
 
     ``npcs`` UUIDs double as the ``from_node_id`` in ``knowledge_edges`` because

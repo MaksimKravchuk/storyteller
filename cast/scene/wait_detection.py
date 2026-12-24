@@ -19,7 +19,7 @@ INCAPACITATING_STATES: frozenset[str] = frozenset(
 )
 
 # Wait keywords by language (matched at start of message, case-insensitive).
-_WAIT_PATTERNS: types.MappingProxyType[str, tuple[re.Pattern, ...]] = types.MappingProxyType(
+_WAIT_PATTERNS: types.MappingProxyType[str, tuple[re.Pattern[str], ...]] = types.MappingProxyType(
     {
         "English": (
             re.compile(r"^/wait\b", re.IGNORECASE),
@@ -55,9 +55,7 @@ def detect_wait_intent(text: str, language: str = "English") -> bool:
     for pattern in patterns:
         if pattern.search(stripped):
             return True
-    if not patterns and _UNIVERSAL_PATTERN.search(stripped):
-        return True
-    return False
+    return bool(not patterns and _UNIVERSAL_PATTERN.search(stripped))
 
 
 def is_incapacitated(physical_status: str) -> bool:
@@ -68,7 +66,7 @@ def is_incapacitated(physical_status: str) -> bool:
 def build_forced_wait_plan(reason: str) -> WaitPlan:
     """Build the WaitPlan the router would produce, skipping the LLM round-trip."""
     return WaitPlan(
-        intent="wait ({0})".format(reason),
+        intent=f"wait ({reason})",
         delegate_to=["narrator"],
         time_cost_override=None,
         wait_reason=reason,

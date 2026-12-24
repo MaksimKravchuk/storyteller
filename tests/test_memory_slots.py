@@ -19,16 +19,28 @@ import pytest
 
 from cast.director import (
     dialogue as dlg_mod,
+)
+from cast.director import (
     dialogue_helpers as dlg_helpers,
+)
+from cast.director import (
     events as events_mod,
+)
+from cast.director import (
     witness as director_witness_mod,
 )
 from cast.npc import combat as combat_mod
 from db.converters import knowledge as kn_conv
 from knowledge import (
     graph as kg_mod,
+)
+from knowledge import (
     memory as mem_mod,
+)
+from knowledge import (
     memory_slots as slots_mod,
+)
+from knowledge import (
     node as node_mod,
 )
 from llm.message import LLMResponse
@@ -36,10 +48,13 @@ from models.npc_card import NPCCard
 from tests import _slots_helpers as helpers
 from timeline import (
     effect_memory as effect_mod,
+)
+from timeline import (
     event as event_mod,
+)
+from timeline import (
     event_manager as ev_mgr_mod,
 )
-
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Structured memory slots")]
 

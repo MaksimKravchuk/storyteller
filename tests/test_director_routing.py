@@ -14,7 +14,8 @@ from cast.schemas.turn_outputs import TurnOutputs
 from models.scene import Scene, SceneNPC
 from prompts.director_prompts import DIRECTOR_ACTION_ROUTING
 from tests._uuid_helpers import make_uuid
-from tests.director_helpers import make_director, make_game_state, route_plan as _route
+from tests.director_helpers import make_director, make_game_state
+from tests.director_helpers import route_plan as _route
 
 pytestmark = [allure.epic("Game Timeline"), allure.feature("Action routing")]
 
@@ -234,7 +235,7 @@ class TestRoutingPlanIntent:
         verb_tools = [tool for tool in ACTION_TOOLS if tool.name != "clarify"]
         for tool in verb_tools:
             required = tool.parameters_schema.get("required", [])
-            assert "intent" in required, "{0} must require 'intent'".format(tool.name)
+            assert "intent" in required, f"{tool.name} must require 'intent'"
 
     @allure.title("PlanExecutor propagates ActionPlan intent onto TurnOutputs before narration")
     @pytest.mark.asyncio

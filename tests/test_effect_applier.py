@@ -7,10 +7,16 @@ from typing import Any
 import allure
 import pytest
 
-from knowledge import graph as graph_mod, node as node_mod
-from models import game_state as game_state_mod, location as location_mod, npc_card as npc_card_mod, scene as scene_mod
-from tests import _factories as _factories_mod, _uuid_helpers as _uuid_helpers_mod
-from timeline import effect_applier as effect_applier_mod, event as event_mod
+from knowledge import graph as graph_mod
+from knowledge import node as node_mod
+from models import game_state as game_state_mod
+from models import location as location_mod
+from models import npc_card as npc_card_mod
+from models import scene as scene_mod
+from tests import _factories as _factories_mod
+from tests import _uuid_helpers as _uuid_helpers_mod
+from timeline import effect_applier as effect_applier_mod
+from timeline import event as event_mod
 
 KnowledgeGraph = graph_mod.KnowledgeGraph
 CanonSource = node_mod.CanonSource

@@ -12,8 +12,8 @@ from fastapi import Request, Response
 from pydantic import BaseModel, StrictStr, ValidationError, field_validator
 
 from costs.reports import build_cost_summary
-from db.repo_admin import VALID_WINDOWS, reliability_aggregates
 from db.repo_accounts import BetaInviteStore
+from db.repo_admin import VALID_WINDOWS, reliability_aggregates
 from interfaces.admin import route_helpers as helpers
 
 _HTTP_BAD_REQUEST = 400
@@ -133,7 +133,7 @@ async def reliability_summary(request: Request) -> Any:
     window = request.query_params.get("window", _DEFAULT_WINDOW)
     if window not in VALID_WINDOWS:
         return helpers.error_response(
-            "window must be one of: {0}".format(", ".join(sorted(VALID_WINDOWS))),
+            "window must be one of: {}".format(", ".join(sorted(VALID_WINDOWS))),
             _HTTP_BAD_REQUEST,
         )
     async with helpers.open_repo(request) as repo:

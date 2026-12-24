@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from loguru import logger
 
 from knowledge.memory_preservation import preserve_departing_npc_memories
-from timeline.effect_memory import capture_pre_state, coerce_uuid as _coerce_uuid, emit_memory
+from timeline.effect_memory import capture_pre_state, emit_memory
+from timeline.effect_memory import coerce_uuid as _coerce_uuid
 from timeline.event import EventEffect
 
 if TYPE_CHECKING:

@@ -16,7 +16,9 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.memory import MemoryManager
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from llm.message import LLMResponse
-from models import game_state as _game_state, location as _location, npc_card as _npc_card
+from models import game_state as _game_state
+from models import location as _location
+from models import npc_card as _npc_card
 from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
 

@@ -48,7 +48,7 @@ on models is small, pure, and deterministic.
   `label_for_player`.
 - Alias lists keep "first element is primary" and reject empties via
   `clean_names` (`PointOfInterest`, `VisibleEntity`).
-- Keep state-mutating helpers outside the class when WPS601 bites, as
+- Mutating helpers may live outside the class, as
   `_store_clock` in `game_state.py` does.
 
 # Anti-patterns

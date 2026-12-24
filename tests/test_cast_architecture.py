@@ -52,7 +52,7 @@ def _imported_names(source: str, package: str) -> set[str]:
         elif isinstance(node, ast.ImportFrom):
             base = _from_base(package, node)
             found.add(base)
-            found.update("{0}.{1}".format(base, alias.name) for alias in node.names)
+            found.update(f"{base}.{alias.name}" for alias in node.names)
     return found
 
 
@@ -112,21 +112,21 @@ class TestCastLayers:
     @allure.title("Every intra-cast import points to the same or a lower layer")
     def test_imports_only_go_down_the_layers(self) -> None:
         upward = [
-            "{0} -> {1}".format(src, dst)
+            f"{src} -> {dst}"
             for src, targets in _cast_graph().items()
             if src not in {"cast", _LEAF_MODULE}
             for dst in targets
             if dst != _LEAF_MODULE and _layer(dst) > _layer(src)
         ]
 
-        assert not upward, "upward cast imports (order {0}):\n{1}".format(dict(_LAYERS), "\n".join(sorted(upward)))
+        assert not upward, "upward cast imports (order {}):\n{}".format(dict(_LAYERS), "\n".join(sorted(upward)))
 
     @allure.title("cast modules import each other without any cycle")
     def test_no_import_cycles(self) -> None:
         try:
             TopologicalSorter(_cast_graph()).prepare()
         except CycleError as exc:
-            raise AssertionError("cast import cycle: {0}".format(" -> ".join(exc.args[1]))) from exc
+            raise AssertionError("cast import cycle: {}".format(" -> ".join(exc.args[1]))) from exc
 
 
 @allure.story("Admin interface boundary")
@@ -134,10 +134,10 @@ class TestAdminBoundary:
     @allure.title("interfaces/admin does not import web routes, performers or the Director")
     def test_admin_imports_stay_in_bounds(self) -> None:
         leaks = [
-            "{0}: {1}".format(path.name, name)
+            f"{path.name}: {name}"
             for path in sorted(_ADMIN_DIR.glob("*.py"))
             for name in _file_imports(path)
             if name.startswith(_ADMIN_FORBIDDEN_PREFIXES)
         ]
 
-        assert not leaks, "interfaces/admin boundary leaks:\n{0}".format("\n".join(sorted(leaks)))
+        assert not leaks, "interfaces/admin boundary leaks:\n{}".format("\n".join(sorted(leaks)))

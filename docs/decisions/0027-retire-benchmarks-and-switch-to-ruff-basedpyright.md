@@ -89,8 +89,16 @@ limits also needed per-file exemptions in `setup.cfg`, mostly for tests.
   basedpyright: no new ignores, `# noqa`, `# type: ignore` or `# pyright: ignore`
   without Max's approval.
 
-**Open question:** the exact ruff rule set and basedpyright mode are not decided
-here. The PR that switches the tools proposes them, and Max approves them there.
+The chosen configuration (`pyproject.toml` is the source of truth):
+
+- ruff: `E W F I UP` (style, imports, modern syntax), `B ASYNC PLE LOG` (likely
+  bugs), `C4 SIM RET PIE PERF RUF` (simpler code), `C90` with a complexity limit
+  of 12. Three groups are off with a reason next to them: `RUF001-003` (Cyrillic
+  text), `RUF012` (pydantic copies mutable defaults), `SIM905` (word lists).
+- basedpyright: `strict` for production packages, `standard` for `tests/` and
+  `evals/`, where mocks are untyped by nature. `Any` is allowed at real
+  boundaries (LLM replies, JSONB rows, SDK objects), not as a shortcut for a
+  known domain type.
 
 ### 3. Effect on earlier decisions
 
@@ -168,7 +176,7 @@ Tradeoffs:
   nothing checks either one end to end with a real LLM.
 - **No trend over releases.** Evals keep no history, and one run can still fail
   by chance.
-- **No size or complexity limit** unless the chosen ruff rules include one.
+- **No size limit**, only a complexity limit. Module and function length are review questions.
 - basedpyright will report errors that mypy ignored, so the switch needs real
   type fixes.
 
@@ -193,8 +201,7 @@ git ls-files benchmarks tests/benchmarks        # prints nothing
 uv run pytest tests/test_okf_bundle.py tests/test_evals.py tests/test_dice.py -v
 ```
 
-Tool switch (not implemented when this record was written). It is done when these
-pass and `git grep -nE "flake8|wemake|mypy" -- ':!docs/decisions'` finds no live
+Tool switch. It is done when these pass and `git grep -nE "flake8|wemake|mypy" -- ':!docs/decisions'` finds no live
 instruction or config:
 
 ```bash

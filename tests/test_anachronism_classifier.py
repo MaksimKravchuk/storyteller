@@ -8,13 +8,12 @@ import allure
 import pytest
 from pydantic import ValidationError
 
-from cast.performers.anachronism import AnachronismClassifier, SEED_CONCEPT_IDENTIFIERS
+from cast.performers.anachronism import SEED_CONCEPT_IDENTIFIERS, AnachronismClassifier
 from cast.schemas.responses import AnachronismAssessment
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from models.setting import Setting
 from prompts.anachronism_classifier import ANACHRONISM_CLASSIFIER_SYSTEM, get_anachronism_classifier_prompts
-
 
 pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Anachronism classifier")]
 
@@ -103,7 +102,7 @@ class TestAnachronismClassifier:
     async def test_no_origin_era_returns_neutral_without_llm(self) -> None:
         classifier = AnachronismClassifier(llm_client=AsyncMock())
         send_json = AsyncMock()
-        setattr(classifier, "_send_json", send_json)
+        classifier._send_json = send_json
 
         assessment = await classifier.execute(
             input_data="check the time on my phone",
@@ -122,7 +121,7 @@ class TestAnachronismClassifier:
         )
         classifier = AnachronismClassifier(llm_client=AsyncMock())
         send_json = AsyncMock(return_value=expected)
-        setattr(classifier, "_send_json", send_json)
+        classifier._send_json = send_json
 
         result = await classifier.execute(
             input_data="unlock my smartphone and show them the map",

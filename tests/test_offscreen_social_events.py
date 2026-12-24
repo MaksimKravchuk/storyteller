@@ -10,11 +10,15 @@ import pytest
 from cast.director import events as director_events
 from cast.npc import social_events as npc_social_events
 from cast.schemas.chronicler_response import ScheduledEventDraft
-from knowledge import charge as charge_presets, memory as memory_mod, node as node_mod, salience as salience_presets
-from models import goal as goal_mod, relationship as relationship_mod
+from knowledge import charge as charge_presets
+from knowledge import memory as memory_mod
+from knowledge import node as node_mod
+from knowledge import salience as salience_presets
+from models import goal as goal_mod
+from models import relationship as relationship_mod
 from tests._aftermath_helpers import RecordingMemoryManager, make_actor_target_state
-from timeline import event as event_mod, event_manager as event_manager_mod
-
+from timeline import event as event_mod
+from timeline import event_manager as event_manager_mod
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Off-screen social write-back")]
 

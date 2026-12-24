@@ -8,8 +8,8 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast.scene.place import format_known_places, place_key, resolve_scene_location_id
 from cast.performers.base import BasePerformer
+from cast.scene.place import format_known_places, place_key, resolve_scene_location_id
 from cast.schemas.responses import SceneResponse
 from knowledge.scene_state import all_scene_deltas
 from models.scene import PointOfInterest, Scene, SceneNPC, coerce_point_of_interest
@@ -80,23 +80,18 @@ def _format_persistent_world_changes(deltas: dict[UUID, list[str]]) -> str:
     for location_id in sorted(deltas, key=str):
         location_deltas = deltas[location_id]
         joined = " ".join(location_deltas)
-        lines.append("- {0}: {1}".format(place_key(location_id), joined))
+        lines.append(f"- {place_key(location_id)}: {joined}")
     return "\n".join(lines)
 
 
 def _format_known_object_states(object_states: dict[str, str]) -> str:
     """Render the ``known_object_states`` section; empty input yields ``""`` so the section drops."""
-    if not object_states:
-        return ""
-    lines: list[str] = []
-    for object_key in sorted(object_states):
-        lines.append("- {0}: {1}".format(object_key, object_states[object_key]))
-    return "\n".join(lines)
+    return "\n".join(f"- {key}: {state}" for key, state in sorted(object_states.items()))
 
 
 def _key_mentioned(object_key: str, scene: Scene) -> bool:
     """Return True when ``object_key`` appears as a whole word (so ``bar`` misses ``barricade``) in the scene."""
-    pattern = re.compile(r"\b{0}\b".format(re.escape(object_key.lower())))
+    pattern = re.compile(rf"\b{re.escape(object_key.lower())}\b")
     if pattern.search(scene.description.lower()):
         return True
     poi_names = [name.lower() for poi in scene.points_of_interest for name in poi.names]
@@ -112,7 +107,7 @@ def _merge_known_object_states(scene: Scene, object_states: dict[str, str]) -> N
     for object_key, state_description in object_states.items():
         if not _key_mentioned(object_key, scene):
             scene.points_of_interest.append(
-                PointOfInterest(names=["{0} ({1})".format(object_key, state_description)]),
+                PointOfInterest(names=[f"{object_key} ({state_description})"]),
             )
 
 
@@ -173,7 +168,7 @@ class SceneBuilder(BasePerformer):
         self._generate_template = prompts.generate
         self.set_context(language=language)
 
-    async def act(self, input_data: str, context: dict) -> Scene:
+    async def act(self, input_data: str, context: dict[str, Any]) -> Scene:
         """Build a ``Scene`` from the player's action; ``context`` must contain ``game_state``."""
         from models.game_state import GameState
 
@@ -211,26 +206,18 @@ class SceneBuilder(BasePerformer):
             return
 
         language = self._language.lower()
-        if language.startswith("ru") or language.startswith("russian") or language.startswith("рус"):
+        if language.startswith(("ru", "russian", "рус")):
             scene.npcs_present.append(SceneNPC(role="Аврелия, местная собеседница"))
             scene.description = (
-                (
-                    "{0} Аврелия, местная собеседница, ждет поблизости; у нее можно спросить о слухах, "
-                    "свидетелях или о том, где найти показания."
-                )
-                .format(scene.description)
-                .strip()
-            )
+                f"{scene.description} Аврелия, местная собеседница, ждет поблизости; у нее можно спросить о слухах, "
+                "свидетелях или о том, где найти показания."
+            ).strip()
             return
         scene.npcs_present.append(SceneNPC(role="Aurelia, approachable local contact"))
         scene.description = (
-            (
-                "{0} Aurelia, an approachable local contact, waits nearby; you can ask about rumors, "
-                "witnesses, or where to find testimony."
-            )
-            .format(scene.description)
-            .strip()
-        )
+            f"{scene.description} Aurelia, an approachable local contact, waits nearby; you can ask about rumors, "
+            "witnesses, or where to find testimony."
+        ).strip()
 
     def _actual_setting_text(self, game_state: Any) -> str:
         """Return the actual researched setting/premise text used for premise checks."""

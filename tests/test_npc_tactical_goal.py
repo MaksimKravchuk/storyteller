@@ -15,7 +15,6 @@ from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from tests._aftermath_helpers import make_actor_target_state
 from tests._uuid_helpers import make_uuid
 
-
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomous goals")]
 
 

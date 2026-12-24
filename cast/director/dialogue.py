@@ -6,11 +6,16 @@ import asyncio
 from typing import Any
 from uuid import UUID
 
-from cast.director import dialogue_helpers as dlg_helpers, witness as director_witness
-from cast.npc import common as npc_common, dice, emotional_memory
+from cast.director import dialogue_helpers as dlg_helpers
+from cast.director import witness as director_witness
+from cast.npc import common as npc_common
+from cast.npc import dice, emotional_memory
 from cast.performers import anachronism
-from cast.scene import log as scene_log, residents as place_residents
-from knowledge import charge as charge_presets, memory_slots as slots_mod, salience as salience_presets
+from cast.scene import log as scene_log
+from cast.scene import residents as place_residents
+from knowledge import charge as charge_presets
+from knowledge import memory_slots as slots_mod
+from knowledge import salience as salience_presets
 from knowledge.memory import DialoguePair, MemoryManager
 from models.game_state import GameState
 
@@ -69,20 +74,16 @@ async def _execute_npc_dialogue(
         game_state.game_clock,
         turn=game_state.turn_count,
     )
-    prompt = ["Player is addressing you, {0}.".format(npc.name)]
+    prompt = [f"Player is addressing you, {npc.name}."]
     if game_state.player.appearance:
-        prompt.append("Player appearance: {0}".format(game_state.player.appearance))
-    prompt.append("Player action: {0}".format(action_text))
+        prompt.append(f"Player appearance: {game_state.player.appearance}")
+    prompt.append(f"Player action: {action_text}")
     result_entry = await dlg_helpers.actor_reply_entry(actor, npc, "\n".join(prompt), game_state)
     if contest_roll:
-        actor_total = "{0}+{1}".format(contest_roll.actor_roll, contest_roll.actor_bonus)
-        target_total = "{0}+{1}".format(contest_roll.target_roll, contest_roll.target_bonus)
+        actor_total = f"{contest_roll.actor_roll}+{contest_roll.actor_bonus}"
+        target_total = f"{contest_roll.target_roll}+{contest_roll.target_bonus}"
         outcome = contest_roll.outcome.value
-        result_entry["contest_roll"] = "d20: actor {0} vs target {1} → {2}".format(
-            actor_total,
-            target_total,
-            outcome,
-        )
+        result_entry["contest_roll"] = f"d20: actor {actor_total} vs target {target_total} → {outcome}"
     return result_entry
 
 
@@ -90,7 +91,7 @@ async def _expand_single_inventory(card: Any, item_generator: Any, game_state: G
     """Expand one NPC's bare inventory strings via the ItemGenerator."""
     if not card.inventory:
         return
-    owner_ctx = "{0}, {1}".format(card.name, card.occupation)
+    owner_ctx = f"{card.name}, {card.occupation}"
     card.inventory = await item_generator.execute(
         input_data=card.inventory,
         context={
@@ -116,7 +117,7 @@ def _record_dialogue_in_scene_log(
     dialogue_entries: list[DialogueEntry],
 ) -> None:
     """Append each NPC's dialogue reply to ``GameState.scene_action_log``."""
-    for work_item, entry in zip(work_items, dialogue_entries):
+    for work_item, entry in zip(work_items, dialogue_entries, strict=True):
         scene_log.append_npc_dialogue(game_state, work_item[0], entry.get("response", ""))
 
 
@@ -138,7 +139,7 @@ class DialogueHandler:
         player_action: str,
         target_names: list[str],
         is_aggressive: bool = False,
-        contest_info: dict | None = None,
+        contest_info: dict[str, Any] | None = None,
         anachronism_assessment: anachronism.AnachronismAssessment | None = None,
     ) -> DialogueResult:
         """Route dialogue to the targeted Actors and persist the resulting memories.
@@ -234,7 +235,7 @@ class DialogueHandler:
         if item_generator:
             await _expand_npc_inventories(new_cards, item_generator, self._gs)
 
-        for scene_npc, card in zip(uninit, new_cards):
+        for scene_npc, card in zip(uninit, new_cards, strict=False):
             register_fn(card)
             scene_npc.uuid = card.uuid
         return list(new_cards)
@@ -253,7 +254,7 @@ class DialogueHandler:
         pairs: list[DialoguePair] = [
             (
                 entry["npc_uuid"],
-                "[retaliation] Player: {0}\n{1}: {2}".format(
+                "[retaliation] Player: {}\n{}: {}".format(
                     player_action,
                     entry.get("npc_name", ""),
                     entry.get("response", ""),
@@ -283,7 +284,7 @@ class DialogueHandler:
         target_names: list[str],
         player_action: str,
         is_aggressive: bool,
-        contest_info: dict | None = None,
+        contest_info: dict[str, Any] | None = None,
     ) -> list[tuple[Any, Any, str, dice.ContestRoll | None]]:
         """Match target names to NPCs and prepare dialogue work items."""
         matched_uuids = npc_common.resolve_target_uuids(target_names, self._gs)

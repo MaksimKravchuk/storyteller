@@ -8,7 +8,8 @@ from sqlalchemy import String, cast, desc, distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
-from db import repo_accounts, tables as tbl
+from db import repo_accounts
+from db import tables as tbl
 
 _COL_ID = "id"
 _BACKSLASH = "\\"
@@ -67,13 +68,13 @@ def _escape_like(term: str) -> str:
     """Escape LIKE wildcards so pasted UUIDs don't behave as patterns."""
     escaped = term
     for char in _LIKE_WILDCARDS:
-        escaped = escaped.replace(char, "{0}{1}".format(_BACKSLASH, char))
+        escaped = escaped.replace(char, f"{_BACKSLASH}{char}")
     return escaped
 
 
-def apply_search_filter(stmt: Select, search: str) -> Select:
+def apply_search_filter(stmt: Select[Any], search: str) -> Select[Any]:
     """Add an ILIKE substring filter over id / web_player_id."""
-    pattern = "%{0}%".format(_escape_like(search))
+    pattern = f"%{_escape_like(search)}%"
     columns = (
         tbl.sessions.c.id,
         tbl.sessions.c.web_player_id,
@@ -82,7 +83,7 @@ def apply_search_filter(stmt: Select, search: str) -> Select:
     return stmt.where(or_(*predicates))
 
 
-async def list_users(session: AsyncSession, *, email_query: str | None = None) -> list[dict]:
+async def list_users(session: AsyncSession, *, email_query: str | None = None) -> list[dict[str, Any]]:
     """List user accounts with session counts and aggregate AI usage."""
     logs = tbl.ai_call_logs
     usage = _usage_subquery(logs.c.user_id.label(_COL_ID), logs.c.user_id)
@@ -104,13 +105,13 @@ async def list_users(session: AsyncSession, *, email_query: str | None = None) -
         .order_by(tbl.accounts.c.created_at.desc(), tbl.accounts.c.id.desc())
     )
     if email_query:
-        pattern = "%{0}%".format(_escape_like(email_query))
+        pattern = f"%{_escape_like(email_query)}%"
         stmt = stmt.where(tbl.accounts.c.email.ilike(pattern, escape=_BACKSLASH))
     rows = await session.execute(stmt)
     return [with_total_tokens(dict(row)) for row in rows.mappings()]
 
 
-async def get_user_detail(session: AsyncSession, account_id: str) -> dict | None:
+async def get_user_detail(session: AsyncSession, account_id: str) -> dict[str, Any] | None:
     """Return one account with aggregate AI usage, sessions, invites, and feedback."""
     account_id_col = cast(tbl.accounts.c.id, String)
     account_rows = await session.execute(
@@ -145,7 +146,7 @@ async def _user_usage(session: AsyncSession, account_id: str) -> dict[str, int]:
     return with_total_tokens(dict(row))
 
 
-async def _user_sessions(session: AsyncSession, account_id: str) -> list[dict]:
+async def _user_sessions(session: AsyncSession, account_id: str) -> list[dict[str, Any]]:
     """Return session summaries and usage totals for one user."""
     logs = tbl.ai_call_logs
     usage = _usage_subquery(logs.c.session_id, logs.c.session_id)
@@ -166,7 +167,7 @@ async def _user_sessions(session: AsyncSession, account_id: str) -> list[dict]:
     return [with_total_tokens(dict(row)) for row in rows.mappings()]
 
 
-async def _load_user_invites(session: AsyncSession, email: str | None) -> list[dict]:
+async def _load_user_invites(session: AsyncSession, email: str | None) -> list[dict[str, Any]]:
     """Return invites whose lowercased email matches this account's email."""
     if not email:
         return []
@@ -180,7 +181,7 @@ async def _load_user_invites(session: AsyncSession, email: str | None) -> list[d
     return [dict(row) for row in rows.mappings()]
 
 
-async def _load_user_feedback(session: AsyncSession, account_id: str) -> list[dict]:
+async def _load_user_feedback(session: AsyncSession, account_id: str) -> list[dict[str, Any]]:
     """Return feedback rows submitted by this account, newest first."""
     user_id_col = cast(tbl.beta_feedback.c.user_id, String)
     stmt = (

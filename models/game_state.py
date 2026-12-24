@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID
 
 from pydantic import ConfigDict, Field
@@ -76,10 +77,10 @@ class GameState(StorytellerBase):
     scene_number: int = 0
     game_clock: float = INITIAL_GAME_CLOCK
     game_time: str = "morning"
-    conversation_log: list[dict] = []
-    scene_conversation_log: list[dict] = []
+    conversation_log: list[dict[str, Any]] = []
+    scene_conversation_log: list[dict[str, Any]] = []
     scene_action_log: list[SceneActionEntry] = []
-    pending_clarification: list[dict] | None = None
+    pending_clarification: list[dict[str, Any]] | None = None
     world_state: WorldState = Field(default_factory=WorldState)
     last_visible_entities: list[VisibleEntity] = []
 

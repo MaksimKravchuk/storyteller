@@ -8,7 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from knowledge import graph as _kg, memory as _km
+from knowledge import graph as _kg
+from knowledge import memory as _km
 from models.game_state import GameState, PlayerState
 from models.location import Location
 from models.npc_card import NPCCard

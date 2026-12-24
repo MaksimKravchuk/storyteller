@@ -64,7 +64,7 @@ def models_to_rows(models: Iterable[BaseModel]) -> list[dict[str, Any]]:
     return [model.model_dump(mode="json") for model in models]
 
 
-def row_to_model(model_cls: type[_ModelT], payload: dict | None) -> _ModelT | None:
+def row_to_model(model_cls: type[_ModelT], payload: dict[str, Any] | None) -> _ModelT | None:
     """Validate a JSONB payload into *model_cls*; empty or missing payloads give ``None``."""
     if not payload:
         return None

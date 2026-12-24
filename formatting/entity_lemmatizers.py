@@ -9,8 +9,9 @@ and is logged loudly so operators can trace the break.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import lru_cache, partial
-from typing import Any, Callable
+from typing import Any
 
 from loguru import logger
 

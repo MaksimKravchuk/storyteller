@@ -7,10 +7,9 @@ import random
 import allure
 import pytest
 
-from cast.npc.dice import ContestOutcome, ContestType
 from cast.director.dialogue_helpers import build_contested_action
+from cast.npc.dice import ContestOutcome, ContestType
 from models.npc_card import NPCCard
-
 
 pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("Contested actions")]
 
@@ -99,7 +98,7 @@ class TestBuildContestedActionSocial:
     def test_deception_contest(self):
         npc = _make_npc(attributes={_DECEPTION_SKILL: 4})
         contest_info = {"type": "deception", "target": _GUARD}
-        text, roll = build_contested_action(
+        _text, roll = build_contested_action(
             "lie about my identity",
             npc,
             contest_info=contest_info,
@@ -112,7 +111,7 @@ class TestBuildContestedActionSocial:
     def test_intimidation_contest(self):
         npc = _make_npc(attributes={_INTIMIDATION_SKILL: 3})
         contest_info = {"type": "intimidation", "target": _GUARD}
-        text, roll = build_contested_action(
+        _text, roll = build_contested_action(
             "threaten the guard",
             npc,
             contest_info=contest_info,
@@ -125,7 +124,7 @@ class TestBuildContestedActionSocial:
     def test_stealth_contest(self):
         npc = _make_npc(attributes={_PERCEPTION_SKILL: 7})
         contest_info = {"type": "stealth", "target": _GUARD}
-        text, roll = build_contested_action(
+        _text, roll = build_contested_action(
             "sneak past the guard",
             npc,
             contest_info=contest_info,
@@ -147,7 +146,7 @@ class TestBuildContestedActionSocial:
         """Contest info triggers a roll even when is_aggressive is False."""
         npc = _make_npc(attributes={_PERSUASION_SKILL: 5})
         contest_info = {"type": "persuasion", "target": _GUARD}
-        text, roll = build_contested_action(
+        _text, roll = build_contested_action(
             "convince the guard",
             npc,
             is_aggressive=False,
@@ -162,7 +161,7 @@ class TestBuildContestedActionSocial:
         """When both is_aggressive and contest_info set, combat wins."""
         npc = _make_npc(attributes={_COMBAT_SKILL: 5, _PERSUASION_SKILL: 8})
         contest_info = {"type": "persuasion", "target": _GUARD}
-        text, roll = build_contested_action(
+        _text, roll = build_contested_action(
             "attack while talking",
             npc,
             is_aggressive=True,

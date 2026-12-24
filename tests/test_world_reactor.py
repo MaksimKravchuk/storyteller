@@ -16,15 +16,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import allure
 import pytest
 
-from cast.scene.place import place_key
 from cast.director import world_effects
-from cast.performers import scene_builder as sb_mod, world_reactor as wr_mod
-from cast.schemas import responses as resp_mod, world_effect
-from knowledge import query as _kq, salience as salience_presets, scene_state
+from cast.performers import scene_builder as sb_mod
+from cast.performers import world_reactor as wr_mod
+from cast.scene.place import place_key
+from cast.schemas import responses as resp_mod
+from cast.schemas import world_effect
+from knowledge import query as _kq
+from knowledge import salience as salience_presets
+from knowledge import scene_state
 from llm import call_logger, turn_event_logger
-from models import location as location_mod, scene as scene_mod
+from models import location as location_mod
+from models import scene as scene_mod
 from tests import _cast_helpers, director_helpers
-
 
 build_stage = _cast_helpers.build_stage
 memory_manager_with_stub_llm = _cast_helpers.memory_manager_with_stub_llm
@@ -287,7 +291,7 @@ class TestApplyWorldEffectsDualSink:
     async def test_object_states_sink(self, scenario, targets, responses, expected_states):
         gs = _tavern(registered=True)
 
-        await _interact(gs, targets, "break the {0}".format(" and the ".join(targets)), *responses)
+        await _interact(gs, targets, "break the {}".format(" and the ".join(targets)), *responses)
 
         assert gs.locations[_TAVERN].object_states == expected_states
         assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == len(expected_states)

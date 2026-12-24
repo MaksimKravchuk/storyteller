@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, Any
 from loguru import logger
 
 from llm._openai_tools import (
-    _StrictSchemaNormalizer,
     _build_wire_tool_choice,
     _build_wire_tools,
     _parse_response_tool_calls,
+    _StrictSchemaNormalizer,
 )
 from llm.base_client import BaseLLMClient, OutputFormat
 from llm.message import LLMResponse, Message
@@ -205,7 +205,7 @@ class OpenAIClient(BaseLLMClient):
 
     def _log_api_error(
         self,
-        exc: "APIStatusError",
+        exc: APIStatusError,
         kwargs: dict[str, Any],
         system_prompt: str,
     ) -> None:

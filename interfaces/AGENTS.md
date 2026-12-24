@@ -40,7 +40,7 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - Do not reach into performer internals from route code.
 - `admin/` must not import `web/routes*` or `cast.performers` /
   `cast.director` (enforced by `tests/test_cast_architecture.py`).
-- WPS412/WPS410 forbid re-export facades, so `admin/__init__.py` and
+- No re-export facades: `admin/__init__.py` and
   `web/__init__.py` hold only a docstring; import from the submodule.
 - Web or admin UI changes need a local app demo and screenshot or notes in the
   PR.

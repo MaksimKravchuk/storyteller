@@ -16,7 +16,6 @@ from log_scrubbing import (
     scrub_secrets,
 )
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Log scrubbing")]
 
 
@@ -193,14 +192,14 @@ class TestTracebackDiagnoseSecretSafety:
 
     @allure.title("The production diagnose setting logs the exception but never renders the secret frame-local")
     def test_diagnose_disabled_sink_does_not_leak_secret(self) -> None:
-        secret = "sk-proj-{0}".format("A" * 40)
+        secret = "sk-proj-{}".format("A" * 40)
         captured = self._capture_exception_log(secret, diagnose=LOGURU_DIAGNOSE_ENABLED)
         assert "boom" in captured
         assert secret not in captured
 
     @allure.title("Control: with diagnose enabled the same secret WOULD leak, proving the guard is load-bearing")
     def test_diagnose_enabled_sink_would_leak_secret(self) -> None:
-        secret = "sk-proj-{0}".format("B" * 40)
+        secret = "sk-proj-{}".format("B" * 40)
         captured = self._capture_exception_log(secret, diagnose=True)
         assert secret in captured
 

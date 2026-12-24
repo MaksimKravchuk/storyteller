@@ -13,8 +13,6 @@ from sqlalchemy import (
     Index,
     Integer,
     MetaData,
-)
-from sqlalchemy import (
     String,
     Table,
     Text,
@@ -60,54 +58,54 @@ _SHORT_STR = String(_LEN_SHORT)
 _TZ_TS = TIMESTAMP(timezone=True)
 
 
-def _uuid_pk_column(*, generated: bool = True) -> Column:
+def _uuid_pk_column(*, generated: bool = True) -> Column[Any]:
     """Create a UUID primary key; ``generated=False`` when the domain model always supplies the id."""
     if generated:
         return Column(_COL_ID, _UUID_STR, primary_key=True, server_default=func.gen_random_uuid())
     return Column(_COL_ID, _UUID_STR, primary_key=True)
 
 
-def _fk_cascade(target: str, column_name: str, **kwargs: Any) -> Column:
+def _fk_cascade(target: str, column_name: str, **kwargs: Any) -> Column[Any]:
     """Create a UUID column referencing ``target`` with CASCADE delete."""
     return Column(column_name, _UUID_STR, ForeignKey(target, ondelete=_ON_DELETE_CASCADE), **kwargs)
 
 
-def _fk_game_state_col(**kwargs: Any) -> Column:
+def _fk_game_state_col(**kwargs: Any) -> Column[Any]:
     """Create the non-null ``game_state_id`` column referencing game_states.id."""
     return _fk_cascade(_FK_GAME_STATES_ID, _COL_GAME_STATE_ID, nullable=False, **kwargs)
 
 
-def _fk_session_col(**kwargs: Any) -> Column:
+def _fk_session_col(**kwargs: Any) -> Column[Any]:
     """Create the ``session_id`` column referencing sessions.id."""
     return _fk_cascade(_FK_SESSIONS_ID, _COL_SESSION_ID, **kwargs)
 
 
-def _now_ts_col(name: str = _COL_CREATED_AT) -> Column:
+def _now_ts_col(name: str = _COL_CREATED_AT) -> Column[Any]:
     """Create a non-null timezone-aware timestamp column defaulting to ``now()``."""
     return Column(name, _TZ_TS, nullable=False, server_default=func.now())
 
 
-def _json_array_col(name: str) -> Column:
+def _json_array_col(name: str) -> Column[Any]:
     """Create a non-null JSONB column defaulting to ``[]``."""
     return Column(name, JSONB, nullable=False, server_default=_DEFAULT_JSON_ARRAY)
 
 
-def _json_object_col(name: str) -> Column:
+def _json_object_col(name: str) -> Column[Any]:
     """Create a non-null JSONB column defaulting to ``{}``."""
     return Column(name, JSONB, nullable=False, server_default=_DEFAULT_JSON_OBJECT)
 
 
-def _text_col(name: str, default: str = "") -> Column:
+def _text_col(name: str, default: str = "") -> Column[Any]:
     """Create a non-null Text column with a server default (empty string by default)."""
     return Column(name, Text, nullable=False, server_default=default)
 
 
-def _nullable_text_col(name: str) -> Column:
+def _nullable_text_col(name: str) -> Column[Any]:
     """Create a nullable Text column."""
     return Column(name, Text, nullable=True)
 
 
-def _int_zero_col(name: str) -> Column:
+def _int_zero_col(name: str) -> Column[Any]:
     """Create a non-null Integer column defaulting to 0."""
     return Column(name, Integer, nullable=False, server_default=_DEFAULT_ZERO)
 

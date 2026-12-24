@@ -87,7 +87,7 @@ async def test_wait_after_death(language: str, marker: str) -> None:
     target.physical_status = "dead"
     location.npcs_present.append(target.uuid)
     state.scene_conversation_log.append(
-        {"player_action": "I wait", "response_summary": "{0}Marcus was killed.".format("The room is quiet. " * 12)},
+        {"player_action": "I wait", "response_summary": "{}Marcus was killed.".format("The room is quiet. " * 12)},
     )
     narrator = Narrator(llm_client=_factories.make_mock_llm_client("Scene."), language=language)
     stage = _cast_helpers.build_stage(state, narrator=narrator)

@@ -7,12 +7,11 @@ Targets resolve against **persisted** state (scene NPCs / points of interest, lo
 
 from __future__ import annotations
 
-from models.game_state import GameState
-
 from cast.scene.player_gesture_phrases import get_gesture_phrases
-from interfaces.web.schemas import PlayerGesture
 from interfaces.web.errors import PlayerFacingError
+from interfaces.web.schemas import PlayerGesture
 from interfaces.web.views import build_world_view
+from models.game_state import GameState
 
 _HTTP_UNPROCESSABLE_ENTITY = 422
 

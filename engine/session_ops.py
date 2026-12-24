@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 async def persist_engine_state(
-    repo: "GameRepository",
+    repo: GameRepository,
     session_id: str,
     engine: GameEngine,
     turn_number: int | None,
@@ -88,7 +88,7 @@ def _bind_session_buffers(session_id: str) -> None:
 
 
 async def begin_session(
-    repo: "GameRepository",
+    repo: GameRepository,
     cfg: Config,
     session_id: str,
     language: str,
@@ -101,7 +101,7 @@ async def begin_session(
 
 
 async def restore_engine_with_admin_settings(
-    repo: "GameRepository",
+    repo: GameRepository,
     cfg: Config,
     loaded: LoadedState,
     language: str,
@@ -121,7 +121,7 @@ async def restore_engine_with_admin_settings(
 
 
 async def resume_session(
-    repo: "GameRepository",
+    repo: GameRepository,
     cfg: Config,
     session_id: str,
     language: str = "English",

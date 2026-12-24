@@ -8,7 +8,8 @@ take precedence over positive ones, so the combat path is never softened.
 from __future__ import annotations
 
 import re
-from typing import Callable, NamedTuple
+from collections.abc import Callable
+from typing import NamedTuple
 from uuid import UUID
 
 from knowledge.query import KnowledgeQueryEngine
@@ -67,7 +68,7 @@ POSITIVE_RELATIONSHIP_KINDS: frozenset[RelationshipKind] = frozenset(
 TargetResolver = Callable[[Relationship, "set[str]", GameState], "str | None"]
 
 
-def _keyword_regex(keywords: frozenset[str]) -> re.Pattern[str]:
+def _keyword_regex(keywords: frozenset[str]) -> re.Pattern[str][str]:
     """Compile a Unicode-aware token alternation for whole-token keywords.
 
     The negative letter guards stop substring false positives in English and
@@ -88,11 +89,7 @@ POSITIVE_KEYWORD_RE = _keyword_regex(KNOWLEDGE_POSITIVE_KEYWORDS)
 
 def co_located_npc_uuids(scene: Scene, self_npc: NPCCard) -> list[UUID]:
     """Return the UUIDs of every other NPC sharing ``scene`` with ``self_npc``."""
-    uuids: list[UUID] = []
-    for snpc in scene.npcs_present:
-        if snpc.uuid is not None and snpc.uuid != self_npc.uuid:
-            uuids.append(snpc.uuid)
-    return uuids
+    return [snpc.uuid for snpc in scene.npcs_present if snpc.uuid is not None and snpc.uuid != self_npc.uuid]
 
 
 def resolve_named_target(rel: Relationship, co_located_set: set[str], game_state: GameState) -> str | None:
@@ -114,7 +111,7 @@ def name_from_knowledge(
     npc: NPCCard,
     co_located_uuids: list[UUID],
     game_state: GameState,
-    keyword_re: re.Pattern[str],
+    keyword_re: re.Pattern[str][str],
 ) -> str | None:
     """Return a co-located NPC named in a ``keyword_re``-matching knowledge fact, or None."""
     co_located_names = _co_located_display_names(co_located_uuids, game_state)

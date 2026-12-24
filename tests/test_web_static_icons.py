@@ -50,19 +50,15 @@ def _app_js() -> str:
 
 
 def _icon_table_keys(table_name: str) -> set[str]:
-    table = re.search(r"const {0} = \{{(.*?)\}};".format(table_name), _app_js(), re.DOTALL)
-    assert table is not None, "{0} not found in app.js".format(table_name)
+    table = re.search(rf"const {table_name} = \{{(.*?)\}};", _app_js(), re.DOTALL)
+    assert table is not None, f"{table_name} not found in app.js"
     return set(re.findall(r"(\w+):\s*svg\(", table.group(1)))
 
 
 def _streaming_html(texts: list[str]) -> list[str]:
     source = re.search(r"function streamingHTML[\s\S]*?\n  }\n", _app_js())
     assert source is not None, "streamingHTML not found in app.js"
-    script = "{0}\n{1}\nconsole.log(JSON.stringify({2}.map(streamingHTML)));".format(
-        _ESCAPE_JS,
-        source.group(0),
-        json.dumps(texts),
-    )
+    script = f"{_ESCAPE_JS}\n{source.group(0)}\nconsole.log(JSON.stringify({json.dumps(texts)}.map(streamingHTML)));"
     node = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     return json.loads(node.stdout)
 

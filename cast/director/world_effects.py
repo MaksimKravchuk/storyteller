@@ -44,7 +44,7 @@ async def apply_world_effects(stage: Stage, object_targets: list[str], player_ac
             ),
         ),
     )
-    for target, effect in zip(object_targets, effects):
+    for target, effect in zip(object_targets, effects, strict=False):
         _commit_effect(stage, target, effect, player_action)
     return WorldEffectResult(
         narrations=[outcome.narration for outcome in effects if outcome.narration],

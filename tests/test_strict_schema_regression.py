@@ -5,7 +5,8 @@ from __future__ import annotations
 import importlib
 import inspect
 import pkgutil
-from typing import Callable, NamedTuple
+from collections.abc import Callable
+from typing import NamedTuple
 
 import allure
 import pytest
@@ -13,7 +14,6 @@ from pydantic import BaseModel
 
 from cast import schemas as schemas_pkg
 from llm.openai_client import _StrictSchemaNormalizer
-
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -44,9 +44,11 @@ def _discover_response_models() -> list[_ResponseModel]:
     discovered: dict[str, type[BaseModel]] = {}
     for module_info in pkgutil.iter_modules(schemas_pkg.__path__):
         module = importlib.import_module(f"{schemas_pkg.__name__}.{module_info.name}")
-        for attr_name, attr_value in inspect.getmembers(module):
-            if _is_local_pydantic_model(module.__name__, attr_value):
-                discovered[attr_name] = attr_value
+        discovered.update(
+            (name, member)
+            for name, member in inspect.getmembers(module)
+            if _is_local_pydantic_model(module.__name__, member)
+        )
     return [_ResponseModel(name=name, model=model) for name, model in sorted(discovered.items())]
 
 

@@ -90,13 +90,13 @@ def format_known_places(game_state: GameState) -> str:
 
 def _known_place_line(game_state: GameState, location_id: UUID, current: UUID | None) -> str:
     location = game_state.locations[location_id]
-    line = "- id {0}: {1}".format(place_key(location_id), location.name)
+    line = f"- id {place_key(location_id)}: {location.name}"
     if location_id == current:
-        line = "{0} (the player is here now)".format(line)
+        line = f"{line} (the player is here now)"
     residents = present_residents(game_state, location_id)
     people = [npc.label_for_player(game_state, npc.occupation) for npc in residents]
     if people:
-        line = "{0} | people here now: {1}".format(line, "; ".join(people))
+        line = "{} | people here now: {}".format(line, "; ".join(people))
     return line
 
 

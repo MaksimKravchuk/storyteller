@@ -88,9 +88,7 @@ class TestDataMinerRealModel:
         # downstream haystack check.
         called_terms = [call.args[0].lower() for call in wiki.get_summary.call_args_list]
         assert any("lorenzo" in term or "medici" in term or "florence" in term for term in called_terms), (
-            "DataMiner did not query Wikipedia for any Florence/Medici/Lorenzo term; called: {0}".format(
-                called_terms,
-            )
+            f"DataMiner did not query Wikipedia for any Florence/Medici/Lorenzo term; called: {called_terms}"
         )
 
         assert isinstance(setting, Setting)
@@ -106,7 +104,7 @@ class TestDataMinerRealModel:
         haystack = " ".join((setting.summary, person_names, setting.social_structure)).lower()
         assert "lorenzo" in haystack or "medici" in haystack, (
             "Setting did not surface the mocked Wikipedia fact 'Lorenzo de Medici'.\n"
-            "summary={0!r}\nkey_persons={1!r}".format(setting.summary, setting.key_persons)
+            f"summary={setting.summary!r}\nkey_persons={setting.key_persons!r}"
         )
 
     @allure.story("Structural schema contract")

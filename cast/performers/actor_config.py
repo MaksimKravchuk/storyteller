@@ -38,15 +38,15 @@ def format_past_memories(memories: list[KnowledgeNode]) -> str:
     for memory in memories:
         text = memory.text
         if len(text) > _MEMORY_TEXT_MAX_CHARS:
-            text = "{0}...".format(text[: _MEMORY_TEXT_MAX_CHARS - 3])
-        lines.append("- {0}".format(text))
+            text = f"{text[: _MEMORY_TEXT_MAX_CHARS - 3]}..."
+        lines.append(f"- {text}")
     return "\n".join(lines)
 
 
 def _format_goal_progress(notes: list[str]) -> str:
     if not notes:
         return _GOAL_NO_PROGRESS
-    return "\n".join("  - {0}".format(note) for note in notes)
+    return "\n".join(f"  - {note}" for note in notes)
 
 
 def _goal_coaching(kind: GoalKind, language: str) -> str:

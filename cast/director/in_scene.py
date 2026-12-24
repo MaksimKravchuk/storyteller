@@ -12,13 +12,19 @@ from uuid import UUID
 
 from cast.director import (
     context as director_context,
+)
+from cast.director import (
     reflect,
     wait_context,
-    witness as director_witness,
     world_effects,
 )
+from cast.director import (
+    witness as director_witness,
+)
 from cast.director.stage import Stage, Turn
-from cast.npc import combat, common as npc_common, dice, goal_resolution, goals as tactical_mod, hostility
+from cast.npc import combat, dice, goal_resolution, hostility
+from cast.npc import common as npc_common
+from cast.npc import goals as tactical_mod
 from cast.performers import narrator_labels
 from cast.performers.world_reactor import scene_hint
 from cast.scene import log as scene_log
@@ -101,7 +107,7 @@ async def _react_world(stage: Stage, turn: Turn, object_targets: list[str]) -> N
             turn.raw_outputs,
             lambda location_id: [
                 director_witness.build_object_smash_witness(target, delta, turn.player_action, location_id)
-                for target, delta in zip(object_targets, effect.deltas)
+                for target, delta in zip(object_targets, effect.deltas, strict=False)
                 if delta
             ],
         )
@@ -168,7 +174,7 @@ def _narrated_action(stage: Stage, action: dice.NPCAction, event: combat.CombatE
     labels = narrator_labels.get_narrator_labels(stage.language)
     target = event.target.label_for_player(stage.game_state, event.target.occupation or labels.unknown_someone)
     template = labels.lethal_attack if event.new_value == npc_common.STATUS_DEAD else labels.wounding_attack
-    return "{0} {1}".format(action.action_description, template.format(target))
+    return f"{action.action_description} {template.format(target)}"
 
 
 async def _resolve_npc_turns(stage: Stage, turn: Turn) -> None:

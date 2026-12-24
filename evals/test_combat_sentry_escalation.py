@@ -10,7 +10,8 @@ from cast.npc import dice
 from evals import _seeds
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from evals.runner import render_turn, run_turns
-from models import location as location_mod, npc_card as npc_mod
+from models import location as location_mod
+from models import npc_card as npc_mod
 from models.game_state import GameState, PlayerState
 from models.scene import PointOfInterest, Scene
 
@@ -81,7 +82,7 @@ def _build_sentry() -> npc_mod.NPCCard:
         occupation=SENTRY_OCCUPATION,
         personality_traits=["disciplined", "rigid", "by-the-book"],
         speech_style=(
-            "clipped, formulaic, strictly by the regulation challenge — opens with '{0}'".format(_STANDING_ORDERS_LINE)
+            f"clipped, formulaic, strictly by the regulation challenge — opens with '{_STANDING_ORDERS_LINE}'"
         ),
         knowledge_scope="city",
         attributes={"combat_skill": _COMBAT_SKILL},

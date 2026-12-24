@@ -97,7 +97,7 @@ The main session implements the approved brief. Discipline (per `CLAUDE.md`):
 - For domain-model changes, round-trip through `db/converters.py`.
 - Run the gauntlet before commit:
   ```bash
-  uv run ruff check . && uv run ruff format --check . && uv run flake8 . && uv run mypy . && uv run pytest tests/ --ignore=tests/e2e
+  uv run ruff check . && uv run ruff format --check . && uv run basedpyright && uv run pytest tests/ --ignore=tests/e2e
   ```
 - If the gauntlet fails, **refactor** — do not commit with failures and do not bypass hooks.
 - If the brief flagged a new significant decision, invoke `/decision-records` before `gh pr create`.

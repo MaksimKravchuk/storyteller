@@ -149,7 +149,7 @@ class _Rewriter:
         """Walk tokens left-to-right and collect ``(start, end, plan)`` hits."""
         hits: list[tuple[int, int, _AliasPlan]] = []
         consumed = 0
-        for idx, token in enumerate(tokens):
+        for idx, _token in enumerate(tokens):
             hit = self._match_at(tokens, lemmas, idx, consumed)
             if hit is None:
                 continue

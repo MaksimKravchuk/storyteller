@@ -17,7 +17,7 @@ _NEWER_FIELDS = ("salience", "valence", "charge_intensity", "charge_category", "
 _NEWER_COLUMNS = (*_NEWER_FIELDS, _SUBJECT_ID, "canon")
 
 
-def knowledge_node_to_row(node: KnowledgeNode, game_state_id: str) -> dict:
+def knowledge_node_to_row(node: KnowledgeNode, game_state_id: str) -> dict[str, Any]:
     return {
         **entity_row(node, game_state_id, (*_FIELDS, *_NEWER_FIELDS), ("location_id", _SUBJECT_ID)),
         "content": node.text,

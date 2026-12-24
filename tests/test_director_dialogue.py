@@ -21,7 +21,6 @@ from tests.director_helpers import (
     setup_npc,
 )
 
-
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Dialogue routing"), pytest.mark.asyncio]
 
 _HOSTILE = "hostile"

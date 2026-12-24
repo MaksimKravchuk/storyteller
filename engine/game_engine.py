@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from cast.performers.data_miner import DataMiner
 from cast.director.director import Director
+from cast.performers.data_miner import DataMiner
 from defaults.models import AI_MODELS, ModelConfig
 from engine import setting_seed
 from engine.engine_wiring import LLMClients, create_llm_clients, restore_actors, wire_director
@@ -12,7 +12,8 @@ from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState, PlayerState
 from models.player_character_input import PlayerCharacterInput
 from research.search import BaseSearchClient
-from timeline import event as event_mod, event_manager as event_manager_mod
+from timeline import event as event_mod
+from timeline import event_manager as event_manager_mod
 
 _OPENING_SCENE_PROMPT = (
     "Look around and describe the starting scene. For any premise involving social investigation, rumor-gathering, "
@@ -78,7 +79,7 @@ class GameEngine:
         api_keys: dict[str, str | None] | None = None,
         language: str = "English",
         moderator: Moderator | None = None,
-        search_client: "BaseSearchClient | None" = None,
+        search_client: BaseSearchClient | None = None,
     ):
         self._director_model = director_model
         self._agent_model = agent_model

@@ -9,7 +9,9 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
-from db.converters import knowledge as conv_knowledge, npc as conv_npc, world as conv_world
+from db.converters import knowledge as conv_knowledge
+from db.converters import npc as conv_npc
+from db.converters import world as conv_world
 from db.converters._common import models_to_rows
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
@@ -31,13 +33,13 @@ GAME_STATE_FIELDS = (
 )
 
 
-def updatable_fields(row: dict) -> dict:
+def updatable_fields(row: dict[str, Any]) -> dict[str, Any]:
     """Return row fields excluding primary/foreign key columns."""
     skip = {_COL_ID, _COL_GAME_STATE_ID}
     return {key: col_val for key, col_val in row.items() if key not in skip}
 
 
-async def replace_rows(session: AsyncSession, table: Any, game_state_id: str, rows: list) -> None:
+async def replace_rows(session: AsyncSession, table: Any, game_state_id: str, rows: list[Any]) -> None:
     """Delete all rows for game_state_id, then bulk-insert replacements."""
     del_stmt = delete(table).where(table.c.game_state_id == game_state_id)
     await session.execute(del_stmt)
@@ -45,7 +47,7 @@ async def replace_rows(session: AsyncSession, table: Any, game_state_id: str, ro
         await session.execute(table.insert(), rows)
 
 
-async def upsert_row(session: AsyncSession, table: Any, row: dict, key: str = _COL_GAME_STATE_ID) -> None:
+async def upsert_row(session: AsyncSession, table: Any, row: dict[str, Any], key: str = _COL_GAME_STATE_ID) -> None:
     """Upsert a single row keyed by *key* (``game_state_id`` for one-to-one tables)."""
     stmt = pg_insert(table).values(**row)
     stmt = stmt.on_conflict_do_update(index_elements=[key], set_=updatable_fields(row))

@@ -12,7 +12,8 @@ import pytest
 
 from engine import game_engine, moderation
 from llm import turn_stream
-from safety import moderator as moderator_mod, result as result_mod
+from safety import moderator as moderator_mod
+from safety import result as result_mod
 from tests import _cast_helpers, _factories, _turn_stream_helpers, director_helpers
 
 GameEngine = game_engine.GameEngine

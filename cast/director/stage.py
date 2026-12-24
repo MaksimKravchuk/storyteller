@@ -7,14 +7,21 @@ The turn cycle is ``Decide → SceneEntry | InSceneTurn → Narrator → Reflect
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
-from cast.director import dialogue as dialogue_mod, events as events_mod, retaliation as retaliation_mod, routing
+from cast.director import dialogue as dialogue_mod
+from cast.director import events as events_mod
+from cast.director import retaliation as retaliation_mod
+from cast.director import routing
 from cast.npc import background_tick, ticker
 from cast.schemas import responses, turn_outputs
-from models import game_state as game_state_mod, scene as scene_mod, scene_action_log
-from timeline import event as event_mod, event_manager as event_manager_mod
+from models import game_state as game_state_mod
+from models import scene as scene_mod
+from models import scene_action_log
+from timeline import event as event_mod
+from timeline import event_manager as event_manager_mod
 
 
 @dataclass

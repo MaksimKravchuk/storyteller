@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid as _uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import allure
 import pytest
@@ -98,8 +98,8 @@ class TestBetaInvites:
     ) -> None:
         # accounts.email is non-unique by schema; pick the newest deterministically.
         # Explicit created_at avoids same-transaction func.now() ambiguity.
-        older_ts = datetime(2025, 1, 1, tzinfo=timezone.utc)
-        newer_ts = datetime(2025, 6, 1, tzinfo=timezone.utc)
+        older_ts = datetime(2025, 1, 1, tzinfo=UTC)
+        newer_ts = datetime(2025, 6, 1, tzinfo=UTC)
         await create_account(async_session, "dup@example.com", created_at=older_ts)
         newer = await create_account(async_session, "dup@example.com", created_at=newer_ts)
         store = BetaInviteStore(async_session)

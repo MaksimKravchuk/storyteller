@@ -77,7 +77,7 @@ def assign_defend_goals_from_aggression(
         npc.tactical_goal = Goal(
             scope=GoalScope.TACTICAL,
             kind=GoalKind.DEFEND,
-            description="React to the player's hostile action: {0}".format(player_action),
+            description=f"React to the player's hostile action: {player_action}",
             target_uuid=player_uuid,
             created_on_turn=current_turn,
         )
@@ -96,7 +96,7 @@ def _build_tactical_promotion(npc: NPCCard, current_turn: int) -> Goal | None:
     return Goal(
         scope=GoalScope.TACTICAL,
         kind=tactical_kind,
-        description="On-sight engagement of life-tier target: {0}".format(life.description),
+        description=f"On-sight engagement of life-tier target: {life.description}",
         target_uuid=life.target_uuid,
         created_on_turn=current_turn,
     )
@@ -133,7 +133,7 @@ def _expiry_reason(goal: Goal, game_state: GameState, current_turn: int, ttl: in
     Target leaving the scene is deliberately not a trigger, so the NPC can chase.
     """
     if goal.created_on_turn is not None and current_turn - goal.created_on_turn >= ttl:
-        return "tactical TTL expired ({0} turns)".format(ttl)
+        return f"tactical TTL expired ({ttl} turns)"
     if not goal.target_uuid:
         return None
     target = game_state.npcs.get(goal.target_uuid)
@@ -204,4 +204,4 @@ def maybe_complete_social_goal(actor: NPCCard, game_state: GameState) -> None:
         target = _living_befriend_target(goal, game_state)
         if goal is not None and target is not None and _is_befriend_satisfied(actor, target):
             goal.status = GoalStatus.COMPLETED
-            goal.record_progress("relationship reached friend threshold with {0}".format(target.name))
+            goal.record_progress(f"relationship reached friend threshold with {target.name}")

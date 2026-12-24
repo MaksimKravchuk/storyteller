@@ -8,10 +8,10 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast.scene import place as scene_place, residents as place_residents
+from cast.scene import place as scene_place
+from cast.scene import residents as place_residents
 from models.location import Location
 from tests.director_helpers import GameState, KnowledgeGraph, NPCCard, Scene, SceneNPC, make_setting, make_uuid
-
 
 pytestmark = [allure.epic("Scene & Exploration"), allure.feature("Scene places")]
 
@@ -32,7 +32,7 @@ def _state(game_time: str = "afternoon") -> GameState:
 
 def _resident(gs: GameState, name: str, occupation: str, location_id: UUID = _LANDING, **fields: Any) -> NPCCard:
     npc = NPCCard(name=name, occupation=occupation, location_id=location_id, **fields)
-    npc.uuid = make_uuid("scene-place-{0}".format(name))
+    npc.uuid = make_uuid(f"scene-place-{name}")
     gs.npcs[npc.uuid] = npc
     gs.locations[location_id].add_npc(npc.uuid)
     return npc
@@ -218,7 +218,7 @@ class TestPresentResidents:
     @allure.title("People the player has met come first and the seated list is capped at five")
     def test_met_first_and_capped(self) -> None:
         gs = _state()
-        strangers = [_resident(gs, "Stranger{0}".format(idx), "fisher") for idx in range(5)]
+        strangers = [_resident(gs, f"Stranger{idx}", "fisher") for idx in range(5)]
         introduced = _resident(gs, "Eira", "net-mender")
         talked_to = _resident(gs, "Ulf", "fisher", conversation_history=[{"player": "hi", "npc": "hello"}])
         gs.player.known_npcs.add(introduced.uuid)
@@ -269,24 +269,24 @@ class TestFormatKnownPlaces:
 
         text = scene_place.format_known_places(gs)
 
-        landing_line = "- id {0}: Landing (the player is here now) | people here now: {1}".format(
+        landing_line = "- id {}: Landing (the player is here now) | people here now: {}".format(
             scene_place.place_key(_LANDING),
             "Ulf (fisher); a woman mending nets",
         )
-        assert text.splitlines() == [landing_line, "- id {0}: Hall".format(scene_place.place_key(hall.uuid))]
+        assert text.splitlines() == [landing_line, f"- id {scene_place.place_key(hall.uuid)}: Hall"]
         assert "Eira" not in text
 
     @allure.title("Only the most recent places are listed, but the player's current place always is")
     def test_cap_keeps_current_place(self) -> None:
         gs = _state()
         for idx in range(25):
-            extra = Location(name="Place {0}".format(idx))
+            extra = Location(name=f"Place {idx}")
             gs.locations[extra.uuid] = extra
 
         lines = scene_place.format_known_places(gs).splitlines()
 
         assert len(lines) == 21
-        assert lines[0].startswith("- id {0}: Landing".format(scene_place.place_key(_LANDING)))
+        assert lines[0].startswith(f"- id {scene_place.place_key(_LANDING)}: Landing")
         assert lines[1].endswith(": Place 5")
         assert lines[-1].endswith(": Place 24")
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid as _uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import allure
 import pytest
@@ -91,7 +91,7 @@ class TestPosterStore:
         player_id, session_id, _ = saved_story
         posters = repo.web_games.posters
         await posters.save_playbill(session_id, _playbill())
-        hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+        hour_ago = datetime.now(UTC) - timedelta(hours=1)
 
         assert await posters.painted_since(player_id, hour_ago) == 0
         await posters.save_image(session_id, _IMAGE)
@@ -104,9 +104,9 @@ class TestPosterStore:
         posters = repo.web_games.posters
         await posters.save_playbill(session_id, _playbill())
         await posters.save_image(session_id, _IMAGE)
-        hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
+        hour_ago = datetime.now(UTC) - timedelta(hours=1)
 
-        assert await posters.painted_since(player_id, datetime.now(timezone.utc) + timedelta(hours=1)) == 0
+        assert await posters.painted_since(player_id, datetime.now(UTC) + timedelta(hours=1)) == 0
         assert await posters.painted_since(str(_uuid.uuid4()), hour_ago) == 0
 
     @allure.story("Library")

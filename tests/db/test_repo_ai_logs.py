@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import allure
 import pytest
@@ -68,7 +68,7 @@ class TestGet:
 
     @allure.title("get(limit=N) truncates results while preserving created_at order")
     async def test_limit_truncates(self, repo: GameRepository, test_session_id: str) -> None:
-        batch = [_entry(test_session_id, agent="agent-{0}".format(idx), seq=idx) for idx in range(5)]
+        batch = [_entry(test_session_id, agent=f"agent-{idx}", seq=idx) for idx in range(5)]
         await repo.ai_logs.save(batch, turn_number=3)
 
         limited = await repo.ai_logs.get(test_session_id, turn_number=3, limit=2)
@@ -86,8 +86,8 @@ class TestTurnCount:
 
         count = await repo.ai_logs.turn_count_for_user(
             player_id,
-            start_at=datetime(2000, 1, 1, tzinfo=timezone.utc),
-            end_at=datetime(2100, 1, 1, tzinfo=timezone.utc),
+            start_at=datetime(2000, 1, 1, tzinfo=UTC),
+            end_at=datetime(2100, 1, 1, tzinfo=UTC),
         )
 
         assert count == 2

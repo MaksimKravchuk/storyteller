@@ -32,7 +32,7 @@ class WorldReactor(BasePerformer):
         self._react_template = prompts.react
         self.set_context(language=language)
 
-    async def act(self, input_data: Any, context: dict) -> WorldEffect:
+    async def act(self, input_data: Any, context: dict[str, Any]) -> WorldEffect:
         """Resolve ``player_action`` against the object named ``input_data``; ``context`` needs ``game_state``."""
         game_state = context["game_state"]
         self.set_context(setting_summary=game_state.setting.summary[:_SETTING_SUMMARY_MAX])

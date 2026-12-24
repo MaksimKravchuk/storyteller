@@ -21,7 +21,6 @@ from knowledge.node import KnowledgeScope, KnowledgeSource
 from models.setting import Setting
 from research.search import WikipediaClient, WikipediaSearchClient
 
-
 pytestmark = [allure.epic("World Setup"), allure.feature("Data Miner"), pytest.mark.asyncio]
 
 _SEND_JSON = "_send_json"

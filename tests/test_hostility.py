@@ -8,7 +8,6 @@ import pytest
 from cast.npc import dice, hostility
 from models.npc_card import NPCCard
 
-
 pytestmark = [allure.epic("NPC behavior"), allure.feature("Hostility escalation")]
 
 
@@ -86,7 +85,7 @@ class TestBumpHostility:
             hostility.bump_hostility(
                 guard,
                 turn=turn,
-                player_action="attack {0}".format(turn),
+                player_action=f"attack {turn}",
                 severity=hostility.SEVERITY_LOW,
             )
         assert len(guard.recent_hostile_actions) == 3

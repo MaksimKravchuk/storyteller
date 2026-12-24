@@ -15,9 +15,9 @@ from uuid import uuid4
 import allure
 import pytest
 
+from cast.performers.world_chronicler import WorldChronicler
 from cast.schemas.chronicler_response import ChroniclerResponse
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
-from cast.performers.world_chronicler import WorldChronicler
 from models.world_state import WorldThread
 from tests import director_helpers
 from tests.e2e._real_llm import real_llm_for
@@ -106,16 +106,14 @@ class TestWorldChroniclerRealModel:
         known_uuids = {thread.uuid for thread in game_state.world_state.threads}
         for update in response.thread_updates:
             assert update.thread_uuid in known_uuids, (
-                "Chronicler emitted a thread_update referencing unknown UUID {0}; known UUIDs were {1}".format(
-                    update.thread_uuid, sorted(known_uuids)
-                )
+                f"Chronicler emitted a thread_update referencing unknown UUID {update.thread_uuid}; "
+                f"known UUIDs were {sorted(known_uuids)}"
             )
         # If the Chronicler did weigh in on this thread, the senate
         # thread is the most plausible target — soft assertion only:
         # log it for diagnostics, do not fail on a quiet response.
         if response.thread_updates:
             assert any(update.thread_uuid == senate_thread.uuid for update in response.thread_updates), (
-                "Chronicler updated some thread but not the obviously-relevant senate thread {0}; updates: {1}".format(
-                    senate_thread.uuid, response.thread_updates
-                )
+                f"Chronicler updated some thread but not the obviously-relevant senate thread {senate_thread.uuid}; "
+                f"updates: {response.thread_updates}"
             )

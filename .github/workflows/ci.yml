@@ -51,16 +51,13 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync --frozen --extra dev
+        run: uv sync --frozen --group dev
 
       - name: Ruff lint
         run: uv run ruff check .
 
       - name: Ruff format
         run: uv run ruff format --check .
-
-      - name: Flake8 / wemake
-        run: uv run flake8 .
 
   test:
     runs-on: ubuntu-latest
@@ -80,7 +77,7 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync --frozen --extra dev --extra openai --extra anthropic
+        run: uv sync --frozen --group dev --extra openai --extra anthropic
 
       - name: Run unit tests with coverage and Allure
         run: |
@@ -115,7 +112,7 @@ jobs:
           create-new-comment: false
 
       - name: Run type checking
-        run: uv run mypy .
+        run: uv run basedpyright
 
   mutation:
     runs-on: ubuntu-latest
@@ -181,7 +178,7 @@ jobs:
 
       - name: Install dependencies
         if: steps.scope.outputs.in_scope == 'true'
-        run: uv sync --frozen --extra dev --extra openai --extra anthropic
+        run: uv sync --frozen --group dev --extra openai --extra anthropic
 
       - name: Run mutmut on full mutation scope
         if: steps.scope.outputs.in_scope == 'true'

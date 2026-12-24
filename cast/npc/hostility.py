@@ -11,9 +11,10 @@ from __future__ import annotations
 import types
 from uuid import UUID
 
+from loguru import logger
+
 from cast.npc.common import resolve_target_uuids
 from llm.turn_event_logger import record_turn_event
-from loguru import logger
 from models.game_state import GameState
 from models.npc_card import NPCCard
 
@@ -117,7 +118,7 @@ def bump_hostility(
 def format_hostile_actions_summary(actions: list[dict[str, str]]) -> str:
     """Render recent hostile actions as a bullet list for prompts ("" when empty)."""
     return "\n".join(
-        "- Turn {0} ({1}): {2}".format(
+        "- Turn {} ({}): {}".format(
             entry.get("turn", "?"),
             entry.get("severity", SEVERITY_LOW),
             entry.get("action", ""),

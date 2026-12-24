@@ -6,16 +6,24 @@ Both project player-facing ``GameState`` fields into the stable DTOs on ``GameSn
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Mapping
 
+from interfaces.web.view_schemas import (
+    CharacterInfo,
+    FactSource,
+    KnownNPC,
+    LocationNode,
+    MapView,
+    RememberedFact,
+    ScenePerson,
+    WorldClock,
+    WorldView,
+)
 from knowledge.node import KnowledgeNode, KnowledgeSource
 from models.game_state import GameState
 from models.location import Location
 from models.scene import SceneNPC
-
-from interfaces.web.view_schemas import CharacterInfo, FactSource, KnownNPC, RememberedFact
-from interfaces.web.view_schemas import LocationNode, MapView, ScenePerson, WorldClock, WorldView
 
 # Explicit enum -> wire mapping: a new ``KnowledgeSource`` member fails with a ``KeyError`` here
 # instead of a pydantic validation error far from the cause.

@@ -85,7 +85,7 @@ class PlayerGesture(BaseModel):
     entity_id: str = Field(min_length=1)
 
     @model_validator(mode="after")
-    def _check_intent_kind(self) -> "PlayerGesture":
+    def _check_intent_kind(self) -> PlayerGesture:
         if (self.intent, self.entity_kind) not in _ALLOWED_GESTURE_PAIRS:
             raise ValueError(f"intent '{self.intent}' is not valid for entity_kind '{self.entity_kind}'")
         return self
@@ -102,7 +102,7 @@ class ActionRequest(BaseModel):
     gesture: PlayerGesture | None = None
 
     @model_validator(mode="after")
-    def _check_exactly_one(self) -> "ActionRequest":
+    def _check_exactly_one(self) -> ActionRequest:
         if (self.action is None) == (self.gesture is None):
             raise ValueError("provide exactly one of 'action' or 'gesture'")
         if self.action is not None and not self.action.strip():

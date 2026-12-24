@@ -71,7 +71,7 @@ pure functions only: no session, no SQL, no I/O. Saving and loading belong to
   `tests/db/test_repo_loader.py` check told-by and actor-root edges survive
   reload.
 - Do not repeat a column-name literal across converters; add it to the
-  module's field tuple (WPS flags overused string literals).
+  module's field tuple.
 
 # Related
 

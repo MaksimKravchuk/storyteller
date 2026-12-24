@@ -13,7 +13,7 @@ UUID through every fake.
 from __future__ import annotations
 
 import hashlib
-from functools import lru_cache
+from functools import cache
 from uuid import UUID
 
 # Number of bytes a v4 UUID consumes from the SHA-1 digest. Pulled out
@@ -22,7 +22,7 @@ from uuid import UUID
 _UUID_BYTES = 16
 
 
-@lru_cache(maxsize=None)
+@cache
 def make_uuid(label: str) -> UUID:
     """Return a deterministic ``UUID4`` derived from *label*.
 

@@ -31,50 +31,27 @@ def _format_threads(threads: list[WorldThread]) -> str:
     if not open_threads:
         return _EMPTY_THREADS_PLACEHOLDER
     lines = [
-        "{0}. [{1}] {2} — uuid={3}".format(
-            idx + 1,
-            thread.category,
-            thread.description,
-            thread.uuid,
-        )
+        f"{idx + 1}. [{thread.category}] {thread.description} — uuid={thread.uuid}"
         for idx, thread in enumerate(open_threads)
     ]
     return "\n".join(lines)
 
 
-def _structural_turn_lines(turn: TurnOutputs) -> list[str]:
-    """Scene / new-NPC / dialogue bullets — the 'what the player did' half."""
-    lines: list[str] = []
-    if turn.scene is not None:
-        preview = turn.scene.description[:_TURN_SUMMARY_LIMIT]
-        lines.append("Scene built: {0}".format(preview))
-    if turn.new_npcs:
-        lines.append("New NPCs: {0}".format(", ".join(turn.new_npcs)))
-    for entry in turn.dialogue:
-        lines.append("Dialogue — {0}: {1}".format(entry.npc_name, entry.response))
-    return lines
-
-
-def _background_turn_lines(turn: TurnOutputs) -> list[str]:
-    """Items, NPC turns, departures, events, wait — the 'what else happened' half."""
-    lines: list[str] = []
-    for item_line in turn.item_examination:
-        lines.append("Item examined: {0}".format(item_line))
-    for npc_turn_entry in turn.npc_turns:
-        lines.append("NPC {0}: {1}".format(npc_turn_entry.npc_name, npc_turn_entry.action))
-    for departure_line in turn.npc_departures:
-        lines.append("NPC departs: {0}".format(departure_line))
-    for event_line in turn.completed_events:
-        lines.append("Event resolved: {0}".format(event_line))
-    if turn.wait:
-        lines.append("Player waited ({0})".format(turn.wait_reason or "voluntary"))
-    return lines
-
-
 def _summarize_turn(turn: TurnOutputs) -> str:
     """Flatten the typed turn into a few-line text dump."""
-    lines = _structural_turn_lines(turn) + _background_turn_lines(turn)
-    return "\n".join(lines) if lines else _EMPTY_TURN_PLACEHOLDER
+    lines: list[str] = []
+    if turn.scene is not None:
+        lines.append(f"Scene built: {turn.scene.description[:_TURN_SUMMARY_LIMIT]}")
+    if turn.new_npcs:
+        lines.append(f"New NPCs: {', '.join(turn.new_npcs)}")
+    lines += [f"Dialogue — {entry.npc_name}: {entry.response}" for entry in turn.dialogue]
+    lines += [f"Item examined: {item}" for item in turn.item_examination]
+    lines += [f"NPC {entry.npc_name}: {entry.action}" for entry in turn.npc_turns]
+    lines += [f"NPC departs: {departure}" for departure in turn.npc_departures]
+    lines += [f"Event resolved: {event}" for event in turn.completed_events]
+    if turn.wait:
+        lines.append(f"Player waited ({turn.wait_reason or 'voluntary'})")
+    return "\n".join(lines) or _EMPTY_TURN_PLACEHOLDER
 
 
 class WorldChronicler(BasePerformer):
@@ -89,7 +66,7 @@ class WorldChronicler(BasePerformer):
         self._advance_template = prompts.advance
         self.set_context(language=language)
 
-    async def act(self, input_data: TurnOutputs, context: dict) -> ChroniclerResponse:
+    async def act(self, input_data: TurnOutputs, context: dict[str, Any]) -> ChroniclerResponse:
         """Produce a conservative set of world updates from this turn's outputs.
 
         ``context`` must contain ``game_state``. Failures propagate; the caller treats them as silence.

@@ -10,12 +10,15 @@ import allure
 import pytest
 
 from db.repo_loader import _hydrate_scene_action_log
-from knowledge import graph as graph_mod, memory as memory_mod, node as node_mod, query as query_mod
+from knowledge import graph as graph_mod
+from knowledge import memory as memory_mod
+from knowledge import node as node_mod
+from knowledge import query as query_mod
 from llm.message import LLMResponse
-from models import game_state as game_state_mod, scene_action_log as action_log_mod
+from models import game_state as game_state_mod
+from models import scene_action_log as action_log_mod
 from tests._memory_helpers import make_memory_manager
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("Memory & Persistence")]
 

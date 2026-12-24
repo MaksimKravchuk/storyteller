@@ -7,7 +7,7 @@ The playbill is a deterministic (no-LLM) projection of the post-prologue ``GameS
 from __future__ import annotations
 
 import re
-from typing import Mapping
+from collections.abc import Mapping
 
 from loguru import logger
 from pydantic import ValidationError
@@ -44,7 +44,7 @@ def tagline_from_opening(opening: str) -> str:
     if len(first_sentence) <= _TAGLINE_MAX_CHARS:
         return first_sentence
     clipped = first_sentence[:_TAGLINE_MAX_CHARS].rsplit(" ", 1)[0]
-    return "{0}…".format(clipped.rstrip(_TRAILING_PUNCTUATION))
+    return f"{clipped.rstrip(_TRAILING_PUNCTUATION)}…"
 
 
 def _billed_hero(name: str) -> str | None:

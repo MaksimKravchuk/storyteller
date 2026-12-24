@@ -21,11 +21,11 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.performers.actor import Actor, _SALVAGE_NARRATION_MAX
+from cast.performers.actor import _SALVAGE_NARRATION_MAX, Actor
 from cast.schemas.actor_reply import ActorEnvelope, ActorReply
-from llm.base_client import LLMJSONError
 from knowledge.graph import KnowledgeGraph
 from knowledge.query import KnowledgeQueryEngine
+from llm.base_client import LLMJSONError
 from llm.message import LLMResponse
 from models.npc_card import NPCCard
 
@@ -59,7 +59,7 @@ class TestActorActNPCTurnMode:
 
     @allure.title("is_npc_turn context flag routes through _send with the action-mode system prompt")
     async def test_npc_turn_uses_action_mode_prompt(self):
-        actor, npc = _make_actor()
+        actor, _npc = _make_actor()
         stub_raw = '{"action": "Brutus grips the pugio.", "type": "IDLE", "target": null}'
         actor._send = AsyncMock(return_value=stub_raw)  # type: ignore[method-assign]
 
@@ -71,7 +71,7 @@ class TestActorActNPCTurnMode:
 
     @allure.title("Action-mode call bypasses the envelope path and does not touch conversation state")
     async def test_npc_turn_skips_envelope_and_conversation(self):
-        actor, npc = _make_actor()
+        actor, _npc = _make_actor()
         stub_raw = '{"action": "watches the merchant", "type": "IDLE", "target": null}'
         actor._send = AsyncMock(return_value=stub_raw)  # type: ignore[method-assign]
         envelope_guard = AsyncMock(side_effect=AssertionError("_send_json must not run in NPC-turn mode"))

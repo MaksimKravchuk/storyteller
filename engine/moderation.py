@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 from llm import turn_stream
 from safety.moderator import Moderator, SafetyRejectedError

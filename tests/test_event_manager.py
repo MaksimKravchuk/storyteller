@@ -12,7 +12,6 @@ from timeline.event import EventEffect, EventStatus, GameEvent
 from timeline.event_manager import EventManager
 from timeline.time_costs import BASE_ACTION_COSTS, resolve_time_cost
 
-
 pytestmark = [allure.epic("Game Timeline")]
 
 

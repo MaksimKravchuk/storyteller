@@ -6,6 +6,8 @@ import asyncio
 from typing import Any, NamedTuple
 from uuid import UUID
 
+from cast.director.dialogue_helpers import actor_reply_entry, combat_status_hint
+from cast.npc import common as npc_common
 from cast.npc.dice import (
     ContestRoll,
     ContestType,
@@ -13,8 +15,6 @@ from cast.npc.dice import (
     contest_roll_to_dict,
     roll_aggression,
 )
-from cast.npc import common as npc_common
-from cast.director.dialogue_helpers import actor_reply_entry, combat_status_hint
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
 
@@ -132,17 +132,10 @@ def _build_retaliation_work(
 def _format_retaliation_input(npc_name: str, contest_roll: ContestRoll) -> str:
     """Build the Actor prompt text for an NPC retaliation."""
     return (
-        "{0} retaliates against the player!\n\n"
-        "[DICE ROLL: player {1} vs "
-        "NPC {2}+{3}]\n"
-        "OUTCOME: {4}\n"
+        f"{npc_name} retaliates against the player!\n\n"
+        f"[DICE ROLL: player {contest_roll.actor_roll} vs "
+        f"NPC {contest_roll.target_roll}+{contest_roll.target_bonus}]\n"
+        f"OUTCOME: {contest_roll.description}\n"
         "You MUST narrate this outcome. The NPC attacks FIRST — "
-        "they are the aggressor now. Do NOT override the dice result.{5}"
-    ).format(
-        npc_name,
-        contest_roll.actor_roll,
-        contest_roll.target_roll,
-        contest_roll.target_bonus,
-        contest_roll.description,
-        combat_status_hint(contest_roll.outcome),
+        f"they are the aggressor now. Do NOT override the dice result.{combat_status_hint(contest_roll.outcome)}"
     )

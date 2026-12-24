@@ -138,7 +138,4 @@ def _inside_other_alias(pair: OwnedForm, full_aliases: list[OwnedForm]) -> bool:
 def _contains_run(haystack: TokenForm, needle: TokenForm) -> bool:
     """Return whether ``needle`` occurs as a contiguous run inside ``haystack``."""
     width = len(needle)
-    for start in range(len(haystack) - width + 1):
-        if haystack[start : start + width] == needle:
-            return True
-    return False
+    return any(haystack[start : start + width] == needle for start in range(len(haystack) - width + 1))

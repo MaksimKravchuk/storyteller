@@ -88,10 +88,7 @@ def _hearsay_recipient_ids(graph: KnowledgeGraph, hearsay_id: UUID) -> list[obje
 def concept_tag_matches(tags: list[str], target: str, threshold: float) -> bool:
     """Return True if any of *tags* is case-insensitively similar enough to *target*."""
     folded_target = target.casefold()
-    for tag in tags:
-        if SequenceMatcher(a=tag.casefold(), b=folded_target).ratio() >= threshold:
-            return True
-    return False
+    return any(SequenceMatcher(a=tag.casefold(), b=folded_target).ratio() >= threshold for tag in tags)
 
 
 def append_personal_memories(
@@ -101,9 +98,7 @@ def append_personal_memories(
 ) -> None:
     """Append *npc_id*'s personal-experience nodes that aren't already in the result list."""
     existing_ids = {node.uuid for node in matching_nodes}
-    for memory in graph.personal_memories_for(npc_id):
-        if memory.uuid not in existing_ids:
-            matching_nodes.append(memory)
+    matching_nodes.extend(memory for memory in graph.personal_memories_for(npc_id) if memory.uuid not in existing_ids)
 
 
 @dataclass

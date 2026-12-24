@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, TypeVar
 from uuid import UUID
 
 from loguru import logger
 
 from cast import _reliability_metrics as reliability_metrics
 from cast.performers import narrator_labels
-from cast.scene import player_context, visible_entities
 from cast.performers.base import BasePerformer
-from llm import turn_stream
+from cast.scene import player_context, visible_entities
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
+from llm import turn_stream
 from prompts.narrator_prompts import get_narrator_prompts
 
 if TYPE_CHECKING:
@@ -117,9 +118,7 @@ def _append_prior_damage_parts(
     location = _resolve_current_location(game_state)
     if location is None or not location.object_states:
         return
-    damage_lines = [
-        "- {0}: {1}".format(object_key, state) for object_key, state in sorted(location.object_states.items())
-    ]
+    damage_lines = [f"- {object_key}: {state}" for object_key, state in sorted(location.object_states.items())]
     raw_parts.append(labels.prior_damage.format("\n".join(damage_lines)))
 
 
@@ -159,7 +158,7 @@ class Narrator(BasePerformer):
         self._narrate_template = prompts.narrate
         self._labels = narrator_labels.get_narrator_labels(language)
 
-    async def act(self, input_data: TurnOutputs, context: dict) -> str:
+    async def act(self, input_data: TurnOutputs, context: dict[str, Any]) -> str:
         """Transform :class:`TurnOutputs` into a single narrated text string.
 
         ``context`` must contain ``player_action`` and ``game_state``.
@@ -246,7 +245,7 @@ class Narrator(BasePerformer):
             raw_parts.append(labels.meanwhile.format(actor_label, npc_turn.action))
         raw_parts.extend(labels.someone_departs.format(line) for line in input_data.npc_departures)
 
-    def _format_history(self, scene_history: list[dict]) -> str:
+    def _format_history(self, scene_history: list[dict[str, Any]]) -> str:
         """Keep the Director's bounded summaries intact, including outcomes at the end of a turn."""
         lines = [
             self._labels.scene_history_player_line.format(
@@ -272,7 +271,7 @@ class Narrator(BasePerformer):
 
     def _build_narration_kwargs(
         self,
-        context: dict,
+        context: dict[str, Any],
         raw_material: str,
         is_new_scene: bool,
         input_data: TurnOutputs,
@@ -291,7 +290,7 @@ class Narrator(BasePerformer):
             bullets = narrator_labels.format_wait_context_bullets(input_data.wait_context, self._labels)
             if bullets:
                 kwargs[_KEY_WAIT_CONTEXT_LINES] = "\n".join(bullets)
-                kwargs[_KEY_HOURS_WAITED] = "{0:.1f}".format(input_data.wait_context.hours_waited)
+                kwargs[_KEY_HOURS_WAITED] = f"{input_data.wait_context.hours_waited:.1f}"
         if input_data.intent:
             kwargs[_KEY_TURN_INTENT] = input_data.intent
         return kwargs

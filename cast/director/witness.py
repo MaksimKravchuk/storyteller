@@ -14,8 +14,9 @@ INTERACT witnesses, and :func:`record_anachronism_encounter`.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from cast.npc import common as npc_common
@@ -27,11 +28,14 @@ from cast.schemas.witness import (
     WITNESS_MOOD_THREATENED,
     WitnessedAggression,
 )
-from knowledge import memory_slots as slots_mod, node as node_mod, salience as salience_presets
+from knowledge import memory_slots as slots_mod
+from knowledge import node as node_mod
+from knowledge import salience as salience_presets
 from knowledge.memory import MemoryEvent, MemoryEventResult, MemoryManager, record_player_learned_fact
 
 if TYPE_CHECKING:
-    from cast.schemas import responses as response_schemas, turn_outputs
+    from cast.schemas import responses as response_schemas
+    from cast.schemas import turn_outputs
     from models.game_state import GameState
 
 WorkItem = tuple[Any, Any, str, Any]
@@ -65,7 +69,7 @@ def _format_witness_description(player_action: str, delta_text: str) -> str:
     action = (player_action or "").strip()
     delta = (delta_text or "").strip()
     if action and delta:
-        return "{0}. {1}".format(action.rstrip("."), delta)
+        return "{}. {}".format(action.rstrip("."), delta)
     return action or delta
 
 
@@ -76,7 +80,7 @@ def build_npc_attack_witness(
 ) -> WitnessedAggression:
     """Build a :class:`WitnessedAggression` for a physical attack on a scene NPC."""
     action = (player_action or "").strip() or "attacked"
-    description = "{0} attacked {1}.".format(action.rstrip("."), target_name) if target_name else action
+    description = "{} attacked {}.".format(action.rstrip("."), target_name) if target_name else action
     return WitnessedAggression(
         kind=WITNESS_KIND_NPC_ATTACK,
         target=target_name,
@@ -220,7 +224,7 @@ def _render_reply(entry: DialogueEntry) -> str:
     """Render a single dialogue entry as ``"<name> replied: <text>"``."""
     speaker = entry.get("npc_name", "")
     reply = entry.get("response", "")
-    return "{0} replied: {1}".format(speaker, reply)
+    return f"{speaker} replied: {reply}"
 
 
 def format_overheard_text(
@@ -234,11 +238,7 @@ def format_overheard_text(
     """
     targeted_names = ", ".join(wi[0].name for wi in work_items) or "someone"
     responses = " ".join(_render_reply(entry) for entry in dialogue_entries)
-    return '[overheard] You overheard the player tell {0}: "{1}". {2}'.format(
-        targeted_names,
-        player_action,
-        responses,
-    ).strip()
+    return f'[overheard] You overheard the player tell {targeted_names}: "{player_action}". {responses}'.strip()
 
 
 def broadcast_cowitness_memories(

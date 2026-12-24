@@ -168,7 +168,7 @@ class TestEdgeTypeRoundTrip:
         kg.add_node(root)
         edge_targets: dict[UUID, EdgeType] = {}
         for edge_type in EdgeType:
-            leaf = KnowledgeNode(text="leaf-{0}".format(edge_type.value))
+            leaf = KnowledgeNode(text=f"leaf-{edge_type.value}")
             kg.add_node(leaf)
             kg.add_edge(root.uuid, leaf.uuid, edge_type)
             edge_targets[leaf.uuid] = edge_type

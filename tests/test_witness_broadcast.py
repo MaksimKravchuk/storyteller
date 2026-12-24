@@ -23,15 +23,18 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.npc import common as npc_common, dice as npc_dice, turn as npc_turn_mod
 from cast.director.witness import build_npc_attack_witness, build_object_smash_witness, bump_guard_moods
+from cast.npc import common as npc_common
+from cast.npc import dice as npc_dice
+from cast.npc import turn as npc_turn_mod
+from cast.schemas import turn_outputs as to_mod
+from cast.schemas import world_effect
 from cast.schemas.witness import (
     WITNESS_KIND_NPC_ATTACK,
     WITNESS_KIND_OBJECT_SMASH,
     WITNESS_MOOD_THREATENED,
     WitnessedAggression,
 )
-from cast.schemas import turn_outputs as to_mod, world_effect
 from models.scene import SceneNPC
 from tests._cast_helpers import assert_markers, memory_manager_with_stub_llm, run_turn, stub_world_reactor
 from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid, route_plan, setup_npc

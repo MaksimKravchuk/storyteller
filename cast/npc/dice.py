@@ -13,7 +13,6 @@ from uuid import UUID
 
 from llm.turn_event_logger import record_turn_event
 
-
 _D20 = 20
 
 # Eval-only deterministic-dice seam: production never sets a base, so each roll uses a fresh RNG.
@@ -40,7 +39,7 @@ def seed_task_dice(key: str) -> None:
     base = _dice_seed_base.get()
     if base is None:
         return
-    digest = zlib.crc32("{0}:{1}".format(base, key).encode())
+    digest = zlib.crc32(f"{base}:{key}".encode())
     _task_rng.set(random.Random(digest))
 
 

@@ -59,7 +59,7 @@ def _resolve_named(cfg: Config, model_ids: Sequence[str]) -> list[tuple[ModelCon
         model = resolve_model_config(raw_id.strip())
         api_key = get_api_key_for_provider(model.provider, cfg)
         if not api_key:
-            raise RuntimeError("Missing API key for judge provider: {0}".format(model.provider))
+            raise RuntimeError(f"Missing API key for judge provider: {model.provider}")
         resolved.append((model, api_key))
     if not resolved:
         raise ValueError("At least one judge model is required")
@@ -84,7 +84,7 @@ def resolve_judges(
 
 
 def _speaker_prefix(speaker: str) -> re.Pattern[str]:
-    return re.compile(r"^\s*{0}\s+says(?:\s*\[[^\]]*\])?:\s*".format(re.escape(speaker)), re.IGNORECASE)
+    return re.compile(rf"^\s*{re.escape(speaker)}\s+says(?:\s*\[[^\]]*\])?:\s*", re.IGNORECASE)
 
 
 def speaker_corpus(turn_text: str, speaker: str | None) -> str:
@@ -92,11 +92,7 @@ def speaker_corpus(turn_text: str, speaker: str | None) -> str:
     if speaker is None:
         return turn_text
     prefix = _speaker_prefix(speaker)
-    bodies: list[str] = []
-    for line in turn_text.splitlines():
-        if prefix.match(line):
-            bodies.append(prefix.sub("", line))
-    return "\n".join(bodies)
+    return "\n".join(prefix.sub("", line) for line in turn_text.splitlines() if prefix.match(line))
 
 
 def _normalise(raw_text: str) -> str:
@@ -142,7 +138,7 @@ def parse_vote(
     reasoning = str(payload.get("reasoning") or "").strip()
     if verdict == VERDICT_YES and not quote_matches(quote, allowed_corpus, speaker=speaker):
         verdict = VERDICT_ERROR
-        reasoning = "{0} (quote not verified)".format(reasoning).strip()
+        reasoning = f"{reasoning} (quote not verified)".strip()
     return Vote(model_id=model_id, verdict=verdict, quote=quote, reasoning=reasoning)
 
 
@@ -189,7 +185,7 @@ async def _poll_one(
 
 
 def _missing_speaker_judgment(speaker: str) -> Judgment:
-    reason = "no lines found for speaker: {0}".format(speaker)
+    reason = f"no lines found for speaker: {speaker}"
     vote = Vote(model_id="judge", verdict=VERDICT_ERROR, reasoning=reason)
     return Judgment(verdict=VERDICT_ERROR, votes=(vote,))
 

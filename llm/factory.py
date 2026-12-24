@@ -37,7 +37,7 @@ def _running_loop() -> asyncio.AbstractEventLoop | None:
 def create_llm_client(
     config: ModelConfig,
     api_key: str | None = None,
-) -> "BaseLLMClient":
+) -> BaseLLMClient:
     """Return the process-wide LLM client for ``(config, api_key)``, creating it on first use.
 
     Each SDK client owns an HTTP connection pool, so rebuilding one per turn meant fresh TLS
@@ -54,7 +54,7 @@ def _cached_client(
     config: ModelConfig,
     api_key: str | None,
     loop: asyncio.AbstractEventLoop | None,
-) -> "BaseLLMClient":
+) -> BaseLLMClient:
     """Memoised ``_build_llm_client``; ``loop`` only widens the cache key."""
     return _build_llm_client(config, api_key)
 
@@ -62,7 +62,7 @@ def _cached_client(
 def _build_llm_client(
     config: ModelConfig,
     api_key: str | None = None,
-) -> "BaseLLMClient":
+) -> BaseLLMClient:
     """Create the right LLM client for a given ModelConfig (uncached)."""
     if config.provider == PROVIDER_ANTHROPIC:
         from llm.anthropic_client import AnthropicClient

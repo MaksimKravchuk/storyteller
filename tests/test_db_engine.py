@@ -18,8 +18,7 @@ import pytest
 _stashed_stub = sys.modules.pop("db.engine", None)
 sys.modules.pop("db", None)
 
-from db import engine as _real_engine  # noqa: E402, WPS433
-
+from db import engine as _real_engine  # noqa: E402
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Database engine")]
 

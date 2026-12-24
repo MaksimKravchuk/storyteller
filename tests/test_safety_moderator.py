@@ -17,14 +17,20 @@ from typing import Any, cast
 
 import allure
 import pytest
-from openai import APIConnectionError, types as openai_types
+from openai import APIConnectionError
+from openai import types as openai_types
 
 from config import Config
-
 from safety import (
     heuristic as heuristic_mod,
+)
+from safety import (
     moderator as moderator_mod,
+)
+from safety import (
     openai_provider as openai_provider_mod,
+)
+from safety import (
     result as result_mod,
 )
 

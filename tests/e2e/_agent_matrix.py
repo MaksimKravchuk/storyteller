@@ -19,9 +19,10 @@ rules at the top — a touched ``llm/factory.py`` should always trigger
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from fnmatch import fnmatch
 from types import MappingProxyType
-from typing import Iterable, Literal, Mapping
+from typing import Literal
 
 # The closed set of agent keys. Spelt as a ``Literal`` so callers like
 # ``real_llm_for(agent: AgentKey)`` catch typos at type-check time —
@@ -215,6 +216,6 @@ def selected_test_files(agents: Iterable[str]) -> list[str]:
     unknown = sorted(set(materialised) - set(AGENT_TO_TEST_FILE))
     if unknown:
         raise KeyError(
-            "Unknown agent keys: {0}. Known: {1}".format(unknown, sorted(AGENT_TO_TEST_FILE)),
+            f"Unknown agent keys: {unknown}. Known: {sorted(AGENT_TO_TEST_FILE)}",
         )
     return sorted({AGENT_TO_TEST_FILE[agent] for agent in materialised})

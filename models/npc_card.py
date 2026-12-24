@@ -35,9 +35,9 @@ def _introduced_aliases(name: str, occupation: str) -> list[str]:
     """
     if occupation:
         return [
-            "{0} ({1})".format(name, occupation),
+            f"{name} ({occupation})",
             name,
-            "the {0}".format(occupation),
+            f"the {occupation}",
         ]
     return [name]
 

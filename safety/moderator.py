@@ -111,7 +111,7 @@ async def _score_all(
         return_exceptions=True,
     )
     scored_lists: list[Mapping[ModerationCategory, ModerationSeverity]] = []
-    for provider, outcome in zip(providers, outcomes):
+    for provider, outcome in zip(providers, outcomes, strict=True):
         if isinstance(outcome, BaseException):
             logger.warning(
                 "content_safety.provider_error provider={} error_type={} error={}",
@@ -153,7 +153,7 @@ def _log_flagged(moderation: ModerationResult, direction: ModerationDirection, t
     )
 
 
-def build_moderator(cfg: "Config") -> Moderator | None:
+def build_moderator(cfg: Config) -> Moderator | None:
     """Construct a :class:`Moderator` from config; ``None`` when safety is disabled."""
     if not cfg.safety_enabled:
         return None
@@ -166,11 +166,11 @@ def build_moderator(cfg: "Config") -> Moderator | None:
 _MATURE_CATEGORIES = frozenset((ModerationCategory.VIOLENCE, ModerationCategory.SEXUAL))
 
 
-def _thresholds_from_config(cfg: "Config") -> ModerationThresholds:
+def _thresholds_from_config(cfg: Config) -> ModerationThresholds:
     """Translate the ``safety_threshold_*`` config names into a :class:`ModerationThresholds`."""
     overrides = {
         category.value: _severity_from_name(
-            getattr(cfg, "safety_threshold_{0}".format(category.value)),
+            getattr(cfg, f"safety_threshold_{category.value}"),
             category.value,
         )
         for category in ModerationCategory

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -50,7 +51,7 @@ class BaseSearchClient(ABC):
         """
 
 
-def _to_result(hit: dict) -> SearchResult:
+def _to_result(hit: dict[str, Any]) -> SearchResult:
     return SearchResult(
         title=hit.get(_KEY_TITLE, ""),
         url=hit.get("url", ""),
@@ -153,7 +154,7 @@ class SearXNGSearchClient(BaseSearchClient):
     def __init__(self, base_url: str | None) -> None:
         if not base_url:
             raise ValueError("SearXNG search requires SEARXNG_BASE_URL")
-        self._search_url = "{0}/search".format(base_url.rstrip("/"))
+        self._search_url = "{}/search".format(base_url.rstrip("/"))
 
     async def search(self, query: str, *, max_results: int = 5) -> list[SearchResult]:
         """GET ``query`` from the SearXNG JSON API and map the hits."""

@@ -19,7 +19,9 @@ import allure
 import pytest
 
 from cast.director import retaliation as director_retaliation
-from cast.npc import common as npc_common, dice as npc_dice, hostility
+from cast.npc import common as npc_common
+from cast.npc import dice as npc_dice
+from cast.npc import hostility
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
 from tests._cast_helpers import aggressive_route

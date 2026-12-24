@@ -9,7 +9,6 @@ from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
 
-
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC autonomous goals")]
 
 _MARCUS = make_uuid("npc-marcus")
@@ -108,7 +107,7 @@ class TestGoalModel:
     def test_record_progress_caps_notes(self) -> None:
         goal = _kill_marcus_goal()
         for index in range(20):
-            goal.record_progress("step {0}".format(index))
+            goal.record_progress(f"step {index}")
 
         assert len(goal.progress_notes) == 6
         assert goal.progress_notes[0] == "step 14"

@@ -7,7 +7,8 @@ import pytest
 
 from cast import _reliability_metrics as reliability_metrics
 from cast.schemas.turn_outputs import TurnOutputs
-from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
+from llm import call_logger as call_logger_mod
+from llm import turn_event_logger as turn_event_logger_mod
 from tests._cast_helpers import make_forum_state, make_narrator
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]

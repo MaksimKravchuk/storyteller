@@ -51,18 +51,16 @@ _NPC_LINE_CASES = (
     pytest.param(
         "Appearance is appended after an em-dash so player references like 'guy in helmet' resolve",
         [
-            ("Crassus", _GUARD, "healthy", "{0}, gladius at the hip".format(_CRASSUS_LOOK)),
+            ("Crassus", _GUARD, "healthy", f"{_CRASSUS_LOOK}, gladius at the hip"),
             ("Tertius", "beggar", "healthy", "Gaunt, ragged tunic, dirty cloak"),
         ],
-        "- Crassus, guard — {0}, gladius at the hip\n- Tertius, beggar — Gaunt, ragged tunic, dirty cloak".format(
-            _CRASSUS_LOOK,
-        ),
+        f"- Crassus, guard — {_CRASSUS_LOOK}, gladius at the hip\n- Tertius, beggar — Gaunt, ragged tunic, dirty cloak",
         id="appearance_included_in_line",
     ),
     pytest.param(
         "A wounded NPC with appearance renders as '- Name, occupation (status) — appearance'",
         [("Crassus", _GUARD, "wounded left arm", _CRASSUS_LOOK)],
-        "- Crassus, guard (wounded left arm) — {0}".format(_CRASSUS_LOOK),
+        f"- Crassus, guard (wounded left arm) — {_CRASSUS_LOOK}",
         id="wounded_with_appearance",
     ),
     pytest.param(

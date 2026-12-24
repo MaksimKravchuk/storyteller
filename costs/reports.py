@@ -40,7 +40,7 @@ class _ReportTotals:
     missing_usage: int = 0
     unpriced_calls: int = 0
 
-    def add(self, row_cost: Decimal, row: "_UsageRow", *, unpriced: bool) -> None:
+    def add(self, row_cost: Decimal, row: _UsageRow, *, unpriced: bool) -> None:
         """Accumulate one usage row into the totals."""
         self.cost += row_cost
         self.calls += row.call_count
@@ -76,7 +76,7 @@ class _UsageRow:
     missing_usage_count: int
 
     @classmethod
-    def from_mapping(cls, row: dict[str, Any]) -> "_UsageRow":
+    def from_mapping(cls, row: dict[str, Any]) -> _UsageRow:
         """Build a typed row from the repository aggregate mapping."""
         return cls(
             source=row,
@@ -131,7 +131,7 @@ class _ReportAccumulator:
         self.report_rows.append(row.payload(call_cost.cost_usd, unpriced=unpriced))
 
 
-def build_cost_summary(rows: list, cfg: Config) -> dict[str, Any]:
+def build_cost_summary(rows: list[Any], cfg: Config) -> dict[str, Any]:
     """Build a prompt-free cost summary from usage aggregate rows."""
     accumulator = _ReportAccumulator()
     for row in rows:

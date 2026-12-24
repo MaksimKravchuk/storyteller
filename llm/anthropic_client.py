@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import contextlib
 import types
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from loguru import logger
 
@@ -171,11 +172,11 @@ class AnthropicClient(BaseLLMClient):
         """Raise ``NotImplementedError`` if the model lacks strict outputs or the schema is quarantined."""
         if not self.supports_structured_output:
             raise NotImplementedError(
-                "structured outputs not supported for model={0}".format(self.model),
+                f"structured outputs not supported for model={self.model}",
             )
         if schema_name and schema_name in self._schemas_skip_strict:
             raise NotImplementedError(
-                "schema {0!r} previously rejected as too complex; using prompt fallback".format(schema_name),
+                f"schema {schema_name!r} previously rejected as too complex; using prompt fallback",
             )
 
     async def _send_strict(self, kwargs: dict[str, Any], schema_name: str | None) -> Any:
@@ -197,7 +198,7 @@ class AnthropicClient(BaseLLMClient):
                 schema_name,
             )
             raise NotImplementedError(
-                "schema {0!r} too complex for Anthropic strict mode".format(schema_name),
+                f"schema {schema_name!r} too complex for Anthropic strict mode",
             ) from exc
 
     def _build_request_kwargs(

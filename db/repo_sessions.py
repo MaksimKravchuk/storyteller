@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db import tables as tbl
 
 
-async def _fetch_latest(db_session: AsyncSession, where_clause: Any) -> dict | None:
+async def _fetch_latest(db_session: AsyncSession, where_clause: Any) -> dict[str, Any] | None:
     stmt = (
         select(tbl.sessions)
         .where(where_clause)
@@ -29,7 +29,7 @@ async def _fetch_latest(db_session: AsyncSession, where_clause: Any) -> dict | N
     return dict(row) if row else None
 
 
-async def _insert_row(db_session: AsyncSession, **player_identity: Any) -> dict:
+async def _insert_row(db_session: AsyncSession, **player_identity: Any) -> dict[str, Any]:
     # ``now()`` is the transaction start, so rows inserted in one transaction would tie on
     # ``created_at`` and break the ``ORDER BY created_at DESC`` tiebreak; use the wall clock.
     new_row_values = {
@@ -49,13 +49,13 @@ class SessionStore:
     def __init__(self, db_session: AsyncSession) -> None:
         self._session = db_session
 
-    async def get_latest_web(self, web_player_id: str) -> dict | None:
+    async def get_latest_web(self, web_player_id: str) -> dict[str, Any] | None:
         """Return the most recent non-archived session row for a web player, or None."""
         where_clause = tbl.sessions.c.web_player_id == web_player_id
         not_archived = tbl.sessions.c.archived_at.is_(None)
         return await _fetch_latest(self._session, where_clause & not_archived)
 
-    async def create_web(self, web_player_id: str) -> dict:
+    async def create_web(self, web_player_id: str) -> dict[str, Any]:
         """Insert a fresh session row for a web player and return it."""
         return await _insert_row(self._session, web_player_id=web_player_id)
 

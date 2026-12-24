@@ -50,10 +50,7 @@ def _routine_entry(
     ``append_player_action`` (which always stamps ``player.uuid``).
     """
     is_player = actor_name == "Player"
-    if actor_uuid is None:
-        resolved_uuid = _PLAYER_UUID if is_player else None
-    else:
-        resolved_uuid = actor_uuid
+    resolved_uuid = (_PLAYER_UUID if is_player else None) if actor_uuid is None else actor_uuid
     return SceneActionEntry(
         actor_kind=ActorKind.PLAYER if is_player else ActorKind.NPC,
         actor_uuid=resolved_uuid,

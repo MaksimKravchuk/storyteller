@@ -93,8 +93,7 @@ Before merge, deterministic local checks should pass unless the PR is docs-only 
 ```bash
 uv run ruff check . && \
 uv run ruff format --check . && \
-uv run flake8 . && \
-uv run mypy . && \
+uv run basedpyright && \
 uv run pytest tests/ --ignore=tests/e2e
 ```
 

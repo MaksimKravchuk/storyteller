@@ -33,7 +33,6 @@ from cast.performers.base import _VALIDATION_ERROR_PREVIEW_CHARS, BasePerformer
 from llm.message import LLMResponse, Role
 from prompts.base_template import PromptTemplate
 
-
 pytestmark = [pytest.mark.asyncio, allure.epic("Engine & LLM Infrastructure")]
 
 _SEND_METHOD = "_send"

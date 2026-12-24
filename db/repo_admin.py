@@ -5,14 +5,16 @@ Reliability snapshots piggyback on the ``turn_events.payload`` JSONB column (ADR
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from typing import Any
 
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import repo_admin_helpers as helpers, repo_admin_users, tables as tbl
+from db import repo_admin_helpers as helpers
+from db import repo_admin_users
+from db import tables as tbl
 from db.repo_loader import rows_for_game_state
 
 _COL_ID = "id"
@@ -46,17 +48,17 @@ _RELIABILITY_QUERY = text(
 )
 
 
-async def fetch_events(session: AsyncSession, session_id: str) -> list[dict]:
+async def fetch_events(session: AsyncSession, session_id: str) -> list[dict[str, Any]]:
     """Get all events for a session."""
     return await helpers.joined_rows(session, tbl.game_events, session_id, order_col=tbl.game_events.c.scheduled_at)
 
 
-async def fetch_scenes(session: AsyncSession, session_id: str) -> list[dict]:
+async def fetch_scenes(session: AsyncSession, session_id: str) -> list[dict[str, Any]]:
     """Get all scenes (including historical) for a session."""
     return await helpers.joined_rows(session, tbl.scenes, session_id, order_col=tbl.scenes.c.scene_number)
 
 
-async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
+async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict[str, Any]:
     """Get knowledge graph nodes and edges for a session."""
     gs_col = tbl.game_states.c
     gs_id_stmt = select(gs_col.id).where(gs_col.session_id == session_id)
@@ -68,7 +70,7 @@ async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
     return {"nodes": nodes, "edges": edges}
 
 
-async def fetch_session_models(session: AsyncSession, session_id: str) -> list[dict]:
+async def fetch_session_models(session: AsyncSession, session_id: str) -> list[dict[str, Any]]:
     """Return distinct ``(agent_name, model, calls)`` rows actually dispatched for a session."""
     call_count = func.count().label("calls")
     stmt = (
@@ -95,7 +97,7 @@ def _delta_for_window(window: str) -> timedelta:
 
 def _window_start(window: str) -> datetime:
     """Return the UTC start timestamp for the given window key."""
-    return datetime.now(tz=timezone.utc) - _delta_for_window(window)
+    return datetime.now(tz=UTC) - _delta_for_window(window)
 
 
 def _to_row(mapping: Any) -> dict[str, object]:
@@ -132,7 +134,7 @@ class AdminQueries:
         *,
         web_player_id: str | None = None,
         search: str | None = None,
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """List sessions with basic game info, optionally filtered by player identity."""
         stmt = (
             select(
@@ -155,7 +157,7 @@ class AdminQueries:
         sessions_query = await self.session.execute(stmt)
         return list(map(dict, sessions_query.mappings()))
 
-    async def get_session_detail(self, session_id: str) -> dict | None:
+    async def get_session_detail(self, session_id: str) -> dict[str, Any] | None:
         """Get full session detail for admin view."""
         stmt = (
             select(
@@ -188,7 +190,7 @@ class AdminQueries:
         await helpers.populate_detail(self.session, detail, gs_mapping[_COL_ID])
         return detail
 
-    async def get_conversation_log(self, session_id: str) -> list[dict]:
+    async def get_conversation_log(self, session_id: str) -> list[dict[str, Any]]:
         """Get conversation log for a session."""
         log_query = await self.session.execute(
             select(tbl.game_states.c.conversation_log).where(tbl.game_states.c.session_id == session_id),
@@ -196,14 +198,14 @@ class AdminQueries:
         row = log_query.scalar()
         return row if row else []
 
-    async def get_npcs(self, session_id: str) -> list[dict]:
+    async def get_npcs(self, session_id: str) -> list[dict[str, Any]]:
         """Get all NPCs for a session."""
         return await helpers.joined_rows(self.session, tbl.npcs, session_id)
 
-    async def get_locations(self, session_id: str) -> list[dict]:
+    async def get_locations(self, session_id: str) -> list[dict[str, Any]]:
         """Get all locations for a session."""
         return await helpers.joined_rows(self.session, tbl.locations, session_id)
 
-    async def get_npc_detail(self, session_id: str, npc_id: str) -> dict | None:
+    async def get_npc_detail(self, session_id: str, npc_id: str) -> dict[str, Any] | None:
         """Return one NPC's row plus its memory graph subset, or ``None``."""
         return await helpers.fetch_npc_detail(self.session, session_id, npc_id)

@@ -12,7 +12,8 @@ from uuid import UUID
 
 from loguru import logger
 
-from knowledge import node as _node, salience as salience_presets
+from knowledge import node as _node
+from knowledge import salience as salience_presets
 from knowledge.memory_slots import MemorySlots
 from models.scene_action_log import SceneActionEntry
 

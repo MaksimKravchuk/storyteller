@@ -176,7 +176,7 @@ def format_aka_label(aliases: list[str]) -> str:
     extras = aliases[1:]
     if not extras:
         return primary
-    return "{0} (aka: {1})".format(primary, _join_extras(extras))
+    return f"{primary} (aka: {_join_extras(extras)})"
 
 
 def format_poi_aliases(poi: Any) -> str:

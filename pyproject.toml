@@ -26,11 +26,17 @@ dependencies = [
 [project.optional-dependencies]
 openai = ["openai>=1.0"]
 anthropic = ["anthropic>=0.25"]
-dev = ["pytest", "pytest-asyncio", "mypy", "flake8", "wemake-python-styleguide"]
 
-[tool.mypy]
-ignore_missing_imports = true
-exclude = ["alembic/", "mutants/", ".venv-mutmut/"]
+[tool.basedpyright]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+include = ["."]
+exclude = ["alembic", "mutants", ".venv", ".venv-mutmut", "**/__pycache__"]
+# Production code is strict; tests and evals stay on "standard" because mocks are untyped by nature.
+strict = [
+  "cast", "config.py", "costs", "db", "defaults", "engine", "formatting", "interfaces", "knowledge", "llm",
+  "log_scrubbing.py", "models", "prompts", "research", "run_server.py", "safety", "timeline",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["cast", "config.py", "db", "defaults", "engine", "interfaces", "knowledge", "llm", "log_scrubbing.py", "models", "prompts", "research", "timeline"]
@@ -39,13 +45,10 @@ artifacts = ["prompts/en/*.md", "prompts/ru/*.md"]
 
 [dependency-groups]
 dev = [
-    "flake8>=7.3.0",
-    "mypy>=1.0",
     "pre-commit>=4.5.1",
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
     "ruff>=0.15.8",
-    "wemake-python-styleguide>=1.6.1",
     "allure-pytest>=2.13",
     "pytest-dotenv>=0.5",
     "pytest-cov>=4.0",
@@ -53,6 +56,7 @@ dev = [
     "httpx>=0.27",
     "hypothesis>=6.0",
     "mutmut>=3.5,<4",
+    "basedpyright>=1.40.3",
 ]
 
 [tool.pytest.ini_options]
@@ -75,7 +79,24 @@ show_missing = true
 
 [tool.ruff]
 line-length = 120
+target-version = "py311"
 exclude = ["alembic/", ".venv/", ".venv-mutmut/", "mutants/", "__pycache__", ".git"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F",  # pycodestyle, pyflakes
+  "I", "UP",      # import order, modern syntax
+  "B", "ASYNC", "PLE", "LOG",          # likely bugs
+  "C4", "SIM", "RET", "PIE", "PERF", "RUF",  # simpler code
+  "C90",          # cyclomatic complexity
+]
+# Prompt text and labels are partly Russian, so "ambiguous" Cyrillic is expected.
+# RUF012: pydantic copies mutable defaults, but ruff cannot see that our models inherit from pydantic.
+# SIM905: long word lists read better as one split string.
+ignore = ["RUF001", "RUF002", "RUF003", "RUF012", "SIM905"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
 
 [tool.mutmut]
 # Pilot scope (ADR-0004) plus the deterministic-core expansion (ADR-0005):
@@ -125,7 +146,6 @@ also_copy = [
   "research",
   "run_server.py",
   "safety",
-  "setup.cfg",
 ]
 pytest_add_cli_args = [
   "--no-cov",

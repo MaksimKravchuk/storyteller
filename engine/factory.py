@@ -28,7 +28,7 @@ class SearchSettings:
     searxng_base_url: str | None = None
 
 
-async def load_search_override(repo: "GameRepository") -> SearchSettings:
+async def load_search_override(repo: GameRepository) -> SearchSettings:
     """Read DB search settings into a :class:`SearchSettings`; missing rows leave fields ``None``."""
     stored = await repo.settings.search_overrides()
     return SearchSettings(
@@ -39,7 +39,7 @@ async def load_search_override(repo: "GameRepository") -> SearchSettings:
 
 
 async def load_role_overrides(
-    repo: "GameRepository",
+    repo: GameRepository,
 ) -> dict[str, ModelConfig]:
     """Read DB role overrides as a role -> ``ModelConfig`` map; missing rows mean no override."""
     stored = await repo.settings.get_model_overrides()

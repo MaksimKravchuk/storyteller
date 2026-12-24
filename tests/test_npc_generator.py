@@ -16,7 +16,6 @@ from models.scene import Scene, SceneNPC
 from prompts.npc_generator_prompts import NPC_GENERATOR_CREATE
 from tests._uuid_helpers import make_uuid
 
-
 pytestmark = [allure.epic("NPC Interaction")]
 
 _GHOST_LOCATION_TEXT = str(UNKNOWN_SCENE_LOCATION)
@@ -30,7 +29,7 @@ _SOCIAL_CAP = 800
 def _full_npc_payload(name: str) -> NPCResponse:
     return NPCResponse(
         name=name,
-        biography="{0} bio".format(name),
+        biography=f"{name} bio",
         appearance="tall",
         short_descriptor="a tall figure in plain cloth",
         occupation="guard",

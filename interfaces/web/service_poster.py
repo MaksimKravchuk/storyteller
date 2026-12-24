@@ -9,7 +9,7 @@ rolling day, after the beta kill switch/budget check and moderation.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from loguru import logger
 
@@ -54,10 +54,11 @@ def poster_prompt(playbill: Playbill) -> str:
     hero = playbill.hero_look or "a lone traveller"
     return (
         "Illustrated vintage theatre poster for an interactive story. "
-        "Setting: {0} ({1}, {2}). Scene: {3}, {4}. Hero: {5}. Mood: {6} "
+        f"Setting: {playbill.setting} ({playbill.era}, {playbill.region}). Scene: {place}, {playbill.daypart}. "
+        f"Hero: {hero}. Mood: {playbill.tagline} "
         "Painterly, dramatic stage lighting, rich deep colours, portrait composition, "
         "the hero small against the place. No text, no letters, no captions, no logos."
-    ).format(playbill.setting, playbill.era, playbill.region, place, playbill.daypart, hero, playbill.tagline)
+    )
 
 
 def cost_log_entry(session_id: str, prompt: str, image: GeneratedImage) -> dict[str, object]:
@@ -68,7 +69,7 @@ def cost_log_entry(session_id: str, prompt: str, image: GeneratedImage) -> dict[
         "model": image.model,
         "system_prompt": "",
         "messages": [{"role": "user", "content": prompt}],
-        "response_content": "[{0} image, {1} bytes]".format(image.mime, len(image.image_bytes)),
+        "response_content": f"[{image.mime} image, {len(image.image_bytes)} bytes]",
         "prompt_tokens": image.input_tokens,
         "completion_tokens": image.output_tokens,
         "duration_ms": image.duration_ms,
@@ -85,7 +86,7 @@ async def paint(client: ImageClient, prompt: str) -> GeneratedImage:
 
 
 async def _ensure_daily_quota(repo: GameRepository, cfg: Config, player_id: str) -> None:
-    since = datetime.now(timezone.utc) - _QUOTA_WINDOW
+    since = datetime.now(UTC) - _QUOTA_WINDOW
     if await repo.web_games.posters.painted_since(player_id, since) >= cfg.poster_daily_image_quota:
         raise errors.PosterQuotaError()
 

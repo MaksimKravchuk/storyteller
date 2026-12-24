@@ -8,9 +8,11 @@ tick that follows makes no LLM call and never awaits.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from typing import Any
 
-from cast.director import routing, stage as stage_mod
+from cast.director import routing
+from cast.director import stage as stage_mod
 from cast.npc import known_npcs, social_events
 from cast.performers import anachronism
 from cast.scene import place as scene_place

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 from loguru import logger
 
@@ -11,7 +12,7 @@ from config import Config
 from db.repository import GameRepository
 from engine.game_engine import GameEngine
 from engine.session_ops import begin_session, restore_engine_with_admin_settings, resume_session
-from interfaces.web import beta_policy, player_gestures, playbill, runtime, schemas, transcript, views
+from interfaces.web import beta_policy, playbill, player_gestures, runtime, schemas, transcript, views
 from interfaces.web.errors import (
     GameNotFoundError,
     GameStartFailedError,
@@ -82,7 +83,7 @@ async def owned_session_context(repo: GameRepository, player_id: str, game_id: s
 async def restore_engine(
     repo: GameRepository,
     cfg: Config,
-    session_row: dict,
+    session_row: dict[str, Any],
 ) -> GameEngine | None:
     """Load saved state for a session and return a restored engine, or None."""
     loaded = await repo.load_game_state(session_row["id"])
@@ -107,7 +108,7 @@ def _to_engine_character(character: schemas.CharacterCreationInput | None) -> Pl
 async def snapshot_for_session(
     repo: GameRepository,
     cfg: Config,
-    session_row: dict,
+    session_row: dict[str, Any],
 ) -> schemas.GameSnapshot | None:
     """Restore the engine for a session row and snapshot it, or ``None`` when no saved state exists."""
     engine = await restore_engine(repo, cfg, session_row)

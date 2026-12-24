@@ -8,8 +8,9 @@ on the shared fixtures file.
 from __future__ import annotations
 
 import types
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from cast.schemas import action_plan as plan_mod
 from cast.schemas.action_plan import Delegate

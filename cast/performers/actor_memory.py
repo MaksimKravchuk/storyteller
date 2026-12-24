@@ -32,10 +32,7 @@ _SOURCE_PREFIXES = MappingProxyType(
 def format_accessible_knowledge(knowledge_query: KnowledgeQueryEngine, npc: NPCCard) -> str:
     """Render non-personal knowledge for the Actor prompt."""
     filt = knowledge_query.build_npc_filter(npc)
-    nodes: list[KnowledgeNode] = []
-    for knowledge_node in knowledge_query.query(filt):
-        if knowledge_node.source != KnowledgeSource.PERSONAL_EXPERIENCE:
-            nodes.append(knowledge_node)
+    nodes = [node for node in knowledge_query.query(filt) if node.source != KnowledgeSource.PERSONAL_EXPERIENCE]
     if not nodes:
         return _KNOWLEDGE_FALLBACK
     nodes.sort(key=_knowledge_sort_key)
@@ -109,7 +106,7 @@ def _knowledge_sort_key(knowledge_node: KnowledgeNode) -> int:
 
 def _knowledge_line(knowledge_node: KnowledgeNode) -> str:
     prefix = _SOURCE_PREFIXES.get(knowledge_node.source, "")
-    return "- {0}{1}".format(prefix, knowledge_node.text)
+    return f"- {prefix}{knowledge_node.text}"
 
 
 def _dedupe_memories(memories: list[KnowledgeNode]) -> list[KnowledgeNode]:

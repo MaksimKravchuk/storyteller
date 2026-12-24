@@ -76,15 +76,15 @@ _SPEC_BY_ETYPE: MappingProxyType[str, _EffectSpec] = MappingProxyType(
 )
 
 
-def _status(edata: dict) -> str:
+def _status(edata: dict[str, Any]) -> str:
     return edata.get(_DATA_STATUS, "").strip().lower()
 
 
-def _is_death(etype: str, edata: dict) -> bool:
+def _is_death(etype: str, edata: dict[str, Any]) -> bool:
     return etype == _ETYPE_CHANGE_STATUS and _status(edata) == _STATUS_DEAD
 
 
-def _action(spec: _EffectSpec, etype: str, edata: dict) -> str:
+def _action(spec: _EffectSpec, etype: str, edata: dict[str, Any]) -> str:
     return "died" if _is_death(etype, edata) else spec.action
 
 
@@ -126,7 +126,7 @@ def _plan_text(effect: EventEffect, name: str) -> str | None:
     if spec is None:
         return None
     if _is_death(etype, effect.effect_data):
-        return "{0} died".format(name)
+        return f"{name} died"
     data_value = effect.effect_data.get(spec.data_key)
     if data_value:
         return spec.text.format(name, data_value)

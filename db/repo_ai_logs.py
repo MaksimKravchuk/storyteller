@@ -9,7 +9,8 @@ import uuid as _uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Date, String, cast, distinct, func as sa_func, select
+from sqlalchemy import Date, String, cast, distinct, select
+from sqlalchemy import func as sa_func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
@@ -150,7 +151,7 @@ class TurnEventStore:
         npc_id: str | None = None,
         event_type: str | None = None,
         limit: int = _TURN_EVENTS_DEFAULT_LIMIT,
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """Get turn events for a session, optionally filtered by turn/npc/type."""
         conditions = [tbl.turn_events.c.session_id == session_id]
         if turn_number is not None:

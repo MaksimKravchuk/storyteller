@@ -122,9 +122,11 @@ async def test_failed_start_commits_spend() -> None:
     repo = _repo()
     start_request = service.StartGameParams(player_id=_PLAYER_ID, setting="Rome", language="English")
 
-    with patch.object(service, "begin_session", new=AsyncMock(return_value=_failing_engine())):
-        with pytest.raises(service.GameStartFailedError):
-            await service.start_game_for_player(repo, Config(), start_request)
+    with (
+        patch.object(service, "begin_session", new=AsyncMock(return_value=_failing_engine())),
+        pytest.raises(service.GameStartFailedError),
+    ):
+        await service.start_game_for_player(repo, Config(), start_request)
 
     repo.rollback.assert_awaited_once()
     repo.sessions.archive.assert_awaited_once_with(_SESSION_ID)
@@ -137,8 +139,10 @@ async def test_engine_build_failure_commits_no_session() -> None:
     repo = _repo()
     start_request = service.StartGameParams(player_id=_PLAYER_ID, setting="Rome", language="English")
 
-    with patch.object(service, "begin_session", new=AsyncMock(side_effect=RuntimeError("no search key"))):
-        with pytest.raises(RuntimeError, match="no search key"):
-            await service.start_game_for_player(repo, Config(), start_request)
+    with (
+        patch.object(service, "begin_session", new=AsyncMock(side_effect=RuntimeError("no search key"))),
+        pytest.raises(RuntimeError, match="no search key"),
+    ):
+        await service.start_game_for_player(repo, Config(), start_request)
 
     repo.commit.assert_not_awaited()

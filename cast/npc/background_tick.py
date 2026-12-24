@@ -15,7 +15,9 @@ from types import MappingProxyType
 from typing import Any
 from uuid import UUID
 
-from cast.npc import combat as npc_combat, common as npc_common, goal_resolution as npc_goal_resolution
+from cast.npc import combat as npc_combat
+from cast.npc import common as npc_common
+from cast.npc import goal_resolution as npc_goal_resolution
 from cast.npc.dice import ContestType
 from models.game_state import GameState
 from models.goal import GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
@@ -78,7 +80,7 @@ def record_offscreen_progress(
     goal.turns_pursued += 1
     if outcome is not None:
         goal.last_outcome = outcome
-    goal.record_progress("offscreen wait ({0:.1f}h): {1}".format(hours_advanced, note_suffix))
+    goal.record_progress(f"offscreen wait ({hours_advanced:.1f}h): {note_suffix}")
 
 
 def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
@@ -91,17 +93,17 @@ def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> N
     if npc_common.is_dead(quarry):
         goal = actor.life_goal
         outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TARGET_DEAD, detail=quarry.name)
-        note = "pursuit ended ({0} dead)".format(quarry.name)
+        note = f"pursuit ended ({quarry.name} dead)"
         record_offscreen_progress(actor, hours_advanced, note, outcome=outcome)
         if goal is not None:
             goal.status = GoalStatus.ABANDONED
         return
     if quarry.location_id and quarry.location_id == actor.location_id:
         outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_CAUGHT_UP, detail=quarry.name)
-        record_offscreen_progress(actor, hours_advanced, "caught up with {0}".format(quarry.name), outcome=outcome)
+        record_offscreen_progress(actor, hours_advanced, f"caught up with {quarry.name}", outcome=outcome)
         return
     outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TRACKING, detail=quarry.name)
-    record_offscreen_progress(actor, hours_advanced, "still tracking {0}".format(quarry.name), outcome=outcome)
+    record_offscreen_progress(actor, hours_advanced, f"still tracking {quarry.name}", outcome=outcome)
 
 
 def resolve_acquire(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
@@ -111,11 +113,11 @@ def resolve_acquire(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> 
         return
     if goal.turns_pursued + 1 >= _ACQUIRE_TICKS_TO_SECURE:
         outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.ACQUIRE_SECURED, detail=goal.description)
-        record_offscreen_progress(actor, hours_advanced, "secured {0}".format(goal.description), outcome=outcome)
+        record_offscreen_progress(actor, hours_advanced, f"secured {goal.description}", outcome=outcome)
         goal.status = GoalStatus.COMPLETED
         return
     outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.ACQUIRE_PROGRESS, detail=goal.description)
-    note = "made headway toward {0}".format(goal.description)
+    note = f"made headway toward {goal.description}"
     record_offscreen_progress(actor, hours_advanced, note, outcome=outcome)
 
 
@@ -164,7 +166,7 @@ def resolve_kill(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> Non
         ctx.memory,
         location_id=actor.location_id,
     )
-    record_offscreen_progress(actor, hours_advanced, "contest vs {0}".format(target.name))
+    record_offscreen_progress(actor, hours_advanced, f"contest vs {target.name}")
     npc_goal_resolution.maybe_complete_kill_goal(actor, target, ctx.game_state)
 
 

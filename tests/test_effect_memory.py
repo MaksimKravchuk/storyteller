@@ -13,18 +13,28 @@ from uuid import UUID
 import allure
 import pytest
 
-from knowledge import graph as graph_mod, memory_slots as memory_slots_mod, node as node_mod, query as query_mod
+from knowledge import graph as graph_mod
+from knowledge import memory_slots as memory_slots_mod
+from knowledge import node as node_mod
+from knowledge import query as query_mod
 from models import (
     game_state as game_state_mod,
+)
+from models import (
     location as location_mod,
+)
+from models import (
     npc_card as npc_card_mod,
+)
+from models import (
     setting as setting_mod,
 )
 from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
-from timeline import effect_applier as _ea, event as _ev, event_manager as _em
+from timeline import effect_applier as _ea
+from timeline import event as _ev
+from timeline import event_manager as _em
 from timeline.effect_memory import EffectPreState, _plan_text, capture_pre_state, emit_memory
-
 
 pytestmark = [allure.epic("Game Timeline")]
 

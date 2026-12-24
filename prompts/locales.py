@@ -26,7 +26,7 @@ from collections.abc import Callable, Mapping
 from typing import TypeVar
 
 
-class Locale(str, enum.Enum):
+class Locale(enum.StrEnum):
     """Supported prompt locales.
 
     The string value is the canonical lowercase name so that

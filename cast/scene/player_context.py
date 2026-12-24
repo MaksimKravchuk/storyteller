@@ -63,10 +63,10 @@ class PlayerUtterance:
     def render(self) -> str:
         """Return the literary sentence for this utterance."""
         verb = _VERB_BY_ACTION_TYPE.get(self.action_type.upper(), _DEFAULT_VERB)
-        body = '"{0}"'.format(self.text) if verb in _SPEECH_VERBS else self.text
+        body = f'"{self.text}"' if verb in _SPEECH_VERBS else self.text
         if self.appearance and self.appearance != _DEFAULT_APPEARANCE:
-            return "The {0} {1}: {2}".format(self.appearance, verb, body)
-        return "Player {0}: {1}".format(verb, body)
+            return f"The {self.appearance} {verb}: {body}"
+        return f"Player {verb}: {body}"
 
 
 def render_player_entry(action_type: str, description: str, appearance: str) -> str:

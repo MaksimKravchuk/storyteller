@@ -7,17 +7,24 @@ Every contest is rolled by :func:`cast.npc.common.roll_skill_contest`;
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from types import MappingProxyType
 from uuid import UUID
 
-from cast.npc import common as npc_common, social_events as npc_social_events
-from cast.scene import log as scene_log
+from cast.npc import common as npc_common
+from cast.npc import social_events as npc_social_events
 from cast.npc.dice import ContestOutcome, ContestRoll, ContestType
+from cast.scene import log as scene_log
 from knowledge import (
     charge as charge_presets,
+)
+from knowledge import (
     memory_slots as slots_mod,
+)
+from knowledge import (
     node as node_mod,
+)
+from knowledge import (
     salience as salience_presets,
 )
 from knowledge.memory import MemoryEvent, MemoryManager
@@ -28,7 +35,7 @@ _STATUS_WOUNDED = "wounded"
 _MOOD_FRIGHTENED = "frightened"
 
 
-class OutcomeKind(str, Enum):
+class OutcomeKind(StrEnum):
     """Which target field the predicted outcome mutates."""
 
     PHYSICAL = "physical"
@@ -100,7 +107,7 @@ def _format_combat_event(event: CombatEvent) -> str:
     """Render the LOCAL memory text describing the clash *and its resolution*."""
     clause_template, _verb = _RESOLUTION[(event.kind, event.new_value)]
     clause = clause_template.format(target=event.target.name)
-    return "{0} {1}; {2} is now {3}.".format(event.actor.name, clause, event.target.name, event.new_value)
+    return f"{event.actor.name} {clause}; {event.target.name} is now {event.new_value}."
 
 
 def persist_combat_memory(

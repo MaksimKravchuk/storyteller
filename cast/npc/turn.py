@@ -8,6 +8,10 @@ from uuid import UUID
 
 from loguru import logger
 
+from cast.npc import common as npc_common
+from cast.npc import emotional_memory as _em
+from cast.npc import goal_resolution as _ngr
+from cast.npc import opportunity as _npo
 from cast.npc.dice import (
     ContestRoll,
     ContestType,
@@ -15,10 +19,11 @@ from cast.npc.dice import (
     record_npc_contest_event,
     seed_task_dice,
 )
-from cast.npc import common as npc_common, emotional_memory as _em, goal_resolution as _ngr, opportunity as _npo
-from cast.scene import log as scene_log, player_context
+from cast.scene import log as scene_log
+from cast.scene import player_context
 from cast.schemas.witness import WitnessedAggression
-from models import game_state as gs_mod, scene_action_log as scene_action_log_mod
+from models import game_state as gs_mod
+from models import scene_action_log as scene_action_log_mod
 
 GameState = gs_mod.GameState
 PlayerUtterance = player_context.PlayerUtterance
@@ -362,14 +367,8 @@ def _format_base_turn_prompt(
         else "Stay in character."
     )
     return (
-        "It is {name}'s turn.\nRecent events: {summary}\nScene: {scene}\nYour mood: {mood}, Status: {status}\n\n{tail}"
-    ).format(
-        name=npc.name,
-        summary=player_utterance.render(),
-        scene=scene_desc,
-        mood=npc.current_mood,
-        status=npc.physical_status,
-        tail=tail,
+        f"It is {npc.name}'s turn.\nRecent events: {player_utterance.render()}\nScene: {scene_desc}\n"
+        f"Your mood: {npc.current_mood}, Status: {npc.physical_status}\n\n{tail}"
     )
 
 
@@ -379,13 +378,11 @@ def _format_scene_log_clause(scene_action_log: list[Any], player: Any) -> str | 
         return None
     appearance = player_context.format_player_appearance(player)
     lines = [
-        "- [t={clock:.1f}] {body}".format(
-            clock=entry.game_clock,
-            body=scene_log.render_scene_log_entry_body(entry, appearance, max_desc_chars=_MAX_SCENE_LOG_DESC_CHARS),
-        )
+        f"- [t={entry.game_clock:.1f}] "
+        + scene_log.render_scene_log_entry_body(entry, appearance, max_desc_chars=_MAX_SCENE_LOG_DESC_CHARS)
         for entry in scene_action_log[-_MAX_SCENE_LOG_ENTRIES:]
     ]
-    return "THIS SCENE SO FAR:\n{0}".format("\n".join(lines))
+    return "THIS SCENE SO FAR:\n{}".format("\n".join(lines))
 
 
 def _format_incident_clause(npc: Any, incident: WitnessedAggression) -> str:

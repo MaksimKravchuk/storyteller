@@ -7,8 +7,8 @@ and route wiring — engine behavior is covered by existing engine tests.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
-from typing import Any, Iterator
+from collections.abc import Awaitable, Iterator
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
@@ -17,7 +17,6 @@ from fastapi.testclient import TestClient
 
 from interfaces.web import auth, deps, player_gestures, runtime, service
 from interfaces.web.app import app
-from interfaces.web.view_schemas import CharacterInfo
 from interfaces.web.schemas import (
     ActionRequest,
     ActionResponse,
@@ -26,12 +25,12 @@ from interfaces.web.schemas import (
     TurnEntry,
     WorldView,
 )
-
 from interfaces.web.transcript import (
     build_transcript,
     render_narrator_html,
     render_player_html,
 )
+from interfaces.web.view_schemas import CharacterInfo
 
 _HTTP_OK = 200
 _HTTP_CREATED = 201
@@ -1396,9 +1395,9 @@ async def test_start_game_for_player_classifies_provider_auth_failure() -> None:
     with (
         patch("engine.session_ops.create_engine", return_value=engine),
         patch("engine.session_ops.load_role_overrides", new=AsyncMock(return_value={})),
+        pytest.raises(service.GameStartUnavailableError),
     ):
-        with pytest.raises(service.GameStartUnavailableError):
-            await service.start_game_for_player(repo=repo, cfg=MagicMock(), start_request=start_request)
+        await service.start_game_for_player(repo=repo, cfg=MagicMock(), start_request=start_request)
 
     repo.rollback.assert_awaited_once()
     repo.sessions.archive.assert_awaited_once_with("sess-1")

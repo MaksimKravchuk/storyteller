@@ -9,11 +9,11 @@ import pytest
 from pydantic import ValidationError
 
 from config import Config
-from tests.admin_app import admin_request
 from interfaces.admin.routes_settings import (
     SetSearchRequest,
     missing_search_credential,
 )
+from tests.admin_app import admin_request
 
 pytestmark = [
     allure.epic("Player Interfaces"),

@@ -50,7 +50,7 @@ no prompt text, and no game-state mutation (that lives in [cast](/cast/AGENTS.md
   instead of `getattr` at each call site.
 - Document who populates and who consumes a field in the model docstring,
   as `TurnOutputs` does for `witnessed_events` and `intent`.
-- Keep related shapes in one module up to the flake8 member budget (15);
+- Keep related shapes in one module while they stay readable;
   `plan_access.py` stays separate because `action_plan.py` is near it.
 
 # Anti-patterns

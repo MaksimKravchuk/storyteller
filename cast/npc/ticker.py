@@ -24,7 +24,7 @@ def _departure_line(npc: Any, slot: NPCScheduleSlot, game_state: GameState) -> s
     """Render a departure line; unmet NPCs are labelled by descriptor, never their proper name."""
     label = npc.label_for_player(game_state, npc.occupation or "resident")
     activity = slot.activity or "steps away"
-    return "{0} {1}".format(label, activity)
+    return f"{label} {activity}"
 
 
 class NPCTicker:

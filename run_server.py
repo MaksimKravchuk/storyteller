@@ -29,7 +29,7 @@ class _InterceptHandler(logging.Handler):
             level: str | int = logger.level(record.levelname).name
         except ValueError:
             level = record.levelno
-        frame = sys._getframe(6)  # noqa: WPS437
+        frame = sys._getframe(6)
         depth = 6
         while frame.f_code.co_filename == logging.__file__:
             next_frame = frame.f_back

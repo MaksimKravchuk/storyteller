@@ -101,7 +101,7 @@ class WebGameStore:
         self._session = db_session
         self.posters = PosterStore(db_session)
 
-    async def list(self, web_player_id: str) -> list[dict]:
+    async def list(self, web_player_id: str) -> list[dict[str, Any]]:
         """Return non-archived web games for one player, newest first, with any poster playbill."""
         posters = tbl.story_posters
         list_stmt = (
@@ -125,7 +125,7 @@ class WebGameStore:
         query_result = await self._session.execute(list_stmt)
         return [dict(row) for row in query_result.mappings().all()]
 
-    async def get_by_game(self, web_player_id: str, game_id: str) -> dict | None:
+    async def get_by_game(self, web_player_id: str, game_id: str) -> dict[str, Any] | None:
         """Return an owned, non-archived web session by game id, or None."""
         lookup_stmt = (
             select(tbl.sessions)

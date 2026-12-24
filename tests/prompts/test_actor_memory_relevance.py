@@ -46,7 +46,7 @@ def _build_actor_state() -> tuple[GameState, NPCCard]:
         attach_memory(
             graph,
             _ACTOR_ID,
-            "{0} {1}".format(_IRRELEVANT_TEXT, idx),
+            f"{_IRRELEVANT_TEXT} {idx}",
             timestamp=10.0 + idx,
             salience=1.0,
             subject_id=_OTHER_ID,

@@ -71,7 +71,7 @@ class AnachronismClassifier(BasePerformer):
         self._review_template = prompts.review
         self.set_context(seed_concepts=", ".join(SEED_CONCEPT_IDENTIFIERS))
 
-    async def act(self, input_data: str, context: dict) -> AnachronismAssessment:
+    async def act(self, input_data: str, context: dict[str, Any]) -> AnachronismAssessment:
         """Return an anachronism assessment; with no ``origin_era`` it is neutral and skips the LLM."""
         origin_era = str(context.get("origin_era", "")).strip()
         player_action = str(input_data or context.get("player_action", "")).strip()

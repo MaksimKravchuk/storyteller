@@ -19,7 +19,7 @@ the per-NPC summary.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from itertools import takewhile
 from typing import Any
 from uuid import UUID
@@ -29,7 +29,7 @@ from pydantic import Field, model_validator
 from models.base_model import StorytellerBase
 
 
-class ActorKind(str, Enum):
+class ActorKind(StrEnum):
     """Origin of a scene-log entry."""
 
     PLAYER = "player"
@@ -86,7 +86,7 @@ class SceneActionEntry(StorytellerBase):
                 raise ValueError("EVENT entries must have actor_uuid=None and an empty actor_name")
             return self
         if self.actor_uuid is None:
-            raise ValueError("{0} entries require a non-null actor_uuid".format(self.actor_kind.value))
+            raise ValueError(f"{self.actor_kind.value} entries require a non-null actor_uuid")
         return self
 
 

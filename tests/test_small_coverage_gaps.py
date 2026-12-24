@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-
 import allure
 import pytest
 
 from cast.scene.place import UNKNOWN_SCENE_LOCATION, place_key, resolve_scene_location_id
 from config import load_config
-from knowledge import node as node_mod, query as query_mod
+from knowledge import node as node_mod
+from knowledge import query as query_mod
 from prompts.base_template import PromptSection, PromptTemplate
 from tests._uuid_helpers import make_uuid
 from timeline.effect_memory import coerce_uuid
@@ -74,7 +74,7 @@ class TestResolveSceneLocationId:
 
     @allure.title("The short key matches case-insensitively and ignores surrounding whitespace")
     def test_short_key_is_case_insensitive(self) -> None:
-        raw = "  {0}  ".format(place_key(_SAMPLE_UUID).upper())
+        raw = f"  {place_key(_SAMPLE_UUID).upper()}  "
         assert resolve_scene_location_id(raw, [_SAMPLE_UUID]) == _SAMPLE_UUID
 
     @allure.title("A full UUID string of a known place resolves to that place")

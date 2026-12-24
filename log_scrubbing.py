@@ -35,20 +35,20 @@ _PatternRule = tuple[re.Pattern[str], str]
 # rule would swallow the ``sk-ant-...`` / ``sk-proj-...`` prefixes and the
 # redacted output would lose the useful provider hint.
 _PATTERNS: tuple[_PatternRule, ...] = (
-    (re.compile(r"sk-ant-[A-Za-z0-9_\-]{20,}"), "sk-ant-{0}".format(REDACTED)),
-    (re.compile(r"sk-proj-[A-Za-z0-9_\-]{20,}"), "sk-proj-{0}".format(REDACTED)),
-    (re.compile(r"sk-[A-Za-z0-9_\-]{20,}"), "sk-{0}".format(REDACTED)),
+    (re.compile(r"sk-ant-[A-Za-z0-9_\-]{20,}"), f"sk-ant-{REDACTED}"),
+    (re.compile(r"sk-proj-[A-Za-z0-9_\-]{20,}"), f"sk-proj-{REDACTED}"),
+    (re.compile(r"sk-[A-Za-z0-9_\-]{20,}"), f"sk-{REDACTED}"),
     (
         re.compile(r"(?i)authorization:\s*bearer\s+\S+"),
-        "Authorization: Bearer {0}".format(REDACTED),
+        f"Authorization: Bearer {REDACTED}",
     ),
     (
         re.compile(r"(?i)bearer\s+[A-Za-z0-9_\-.]{20,}"),
-        "Bearer {0}".format(REDACTED),
+        f"Bearer {REDACTED}",
     ),
     (
         re.compile(r"postgres(?:ql)?://[^:\s]+:[^@\s]+@"),
-        "postgres://{0}@".format(REDACTED),
+        f"postgres://{REDACTED}@",
     ),
 )
 

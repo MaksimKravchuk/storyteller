@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from html import escape
-from typing import Literal
+from typing import Any, Literal
 
 from loguru import logger
 
@@ -45,12 +45,12 @@ def render_player_html(text: str) -> str:
     return escape(text or "", quote=False)
 
 
-def player_visible_turn_count(conversation_log: list[dict]) -> int:
+def player_visible_turn_count(conversation_log: list[dict[str, Any]]) -> int:
     """Count successful player actions visible in web/API turn history."""
     return sum(1 for entry in conversation_log if entry.get("player_action"))
 
 
-def build_transcript(conversation_log: list[dict], language: str = _DEFAULT_LANGUAGE) -> list[TurnEntry]:
+def build_transcript(conversation_log: list[dict[str, Any]], language: str = _DEFAULT_LANGUAGE) -> list[TurnEntry]:
     """Convert ``GameState.conversation_log`` into player/narrator ``TurnEntry`` pairs.
 
     Narrator lines are re-wrapped with the ``visible_entities`` snapshot captured on their turn.

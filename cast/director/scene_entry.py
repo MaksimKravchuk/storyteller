@@ -8,8 +8,10 @@ Narrator describes the new scene straight away.
 from __future__ import annotations
 
 from cast.director.stage import Stage, Turn
-from cast.npc import common as npc_common, goals as tactical_mod
-from cast.scene import log as scene_log, place as scene_place
+from cast.npc import common as npc_common
+from cast.npc import goals as tactical_mod
+from cast.scene import log as scene_log
+from cast.scene import place as scene_place
 from cast.schemas import plan_access
 from models.game_state import GameState
 from models.scene import Scene

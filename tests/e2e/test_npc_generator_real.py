@@ -75,11 +75,7 @@ class TestNPCGeneratorRealModel:
         haystack = " ".join((card.occupation, card.short_descriptor, card.biography)).lower()
         assert any(token in haystack for token in _MESSENGER_SYNONYMS), (
             "NPC for 'wounded messenger' has no messenger-synonym anywhere on the card.\n"
-            "occupation={0!r}\nshort_descriptor={1!r}\nbiography={2!r}".format(
-                card.occupation,
-                card.short_descriptor,
-                card.biography,
-            )
+            f"occupation={card.occupation!r}\nshort_descriptor={card.short_descriptor!r}\nbiography={card.biography!r}"
         )
         # Schema contract: a non-empty name and a non-empty biography.
         assert card.name.strip(), "NPC has empty name"
@@ -98,7 +94,7 @@ class TestNPCGeneratorRealModel:
         card = cards[0]
         assert isinstance(card, NPCCard)
         assert "beggar" in card.occupation.lower(), (
-            "NPCCard.occupation {0!r} does not contain requested role 'beggar'".format(card.occupation)
+            f"NPCCard.occupation {card.occupation!r} does not contain requested role 'beggar'"
         )
         # Input-tied: 'blind' is the distinctive physical marker. A
         # well-grounded persona surfaces it in either ``appearance`` or
@@ -107,9 +103,5 @@ class TestNPCGeneratorRealModel:
         haystack = " ".join((card.appearance, card.short_descriptor, card.biography)).lower()
         assert any(marker in haystack for marker in _BLINDNESS_MARKERS), (
             "NPC for 'blind beggar' has no blindness marker in appearance/descriptor/biography.\n"
-            "appearance={0!r}\nshort_descriptor={1!r}\nbiography={2!r}".format(
-                card.appearance,
-                card.short_descriptor,
-                card.biography,
-            )
+            f"appearance={card.appearance!r}\nshort_descriptor={card.short_descriptor!r}\nbiography={card.biography!r}"
         )

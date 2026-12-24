@@ -9,8 +9,9 @@ sink bound every emit is a no-op, so non-streamed turns are unchanged.
 from __future__ import annotations
 
 import contextvars
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
-from typing import Awaitable, Callable, Iterator, Protocol
+from typing import Protocol
 
 
 class TurnStreamSink(Protocol):

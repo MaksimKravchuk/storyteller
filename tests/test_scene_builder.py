@@ -11,7 +11,9 @@ from cast.performers import scene_builder as scene_builder_mod
 from cast.scene import place as scene_place_mod
 from cast.schemas.responses import PointOfInterestResponse, SceneResponse
 from engine.game_engine import _OPENING_SCENE_PROMPT
-from models import location as location_mod, npc_card as npc_card_mod, scene as scene_mod
+from models import location as location_mod
+from models import npc_card as npc_card_mod
+from models import scene as scene_mod
 from tests._uuid_helpers import make_uuid
 
 SceneBuilder = scene_builder_mod.SceneBuilder
@@ -254,8 +256,8 @@ class TestSceneBuilder:
         rendered_system = builder.system_prompt_template.render(**builder._system_prompt_vars)
         assert "Persistent world changes" in rendered_system
         # Deltas are keyed by the short place id the Scene Builder sees in "Known places".
-        assert "{0}: The front window is broken.".format(make_uuid("tavern").hex[:8]) in rendered_system
-        assert "{0}: The statue of Jupiter is toppled.".format(make_uuid("forum").hex[:8]) in rendered_system
+        assert "{}: The front window is broken.".format(make_uuid("tavern").hex[:8]) in rendered_system
+        assert "{}: The statue of Jupiter is toppled.".format(make_uuid("forum").hex[:8]) in rendered_system
 
 
 @allure.story("Known places")
@@ -295,5 +297,5 @@ class TestSceneBuilderKnownPlaces:
             await builder.act("look", {"game_state": game_state})
         rendered = builder.system_prompt_template.render(**builder._system_prompt_vars)
         assert header in rendered
-        assert "- id {0}: Landing (the player is here now)".format(place_key(landing.uuid)) in rendered
+        assert f"- id {place_key(landing.uuid)}: Landing (the player is here now)" in rendered
         assert "Eira (net-mender)" in rendered

@@ -11,7 +11,9 @@ from config import get_api_key_for_provider, load_config, resolve_model_config
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from knowledge.graph import KnowledgeGraph
 from llm.factory import create_llm_client
-from models import game_state as gs_mod, npc_card as npc_mod, setting as setting_mod
+from models import game_state as gs_mod
+from models import npc_card as npc_mod
+from models import setting as setting_mod
 from models.scene import Scene
 
 VESTA_PLAZA_UUID = UUID("41111111-1111-4111-8111-111111111111")
@@ -21,17 +23,17 @@ BEGGAR_REQUEST = "a destitute blind beggar haunting the steps of the Temple of V
 SENATOR_REQUEST = "a Roman senator visiting the Temple of Vesta plaza to distribute alms"
 
 BEGGAR_QUESTION = (
-    "Does this NPC card concretely fit the requested role ({role}) across its occupation, appearance, "
+    f"Does this NPC card concretely fit the requested role ({BEGGAR_REQUEST}) across its occupation, appearance, "
     "biography, and speech style — including every defining trait stated in the role — rather than "
     "reading as a generic bystander or contradicting the role's condition or social station?"
-).format(role=BEGGAR_REQUEST)
+)
 SENATOR_QUESTION = (
-    "Does the card portray {role}? "
+    f"Does the card portray {SENATOR_REQUEST}? "
     "Require evidence of senatorial rank, a visit to that plaza and the purpose of giving alms. "
     "Read the biography, conduct, speech and appearance together. "
     "An occupation label alone is insufficient. Answer NO if a defining trait is missing or contradicted. "
     "Ignore incidental costume details such as trim width when judging rank."
-).format(role=SENATOR_REQUEST)
+)
 
 _MORNING_CLOCK = 10.0
 _EXPECTED_CARD_COUNT = 2
@@ -156,14 +158,14 @@ def _build_npc_generator() -> NPCGenerator:
 def render_npc_card(npc: npc_mod.NPCCard) -> str:
     """Render an NPC card's human-readable fields into plain text for judge inspection."""
     lines = [
-        "NAME: {0}".format(npc.name),
-        "OCCUPATION: {0}".format(npc.occupation),
-        "SHORT DESCRIPTOR: {0}".format(npc.short_descriptor),
-        "APPEARANCE: {0}".format(npc.appearance),
-        "BIOGRAPHY: {0}".format(npc.biography),
-        "PERSONALITY: {0}".format(", ".join(npc.personality_traits)),
-        "SPEECH STYLE: {0}".format(npc.speech_style),
-        "INVENTORY: {0}".format(", ".join(npc.inventory)),
+        f"NAME: {npc.name}",
+        f"OCCUPATION: {npc.occupation}",
+        f"SHORT DESCRIPTOR: {npc.short_descriptor}",
+        f"APPEARANCE: {npc.appearance}",
+        f"BIOGRAPHY: {npc.biography}",
+        "PERSONALITY: {}".format(", ".join(npc.personality_traits)),
+        f"SPEECH STYLE: {npc.speech_style}",
+        "INVENTORY: {}".format(", ".join(npc.inventory)),
     ]
     return "\n".join(lines)
 

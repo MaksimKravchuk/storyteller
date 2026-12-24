@@ -14,7 +14,9 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast.npc import combat as npc_combat, common as npc_common, goals as npc_goals
+from cast.npc import combat as npc_combat
+from cast.npc import common as npc_common
+from cast.npc import goals as npc_goals
 from cast.npc.dice import ContestRoll, NPCAction
 from cast.schemas.chronicler_response import GoalDraft, GoalUpdate
 from models.game_state import GameState
@@ -43,7 +45,7 @@ def update_goal_progress(actor: NPCCard, action_type: str, action_description: s
         return
     goal.turns_pursued += 1
     goal.last_attempted_action = action_type
-    goal.record_progress("{0}: {1}".format(action_type, action_description))
+    goal.record_progress(f"{action_type}: {action_description}")
 
 
 def maybe_complete_kill_goal(actor: NPCCard, target: NPCCard, game_state: GameState) -> None:
@@ -136,11 +138,11 @@ def _draft_skip_reason(draft: GoalDraft, npcs: dict[UUID, NPCCard]) -> str | Non
     """Return why ``draft`` must be skipped (unknown UUIDs or an ACTIVE life goal), else ``None``."""
     npc = npcs.get(draft.npc_uuid)
     if npc is None:
-        return "unknown npc_uuid '{0}'".format(draft.npc_uuid)
+        return f"unknown npc_uuid '{draft.npc_uuid}'"
     if draft.target_uuid is not None and draft.target_uuid not in npcs:
-        return "unknown target_uuid '{0}' for npc '{1}'".format(draft.target_uuid, draft.npc_uuid)
+        return f"unknown target_uuid '{draft.target_uuid}' for npc '{draft.npc_uuid}'"
     if npc.life_goal is not None and npc.life_goal.status is GoalStatus.ACTIVE:
-        return "npc '{0}' already carries ACTIVE life_goal".format(draft.npc_uuid)
+        return f"npc '{draft.npc_uuid}' already carries ACTIVE life_goal"
     return None
 
 
@@ -170,7 +172,7 @@ def _apply_one_update(npcs: dict[UUID, NPCCard], update: GoalUpdate) -> None:
         return
     goal.status = _STATUS_BY_NAME[update.status]
     if update.reason:
-        goal.record_progress("chronicler {0}: {1}".format(update.status, update.reason))
+        goal.record_progress(f"chronicler {update.status}: {update.reason}")
 
 
 def apply_goal_updates(npcs: dict[UUID, NPCCard], updates: list[GoalUpdate]) -> None:

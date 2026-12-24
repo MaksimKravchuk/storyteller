@@ -17,12 +17,13 @@ import pytest
 
 from cast.director import dialogue as director_dialogue
 from cast.npc import emotional_memory as em
-from cast.performers import actor as actor_mod
 from cast.npc.hostility import _MOOD_INTENSITY
+from cast.performers import actor as actor_mod
 from knowledge import charge
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine
-from tests.prompts import _consumer_seam_kwargs as kwargs_mod, _consumer_seam_state as state_mod
+from tests.prompts import _consumer_seam_kwargs as kwargs_mod
+from tests.prompts import _consumer_seam_state as state_mod
 
 pytestmark = [
     allure.epic("NPC Interaction"),

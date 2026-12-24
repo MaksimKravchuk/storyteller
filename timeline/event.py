@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from uuid import UUID
-
 from typing import Any
+from uuid import UUID
 
 from pydantic import model_validator
 
@@ -41,7 +40,7 @@ class EventEffect:
 
     effect_type: str
     target_id: str
-    effect_data: dict = field(default_factory=dict)
+    effect_data: dict[str, Any] = field(default_factory=dict)
 
 
 class GameEvent(StorytellerBase):

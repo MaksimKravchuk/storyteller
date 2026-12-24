@@ -10,25 +10,48 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast.npc import dice as _dice, opportunity as _npo_mod, turn as npc_turn_mod
-from cast.scene import log as scene_log_mod, player_context
+from cast.npc import dice as _dice
+from cast.npc import opportunity as _npo_mod
+from cast.npc import turn as npc_turn_mod
+from cast.scene import log as scene_log_mod
+from cast.scene import player_context
 from knowledge import node as node_mod
 from models import (
     game_state as gs_mod,
+)
+from models import (
     goal as goal_mod,
+)
+from models import (
     location as location_mod,
+)
+from models import (
     npc_card as npc_card_mod,
+)
+from models import (
     relationship as relationship_mod,
+)
+from models import (
     scene as scene_mod,
+)
+from models import (
     scene_action_log as scene_action_log_mod,
+)
+from models import (
     values_vector as values_vector_mod,
 )
 from tests import (
     _cast_helpers,
-    _factories as _factories_mod,
-    _memory_helpers as _memory_helpers_mod,
-    _uuid_helpers as _uuid_helpers_mod,
     actor_helpers,
+)
+from tests import (
+    _factories as _factories_mod,
+)
+from tests import (
+    _memory_helpers as _memory_helpers_mod,
+)
+from tests import (
+    _uuid_helpers as _uuid_helpers_mod,
 )
 
 make_game_state = _factories_mod.make_game_state
@@ -524,7 +547,7 @@ class TestBuildTurnPromptPositiveOpportunity:
                     ("Drusilla", "Livia", (kind, 2), ()),
                     (_POSITIVE_MARKER, "Livia"),
                     (_TACTICAL, _ROUTINE),
-                    id="relationship-{0}".format(kind.name.lower()),
+                    id=f"relationship-{kind.name.lower()}",
                 )
                 for kind in (_RK.FRIEND, _RK.ALLY, _RK.KIN)
             ),
@@ -534,7 +557,7 @@ class TestBuildTurnPromptPositiveOpportunity:
                     ("Drusilla", "Livia", None, (knowledge_text,)),
                     (_POSITIVE_MARKER, "Livia"),
                     (_TACTICAL,),
-                    id="keyword-{0}".format(keyword),
+                    id=f"keyword-{keyword}",
                 )
                 for keyword, knowledge_text in (
                     ("help", "Drusilla wants to help Livia find her brother."),
@@ -589,7 +612,7 @@ class TestBuildTurnPromptPositiveOpportunity:
                     ("Drusilla", "Livia", (_RK.NEUTRAL, 0), (knowledge_text,)),
                     (_ROUTINE,),
                     (_POSITIVE_MARKER,),
-                    id="substring-{0}".format(word),
+                    id=f"substring-{word}",
                 )
                 for word, knowledge_text in (
                     ("warning", "Livia reads the warning posted on the gate every morning."),

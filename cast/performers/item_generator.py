@@ -25,7 +25,7 @@ class ItemGenerator(BasePerformer):
         self._examine_template = prompts.examine
         self.set_context(language=language)
 
-    async def act(self, input_data: Any, context: dict) -> Any:
+    async def act(self, input_data: Any, context: dict[str, Any]) -> Any:
         """Dispatch on ``context["mode"]``; ``context`` always needs ``game_state``.
 
         - ``"batch"``: expand a list of bare item names (uses ``owner_context``).
@@ -47,7 +47,7 @@ class ItemGenerator(BasePerformer):
         """Batch-expand bare item names into precise descriptions."""
         if not inventory:
             return inventory
-        formatted_list = "\n".join("- {0}".format(entry) for entry in inventory)
+        formatted_list = "\n".join(f"- {entry}" for entry in inventory)
         prompt = self._batch_template.format(owner_context=owner_context, item_list=formatted_list)
         response = await self._send_json(prompt, response_model=ItemListResponse)
         record_turn_event(

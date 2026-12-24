@@ -10,7 +10,6 @@ from urllib.parse import urldefrag, urlparse
 
 import allure
 
-
 pytestmark = [allure.epic("Documentation"), allure.feature("Open Knowledge Format")]
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -68,7 +67,7 @@ class TestStorytellerOkfAgents:
             headings = set(_read_concept(agent_path)[1].splitlines())
 
             for section in _REQUIRED_AGENT_SECTIONS:
-                assert section in headings, _message(agent_path, "missing section {0}".format(section))
+                assert section in headings, _message(agent_path, f"missing section {section}")
 
     @allure.title("Every file an AGENTS file names in backticks still exists")
     def test_named_files_exist(self) -> None:
@@ -76,7 +75,7 @@ class TestStorytellerOkfAgents:
             for file_token in set(_FILE_TOKEN_RE.findall(agent_path.read_text(encoding="utf-8"))):
                 assert _file_token_exists(agent_path, file_token), _message(
                     agent_path,
-                    "names missing file {0}".format(file_token),
+                    f"names missing file {file_token}",
                 )
 
     @allure.title("Internal markdown links in colocated AGENTS files resolve inside the repo")
@@ -85,7 +84,7 @@ class TestStorytellerOkfAgents:
             for link_target in _internal_markdown_links(source_path):
                 resolved_target = _resolve_link(source_path, link_target)
 
-                assert resolved_target.exists(), _message(source_path, "broken link to {0}".format(link_target))
+                assert resolved_target.exists(), _message(source_path, f"broken link to {link_target}")
 
 
 @allure.story("Decision records conformance")
@@ -109,7 +108,7 @@ class TestStorytellerOkfDecisions:
             for governed in _governed_paths(decision_path):
                 matches = list(_REPO_ROOT.glob(governed))
 
-                assert matches, _message(decision_path, "governs missing path {0}".format(governed))
+                assert matches, _message(decision_path, f"governs missing path {governed}")
 
 
 def _decision_paths() -> list[Path]:
@@ -121,7 +120,7 @@ def _file_token_exists(agent_path: Path, file_token: str) -> bool:
         return True  # URL route, not a file
     package_root = _REPO_ROOT / agent_path.relative_to(_REPO_ROOT).parts[0]
     candidates = (agent_path.parent.glob(file_token), _REPO_ROOT.glob(file_token))
-    return any(any(found) for found in candidates) or any(package_root.glob("**/{0}".format(file_token)))
+    return any(any(found) for found in candidates) or any(package_root.glob(f"**/{file_token}"))
 
 
 def _governed_paths(decision_path: Path) -> list[str]:
@@ -182,7 +181,7 @@ def _resolve_link(source_path: Path, link_target: str) -> Path:
 
 
 def _message(path: Path, detail: str) -> str:
-    return "{0}: {1}".format(path.relative_to(_REPO_ROOT), detail)
+    return f"{path.relative_to(_REPO_ROOT)}: {detail}"
 
 
 def _load_yaml(raw_yaml: str) -> Any:

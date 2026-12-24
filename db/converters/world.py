@@ -44,7 +44,7 @@ _EVENT_FIELDS = (_NAME, "scheduled_at", "duration", "completes_at", "scope", "on
 _EVENT_IDS = ("owner_id", *_LOCATION_ID)
 
 
-def setting_to_row(setting: Setting, game_state_id: str) -> dict:
+def setting_to_row(setting: Setting, game_state_id: str) -> dict[str, Any]:
     return {**entity_row(setting, game_state_id, _SETTING_FIELDS), "locations_data": setting.locations}
 
 
@@ -52,7 +52,7 @@ def row_to_setting(row) -> Setting:
     return Setting(locations=row["locations_data"], **entity_kwargs(row, _SETTING_FIELDS))
 
 
-def player_to_row(player: PlayerState, game_state_id: str) -> dict:
+def player_to_row(player: PlayerState, game_state_id: str) -> dict[str, Any]:
     return {
         **entity_row(player, game_state_id, _PLAYER_FIELDS, _LOCATION_ID),
         "known_npcs": sorted(map(str, player.known_npcs)),
@@ -64,7 +64,7 @@ def row_to_player(row) -> PlayerState:
     return PlayerState(**entity_kwargs(row, (*_PLAYER_FIELDS, *_PLAYER_UUID_SETS), _LOCATION_ID))
 
 
-def location_to_row(loc: Location, game_state_id: str) -> dict:
+def location_to_row(loc: Location, game_state_id: str) -> dict[str, Any]:
     return {
         **entity_row(loc, game_state_id, _LOCATION_FIELDS, _PARENT_ID),
         "connected_locations": list(map(str, loc.connected_locations)),
@@ -77,7 +77,7 @@ def row_to_location(row) -> Location:
     return Location(**entity_kwargs(row, (*_LOCATION_FIELDS, *_LOCATION_LISTS), _PARENT_ID))
 
 
-def scene_to_row(scene: Scene, game_state_id: str, is_current: bool = False, scene_number: int = 0) -> dict:
+def scene_to_row(scene: Scene, game_state_id: str, is_current: bool = False, scene_number: int = 0) -> dict[str, Any]:
     return {
         **entity_row(scene, game_state_id, _SCENE_FIELDS, _LOCATION_ID),
         "is_current": is_current,
@@ -98,7 +98,7 @@ def row_to_scene(row) -> Scene:
     return Scene(npcs_present=npcs, **entity_kwargs(row, (*_SCENE_FIELDS, _POINTS_OF_INTEREST), _LOCATION_ID))
 
 
-def game_event_to_row(event: GameEvent, game_state_id: str) -> dict:
+def game_event_to_row(event: GameEvent, game_state_id: str) -> dict[str, Any]:
     return {
         **entity_row(event, game_state_id, _EVENT_FIELDS, _EVENT_IDS),
         "status": event.status.value,

@@ -10,7 +10,9 @@ from __future__ import annotations
 import allure
 import pytest
 
-from db.converters import knowledge as kn_conv, npc as npc_conv, world as world_conv
+from db.converters import knowledge as kn_conv
+from db.converters import npc as npc_conv
+from db.converters import world as world_conv
 from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models import game_state, location, npc_card, scene, setting
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
@@ -18,7 +20,6 @@ from models.relationship import Relationship, RelationshipKind
 from models.values_vector import ValuesVector
 from tests._uuid_helpers import make_uuid
 from timeline import event as timeline_event
-
 
 pytestmark = [allure.epic("Persistence"), allure.feature("Domain↔row converters")]
 

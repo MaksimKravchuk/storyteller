@@ -62,10 +62,13 @@ from prompts.actor_prompts import ACTOR_SYSTEM_DIALOGUE
 from prompts.base_template import PromptTemplate
 from tests.prompts import (
     _consumer_seam_cases as cases_mod,
+)
+from tests.prompts import (
     _consumer_seam_kwargs as kwargs_mod,
+)
+from tests.prompts import (
     _consumer_seam_state as state_mod,
 )
-
 
 pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Prompt consumer-seam contract")]
 
@@ -113,10 +116,10 @@ def _assert_every_section_present(
         rendered = _render_section(section, section_kwargs)
         signature = _section_signature(rendered)
         assert signature in captured_prompt, (
-            "PromptSection '{0}' missing from rendered prompt — "
+            f"PromptSection '{section.name}' missing from rendered prompt — "
             "consumer-seam regression: a required var was not "
             "populated by the consumer agent."
-        ).format(section.name)
+        )
 
 
 class TestConsumerSeamContract:

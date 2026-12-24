@@ -87,7 +87,7 @@ class OpenAIModerationProvider:
             raise ModerationProviderError("openai moderation request failed") from exc
         return severities_from_response(response)
 
-    def _get_client(self) -> "AsyncOpenAI":
+    def _get_client(self) -> AsyncOpenAI:
         if self._client is None:
             from openai import AsyncOpenAI
 

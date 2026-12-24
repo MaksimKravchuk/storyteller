@@ -30,7 +30,7 @@ def _format_scene_entry(entry: Any, game_state: GameState | None = None) -> str:
             entry,
             format_player_appearance(game_state.player),
         )
-        return "- {0}".format(body)
+        return f"- {body}"
     action = entry[_KEY_PLAYER_ACTION]
     action_type = entry.get(_KEY_ACTION_TYPE, "?")
     return f"- Player: {action} -> {action_type}"
@@ -43,13 +43,13 @@ def _npc_disambiguation_line(npc: Any) -> str:
     """
     label = npc.name
     if npc.occupation:
-        label = "{0}, {1}".format(label, npc.occupation)
+        label = f"{label}, {npc.occupation}"
     if npc.physical_status and npc.physical_status != "healthy":
-        label = "{0} ({1})".format(label, npc.physical_status)
+        label = f"{label} ({npc.physical_status})"
     appearance = npc.appearance.strip()
     if appearance:
-        return "- {0} — {1}".format(label, appearance)
-    return "- {0}".format(label)
+        return f"- {label} — {appearance}"
+    return f"- {label}"
 
 
 def format_npcs_present(scene: Any, game_state: GameState) -> str:
@@ -111,19 +111,19 @@ class ContextFormatter:
         scene = self._gs.current_scene
         player = self._gs.player
         technologies = self._gs.setting.technologies
-        context_vars = dict(
-            setting_name=self._gs.setting.name,
-            time_period=self._gs.setting.time_period,
-            setting_technologies=", ".join(technologies) if technologies else _UNKNOWN_SETTING_DETAIL,
-            social_structure=self._gs.setting.social_structure or _UNKNOWN_SETTING_DETAIL,
-            scene_description=(scene.description if scene else "No scene set yet"),
-            npcs_present=format_npcs_present(scene, self._gs),
-            points_of_interest=format_pois(scene),
-            game_time=self._gs.game_time,
-            game_clock=str(round(self._gs.game_clock, 1)),
-            player_appearance=format_player_appearance(player),
-            player_inventory=format_player_inventory(player),
-        )
+        context_vars = {
+            "setting_name": self._gs.setting.name,
+            "time_period": self._gs.setting.time_period,
+            "setting_technologies": ", ".join(technologies) if technologies else _UNKNOWN_SETTING_DETAIL,
+            "social_structure": self._gs.setting.social_structure or _UNKNOWN_SETTING_DETAIL,
+            "scene_description": (scene.description if scene else "No scene set yet"),
+            "npcs_present": format_npcs_present(scene, self._gs),
+            "points_of_interest": format_pois(scene),
+            "game_time": self._gs.game_time,
+            "game_clock": str(round(self._gs.game_clock, 1)),
+            "player_appearance": format_player_appearance(player),
+            "player_inventory": format_player_inventory(player),
+        }
         history_summary = format_scene_history(self._gs)
         if history_summary:
             context_vars["scene_history_summary"] = history_summary

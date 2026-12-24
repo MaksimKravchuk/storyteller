@@ -33,7 +33,9 @@ def collect_for_turn(raw_outputs: Any, game_state: Any) -> list[VisibleEntity]:
     return collect_visible_entities(active_scene, game_state, location)
 
 
-def _make_npc_entity(snpc: Any, game_state: Any, all_npcs: dict, shared_roles: set[str]) -> VisibleEntity | None:
+def _make_npc_entity(
+    snpc: Any, game_state: Any, all_npcs: dict[str, Any], shared_roles: set[str]
+) -> VisibleEntity | None:
     """Return a ``VisibleEntity`` for ``snpc``, or ``None`` for stubs and (logged) stale uuids."""
     if snpc.uuid is None:
         return None

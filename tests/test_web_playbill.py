@@ -105,7 +105,7 @@ def test_build_playbill_cast_is_name_gated(game_state: GameState) -> None:
 def test_build_playbill_caps_cast(game_state: GameState) -> None:
     staged = _staged_state(game_state)
     assert staged.current_scene is not None
-    staged.current_scene.npcs_present = [SceneNPC(role="extra {0}".format(index), uuid=None) for index in range(6)]
+    staged.current_scene.npcs_present = [SceneNPC(role=f"extra {index}", uuid=None) for index in range(6)]
 
     assert len(playbill.build_playbill(staged).cast) == 4
 

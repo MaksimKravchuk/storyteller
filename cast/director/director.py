@@ -10,16 +10,32 @@ from uuid import UUID
 
 from cast.director import (
     context as director_context,
+)
+from cast.director import decide as decide_mod
+from cast.director import (
     dialogue as director_dialogue,
+)
+from cast.director import (
     events as director_events,
+)
+from cast.director import in_scene, scene_entry
+from cast.director import reflect as reflect_mod
+from cast.director import (
     retaliation as director_retaliation,
+)
+from cast.director import (
     routing as director_routing,
+)
+from cast.director import (
     stage as stage_mod,
 )
-from cast.director import decide as decide_mod, in_scene, reflect as reflect_mod, scene_entry
-from cast.npc import background_tick as npc_background_tick, ticker as npc_ticker, turn as npc_turn
-from cast.performers import actor as actor_mod, base as base_performer_class
-from knowledge import memory as memory_mod, query as query_mod
+from cast.npc import background_tick as npc_background_tick
+from cast.npc import ticker as npc_ticker
+from cast.npc import turn as npc_turn
+from cast.performers import actor as actor_mod
+from cast.performers import base as base_performer_class
+from knowledge import memory as memory_mod
+from knowledge import query as query_mod
 from llm import turn_stream
 from models import game_state as gs_mod
 from prompts import director_prompts
@@ -111,7 +127,7 @@ class Director(base_performer_class.BasePerformer):
             language=language,
         )
 
-    async def act(self, input_data: str, context: dict | None = None) -> str:
+    async def act(self, input_data: str, context: dict[str, Any] | None = None) -> str:
         """Process a player action and return the narrated response.
 
         ``context['opening']`` marks the synthetic opening turn (fixed plan, scene entry, no Actor);
@@ -146,7 +162,7 @@ class Director(base_performer_class.BasePerformer):
         # Graph node needed for WITNESSED edges to personal-memory nodes.
         self._game_state.knowledge_graph.register_actor_node(
             npc.uuid,
-            label="{0} ({1})".format(npc.name, npc.occupation),
+            label=f"{npc.name} ({npc.occupation})",
         )
 
         actor = actor_mod.Actor(

@@ -6,7 +6,8 @@ Invariant: only current-scene NPCs resolve, so same-name NPCs elsewhere never le
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 from uuid import UUID
 
 from cast.npc.common import initialised_scene_witnesses
@@ -75,7 +76,7 @@ def scan_player_text_for_known_uuids(
     return {
         npc_uuid
         for name, npc_uuid in _build_scene_name_index(game_state).items()
-        if re.search(r"\b{0}\b".format(re.escape(name)), player_text, re.IGNORECASE)
+        if re.search(rf"\b{re.escape(name)}\b", player_text, re.IGNORECASE)
     }
 
 

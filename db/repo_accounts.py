@@ -143,7 +143,7 @@ class BetaInviteStore:
         return dict(rows.mappings().one())
 
 
-def _invite_by_email_stmt(email: str) -> Select:
+def _invite_by_email_stmt(email: str) -> Select[Any]:
     return select(beta_invites).where(beta_invites.c.email == email)
 
 

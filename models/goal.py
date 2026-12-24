@@ -14,7 +14,7 @@ through JSON for persistence.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 _PROGRESS_NOTE_LIMIT = 6
 
 
-class OffSceneOutcomeKind(str, Enum):
+class OffSceneOutcomeKind(StrEnum):
     """Structured kind of an off-scene background-tick outcome.
 
     The off-scene ticker is locale-agnostic — it cannot know whether the
@@ -55,7 +55,7 @@ class OffSceneOutcome(BaseModel):
     detail: str = ""
 
 
-class GoalScope(str, Enum):
+class GoalScope(StrEnum):
     """Whether a goal is value-driven (life) or situation-driven (tactical).
 
     ``LIFE`` goals persist across many scenes and are mutated only by
@@ -69,7 +69,7 @@ class GoalScope(str, Enum):
     TACTICAL = "tactical"
 
 
-class GoalKind(str, Enum):
+class GoalKind(StrEnum):
     """Coarse classification of what the NPC is trying to do.
 
     Three groups, all string-valued so they round-trip through JSON:
@@ -104,7 +104,7 @@ class GoalKind(str, Enum):
     AVOID = "avoid"
 
 
-class GoalStatus(str, Enum):
+class GoalStatus(StrEnum):
     """Lifecycle states of an NPC goal.
 
     ``BLOCKED`` is set when a pursuer cannot physically reach the target

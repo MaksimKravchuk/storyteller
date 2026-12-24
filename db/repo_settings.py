@@ -44,11 +44,11 @@ _SEARCH_VALUE_MAX_LENGTH = 500
 
 
 def _model_key(role: str) -> str:
-    return "{0}{1}".format(_MODEL_KEY_PREFIX, role)
+    return f"{_MODEL_KEY_PREFIX}{role}"
 
 
 def _search_key(name: str) -> str:
-    return "{0}{1}".format(_SEARCH_KEY_PREFIX, name)
+    return f"{_SEARCH_KEY_PREFIX}{name}"
 
 
 def _row_to_override(row: Any) -> tuple[str, tuple[str, str]]:
@@ -58,20 +58,20 @@ def _row_to_override(row: Any) -> tuple[str, tuple[str, str]]:
 
 def _validate_model_override(role: str, provider: str, model_id: str) -> None:
     if role not in ALLOWED_ROLES:
-        raise ValueError("unknown role: {0}".format(role))
+        raise ValueError(f"unknown role: {role}")
     if provider not in ALLOWED_PROVIDERS:
-        raise ValueError("unknown provider: {0}".format(provider))
+        raise ValueError(f"unknown provider: {provider}")
     if not model_id or len(model_id) > _MODEL_ID_MAX_LENGTH:
-        raise ValueError("model_id must be 1..{0} chars".format(_MODEL_ID_MAX_LENGTH))
+        raise ValueError(f"model_id must be 1..{_MODEL_ID_MAX_LENGTH} chars")
 
 
 def _validate_search_field(name: str, setting_value: str) -> None:
     if name not in SEARCH_FIELDS:
-        raise ValueError("unknown search field: {0}".format(name))
+        raise ValueError(f"unknown search field: {name}")
     if not setting_value or len(setting_value) > _SEARCH_VALUE_MAX_LENGTH:
-        raise ValueError("search value must be 1..{0} chars".format(_SEARCH_VALUE_MAX_LENGTH))
+        raise ValueError(f"search value must be 1..{_SEARCH_VALUE_MAX_LENGTH} chars")
     if name == _COL_PROVIDER and setting_value not in ALLOWED_SEARCH_PROVIDERS:
-        raise ValueError("unknown search provider: {0}".format(setting_value))
+        raise ValueError(f"unknown search provider: {setting_value}")
 
 
 def _key_in_search():

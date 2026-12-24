@@ -31,7 +31,7 @@ def to_html(md: str) -> str:
     if not md:
         return ""
     paragraphs = (para.strip() for para in _PARAGRAPH_SPLIT_RE.split(md.strip()))
-    return "\n".join("<p>{0}</p>".format(_render_inline(para)) for para in paragraphs if para)
+    return "\n".join(f"<p>{_render_inline(para)}</p>" for para in paragraphs if para)
 
 
 def _render_inline(chunk: str) -> str:
@@ -40,7 +40,7 @@ def _render_inline(chunk: str) -> str:
     for kind, body in _split_code_spans(chunk):
         escaped = escape(body, quote=False)
         if kind == _KIND_CODE:
-            parts.append("<code>{0}</code>".format(escaped))
+            parts.append(f"<code>{escaped}</code>")
             continue
         escaped = _BOLD_RE.sub(r"<strong>\1</strong>", escaped)
         escaped = _ITALIC_STAR_RE.sub(r"<em>\1</em>", escaped)

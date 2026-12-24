@@ -11,18 +11,28 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from uuid import UUID
 
-from cast.npc import common as npc_common, emotional_memory
+from cast.npc import common as npc_common
+from cast.npc import emotional_memory
 from knowledge import (
     charge as charge_presets,
+)
+from knowledge import (
     memory as memory_mod,
+)
+from knowledge import (
     memory_slots as slots_mod,
+)
+from knowledge import (
     node as node_mod,
+)
+from knowledge import (
     salience as salience_presets,
 )
 from models.game_state import GameState
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard
-from timeline import effect_memory, event as event_mod
+from timeline import effect_memory
+from timeline import event as event_mod
 
 EVENT_HARM = "harm"
 EVENT_KINDNESS = "kindness"
@@ -122,11 +132,11 @@ def _tags_for(event: SocialMemoryEvent, outcome: str) -> list[str]:
         "social_memory",
         f"social_memory:{event.kind}",
         f"social_memory:{outcome}",
-        "actor:{0}".format(event.actor.uuid),
-        "target:{0}".format(event.target.uuid),
+        f"actor:{event.actor.uuid}",
+        f"target:{event.target.uuid}",
     ]
     if event.source_event_id is not None:
-        tags.append("source_event:{0}".format(event.source_event_id))
+        tags.append(f"source_event:{event.source_event_id}")
     return tags
 
 
@@ -143,11 +153,8 @@ def persist_social_memory_and_goal(
     charge = spec.charge
     memory_manager.create_memory_from_event(
         memory_mod.MemoryEvent(
-            event_description="{0} formed a {1} after {2} {3} them off-screen.".format(
-                event.target.name,
-                spec.outcome,
-                event.actor.name,
-                spec.action,
+            event_description=(
+                f"{event.target.name} formed a {spec.outcome} after {event.actor.name} {spec.action} them off-screen."
             ),
             witness_ids=npc_common.co_located_witness_ids(event.actor, event.target, game_state, location_id),
             scope=node_mod.KnowledgeScope.LOCAL,

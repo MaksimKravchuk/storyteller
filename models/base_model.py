@@ -1,8 +1,7 @@
 from uuid import uuid4
 
-from pydantic import UUID4
+from pydantic import UUID4, Field
 from pydantic import BaseModel as PydanticBaseModel
-from pydantic import Field
 
 
 class StorytellerBase(PydanticBaseModel):

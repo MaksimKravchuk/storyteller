@@ -7,6 +7,8 @@ objects and places a player without a location in the first one.
 
 from __future__ import annotations
 
+from typing import Any
+
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models.game_state import GameState
@@ -18,21 +20,21 @@ _KEY_DESCRIPTION = "description"
 _KEY_TYPE = "type"
 
 
-def _format_person_content(person: dict) -> str:
+def _format_person_content(person: dict[str, Any]) -> str:
     name = person.get(_KEY_NAME, "Unknown")
     role = person.get("role", "")
     description = person.get(_KEY_DESCRIPTION, "")
     return f"{name}: {role}. {description}"
 
 
-def _format_event_content(event: dict) -> str:
+def _format_event_content(event: dict[str, Any]) -> str:
     name = event.get(_KEY_NAME, "Unknown event")
     date = event.get("date", "")
     description = event.get(_KEY_DESCRIPTION, "")
     return f"{name} ({date}): {description}"
 
 
-def _format_location_content(loc: dict) -> str:
+def _format_location_content(loc: dict[str, Any]) -> str:
     name = loc.get(_KEY_NAME, "Unknown place")
     loc_type = loc.get(_KEY_TYPE, "")
     description = loc.get(_KEY_DESCRIPTION, "")

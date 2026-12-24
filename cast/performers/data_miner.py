@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import Any
 from uuid import UUID
+
+from loguru import logger
 
 from cast import _reliability_metrics as reliability_metrics
 from cast.performers import base as _bpc
 from cast.schemas.responses import SearchTermsResponse, SettingResponse
-from knowledge import graph as knowledge_graph, node as knowledge_node
-from loguru import logger
+from knowledge import graph as knowledge_graph
+from knowledge import node as knowledge_node
 from models.setting import Setting
 from prompts import data_miner_prompts
 from research import search
@@ -48,7 +51,7 @@ class DataMiner(_bpc.BasePerformer):
         self._fact_locks: dict[str, asyncio.Lock] = {}  # per-entity asyncio lock
         self.set_context(language=language)
 
-    async def act(self, input_data: str, context: dict | None = None) -> Setting:
+    async def act(self, input_data: str, context: dict[str, Any] | None = None) -> Setting:
         """Research a natural-language setting description (e.g. "Medieval Florence, 1480s") into a ``Setting``."""
         search_terms = await self._extract_search_terms(input_data)
         raw_articles = await self._gather_research(search_terms)
@@ -123,12 +126,12 @@ class DataMiner(_bpc.BasePerformer):
         self._fact_cache[name] = graph.add_node(node)
         return node
 
-    async def _gather_research(self, search_terms: list[str]) -> dict[str, list[dict]]:
+    async def _gather_research(self, search_terms: list[str]) -> dict[str, list[dict[str, Any]]]:
         """Search every term concurrently and flatten the hits per term."""
         searches = [self._search.search(term) for term in search_terms]
         per_term = await asyncio.gather(*searches)
-        raw: dict[str, list[dict]] = {}
-        for term, hits in zip(search_terms, per_term):
+        raw: dict[str, list[dict[str, Any]]] = {}
+        for term, hits in zip(search_terms, per_term, strict=True):
             raw[term] = [_result_to_dict(hit) for hit in hits]
         return raw
 

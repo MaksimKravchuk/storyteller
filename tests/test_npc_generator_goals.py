@@ -8,13 +8,11 @@ import allure
 import pytest
 from loguru import logger
 
-from cast.performers.npc_generator import build_life_goal, candidate_goal_targets
-from cast.performers.npc_generator import NPCGenerator
+from cast.performers.npc_generator import NPCGenerator, build_life_goal, candidate_goal_targets
 from cast.schemas.npc_response import NPCAttributes, NPCGoalDraft, NPCResponse
 from models.goal import GoalKind, GoalScope
 from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC Generator")]
 
@@ -26,7 +24,7 @@ _SEND_JSON = "_send_json"
 def _payload(name: str, goal: NPCGoalDraft | None = None) -> NPCResponse:
     return NPCResponse(
         name=name,
-        biography="{0} bio".format(name),
+        biography=f"{name} bio",
         appearance="tall",
         short_descriptor="a tall figure in plain cloth",
         occupation="legionary",

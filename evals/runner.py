@@ -1,9 +1,9 @@
 """Lightweight engine driver for pytest evals."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 from uuid import UUID
 
 from cast.npc import dice
@@ -24,10 +24,7 @@ class Turn:
 
     def answered_by(self, npc_uuid: UUID) -> bool:
         """Require a non-empty response from the intended character."""
-        for entry in self.outputs.dialogue:
-            if entry.npc_uuid == npc_uuid and entry.response.strip():
-                return True
-        return False
+        return any(entry.npc_uuid == npc_uuid and entry.response.strip() for entry in self.outputs.dialogue)
 
 
 class _NarratorTap:
@@ -42,22 +39,24 @@ class _NarratorTap:
 
 
 def _dialogue_line(entry: DialogueEntry) -> str:
-    contest = " [{0}]".format(entry.contest_roll) if entry.contest_roll else ""
+    contest = f" [{entry.contest_roll}]" if entry.contest_roll else ""
     spoken = " ".join(entry.response.split())
-    return "{0} says{1}: {2}".format(entry.npc_name, contest, spoken)
+    return f"{entry.npc_name} says{contest}: {spoken}"
 
 
 def render_turn(turn: Turn) -> str:
     """Render one captured turn into plain text for judge inspection."""
-    lines = ["--- TURN {0} ---".format(turn.index), "PLAYER: {0}".format(turn.player_action)]
-    for entry in turn.outputs.dialogue:
-        lines.append(_dialogue_line(entry))
-    for npc_turn in turn.outputs.npc_turns:
-        lines.append("{0} [{1}]: {2}".format(npc_turn.npc_name, npc_turn.action_type, npc_turn.action))
-    for interaction in turn.outputs.object_interactions:
-        lines.append("OBJECT: {0}".format(interaction))
-    lines.append("NARRATION: {0}".format(turn.narration))
-    return "\n".join(lines)
+    outputs = turn.outputs
+    return "\n".join(
+        [
+            f"--- TURN {turn.index} ---",
+            f"PLAYER: {turn.player_action}",
+            *(_dialogue_line(entry) for entry in outputs.dialogue),
+            *(f"{npc_turn.npc_name} [{npc_turn.action_type}]: {npc_turn.action}" for npc_turn in outputs.npc_turns),
+            *(f"OBJECT: {interaction}" for interaction in outputs.object_interactions),
+            f"NARRATION: {turn.narration}",
+        ]
+    )
 
 
 async def _boot_engine(
@@ -79,7 +78,7 @@ async def _boot_engine(
 async def _play_turn(engine: GameEngine, tap: _NarratorTap, turn_index: int, action: str) -> Turn:
     narration = await engine.process_action(action)
     if not tap.outputs or not narration.strip():
-        raise RuntimeError("No narration for turn {0} ({1!r}): {2}".format(turn_index, action, narration))
+        raise RuntimeError(f"No narration for turn {turn_index} ({action!r}): {narration}")
     outputs = tap.outputs.pop(0)
     return Turn(index=turn_index, player_action=action, narration=narration, outputs=outputs)
 

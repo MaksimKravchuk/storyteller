@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid as _uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import allure
 import pytest
@@ -310,8 +310,8 @@ class TestUserManagement:
             "fb@example.com",
         )
         # Explicit created_at: same-transaction func.now() would tie and obscure DESC ordering.
-        older = datetime(2025, 1, 1, tzinfo=timezone.utc)
-        newer = datetime(2025, 6, 1, tzinfo=timezone.utc)
+        older = datetime(2025, 1, 1, tzinfo=UTC)
+        newer = datetime(2025, 6, 1, tzinfo=UTC)
         common = {"user_id": account["id"], "game_id": game_id}
         await _insert_feedback(
             async_session, fields={**common, "category": "bug", "message": "first", "created_at": older}

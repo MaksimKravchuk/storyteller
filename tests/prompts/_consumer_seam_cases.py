@@ -7,12 +7,14 @@ re-render against, and which side of the LLM call to capture.
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Awaitable, Callable
 from unittest.mock import AsyncMock
 
 from cast.director import director
-from cast.performers import actor as actor_mod, narrator as narrator_mod, npc_generator, scene_builder, world_reactor
+from cast.performers import actor as actor_mod
+from cast.performers import narrator as narrator_mod
+from cast.performers import npc_generator, scene_builder, world_reactor
 from cast.schemas import turn_outputs as turn_outputs_mod
 from knowledge.memory import MemoryManager
 from knowledge.query import KnowledgeQueryEngine
@@ -26,7 +28,8 @@ from prompts import (
     world_reactor_prompts,
 )
 from prompts.base_template import PromptTemplate
-from tests.prompts import _consumer_seam_kwargs as kwargs_mod, _consumer_seam_state as state_mod
+from tests.prompts import _consumer_seam_kwargs as kwargs_mod
+from tests.prompts import _consumer_seam_state as state_mod
 from timeline.event_manager import EventManager
 
 LOCALE_EN = "English"
@@ -290,4 +293,4 @@ CASES: tuple[PerformerCase, ...] = (
 
 
 def case_id(case: PerformerCase) -> str:
-    return "{0}-{1}".format(case.label, case.locale)
+    return f"{case.label}-{case.locale}"

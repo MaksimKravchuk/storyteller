@@ -10,7 +10,9 @@ from pydantic import ValidationError
 
 from cast.performers.narrator import _build_narrator_context_kwargs, dedup_dialogue, dedup_npc_turns
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
-from models import game_state as gs_mod, scene as scene_mod, world_state
+from models import game_state as gs_mod
+from models import scene as scene_mod
+from models import world_state
 from prompts import narrator_prompts
 from tests import _cast_helpers, _factories
 from tests._uuid_helpers import make_uuid
@@ -95,12 +97,12 @@ _BODY_CASES = (
     ),
     *(
         pytest.param(
-            "Narrator describes a voluntary wait (outputs {0}) as the player observing the surroundings".format(fields),
+            f"Narrator describes a voluntary wait (outputs {fields}) as the player observing the surroundings",
             TurnOutputs(**fields),
             None,
             (("waits and observes",), ()),
             marks=allure.story("Wait action"),
-            id="wait-voluntary-{0}".format(len(fields)),
+            id=f"wait-voluntary-{len(fields)}",
         )
         for fields in ({"wait": True}, {"wait": True, "wait_reason": "voluntary"})
     ),
@@ -205,7 +207,7 @@ _BODY_CASES = (
         "Dialogue from an introduced NPC renders the proper name plus the aka aliases",
         _halt(),
         (True, True),
-        (("{0} says: Halt!".format(_AKA),), ()),
+        ((f"{_AKA} says: Halt!",), ()),
         marks=allure.story("Name gating"),
         id="gate-dialogue-known",
     ),
@@ -213,7 +215,7 @@ _BODY_CASES = (
         "NPC-turn 'Meanwhile' line for an introduced NPC renders the proper name plus aka aliases",
         _marcus_turn(),
         (True, True),
-        (("Meanwhile, {0}: watches the player closely".format(_AKA),), ()),
+        ((f"Meanwhile, {_AKA}: watches the player closely",), ()),
         marks=allure.story("Name gating"),
         id="gate-turn-known",
     ),
@@ -405,11 +407,11 @@ class TestNarratorPromptBody:
         [
             *(
                 pytest.param(
-                    "Narrator system prompt omits world_mood on non-scene turns when it is {0!r}".format(mood),
+                    f"Narrator system prompt omits world_mood on non-scene turns when it is {mood!r}",
                     mood,
                     False,
                     ((), ("Current world mood",)),
-                    id="omitted-{0}".format(mood),
+                    id=f"omitted-{mood}",
                 )
                 for mood in (None, "tense and restless")
             ),

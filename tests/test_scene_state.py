@@ -13,12 +13,21 @@ import pytest
 
 from knowledge import (
     graph as graph_mod,
+)
+from knowledge import (
     node as node_mod,
+)
+from knowledge import (
     scene_consolidation as scene_consolidation_mod,
+)
+from knowledge import (
     scene_state as scene_state_mod,
 )
-from models import game_state as game_state_mod, scene as scene_mod, scene_action_log as scene_action_log_mod
-from tests import _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
+from models import game_state as game_state_mod
+from models import scene as scene_mod
+from models import scene_action_log as scene_action_log_mod
+from tests import _uuid_helpers as _uuid_helpers_mod
+from tests import director_helpers as director_helpers_mod
 
 KnowledgeGraph = graph_mod.KnowledgeGraph
 CanonSource = node_mod.CanonSource

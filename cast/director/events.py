@@ -7,7 +7,8 @@ from uuid import UUID
 
 from cast.npc.social_events import process_remote_event_memories
 from cast.schemas.chronicler_response import ScheduledEventDraft, ScheduledEventEffectDraft
-from knowledge import memory as memory_mod, salience as salience_presets
+from knowledge import memory as memory_mod
+from knowledge import salience as salience_presets
 from knowledge.node import KnowledgeScope
 from knowledge.rumor import propagate_rumors
 from models.game_state import GameState

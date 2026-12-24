@@ -31,7 +31,6 @@ from models.location import Location
 from models.scene import PointOfInterest, Scene
 from tests._uuid_helpers import make_uuid
 
-
 pytestmark = [pytest.mark.asyncio, allure.story("Object state persistence")]
 
 _SEND_JSON = "_send_json"
@@ -226,7 +225,7 @@ class TestNarratorSurfacesPriorDamage:
         )
 
         user_msg = _last_user_message(mock_send)
-        expected_line = "Prior damage:\n- {0}: {1}".format(_DAMAGE_KEY, _DAMAGE_STATE)
+        expected_line = f"Prior damage:\n- {_DAMAGE_KEY}: {_DAMAGE_STATE}"
         assert expected_line in user_msg
 
     @allure.title("Narrator omits the Prior damage line when the current location has no tracked object state")

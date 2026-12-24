@@ -623,7 +623,7 @@ class TestQueryEngineGetMemoriesHeldBy:
             attach_memory(
                 empty_graph,
                 _NPC_1,
-                "small-talk-{0}".format(idx),
+                f"small-talk-{idx}",
                 timestamp=11.0 + idx,
                 salience=0.3,
             )
@@ -691,7 +691,7 @@ class TestGetMemoriesAboutSubjectLimit:
         subject = make_uuid("subject-y")
         for idx in range(3):
             memory = KnowledgeNode(
-                text="encounter-{0}".format(idx),
+                text=f"encounter-{idx}",
                 scope=KnowledgeScope.LOCAL,
                 source=KnowledgeSource.PERSONAL_EXPERIENCE,
                 timestamp=float(idx),

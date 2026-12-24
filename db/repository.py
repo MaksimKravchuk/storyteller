@@ -4,8 +4,16 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import repo_accounts, repo_admin, repo_ai_logs, repo_loader, repo_saver
-from db import repo_sessions, repo_settings, repo_web_games
+from db import (
+    repo_accounts,
+    repo_admin,
+    repo_ai_logs,
+    repo_loader,
+    repo_saver,
+    repo_sessions,
+    repo_settings,
+    repo_web_games,
+)
 from knowledge import graph as graph_mod
 from models.game_state import GameState
 from timeline.event import GameEvent

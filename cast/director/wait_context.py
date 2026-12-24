@@ -50,9 +50,10 @@ def _on_shift_npcs(stage: Stage, location_id: UUID | None) -> list[str]:
 
 def _imminent_events(stage: Stage, turn: Turn, location_id: UUID | None) -> list[str]:
     """Return lines for events completed this turn plus pending local events within the lookahead."""
-    lines = [event.on_complete_description or event.name for event in turn.completed_events]
     lookahead = stage.game_state.game_clock + _WAIT_EVENT_LOOKAHEAD_HOURS
-    for pending in stage.event_manager.get_pending_events():
-        if pending.location_id == location_id and pending.completes_at <= lookahead:
-            lines.append(pending.on_complete_description or pending.name)
-    return lines
+    imminent = [
+        event
+        for event in stage.event_manager.get_pending_events()
+        if event.location_id == location_id and event.completes_at <= lookahead
+    ]
+    return [event.on_complete_description or event.name for event in [*turn.completed_events, *imminent]]

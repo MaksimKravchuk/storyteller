@@ -8,7 +8,10 @@ import allure
 import pytest
 
 from cast.director.events import EventProcessor, _scope_from_string
-from knowledge import graph as _kg, memory as _km, node as _kn, salience as salience_presets
+from knowledge import graph as _kg
+from knowledge import memory as _km
+from knowledge import node as _kn
+from knowledge import salience as salience_presets
 from models.game_state import GameState, PlayerState
 from models.location import Location
 from tests._factories import make_game_state

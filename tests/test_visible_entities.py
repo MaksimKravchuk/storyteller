@@ -6,12 +6,16 @@ from uuid import UUID
 
 import allure
 
-from cast.schemas.turn_outputs import TurnOutputs
 from cast.scene.visible_entities import collect_for_turn, collect_visible_entities
+from cast.schemas.turn_outputs import TurnOutputs
 from formatting import markdown_render
 from formatting.entity_markup import wrap_entities
 from knowledge.graph import KnowledgeGraph
-from models import game_state as _gs, location as _loc, npc_card as _npc, scene as _scene, setting as _setting
+from models import game_state as _gs
+from models import location as _loc
+from models import npc_card as _npc
+from models import scene as _scene
+from models import setting as _setting
 from tests._log_helpers import capture_warnings
 from tests._uuid_helpers import make_uuid
 
@@ -189,7 +193,7 @@ class TestWatchmanRegression:
         assert entity.names == ["an armed man", "guard"]
         assert "Tony" not in html
         assert "watchman" not in html
-        assert 'data-id="{0}"'.format(_NPC_1) in html
+        assert f'data-id="{_NPC_1}"' in html
         # Surface form is preserved so sentence-initial capitalisation stays.
         assert ">An armed man</span>" in html
 
@@ -200,7 +204,7 @@ class TestWatchmanRegression:
         gs.player.known_npcs.add(_NPC_1)
         entities, html = _render_turn(gs, "Tony nods. The watchman steps aside.")
         assert entities[0].names == ["Tony (watchman)", "Tony", "the watchman", "guard"]
-        assert html.count('data-id="{0}"'.format(_NPC_1)) == 2
+        assert html.count(f'data-id="{_NPC_1}"') == 2
         assert ">Tony</span>" in html
         # The surface form is preserved so the sentence-initial capital
         # stays capitalised in the wrapped span.

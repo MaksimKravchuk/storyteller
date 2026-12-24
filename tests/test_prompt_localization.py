@@ -23,7 +23,9 @@ from cast import schemas as _cast_schemas
 from cast.director import routing as director_routing
 from cast.performers import narrator as narrator_mod
 from knowledge.graph import KnowledgeGraph
-from models import game_state as gs_mod, scene as scene_mod, setting as setting_mod
+from models import game_state as gs_mod
+from models import scene as scene_mod
+from models import setting as setting_mod
 from prompts import (
     actor_prompts,
     chronicler_prompts,
@@ -33,10 +35,10 @@ from prompts import (
     narrator_prompts,
     npc_generator_prompts,
     scene_builder_prompts,
+    world_reactor_prompts,
 )
-from prompts import locales as _locales, world_reactor_prompts
+from prompts import locales as _locales
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("Narrative Delivery")]
 
@@ -232,7 +234,7 @@ def _assert_section_parity(english_bundle, russian_bundle, template_attrs) -> No
         english_sections = en._sections
         russian_sections = ru._sections
         assert len(english_sections) == len(russian_sections)
-        for english_section, russian_section in zip(english_sections, russian_sections):
+        for english_section, russian_section in zip(english_sections, russian_sections, strict=True):
             assert english_section.name == russian_section.name
             assert english_section.required_vars == russian_section.required_vars
 
@@ -325,8 +327,8 @@ class TestGoalVocabularyLocaleParity:
     def test_chronicler_kind_literals_match_across_locales(self) -> None:
         english = get_chronicler_prompts("English")
         russian = get_chronicler_prompts("Russian")
-        en_text = "{0}\n{1}".format(english.system.render(), english.advance)
-        ru_text = "{0}\n{1}".format(russian.system.render(), russian.advance)
+        en_text = f"{english.system.render()}\n{english.advance}"
+        ru_text = f"{russian.system.render()}\n{russian.advance}"
 
         for literal in (_CHRONICLER_PIPE_LITERAL, _CHRONICLER_SPACED_LITERAL, _CHRONICLER_COMMA_LITERAL):
             assert literal in en_text

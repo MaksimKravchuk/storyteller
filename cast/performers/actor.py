@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from loguru import logger
+
+from cast.npc.hostility import apply_llm_mood_update, format_hostile_actions_summary
 from cast.performers.actor_config import format_past_memories, goal_outcome_var, goal_prompt_vars
 from cast.performers.actor_memory import format_accessible_knowledge, select_actor_memories
 from cast.performers.base import BasePerformer, LLMJSONError
-from cast.npc.hostility import apply_llm_mood_update, format_hostile_actions_summary
 from cast.schemas.actor_reply import ActorEnvelope, ActorReply
 from knowledge.query import KnowledgeQueryEngine
 from llm.message import Message, Role
-from loguru import logger
 from models.npc_card import NPCCard
 from prompts.actor_prompts import get_actor_prompts
 
@@ -57,7 +58,7 @@ class Actor(BasePerformer):
         self._conversation: list[Message] = []
         self.set_context(language=language)
 
-    async def act(self, input_data: str, context: dict) -> ActorReply:
+    async def act(self, input_data: str, context: dict[str, Any]) -> ActorReply:
         """Respond to a player interaction in character.
 
         ``context`` may carry ``location_name`` and ``is_npc_turn`` (autonomous
@@ -140,7 +141,7 @@ class Actor(BasePerformer):
             return ActorEnvelope(narration=salvaged or _FALLBACK_NARRATION)
 
 
-def _apply_optional_sections(actor: Actor, context: dict) -> None:
+def _apply_optional_sections(actor: Actor, context: dict[str, Any]) -> None:
     """Wire context vars for the optional Actor prompt sections.
 
     Unset vars make PromptTemplate drop the section, so peaceful, goal-less NPCs see no spurious banners.

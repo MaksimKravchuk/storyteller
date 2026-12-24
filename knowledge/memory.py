@@ -9,11 +9,13 @@ from uuid import UUID
 
 from loguru import logger
 
-from models.game_state import INITIAL_GAME_CLOCK, PlayerState
-
-from knowledge import charge as charge_presets, memory_dedup, node as _node, salience as salience_presets
+from knowledge import charge as charge_presets
+from knowledge import memory_dedup
+from knowledge import node as _node
+from knowledge import salience as salience_presets
 from knowledge.graph import KnowledgeGraph
 from knowledge.memory_slots import EMPTY_SLOTS, MemoryEvent, MemoryEventResult, MemorySlots, write_event_memory
+from models.game_state import INITIAL_GAME_CLOCK, PlayerState
 
 if TYPE_CHECKING:
     from llm.base_client import BaseLLMClient
@@ -105,7 +107,7 @@ class MemoryManager:
         # Best-effort per NPC: the caller wipes the action log afterwards, so an all-or-nothing gather
         # would let one NPC's failure erase every NPC's scene memory. ``CancelledError`` propagates.
         outcomes = await asyncio.gather(*coros, return_exceptions=True)
-        for split, outcome in zip(splits, outcomes):
+        for split, outcome in zip(splits, outcomes, strict=True):
             if isinstance(outcome, asyncio.CancelledError):
                 raise outcome
             if isinstance(outcome, BaseException):

@@ -8,7 +8,9 @@ from typing import Any
 from loguru import logger
 
 from cast.director import context as director_context
-from cast.npc import common as npc_common, dice as dice_mod, known_npcs
+from cast.npc import common as npc_common
+from cast.npc import dice as dice_mod
+from cast.npc import known_npcs
 from cast.npc.dice import ContestOutcome, ContestRoll, ContestType
 from knowledge.memory import DialoguePair
 from knowledge.memory_slots import MemorySlots
@@ -23,19 +25,11 @@ def _format_contest_text(
 ) -> str:
     """Format action text with dice roll result for prompt injection."""
     return (
-        "{0}\n\n"
-        "[DICE ROLL: actor {1}+{2} vs "
-        "target {3}+{4}]\n"
-        "OUTCOME: {5}\n"
-        "You MUST narrate this outcome. Do NOT override the dice result.{6}"
-    ).format(
-        player_action,
-        contest_roll.actor_roll,
-        contest_roll.actor_bonus,
-        contest_roll.target_roll,
-        contest_roll.target_bonus,
-        contest_roll.description,
-        status_hint,
+        f"{player_action}\n\n"
+        f"[DICE ROLL: actor {contest_roll.actor_roll}+{contest_roll.actor_bonus} vs "
+        f"target {contest_roll.target_roll}+{contest_roll.target_bonus}]\n"
+        f"OUTCOME: {contest_roll.description}\n"
+        f"You MUST narrate this outcome. Do NOT override the dice result.{status_hint}"
     )
 
 
@@ -53,7 +47,7 @@ def build_contested_action(
     player_action: str,
     npc: Any,
     is_aggressive: bool = False,
-    contest_info: dict | None = None,
+    contest_info: dict[str, Any] | None = None,
     _rng: random.Random | None = None,
 ) -> tuple[str, ContestRoll | None]:
     """Build action text and optional contest roll for an NPC interaction.
@@ -128,14 +122,14 @@ def format_dialogue_summary_pairs(
     return [
         (
             work_item[0].uuid,
-            "Player: {0}\n{1}: {2}".format(
+            "Player: {}\n{}: {}".format(
                 player_action,
                 work_item[0].name,
                 entry.get("response", ""),
             ),
             MemorySlots(subject=work_item[0].name, object=player_name, action="said"),
         )
-        for work_item, entry in zip(work_items, dialogue_entries)
+        for work_item, entry in zip(work_items, dialogue_entries, strict=True)
     ]
 
 
@@ -152,7 +146,7 @@ def append_conversation_history(
 
     Uses the bare action, not the contest-wrapped Actor text, to match the stored role/content shape.
     """
-    for work_item, entry in zip(work_items, dialogue_entries):
+    for work_item, entry in zip(work_items, dialogue_entries, strict=True):
         npc = work_item[0]
         npc.conversation_history.append({"role": _ROLE_USER, "content": player_action})
         npc.conversation_history.append({"role": _ROLE_ASSISTANT, "content": entry.get("response", "")})

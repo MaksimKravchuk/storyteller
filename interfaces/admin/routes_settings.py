@@ -6,8 +6,9 @@ Both are persisted in ``admin_settings`` and consumed by engine builds via :mod:
 from __future__ import annotations
 
 import inspect
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any
 
 from fastapi import Request, Response
 from pydantic import BaseModel, StrictStr, ValidationInfo, field_validator
@@ -52,7 +53,7 @@ class SetModelRequest(BaseModel):
     def _known_and_non_blank(cls, field_value: str, ctx: ValidationInfo) -> str:
         allowed = _ALLOWED_BY_FIELD.get(str(ctx.field_name))
         if (allowed is not None and field_value not in allowed) or not field_value.strip():
-            raise ValueError("invalid {0}".format(ctx.field_name))
+            raise ValueError(f"invalid {ctx.field_name}")
         return field_value.strip()
 
 
@@ -115,7 +116,7 @@ async def _write_override(request: Request, body: SetModelRequest) -> Any:
     """Persist the override and return the success payload, or a 4xx response."""
     if not get_api_key_for_provider(body.provider, helpers.get_cfg(request)):
         return helpers.error_response(
-            "no api key configured for provider {0}".format(body.provider),
+            f"no api key configured for provider {body.provider}",
             _HTTP_CONFLICT,
         )
     async with helpers.open_repo(request) as repo:
@@ -135,9 +136,9 @@ async def set_model(request: Request) -> Any:
 def missing_search_credential(provider: str, tavily_key: str | None, searxng_url: str | None) -> str | None:
     """Return an error message when the chosen provider lacks its required credential."""
     if provider == PROVIDER_TAVILY and not tavily_key:
-        return "{0} required for tavily".format(FIELD_TAVILY_API_KEY)
+        return f"{FIELD_TAVILY_API_KEY} required for tavily"
     if provider == PROVIDER_SEARXNG and not searxng_url:
-        return "{0} required for searxng".format(FIELD_SEARXNG_BASE_URL)
+        return f"{FIELD_SEARXNG_BASE_URL} required for searxng"
     return None
 
 

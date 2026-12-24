@@ -19,7 +19,6 @@ from llm.message import LLMResponse
 from models.scene import Scene, SceneNPC
 from tests.director_helpers import make_game_state, make_mock_actor, make_uuid, setup_npc
 
-
 pytestmark = [
     pytest.mark.asyncio,
     allure.epic("Narrative Delivery"),

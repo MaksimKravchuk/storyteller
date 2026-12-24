@@ -7,12 +7,11 @@ import random
 import allure
 
 from cast.npc.combat import OutcomeKind, commit_outcome, predict_contest_outcome
-from cast.npc.dice import ContestOutcome, ContestRoll, ContestType, roll_contest
 from cast.npc.common import roll_skill_contest
+from cast.npc.dice import ContestOutcome, ContestRoll, ContestType, roll_contest
 from models.goal import GoalKind
 from models.npc_card import NPCCard
 from models.relationship import RelationshipKind
-
 
 pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("NPC autonomous contest outcomes")]
 

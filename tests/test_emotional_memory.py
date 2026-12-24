@@ -10,9 +10,13 @@ from pydantic import ValidationError
 
 from cast.npc import emotional_memory as em
 from cast.npc.hostility import _MOOD_INTENSITY, apply_llm_mood_update, bump_hostility
-from knowledge import charge, graph as graph_mod, node as node_mod
+from knowledge import charge
+from knowledge import graph as graph_mod
+from knowledge import node as node_mod
+from models import npc_card as npc_card_mod
+from models import relationship as relationship_mod
+from models import values_vector as values_vector_mod
 from tests._memory_helpers import attach_memory
-from models import npc_card as npc_card_mod, relationship as relationship_mod, values_vector as values_vector_mod
 
 KnowledgeGraph = graph_mod.KnowledgeGraph
 CanonSource = node_mod.CanonSource

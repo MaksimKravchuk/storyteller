@@ -6,7 +6,10 @@ from uuid import UUID
 
 import allure
 
-from knowledge import graph as _graph, node as _node, query as _query, rumor as _rumor
+from knowledge import graph as _graph
+from knowledge import node as _node
+from knowledge import query as _query
+from knowledge import rumor as _rumor
 from knowledge.rumor import non_witness_city_npcs
 from models.game_state import GameState
 from models.location import Location

@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-from tests import _db_stubs  # noqa: F401
-
 import pytest
 from loguru import logger
 
 from knowledge.graph import KnowledgeGraph
-from log_scrubbing import install_scrubber
 from knowledge.node import KnowledgeNode, KnowledgeScope, KnowledgeSource
+from log_scrubbing import install_scrubber
 from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard
 from models.setting import Setting
+from tests import _db_stubs  # noqa: F401
 
 _REQUIRED_ALLURE_LABELS = ("epic", "feature", "story")
 _ALLURE_EXEMPT_DIR_PARTS = ("e2e", "evals")
@@ -43,16 +42,16 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             missing.append("title")
 
         if missing:
-            violations.append("  {0}: missing {1}".format(item.nodeid, ", ".join(missing)))
+            violations.append("  {}: missing {}".format(item.nodeid, ", ".join(missing)))
 
     if violations:
         raise pytest.UsageError(
             "\n".join(
                 [
-                    "Allure label enforcement: {0} test(s) are missing required labels.".format(len(violations)),
+                    f"Allure label enforcement: {len(violations)} test(s) are missing required labels.",
                     "",
                     "Every unit test must carry @allure.epic, @allure.feature, @allure.story, and @allure.title.",
-                    "See {0} for the epic/feature reference and tests/README.md for examples.".format(_TAXONOMY_DOC),
+                    f"See {_TAXONOMY_DOC} for the epic/feature reference and tests/README.md for examples.",
                     "",
                     "Violations:",
                     *violations,

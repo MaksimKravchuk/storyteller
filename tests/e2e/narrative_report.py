@@ -39,7 +39,7 @@ def render_markdown_report(report: NarrativeReport, setting: str) -> str:
         "",
         f"- Setting: `{setting}`",
         f"- Judge model: `{report.model}`",
-        "- Average score: **{0}/10**".format(_format_average(report.average)),
+        f"- Average score: **{_format_average(report.average)}/10**",
         "",
         "## Scores",
     ]
@@ -65,8 +65,4 @@ def _format_average(score: float) -> str:
 
 
 def _collect_issue_lines(report: NarrativeReport) -> list[str]:
-    lines: list[str] = []
-    for score in report.scores:
-        for issue in score.issues:
-            lines.append(f"- **{score.rubric}:** {issue}")
-    return lines
+    return [f"- **{score.rubric}:** {issue}" for score in report.scores for issue in score.issues]

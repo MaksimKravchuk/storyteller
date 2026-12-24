@@ -13,12 +13,26 @@ from defaults.player_character import TEMPLATE_CHARACTER
 from knowledge.graph import KnowledgeGraph
 from models import (
     base_model as base_model_mod,
+)
+from models import (
     character as character_mod,
+)
+from models import (
     game_state as game_state_mod,
+)
+from models import (
     location as location_mod,
+)
+from models import (
     npc_card as npc_card_mod,
+)
+from models import (
     relationship as relationship_mod,
+)
+from models import (
     scene as scene_mod,
+)
+from models import (
     setting as setting_mod,
 )
 from tests._uuid_helpers import make_uuid

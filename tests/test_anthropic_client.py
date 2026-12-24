@@ -25,7 +25,6 @@ from tests._llm_stubs import (
     user_msg,
 )
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Anthropic client")]
 
 Tool = msg.Tool

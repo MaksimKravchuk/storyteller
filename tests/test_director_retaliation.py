@@ -10,7 +10,8 @@ import allure
 import pytest
 
 from cast.director import retaliation as ret_module
-from cast.npc import common as npc_common, dice as npc_dice
+from cast.npc import common as npc_common
+from cast.npc import dice as npc_dice
 from models.npc_card import NPCCard
 from tests._cast_helpers import aggressive_route
 from tests.director_helpers import (

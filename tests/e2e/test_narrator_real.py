@@ -15,7 +15,8 @@ import pytest
 
 from cast.performers.narrator import Narrator
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
-from models import npc_card as npc_mod, scene as scene_mod
+from models import npc_card as npc_mod
+from models import scene as scene_mod
 from tests import director_helpers
 from tests._uuid_helpers import make_uuid
 from tests.e2e._real_llm import real_llm_for
@@ -77,7 +78,7 @@ class TestNarratorRealModel:
         # Failure mode this catches: dialogue list dropped from the
         # prompt body, or npc_name field not piped through alias rendering.
         assert _NPC_NAME.lower() in prose.lower(), (
-            "Narrator output did not surface dialogue speaker name {0!r}.\nProse was:\n{1}".format(_NPC_NAME, prose)
+            f"Narrator output did not surface dialogue speaker name {_NPC_NAME!r}.\nProse was:\n{prose}"
         )
 
     @allure.story("Scene POI surfaces in narration")
@@ -90,9 +91,9 @@ class TestNarratorRealModel:
         new_scene = scene_mod.Scene(
             location_id=_FORUM_ID,
             description=(
-                "A torch-lit Roman atrium dominated by an unusual {0} carved from a single block. "
+                f"A torch-lit Roman atrium dominated by an unusual {_POI_NAME} carved from a single block. "
                 "The air smells of cypress smoke."
-            ).format(_POI_NAME),
+            ),
             npcs_present=[],
             points_of_interest=[scene_mod.PointOfInterest(names=[_POI_NAME])],
         )
@@ -114,5 +115,5 @@ class TestNarratorRealModel:
         # rendered into the narration prompt at all.
         lower = prose.lower()
         assert "obsidian" in lower or "fountain" in lower, (
-            "Narrator output did not surface scene POI {0!r}.\nProse was:\n{1}".format(_POI_NAME, prose)
+            f"Narrator output did not surface scene POI {_POI_NAME!r}.\nProse was:\n{prose}"
         )

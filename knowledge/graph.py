@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 from uuid import UUID
 
 import networkx as nx
@@ -22,7 +23,7 @@ class KnowledgeGraph:
     """
 
     def __init__(self) -> None:
-        self.digraph: nx.DiGraph = nx.DiGraph()
+        self.digraph: nx.DiGraph[UUID] = nx.DiGraph()
         self._witness_memory_index: dict[UUID, set[UUID]] = {}
 
     # ------------------------------------------------------------------

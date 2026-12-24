@@ -8,8 +8,8 @@ from uuid import UUID
 from loguru import logger
 
 from cast.npc import common as npc_common
-from cast.scene.place import UNKNOWN_SCENE_LOCATION
 from cast.performers.base import BasePerformer
+from cast.scene.place import UNKNOWN_SCENE_LOCATION
 from cast.schemas.npc_response import NPCGoalDraft, NPCResponse
 from models.goal import Goal, GoalKind, GoalScope
 from models.npc_card import NPCCard
@@ -144,11 +144,11 @@ def _card_from_response(npc_data: NPCResponse, npc_request: str, game_state: Any
 
 def _disambiguate_name(name: str, occupation: str, taken: set[str]) -> str:
     """Return a deterministic name that does not collide with ``taken`` (LLM ignored ``forbidden_names``)."""
-    base = "{0} ({1})".format(name, occupation) if occupation else name
+    base = f"{name} ({occupation})" if occupation else name
     candidate = base
     suffix = 2
     while candidate in taken:
-        candidate = "{0} [{1}]".format(base, suffix)
+        candidate = f"{base} [{suffix}]"
         suffix += 1
     return candidate
 
@@ -165,7 +165,7 @@ class NPCGenerator(BasePerformer):
         self._create_template = prompts.create
         self.set_context(language=language)
 
-    async def act(self, input_data: list[str], context: dict) -> list[NPCCard]:
+    async def act(self, input_data: list[str], context: dict[str, Any]) -> list[NPCCard]:
         """Generate one NPC card per role description in ``input_data``.
 
         Serial, so each call knows the names already taken (parallel calls mode-collapse

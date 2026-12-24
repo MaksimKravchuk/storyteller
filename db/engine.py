@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import ssl as _ssl
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator, Tuple
+from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
+)
+from sqlalchemy.ext.asyncio import (
     create_async_engine as _create_engine,
 )
 
@@ -24,7 +27,7 @@ _SSL_DISABLED_MODES = frozenset(("disable", "allow"))
 _POOL_RECYCLE_SECONDS = 1800
 
 
-def _strip_sslmode(url_string: str) -> Tuple[str, str | None]:
+def _strip_sslmode(url_string: str) -> tuple[str, str | None]:
     """Remove ``sslmode`` from a database URL query string."""
     parsed = urlparse(url_string)
     query_params = parse_qs(parsed.query)
@@ -36,7 +39,7 @@ def _strip_sslmode(url_string: str) -> Tuple[str, str | None]:
     ), sslmode
 
 
-def _adapt_url_for_asyncpg(database_url: str) -> Tuple[str, dict]:
+def _adapt_url_for_asyncpg(database_url: str) -> tuple[str, dict[str, Any]]:
     """Strip ``sslmode`` query param and return ``(clean_url, connect_args)``.
 
     asyncpg does not accept the libpq ``sslmode`` query parameter — it uses
@@ -46,7 +49,7 @@ def _adapt_url_for_asyncpg(database_url: str) -> Tuple[str, dict]:
     clean_url, sslmode = _strip_sslmode(database_url)
     if urlparse(clean_url).scheme in ("postgres", "postgresql"):
         clean_url = urlunparse(urlparse(clean_url)._replace(scheme="postgresql+asyncpg"))
-    connect_args: dict = {}
+    connect_args: dict[str, Any] = {}
     if sslmode in _SSL_ENABLED_MODES:
         connect_args["ssl"] = _ssl.create_default_context()
     elif sslmode in _SSL_DISABLED_MODES:

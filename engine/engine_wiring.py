@@ -7,12 +7,26 @@ import typing
 from cast.director import director as director_mod
 from cast.performers import (
     anachronism as anachronism_mod,
+)
+from cast.performers import (
     data_miner as data_miner_mod,
+)
+from cast.performers import (
     item_generator as item_gen_mod,
+)
+from cast.performers import (
     narrator as narrator_mod,
+)
+from cast.performers import (
     npc_generator as npc_gen_mod,
+)
+from cast.performers import (
     scene_builder as scene_builder_mod,
+)
+from cast.performers import (
     world_chronicler as world_chronicler_mod,
+)
+from cast.performers import (
     world_reactor as world_reactor_mod,
 )
 from defaults.models import ModelConfig
@@ -96,7 +110,7 @@ def restore_actors(
     for npc_uuid, npc in game_state.npcs.items():
         knowledge_graph.register_actor_node(
             npc_uuid,
-            label="{0} ({1})".format(npc.name, npc.occupation),
+            label=f"{npc.name} ({npc.occupation})",
         )
         actor = Actor(
             llm_client=llm_client,

@@ -29,7 +29,7 @@ _TIMES_OF_DAY = (_MORNING, _AFTERNOON, _EVENING, _NIGHT)
 
 def _schedule(**absent: str) -> DailySchedule:
     """Build a read-only schedule: present all day except the ``time_of_day=activity`` slots given."""
-    slots = {time: _PRESENT for time in _TIMES_OF_DAY}
+    slots = dict.fromkeys(_TIMES_OF_DAY, _PRESENT)
     for time, activity in absent.items():
         slots[time] = NPCScheduleSlot(present=False, activity=activity)
     return types.MappingProxyType(slots)

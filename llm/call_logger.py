@@ -20,7 +20,7 @@ class ContextBuffer:
             buffer_name,
             default=None,
         )
-        self.counter: contextvars.ContextVar[list[int]] = contextvars.ContextVar(counter_name, default=[0])
+        self.counter: contextvars.ContextVar[list[int] | None] = contextvars.ContextVar(counter_name, default=None)
 
     def next_sequence(self) -> int:
         """Atomically read and increment the sequence counter.
@@ -28,7 +28,7 @@ class ContextBuffer:
         Because asyncio is single-threaded, mutating the shared list is safe
         even across tasks created by ``asyncio.gather``.
         """
-        counter = self.counter.get([0])
+        counter = self.counter.get() or [0]
         seq = counter[0]
         counter[0] = seq + 1
         return seq

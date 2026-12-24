@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from types import SimpleNamespace
-from typing import Any, AsyncIterator
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
@@ -42,7 +43,7 @@ class _AnthropicStream:
         self.text_stream = _aiter(texts)
         self._final = final
 
-    async def __aenter__(self) -> "_AnthropicStream":
+    async def __aenter__(self) -> _AnthropicStream:
         return self
 
     async def __aexit__(self, *exc: object) -> bool:

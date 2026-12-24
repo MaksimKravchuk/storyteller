@@ -13,10 +13,11 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 from cast.director import context as director_context
-from cast.scene import place as scene_place, player_context
+from cast.npc.hostility import format_hostile_actions_summary
 from cast.performers.actor_config import format_past_memories, goal_outcome_var, goal_prompt_vars
 from cast.performers.actor_memory import format_accessible_knowledge, select_actor_memories
-from cast.npc.hostility import format_hostile_actions_summary
+from cast.scene import place as scene_place
+from cast.scene import player_context
 from knowledge.query import KnowledgeQueryEngine
 from knowledge.scene_state import all_scene_deltas
 from models.game_state import GameState
@@ -154,11 +155,11 @@ def _scene_builder_optional_lines(game_state: GameState) -> tuple[str, str]:
     location = game_state.locations[state_mod.LOCATION_ID]
     deltas = all_scene_deltas(game_state.knowledge_graph)
     delta_lines = "\n".join(
-        "- {0}: {1}".format(scene_place.place_key(loc_id), " ".join(texts))
+        "- {}: {}".format(scene_place.place_key(loc_id), " ".join(texts))
         for loc_id, texts in sorted(deltas.items(), key=_sort_by_str_key)
     )
     object_state_lines = "\n".join(
-        "- {0}: {1}".format(obj_key, obj_state) for obj_key, obj_state in sorted(location.object_states.items())
+        f"- {obj_key}: {obj_state}" for obj_key, obj_state in sorted(location.object_states.items())
     )
     return delta_lines, object_state_lines
 

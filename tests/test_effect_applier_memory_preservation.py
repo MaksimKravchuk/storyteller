@@ -13,7 +13,6 @@ EffectApplier wiring at the consumer-side seam.
 
 from __future__ import annotations
 
-
 import allure
 
 from knowledge.node import KnowledgeSource

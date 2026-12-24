@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import json as _json
 import types
-from typing import Awaitable, Callable, Union
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from loguru import logger
 
@@ -21,18 +22,18 @@ from models.game_state import GameState
 
 CLARIFY_TOOL_NAME = "clarify"
 
-_VerbPlan = Union[
-    plan_schemas.MovePlan,
-    plan_schemas.TalkPlan,
-    plan_schemas.ExaminePlan,
-    plan_schemas.InteractPlan,
-    plan_schemas.SleepPlan,
-    plan_schemas.WaitPlan,
-    plan_schemas.ExplorePlan,
-    plan_schemas.OtherPlan,
-]
+_VerbPlan = (
+    plan_schemas.MovePlan
+    | plan_schemas.TalkPlan
+    | plan_schemas.ExaminePlan
+    | plan_schemas.InteractPlan
+    | plan_schemas.SleepPlan
+    | plan_schemas.WaitPlan
+    | plan_schemas.ExplorePlan
+    | plan_schemas.OtherPlan
+)
 # Result of :func:`parse_tool_call`: one of the eight verb plans or a clarification.
-RouteResult = Union[_VerbPlan, plan_schemas.ClarificationRequest]
+RouteResult = _VerbPlan | plan_schemas.ClarificationRequest
 
 # Lowercase verb-tool name → (plan class, tool description). The LLM sees the
 # lowercase name; the class's ``action_type`` literal is the uppercase enum
@@ -91,7 +92,7 @@ def parse_tool_call(call: ToolCall) -> RouteResult:
         return plan_schemas.ClarificationRequest.model_validate(call.arguments)
     verb = _VERBS.get(call.name)
     if verb is None:
-        raise UnknownToolError("Unknown routing tool: {0!r}".format(call.name))
+        raise UnknownToolError(f"Unknown routing tool: {call.name!r}")
     return verb[0].model_validate(call.arguments)
 
 
@@ -105,7 +106,7 @@ def _role_from_str(role_str: str) -> Role:
     return Role.USER if role_str == "user" else Role.ASSISTANT
 
 
-def _msg_from_dict(msg: dict) -> Message:
+def _msg_from_dict(msg: dict[str, Any]) -> Message:
     """Build a Message from a serialised dict."""
     return Message(role=_role_from_str(msg["role"]), body=msg["content"])
 
@@ -170,7 +171,7 @@ class ActionRouter:
             messages.append(
                 Message(
                     role=Role.USER,
-                    body='Player action: "{0}"'.format(entry[_KEY_PLAYER_ACTION]),
+                    body=f'Player action: "{entry[_KEY_PLAYER_ACTION]}"',
                 )
             )
             messages.append(

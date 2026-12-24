@@ -6,13 +6,14 @@ import time
 from abc import ABC, abstractmethod
 from typing import Any, NamedTuple, TypeVar
 
+from loguru import logger
+from pydantic import BaseModel, ValidationError
+
 from cast import _reliability_metrics
 from llm import call_logger, turn_stream
 from llm.base_client import BaseLLMClient, LLMJSONError, OutputFormat
 from llm.message import LLMResponse, Message, Role, Tool, ToolCall
-from loguru import logger
 from prompts.base_template import PromptTemplate
-from pydantic import BaseModel, ValidationError
 
 _LOG_PREVIEW_CHARS = 200
 _VALIDATION_ERROR_PREVIEW_CHARS = 400
@@ -49,7 +50,7 @@ def _strip_markdown_fence(text: str) -> str:
 
 def _strict_json_error(raw: str, exc: Exception) -> LLMJSONError:
     """Wrap a strict structured-output decode or schema failure as ``LLMJSONError``."""
-    return LLMJSONError("Strict structured output failed validation: {0}".format(exc), raw_response=raw)
+    return LLMJSONError(f"Strict structured output failed validation: {exc}", raw_response=raw)
 
 
 _TOOL_CALL_LOG_TEMPLATE = "[tool:{0}] {1}"
@@ -73,7 +74,7 @@ def _render_response_content(response: LLMResponse) -> str:
     ]
     joined = "\n".join(tool_lines)
     if response.body:
-        return "{0}\n{1}".format(joined, response.body)
+        return f"{joined}\n{response.body}"
     return joined
 
 
@@ -140,10 +141,7 @@ async def _retry_after_validation_failure(
     _reliability_metrics.record_retry(type(performer).__name__, ctx.attempt + 1)
     if ctx.attempt >= ctx.retries:
         raise LLMJSONError(
-            "Agent failed schema validation after {0} attempts. Errors: {1}".format(
-                ctx.retries + 1,
-                errors_preview,
-            ),
+            f"Agent failed schema validation after {ctx.retries + 1} attempts. Errors: {errors_preview}",
             raw_response=assistant_text,
         )
     retry_conversation = list(ctx.conversation or [])
@@ -174,7 +172,7 @@ async def _send_json_prompt_fallback(performer: "BasePerformer", ctx: _RetryCont
     except json.JSONDecodeError as exc:
         preview = raw[:_LOG_PREVIEW_CHARS]
         raise LLMJSONError(
-            "Agent returned non-JSON response on fallback path: {0}".format(preview),
+            f"Agent returned non-JSON response on fallback path: {preview}",
             raw_response=raw,
         ) from exc
 
@@ -282,7 +280,7 @@ class BasePerformer(ABC):
         """Set / update variables used to render the system prompt template."""
         self._system_prompt_vars.update(kwargs)
 
-    async def execute(self, input_data: Any, context: dict | None = None) -> Any:
+    async def execute(self, input_data: Any, context: dict[str, Any] | None = None) -> Any:
         """Run this agent's ``act()`` while tracking the call chain.
 
         The ContextVar token restores the previous agent stack exactly, even if ``act()`` raises.
@@ -316,7 +314,7 @@ class BasePerformer(ABC):
             call_logger.agent_stack.reset(token)
 
     @abstractmethod
-    async def act(self, input_data: Any, context: dict) -> Any:
+    async def act(self, input_data: Any, context: dict[str, Any]) -> Any:
         """Perform this agent's primary action."""
         ...
 

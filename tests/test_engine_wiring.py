@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import allure
 
-from cast.performers.anachronism import AnachronismClassifier
 from cast.director.director import Director
+from cast.performers.anachronism import AnachronismClassifier
 from defaults.models import ModelConfig
 from engine.engine_wiring import (
     LLMClients,
@@ -142,7 +142,7 @@ class _ActorRecorder:
         self.call_kwargs: list[dict] = []
 
     def __call__(self, **kwargs) -> MagicMock:
-        actor = MagicMock(name="actor_{0}".format(kwargs["npc"].name))
+        actor = MagicMock(name="actor_{}".format(kwargs["npc"].name))
         actor.npc = kwargs["npc"]
         self.created.append(actor)
         self.call_kwargs.append(kwargs)

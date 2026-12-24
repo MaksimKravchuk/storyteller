@@ -16,7 +16,6 @@ from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState, PlayerState
 from models.player_character_input import PlayerCharacterInput
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 
 _OPENING_NARRATION = "You stand in a sunlit forum."
@@ -83,7 +82,7 @@ class _StartGameHarness:
         self.wire_mock: MagicMock | None = None
         self.populate_mock: MagicMock | None = None
 
-    def __enter__(self) -> "_StartGameHarness":
+    def __enter__(self) -> _StartGameHarness:
         self._stack.__enter__()
         self._stack.enter_context(
             patch("engine.game_engine.create_llm_clients", return_value=self.clients),
