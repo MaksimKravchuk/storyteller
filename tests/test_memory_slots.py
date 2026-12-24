@@ -376,21 +376,19 @@ class TestEffectMemorySlotsAtConsumerSeam:
 
 @allure.story("Effect slots")
 class TestUnknownEffectFallsBackToEmptySlots:
-    @allure.title("Unknown effect_type falls back to EMPTY_SLOTS via slots_for_effect")
+    @allure.title("Unknown effect_type falls back to EMPTY_SLOTS via describe_effect")
     def test_unknown_effect_returns_empty_slots(self) -> None:
         effect = event_mod.EventEffect(effect_type="GRANT_ANCIENT_BLESSING", target_id="x", effect_data={})
 
-        derived = effect_mod.slots_for_effect(effect, "Marcus")
+        derived = effect_mod.describe_effect(effect, "Marcus")[1]
 
         assert derived == slots_mod.EMPTY_SLOTS
 
     @allure.title("CHANGE_STATUS with no status key yields a None outcome (the absent-status default is empty)")
     def test_change_status_without_status_leaves_outcome_none(self) -> None:
-        # Pins the `edata.get(status, "")` default in _slots_for_status: a missing
-        # status must normalise to "" → outcome None, never a placeholder or a crash.
         effect = event_mod.EventEffect(effect_type="CHANGE_STATUS", target_id="x", effect_data={})
 
-        derived = effect_mod.slots_for_effect(effect, "Marcus")
+        derived = effect_mod.describe_effect(effect, "Marcus")[1]
 
         assert derived.action == "changed_status"
         assert derived.outcome is None

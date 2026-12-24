@@ -4,88 +4,76 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
-from uuid import UUID
+from typing import TYPE_CHECKING
 
 from loguru import logger
 
 from knowledge.memory_preservation import preserve_departing_npc_memories
-from timeline.effect_memory import capture_pre_state, emit_memory
-from timeline.effect_memory import coerce_uuid as _coerce_uuid
+from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from models.scene import SceneNPC
+from timeline.effect_memory import capture_pre_state, coerce_uuid, emit_memory, find_npc
 from timeline.event import EventEffect
 
 if TYPE_CHECKING:
     from knowledge.graph import KnowledgeGraph
-    from models.game_state import GameState, NPCCard
-
-_KEY_NPC_ID = "npc_id"
+    from models.game_state import GameState
+    from models.npc_card import NPCCard
 
 
 def _target_npc(game_state: GameState, effect: EventEffect) -> NPCCard | None:
     """Resolve ``effect_data["npc_id"]`` (falling back to ``target_id`` only when the key is absent)."""
-    npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
-    return None if npc_id is None else game_state.npcs.get(npc_id)
+    return find_npc(game_state, effect.effect_data.get("npc_id", effect.target_id))
 
 
 def _apply_add_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
     npc = _target_npc(game_state, effect)
-    inventory_item = effect.effect_data.get("item", "")
-    if npc and inventory_item:
-        npc.add_item_to_inventory(inventory_item)
+    item = effect.effect_data.get("item")
+    if npc and item:
+        npc.add_item_to_inventory(item)
 
 
 def _apply_remove_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
     npc = _target_npc(game_state, effect)
-    inventory_item = effect.effect_data.get("item", "")
-    if npc and inventory_item and inventory_item in npc.inventory:
-        npc.remove_item_from_inventory(inventory_item)
+    item = effect.effect_data.get("item")
+    if npc and item and item in npc.inventory:
+        npc.remove_item_from_inventory(item)
 
 
 def _apply_add_knowledge(_game_state: GameState, graph: KnowledgeGraph, effect: EventEffect) -> None:
-    from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
-
-    knowledge_text = effect.effect_data.get("content", "")
-    scope_str = effect.effect_data.get("scope", "local")
-    tags = effect.effect_data.get("tags", [])
-    if knowledge_text:
-        node = KnowledgeNode(
-            text=knowledge_text,
-            scope=KnowledgeScope[scope_str.upper()],
-            source=KnowledgeSource.FACT,
-            canon=CanonSource.SESSION,
-            tags=tags,
-            location_id=_coerce_uuid(effect.effect_data.get("location_id")),
+    data = effect.effect_data
+    text = data.get("content")
+    if text:
+        graph.add_node(
+            KnowledgeNode(
+                text=text,
+                scope=KnowledgeScope[data.get("scope", "local").upper()],
+                source=KnowledgeSource.FACT,
+                canon=CanonSource.SESSION,
+                tags=data.get("tags", []),
+                location_id=coerce_uuid(data.get("location_id")),
+            )
         )
-        graph.add_node(node)
 
 
 def _apply_change_attribute(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
-    target_id = _coerce_uuid(effect.target_id)
-    attr = effect.effect_data.get("attribute", "")
-    attribute_value = effect.effect_data.get("value", 0)
-    if target_id is None:
-        return
-    target = game_state.npcs.get(target_id)
-    if target and attr:
-        target.update_attribute(attr, attribute_value)
+    npc = find_npc(game_state, effect.target_id)
+    attribute = effect.effect_data.get("attribute")
+    if npc and attribute:
+        npc.update_attribute(attribute, effect.effect_data.get("value", 0))
 
 
 def _apply_change_status(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
     npc = _target_npc(game_state, effect)
-    new_status = effect.effect_data.get("status", "")
-    if npc and new_status:
-        npc.physical_status = new_status
+    status = effect.effect_data.get("status")
+    if npc and status:
+        npc.physical_status = status
 
 
 def _apply_object_damage(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
-    location_id = _coerce_uuid(effect.effect_data.get("location_id") or effect.target_id)
-    object_key = effect.effect_data.get("object_key", "")
-    state_description = effect.effect_data.get("state_description", "")
+    data = effect.effect_data
+    location_id = coerce_uuid(data.get("location_id") or effect.target_id)
     if location_id is None:
-        logger.warning(
-            "APPLY_OBJECT_DAMAGE dropped: missing location_id (target_id={0})",
-            effect.target_id,
-        )
+        logger.warning("APPLY_OBJECT_DAMAGE dropped: missing location_id (target_id={0})", effect.target_id)
         return
     location = game_state.locations.get(location_id)
     if location is None:
@@ -95,64 +83,41 @@ def _apply_object_damage(game_state: GameState, _graph: KnowledgeGraph, effect: 
             effect.target_id,
         )
         return
-    location.record_object_state(object_key, state_description)
+    location.record_object_state(data.get("object_key", ""), data.get("state_description", ""))
 
 
 def _apply_move_npc(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
-    npc_id = _coerce_uuid(effect.effect_data.get(_KEY_NPC_ID, effect.target_id))
-    if npc_id is None:
-        return
-    npc = game_state.npcs.get(npc_id)
-    if not npc:
+    npc = _target_npc(game_state, effect)
+    if npc is None:
         return
     if npc.location_id is not None and npc.location_id in game_state.locations:
-        game_state.locations[npc.location_id].remove_npc(npc_id)
-    npc.location_id = _coerce_uuid(effect.effect_data.get("to_location_id"))
+        game_state.locations[npc.location_id].remove_npc(npc.uuid)
+    npc.location_id = coerce_uuid(effect.effect_data.get("to_location_id"))
     if npc.location_id is None:
         return
-    new_loc = game_state.locations.get(npc.location_id)
-    if new_loc:
-        new_loc.add_npc(npc_id)
-    _add_to_scene(game_state, npc_id, npc)
-
-
-def _add_to_scene(game_state: GameState, npc_id: UUID, npc: Any) -> None:
-    """Add a moved NPC to the current scene if they arrived at the scene's location."""
+    if npc.location_id in game_state.locations:
+        game_state.locations[npc.location_id].add_npc(npc.uuid)
     scene = game_state.current_scene
-    if not scene or scene.location_id != npc.location_id:
-        return
-    already_present = any(snpc.uuid == npc_id for snpc in scene.npcs_present)
-    if already_present:
-        return
-    from models.scene import SceneNPC
-
-    npc_role = npc.occupation or npc.name
-    scene.npcs_present.append(SceneNPC(role=npc_role, uuid=npc_id))
+    if scene and scene.location_id == npc.location_id and all(snpc.uuid != npc.uuid for snpc in scene.npcs_present):
+        scene.npcs_present.append(SceneNPC(role=npc.occupation or npc.name, uuid=npc.uuid))
 
 
 def _apply_remove_npc(game_state: GameState, graph: KnowledgeGraph, effect: EventEffect) -> None:
-    npc_id = _coerce_uuid(effect.target_id)
-    if npc_id is None:
+    npc = find_npc(game_state, effect.target_id)
+    if npc is None:
         return
-    npc = game_state.npcs.get(npc_id)
-    if not npc:
-        return
-    # Preserve BEFORE mutation: afterwards there is no location anchor to find same-city listeners.
     if npc.location_id is not None:
-        preserve_departing_npc_memories(graph, game_state, npc_id, npc.location_id)
-    locations = game_state.locations
-    if npc.location_id is not None and npc.location_id in locations:
-        locations[npc.location_id].remove_npc(npc_id)
-    if game_state.current_scene:
-        game_state.current_scene.npcs_present = [
-            snpc for snpc in game_state.current_scene.npcs_present if snpc.uuid != npc_id
-        ]
-    game_state.npcs.pop(npc_id)
+        # Preserve BEFORE mutation: afterwards there is no location anchor to find same-city listeners.
+        preserve_departing_npc_memories(graph, game_state, npc.uuid, npc.location_id)
+        if npc.location_id in game_state.locations:
+            game_state.locations[npc.location_id].remove_npc(npc.uuid)
+    scene = game_state.current_scene
+    if scene:
+        scene.npcs_present = [snpc for snpc in scene.npcs_present if snpc.uuid != npc.uuid]
+    game_state.npcs.pop(npc.uuid)
 
 
-_EffectHandler = Callable[["GameState", "KnowledgeGraph", EventEffect], None]
-
-_HANDLERS: MappingProxyType[str, _EffectHandler] = MappingProxyType(
+_HANDLERS: MappingProxyType[str, Callable[[GameState, KnowledgeGraph, EventEffect], None]] = MappingProxyType(
     {
         "MOVE_NPC": _apply_move_npc,
         "ADD_ITEM": _apply_add_item,
@@ -180,4 +145,5 @@ class EffectApplier:
             return
         pre = capture_pre_state(self._game_state, effect)
         apply_fn(self._game_state, self._graph, effect)
-        emit_memory(self._game_state, self._graph, effect, pre)
+        if pre:
+            emit_memory(self._game_state, self._graph, effect, pre)

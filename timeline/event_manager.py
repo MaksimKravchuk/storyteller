@@ -13,37 +13,10 @@ if TYPE_CHECKING:
     from models.game_state import GameState
 
 
-def _collect_completed(
-    events: list[GameEvent],
-    clock_before: float,
-    clock_after: float,
-) -> list[GameEvent]:
-    """Mark and return events that completed in [clock_before, clock_after]."""
-    completed: list[GameEvent] = []
-    for ev in events:
-        is_in_window = ev.completes_at <= clock_after and ev.completes_at > clock_before
-        if ev.status == EventStatus.PENDING and is_in_window:
-            ev.status = EventStatus.COMPLETED
-            completed.append(ev)
-    completed.sort(key=lambda event: event.completes_at)
-    return completed
-
-
-def _resolve_completed(completed: list[GameEvent], applier: EffectApplier) -> None:
-    """Apply effects for each completed event."""
-    for ev in completed:
-        for effect in ev.effects:
-            applier.apply(effect)
-
-
 class EventManager:
     """Manages the game timeline: advancing the clock resolves and applies completed events."""
 
-    def __init__(
-        self,
-        game_state: GameState,
-        knowledge_graph: KnowledgeGraph,
-    ):
+    def __init__(self, game_state: GameState, knowledge_graph: KnowledgeGraph):
         self._game_state = game_state
         self._applier = EffectApplier(game_state, knowledge_graph)
         self._events: list[GameEvent] = []
@@ -58,29 +31,23 @@ class EventManager:
         """Restore events from persistence."""
         self._events = list(events)
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
     def schedule(self, event: GameEvent) -> UUID:
         """Add an event to the timeline. Returns the event UUID."""
         self._events.append(event)
         return event.uuid
 
-    def cancel(self, event_id: UUID) -> bool:
-        """Cancel a pending event. Returns True if found and cancelled."""
-        for ev in self._events:
-            if ev.uuid == event_id and ev.status == EventStatus.PENDING:
-                ev.status = EventStatus.CANCELLED
-                return True
-        return False
-
     def advance_time(self, hours: float) -> list[GameEvent]:
         """Advance the clock by ``hours``; return the events completed in this step, earliest first."""
         clock_before = self._game_state.game_clock
         self._game_state.advance_clock(hours)
-        completed = _collect_completed(self._events, clock_before, self._game_state.game_clock)
-        _resolve_completed(completed, self._applier)
+        clock_after = self._game_state.game_clock
+        completed = [ev for ev in self.get_pending_events() if clock_before < ev.completes_at <= clock_after]
+        completed.sort(key=lambda event: event.completes_at)
+        for event in completed:
+            event.status = EventStatus.COMPLETED
+        for event in completed:
+            for effect in event.effects:
+                self._applier.apply(effect)
         return completed
 
     def get_pending_events(self) -> list[GameEvent]:
