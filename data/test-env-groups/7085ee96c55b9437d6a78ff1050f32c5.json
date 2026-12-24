@@ -1,1 +1,1 @@
-{"id":"7085ee96c55b9437d6a78ff1050f32c5","fullName":"tests.test_dice.TestRollContestOutcomes#test_zero_skill_no_bonus","name":"With zero skill on both sides a tied roll defaults to TARGET_RESISTS","status":"passed","testResultsByEnv":{"default":"65aedc748b2d317320ce314f6c0c1738"}}
+{"id":"7085ee96c55b9437d6a78ff1050f32c5","fullName":"tests.test_dice.TestRollContestOutcomes#test_zero_skill_no_bonus","name":"With zero skill on both sides a tied roll defaults to TARGET_RESISTS","status":"passed","testResultsByEnv":{"default":"8579c291576238ce8067d818dd5e6c03"}}

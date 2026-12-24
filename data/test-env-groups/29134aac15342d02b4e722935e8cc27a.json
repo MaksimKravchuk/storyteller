@@ -1,1 +1,0 @@
-{"id":"29134aac15342d02b4e722935e8cc27a","fullName":"tests.test_event_manager.TestEventManagerSchedule#test_cancel_unknown_event","name":"cancel() returns False for an unknown event UUID","status":"passed","testResultsByEnv":{"default":"8cee03b3f51d45873e02ca6ebce2e395"}}

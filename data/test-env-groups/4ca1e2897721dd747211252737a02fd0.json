@@ -1,0 +1,1 @@
+{"id":"4ca1e2897721dd747211252737a02fd0","fullName":"tests.test_npc_turn.TestBuildTurnPromptPositiveOpportunity#test_malformed_relationship_target_is_ignored","name":"A malformed relationship target UUID is ignored instead of crashing the turn","status":"passed","testResultsByEnv":{"default":"4812a776dc345cf2875b710b3d5f8944"}}

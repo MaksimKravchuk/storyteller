@@ -1,1 +1,1 @@
-{"id":"ecdfe7189b72b57410798b073f5f3464","fullName":"tests.test_turn_cycle.TestDecide#test_is_scene_entry_turn","name":"MOVE elsewhere enters a scene","status":"passed","testResultsByEnv":{"default":"14aa1affe4122dc30bcfc9af4fc4f083"}}
+{"id":"ecdfe7189b72b57410798b073f5f3464","fullName":"tests.test_turn_cycle.TestDecide#test_is_scene_entry_turn","name":"SLEEP enters a scene","status":"passed","testResultsByEnv":{"default":"4331ee1c31eec94f501bdaeef0f3a608"}}

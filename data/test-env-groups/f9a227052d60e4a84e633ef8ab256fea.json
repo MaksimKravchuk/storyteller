@@ -1,0 +1,1 @@
+{"id":"f9a227052d60e4a84e633ef8ab256fea","fullName":"tests.test_object_state_persists.TestSceneBuilderPreservesObjectStates#test_section_does_not_outlive_the_place","name":"Damage at the previous place does not leak into the prompt for a place without any","status":"passed","testResultsByEnv":{"default":"be490d4e1aa61b0a2a6843cb994fe38a"}}

@@ -1,1 +1,1 @@
-{"id":"0e5f810a62c504e04a464a961e0ae57c","fullName":"tests.test_dice.TestRollContestBoundaries#test_boundary","name":"Margin boundary: actor 13 vs target 7 (+0) is ContestOutcome.ACTOR_DOMINATES","status":"passed","testResultsByEnv":{"default":"c7fe02c2f991efcefc9a94a07ca1793a"}}
+{"id":"0e5f810a62c504e04a464a961e0ae57c","fullName":"tests.test_dice.TestRollContestBoundaries#test_boundary","name":"Margin boundary: actor 15 vs target 10 (+0) is ContestOutcome.ACTOR_SUCCEEDS","status":"passed","testResultsByEnv":{"default":"b47df96ba7ece256da0d3985fc9c4b51"}}

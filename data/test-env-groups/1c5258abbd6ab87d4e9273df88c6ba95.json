@@ -1,0 +1,1 @@
+{"id":"1c5258abbd6ab87d4e9273df88c6ba95","fullName":"tests.test_npc_turn.TestCancellation#test_cancellation_propagates","name":"A cancelled NPC turn propagates out of resolve_npc_turns instead of being logged","status":"passed","testResultsByEnv":{"default":"26e27bb2e600271f8d3de6d402fe0d38"}}

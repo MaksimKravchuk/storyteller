@@ -1,1 +1,1 @@
-{"id":"8e152325d65fd4d1a7b1b4ea4856627b","fullName":"tests.test_memory_manager#test_summarize_batch_dedup_threshold","name":"dissimilar dialogue summaries for the same NPC are kept as distinct memories","status":"passed","testResultsByEnv":{"default":"be760961ab5bb08abd636adc16641ed7"}}
+{"id":"8e152325d65fd4d1a7b1b4ea4856627b","fullName":"tests.test_memory_manager#test_summarize_batch_dedup_threshold","name":"dissimilar dialogue summaries for the same NPC are kept as distinct memories","status":"passed","testResultsByEnv":{"default":"cc573f36fd0c93ce9943d2f8d27661c0"}}

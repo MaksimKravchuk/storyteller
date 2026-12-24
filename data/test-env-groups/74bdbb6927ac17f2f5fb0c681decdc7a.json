@@ -1,0 +1,1 @@
+{"id":"74bdbb6927ac17f2f5fb0c681decdc7a","fullName":"tests.test_witness_broadcast.TestDirectorWitnessHelpers#test_publish_witnesses_skips_non_guard","name":"publish_witnesses alarms the guard and leaves non-guard occupations at their current mood","status":"passed","testResultsByEnv":{"default":"e07bbde0e471c3c167f4efe787cbae36"}}

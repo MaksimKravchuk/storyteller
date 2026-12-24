@@ -1,1 +1,1 @@
-{"id":"fc6ec3fd75679b8d2148ccbfa1186c70","fullName":"tests.test_dice.TestContestSkillMap#test_skill_routing","name":"ContestType.STEALTH contests route skills to ('stealth_skill', 'perception_skill')","status":"passed","testResultsByEnv":{"default":"4ca79a6394b3641d5ec915bf4c785143"}}
+{"id":"fc6ec3fd75679b8d2148ccbfa1186c70","fullName":"tests.test_dice.TestContestSkillMap#test_skill_routing","name":"ContestType.DECEPTION contests route skills to ('deception_skill', 'deception_skill')","status":"passed","testResultsByEnv":{"default":"0ac5253cca13bbb648d0e5258eff280b"}}

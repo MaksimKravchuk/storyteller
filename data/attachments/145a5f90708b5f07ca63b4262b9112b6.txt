@@ -1,0 +1,5 @@
+[32m2026-12-24 07:56:45.145[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 07:56:45.148[0m | [1mINFO    [0m | [36mcast.performers.base[0m | session=[33m-[0m | LLM | agent=Actor model=test parent=None | prompt_tokens=None completion_tokens=None duration_ms=0
+[32m2026-12-24 07:56:45.148[0m | [33m[1mWARNING [0m | [36mcast.performers.base[0m | session=[33m-[0m | Strict structured output returned malformed JSON on attempt 1/2; retrying
+[32m2026-12-24 07:56:45.148[0m | [1mINFO    [0m | [36mcast.performers.base[0m | session=[33m-[0m | LLM | agent=Actor model=test parent=None | prompt_tokens=None completion_tokens=None duration_ms=0
+[32m2026-12-24 07:56:45.148[0m | [33m[1mWARNING [0m | [36mcast.performers.actor[0m | session=[33m-[0m | Actor envelope parse failed for NPC Marcus (3cfe85a0-402a-422e-9f3b-cfc9cb47ec3e): Strict structured output failed validation: Expecting value: line 1 column 1 (char 0)

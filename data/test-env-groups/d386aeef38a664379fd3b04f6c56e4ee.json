@@ -1,1 +1,0 @@
-{"id":"d386aeef38a664379fd3b04f6c56e4ee","fullName":"tests.test_witness_broadcast.TestDirectorWitnessHelpers#test_bump_guard_moods_skips_non_guard","name":"bump_guard_moods leaves non-guard occupations at their current mood","status":"passed","testResultsByEnv":{"default":"9eb14eac9723b4734d706a3a9b1412ac"}}

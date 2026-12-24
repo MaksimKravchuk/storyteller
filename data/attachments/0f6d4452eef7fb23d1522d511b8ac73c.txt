@@ -1,0 +1,12 @@
+[32m2026-12-24 07:56:55.388[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 07:56:55.393[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST http://testserver/api/games "HTTP/1.1 201 Created"
+[32m2026-12-24 07:56:55.393[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 07:56:55.397[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+[32m2026-12-24 07:56:55.398[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 07:56:55.402[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+[32m2026-12-24 07:56:55.402[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 07:56:55.406[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+[32m2026-12-24 07:56:55.407[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 07:56:55.411[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"
+[32m2026-12-24 07:56:55.412[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 07:56:55.416[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST http://testserver/api/games/smoke-game/actions "HTTP/1.1 200 OK"

@@ -1,0 +1,1 @@
+{"id":"ae3398d0be8340a2daa39a3fffda07fd","fullName":"tests.test_director_context.TestPlayerCharacterContext#test_context_vars_sets_player_vars","name":"build_context_vars populates player_appearance and player_inventory","status":"passed","testResultsByEnv":{"default":"ab80c401876067ac3e1ff42e040c0b9e"}}

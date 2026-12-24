@@ -1,0 +1,1 @@
+{"id":"4ea6c0ddf62400b0f9aa4abe3d33b802","fullName":"tests.test_effect_memory.TestDescribeEffectWording#test_returns_none_when_no_memory","name":"describe_effect returns no text for effect types and states that produce no memory","status":"passed","testResultsByEnv":{"default":"9ce365046f584a1e342204708db2667b"}}

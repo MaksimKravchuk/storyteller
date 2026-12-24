@@ -1,1 +1,1 @@
-{"id":"dd5dc2d4028aa4f30926272aee14a9da","fullName":"tests.test_director_context.TestFormatNpcsPresent#test_npc_lines","name":"A wounded NPC with appearance renders as '- Name, occupation (status) — appearance'","status":"passed","testResultsByEnv":{"default":"dd2e8c39643ae3ef44f172f728fcf42d"}}
+{"id":"dd5dc2d4028aa4f30926272aee14a9da","fullName":"tests.test_director_context.TestFormatNpcsPresent#test_npc_lines","name":"A wounded NPC renders the physical status suffix in its bullet line","status":"passed","testResultsByEnv":{"default":"73e224ef2ec55a1bfb74c07c67aee263"}}

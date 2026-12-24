@@ -1,1 +1,1 @@
-{"id":"0ae62a64aaad6c94a39a7e1e72729d29","fullName":"tests.test_admin_auth.TestAdminRoleGate#test_rejects_missing_auth","name":"Admin API returns 401 when no session token is sent","status":"passed","testResultsByEnv":{"default":"dfc2864cb4f8448451a3cf20e74337a1"}}
+{"id":"0ae62a64aaad6c94a39a7e1e72729d29","fullName":"tests.test_admin_auth.TestAdminRoleGate#test_rejects_missing_auth","name":"Admin API returns 401 when no session token is sent","status":"passed","testResultsByEnv":{"default":"a720d609407087db59eb6377072d0d2f"}}

@@ -1,1 +1,1 @@
-{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"list_sessions route surfaces account_email and account_id from the repository payload","status":"passed","testResultsByEnv":{"default":"2d1d1ff7e1d14ea051bc054d3a92c527"}}
+{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"conversation route wraps the repository log list in a log envelope","status":"passed","testResultsByEnv":{"default":"3321a4be07c347fbed96f9e0a7ac953b"}}

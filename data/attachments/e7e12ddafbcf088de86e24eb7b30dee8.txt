@@ -1,0 +1,1 @@
+[32m2026-12-24 07:56:50.690[0m | [1mINFO    [0m | [36mtests.test_log_scrubbing[0m | session=[33m-[0m | key sk-***REDACTED*** tail

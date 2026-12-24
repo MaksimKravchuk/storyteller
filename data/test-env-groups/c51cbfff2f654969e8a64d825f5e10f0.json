@@ -1,1 +1,1 @@
-{"id":"c51cbfff2f654969e8a64d825f5e10f0","fullName":"tests.test_model_pricing#test_unknown_model_is_flagged_without_crashing","name":"Unknown model pricing is flagged without crashing","status":"passed","testResultsByEnv":{"default":"99d56416808ab8b0e0f7ecb85e95dce6"}}
+{"id":"c51cbfff2f654969e8a64d825f5e10f0","fullName":"tests.test_model_pricing#test_unknown_model_is_flagged_without_crashing","name":"Unknown model pricing is flagged without crashing","status":"passed","testResultsByEnv":{"default":"605609d339fc58e684467915a1d48166"}}

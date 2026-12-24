@@ -1,0 +1,1 @@
+{"id":"ddaed87837520f9cdc67a42d401a05e4","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_uninitialised_stub_ignored","name":"An uninitialised SceneNPC stub without a UUID contributes nothing to the scan","status":"passed","testResultsByEnv":{"default":"c1c6d073cb0535cd1e51863c3154ba11"}}

@@ -1,0 +1,1 @@
+{"id":"8c8d1592802d2b376249f346316d5140","fullName":"tests.test_narrator.TestNarratorPromptBody#test_world_mood_does_not_outlive_the_scene_entry","name":"The mood of a scene entry does not leak into the continuation turns that follow it","status":"passed","testResultsByEnv":{"default":"1d9dceb58afba3a5ff480a911fce1e75"}}

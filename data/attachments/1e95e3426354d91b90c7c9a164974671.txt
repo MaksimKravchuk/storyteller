@@ -1,0 +1,9 @@
+DEBUG    asyncio:selector_events.py:54 Using selector: EpollSelector
+ERROR    cast.performers.anachronism:anachronism.py:99 Anachronism classifier raised unexpectedly; treating the action as ordinary
+Traceback (most recent call last):
+  File "/home/runner/work/storyteller/storyteller/cast/performers/anachronism.py", line 97, in assess
+    assessment = await classifier.act(player_action, {"game_state": game_state})
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/unittest/mock.py", line 2240, in _execute_mock_call
+    raise effect
+RuntimeError: boom

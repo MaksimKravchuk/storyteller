@@ -1,0 +1,1 @@
+{"id":"914b0f80e5b1cb3fa14b0d133db381b0","fullName":"tests.test_director_events.TestScopeMapping#test_known_scopes","name":"A memory event keeps the event's scope label as a KnowledgeScope value","status":"passed","testResultsByEnv":{"default":"c00b76147b2cab9e4dc418908b367856"}}

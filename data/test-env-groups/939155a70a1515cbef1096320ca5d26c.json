@@ -1,1 +1,0 @@
-{"id":"939155a70a1515cbef1096320ca5d26c","fullName":"tests.test_anachronism_classifier.TestAnachronismClassifier#test_classifier_invokes_llm_with_setting_context","name":"Classifier can be invoked asynchronously and sends setting context to the LLM","status":"passed","testResultsByEnv":{"default":"be6948558af247a52158ec44943fe900"}}

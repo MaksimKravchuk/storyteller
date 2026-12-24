@@ -1,1 +1,0 @@
-{"id":"06641762594311111a236267285a995d","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_completed_goal_returns_none","name":"Returns None when the goal exists but is no longer ACTIVE","status":"passed","testResultsByEnv":{"default":"452fbfb96def3f224ab9bfc5f467456d"}}

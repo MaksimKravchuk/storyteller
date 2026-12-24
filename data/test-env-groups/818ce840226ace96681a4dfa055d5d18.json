@@ -1,1 +1,1 @@
-{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence returns stripped original text when the closing fence is absent","status":"passed","testResultsByEnv":{"default":"80fffea4fdc32dadfeb11b9450aeb0f6"}}
+{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence returns empty string for a fence whose body is all whitespace","status":"passed","testResultsByEnv":{"default":"7c27cb61b799062d804f2ffa8dc0bf3c"}}

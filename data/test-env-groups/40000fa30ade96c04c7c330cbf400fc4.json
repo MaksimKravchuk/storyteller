@@ -1,0 +1,1 @@
+{"id":"40000fa30ade96c04c7c330cbf400fc4","fullName":"tests.test_director_events.TestScopeMapping#test_unknown_scope_defaults_to_local","name":"An unknown scope label is remembered as LOCAL","status":"passed","testResultsByEnv":{"default":"d37b61e8dd16cabaeb4b44da3549f17c"}}

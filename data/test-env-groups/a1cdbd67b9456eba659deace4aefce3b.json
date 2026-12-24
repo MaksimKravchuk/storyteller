@@ -1,1 +1,1 @@
-{"id":"a1cdbd67b9456eba659deace4aefce3b","fullName":"tests.test_admin_routes_detail#test_fetcher_backed_detail_route","name":"/scenes detail route wraps fetch_scenes output in a scenes envelope","status":"passed","testResultsByEnv":{"default":"439624403492381430b79d72782d73c6"}}
+{"id":"a1cdbd67b9456eba659deace4aefce3b","fullName":"tests.test_admin_routes_detail#test_fetcher_backed_detail_route","name":"/scenes detail route wraps fetch_scenes output in a scenes envelope","status":"passed","testResultsByEnv":{"default":"980f38db3cd0821cde8d445ca63edfa8"}}

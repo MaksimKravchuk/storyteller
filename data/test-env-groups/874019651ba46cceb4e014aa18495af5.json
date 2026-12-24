@@ -1,1 +1,1 @@
-{"id":"874019651ba46cceb4e014aa18495af5","fullName":"tests.test_prompt_loader#test_wrong_block_kind_raises","name":"Asking for the wrong block kind raises ValueError","status":"passed","testResultsByEnv":{"default":"6c8f9f2f7b24c3a94e3f027ff395d5d0"}}
+{"id":"874019651ba46cceb4e014aa18495af5","fullName":"tests.test_prompt_loader#test_wrong_block_kind_raises","name":"Asking for the wrong block kind raises ValueError","status":"passed","testResultsByEnv":{"default":"956c64d2383fb40d66288b53e5076fbf"}}

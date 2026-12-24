@@ -1,1 +1,0 @@
-{"id":"20f906c49633e8b28b408bc66d37df9f","fullName":"tests.test_engine_wiring#test_wire_director_uses_injected_data_miner","name":"wire_director uses the injected DataMiner instance instead of creating a fresh one","status":"passed","testResultsByEnv":{"default":"ad787c9efe764a87d5bf8dc9fbd7ba3e"}}

@@ -1,1 +1,0 @@
-{"id":"d04aef0439e9fd5cfa75f4db944f84b4","fullName":"tests.test_effect_memory.TestPlanTextExactWording#test_exact_text_per_effect","name":"_plan_text renders the exact witness sentence for each effect type","status":"passed","testResultsByEnv":{"default":"55f20b7289d36cc6ab0810b7f0044e71"}}

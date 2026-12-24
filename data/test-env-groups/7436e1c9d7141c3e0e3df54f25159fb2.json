@@ -1,0 +1,1 @@
+{"id":"7436e1c9d7141c3e0e3df54f25159fb2","fullName":"tests.test_npc_turn.TestNPCTurnResolverSingleNPC#test_malformed_reply_degrades","name":"A malformed Actor reply degrades instead of dropping the turn: He waits.","status":"passed","testResultsByEnv":{"default":"97bf4d869fd234ddec0057599c7bcb42"}}

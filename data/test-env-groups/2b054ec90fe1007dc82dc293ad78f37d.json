@@ -1,1 +1,1 @@
-{"id":"2b054ec90fe1007dc82dc293ad78f37d","fullName":"tests.test_turn_cycle.TestInSceneTurn#test_in_scene_never_builds_scene_or_generates_npcs","name":"MOVE to a co-located NPC addresses them","status":"passed","testResultsByEnv":{"default":"5d156c3d07b2d5c644bf1667e345a601"}}
+{"id":"2b054ec90fe1007dc82dc293ad78f37d","fullName":"tests.test_turn_cycle.TestInSceneTurn#test_in_scene_never_builds_scene_or_generates_npcs","name":"EXAMINE reaches the Item Generator","status":"passed","testResultsByEnv":{"default":"6819cd61f519016e5be9e3a3ee5e2f0e"}}

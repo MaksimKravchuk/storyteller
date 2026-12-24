@@ -1,0 +1,1 @@
+{"id":"897941606f6adbf6cfb32765d9617733","fullName":"tests.test_director_events.TestTickTime#test_default_time_cost","name":"tick_time() advances the clock by the action's time cost","status":"passed","testResultsByEnv":{"default":"3213dc20f64e01deca992e17c8e7762d"}}
