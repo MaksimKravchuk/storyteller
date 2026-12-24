@@ -9,11 +9,13 @@ from io import StringIO
 from typing import Any
 
 from fastapi import Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, StrictStr, field_validator
 
 from costs.reports import build_cost_summary
 from db.repo_admin import VALID_WINDOWS, reliability_aggregates
 from interfaces.admin import route_helpers as helpers
+from interfaces.web.auth import set_login_cookie
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _CSV_FIELDS = (
@@ -44,6 +46,14 @@ class NewPlayerRequest(BaseModel):
         return email
 
 
+def _new_link_response(request: Request, account_id: str, login_key: str) -> Response:
+    """Return the new key; an admin who replaced their own link stays signed in here, or they would never see it."""
+    response = JSONResponse({"login_key": login_key})
+    if getattr(request.state, "admin_account_id", None) == account_id:
+        set_login_cookie(response, login_key)
+    return response
+
+
 async def create_user(request: Request) -> Any:
     """Create the player's account if needed and return its new login key, shown only this once."""
     body = await helpers.parse_body(request, NewPlayerRequest, lambda _field: "Valid email is required")
@@ -52,14 +62,18 @@ async def create_user(request: Request) -> Any:
     async with helpers.open_repo(request) as repo:
         account_id = await repo.accounts.get_or_create(body.email)
         login_key = await repo.accounts.issue_login_key(account_id)
-    return {"account_id": account_id, "email": body.email, "login_key": login_key}
+    assert login_key is not None  # the account exists: get_or_create just returned it
+    return _new_link_response(request, account_id, login_key)
 
 
 async def issue_login_link(request: Request) -> Any:
     """Replace the account's login key; the previous link and its signed-in browsers stop working."""
+    account_id = request.path_params["id"]
     async with helpers.open_repo(request) as repo:
-        login_key = await repo.accounts.issue_login_key(request.path_params["id"])
-    return {"login_key": login_key} if login_key else helpers.error_response("user not found", 404)
+        login_key = await repo.accounts.issue_login_key(account_id)
+    if login_key is None:
+        return helpers.error_response("user not found", 404)
+    return _new_link_response(request, account_id, login_key)
 
 
 async def revoke_login_link(request: Request) -> Any:

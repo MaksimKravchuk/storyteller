@@ -7,13 +7,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel
 
-from interfaces.web.auth import LOGIN_COOKIE, AuthenticatedUser, get_current_user, user_for_login_key
+from interfaces.web.auth import LOGIN_COOKIE, AuthenticatedUser, get_current_user, set_login_cookie, user_for_login_key
 from interfaces.web.deps import CfgDep, RepoDep
 from interfaces.web.service_poster import posters_available
 
 router = APIRouter()
-
-_LOGIN_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 
 
 async def current_user(request: Request, repo: RepoDep) -> AuthenticatedUser:
@@ -43,9 +41,7 @@ class LoginRequest(BaseModel):
 async def login(body: LoginRequest, response: Response, repo: RepoDep) -> None:
     """Remember a valid personal login key in this browser."""
     await user_for_login_key(body.login_key, repo)
-    response.set_cookie(
-        LOGIN_COOKIE, body.login_key, max_age=_LOGIN_MAX_AGE_SECONDS, httponly=True, secure=True, samesite="lax"
-    )
+    set_login_cookie(response, body.login_key)
 
 
 @router.post("/api/logout", status_code=status.HTTP_204_NO_CONTENT)

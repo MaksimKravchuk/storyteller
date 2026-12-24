@@ -32,7 +32,7 @@ Max asked for something simpler because testing the game was a chore, and chose 
 ## Decision
 
 1. **A personal link is the only credential.** It is `https://<host>/#login=<key>`, with a random 256-bit key. The key sits in the URL fragment, so it does not reach server logs or `Referer`. The page posts it to `POST /api/login`, which sets an HttpOnly, Secure, SameSite=Lax cookie for a year, then removes it from the address bar. The key can also be pasted into the sign-in form, for an installed PWA that does not share cookies with the browser.
-2. **Only `SHA-256(key)` is stored**, in `accounts.login_key_hash`. The link is shown once, when created. Each account has one link; creating a new one or turning it off signs that player out everywhere.
+2. **Only `SHA-256(key)` is stored**, in `accounts.login_key_hash`. The link is shown once, when created. Each account has one link; creating a new one or turning it off signs that player out everywhere, except that an admin who replaces their own link stays signed in in that browser.
 3. **An account is the invite.** Admins create accounts and links in the dashboard. `beta_invites`, `accounts.supabase_user_id`, the `SUPABASE_*` settings, PyJWT and the keepalive workflow are removed. The migration turns open invites into accounts without a link.
 4. **The first admin comes from the server shell:** `python -m interfaces.admin.make_admin EMAIL` grants `is_admin` and the uncapped `admin` plan, and prints the link.
 5. **Local play (`BETA_AUTH_REQUIRED` off) has no sign-in and no play quotas.** The global budget still applies.

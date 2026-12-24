@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import HTTPException, Request, status
+from fastapi import HTTPException, Request, Response, status
 from loguru import logger
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -13,6 +13,7 @@ from db.repository import GameRepository
 from defaults.entitlements import DEFAULT_USER_PLAN, normalize_user_plan
 
 LOGIN_COOKIE = "login_key"
+_LOGIN_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,13 @@ class PlayerFeedbackContext:
 def is_auth_required(cfg: Config) -> bool:
     """Return True only when the explicit beta auth flag is enabled."""
     return cfg.beta_auth_required is True
+
+
+def set_login_cookie(response: Response, login_key: str) -> None:
+    """Remember the login key in the browser that gets this response."""
+    response.set_cookie(
+        LOGIN_COOKIE, login_key, max_age=_LOGIN_MAX_AGE_SECONDS, httponly=True, secure=True, samesite="lax"
+    )
 
 
 async def user_for_login_key(login_key: str, repo: GameRepository) -> AuthenticatedUser:

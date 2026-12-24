@@ -16,3 +16,4 @@ async def require_admin(request: Request) -> None:
         user = await get_current_user(request, repo)
     if not user.is_admin:
         raise HTTPException(403, "Admin role required")
+    request.state.admin_account_id = user.account_id
