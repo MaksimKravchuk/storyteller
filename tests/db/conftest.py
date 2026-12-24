@@ -163,7 +163,7 @@ async def test_session_id(repo) -> str:
 
 async def create_account(async_session, email: str, **extra) -> dict:
     """Insert an ``accounts`` row (``extra`` columns such as ``created_at`` allowed) and return it as a dict."""
-    values = {"supabase_user_id": str(_uuid.uuid4()), "email": email, **extra}
+    values = {"email": email, **extra}
     rows = await async_session.execute(
         insert(_tables.accounts).values(**values).returning(_tables.accounts),
     )

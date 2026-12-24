@@ -6,12 +6,12 @@ Hi! I’m opening a small Friends Beta for Storyteller, an AI text-quest demo wh
 
 If you’d like to try it:
 
-1. Open the beta link Max sends you.
-2. Sign in with the email address Max invited.
+1. Open the personal link Max sends you. It signs you in, and your browser remembers you.
+2. On another device, open the same link again.
 3. Start a quest with a setting like “rainy cyberpunk bazaar on Mars before curfew” or “1920s Cairo museum mystery.”
 4. Send in-app feedback whenever something breaks, feels confusing, or gives you an idea.
 
-This is an early beta, so rough edges are expected. Please do not share the link publicly yet.
+This is an early beta, so rough edges are expected. Please do not share the link: it is yours, and anyone who has it plays as you.
 
 Contact/privacy channel: **TODO(Max approval): confirm the preferred Max contact/privacy channel before sending invites.**
 
@@ -23,7 +23,7 @@ Contact/privacy channel: **TODO(Max approval): confirm the preferred Max contact
 2. Tap the Share button.
 3. Tap **Add to Home Screen**.
 4. Keep the default name “Storyteller” and tap **Add**.
-5. Launch Storyteller from the new home-screen icon.
+5. Launch Storyteller from the new home-screen icon. If it asks for your link, paste it there once.
 
 ### Android Chrome
 

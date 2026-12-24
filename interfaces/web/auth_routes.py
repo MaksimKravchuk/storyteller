@@ -4,34 +4,54 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel
 
-from interfaces.web.auth import AuthenticatedUser, get_current_user
+from interfaces.web.auth import LOGIN_COOKIE, AuthenticatedUser, get_current_user, user_for_login_key
 from interfaces.web.deps import CfgDep, RepoDep
 from interfaces.web.service_poster import posters_available
 
 router = APIRouter()
 
+_LOGIN_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 
-async def current_user(request: Request, cfg: CfgDep, repo: RepoDep) -> AuthenticatedUser:
+
+async def current_user(request: Request, repo: RepoDep) -> AuthenticatedUser:
     """FastAPI wrapper for the current authenticated beta user."""
-    return await get_current_user(request, cfg, repo)
+    return await get_current_user(request, repo)
 
 
 CurrentUserDep = Annotated[AuthenticatedUser, Depends(current_user)]
 
 
 @router.get("/api/config/public")
-async def get_public_config(cfg: CfgDep) -> dict[str, str | bool | None]:
-    """Return public browser config; never include server-side JWT settings."""
+async def get_public_config(cfg: CfgDep) -> dict[str, bool]:
+    """Return public browser config."""
     return {
-        "supabase_url": cfg.supabase_url,
-        "supabase_publishable_key": cfg.public_supabase_key,
         "beta_auth_required": cfg.beta_auth_required,
-        "beta_invite_gate_enabled": cfg.beta_invite_gate_enabled,
         "poster_images_enabled": posters_available(cfg),
     }
+
+
+class LoginRequest(BaseModel):
+    """Body of ``POST /api/login``: the key from a personal link."""
+
+    login_key: str
+
+
+@router.post("/api/login", status_code=status.HTTP_204_NO_CONTENT)
+async def login(body: LoginRequest, response: Response, repo: RepoDep) -> None:
+    """Remember a valid personal login key in this browser."""
+    await user_for_login_key(body.login_key, repo)
+    response.set_cookie(
+        LOGIN_COOKIE, body.login_key, max_age=_LOGIN_MAX_AGE_SECONDS, httponly=True, secure=True, samesite="lax"
+    )
+
+
+@router.post("/api/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(response: Response) -> None:
+    """Forget the login key in this browser; the personal link itself keeps working."""
+    response.delete_cookie(LOGIN_COOKIE, httponly=True, secure=True, samesite="lax")
 
 
 class PreferencesUpdate(BaseModel):

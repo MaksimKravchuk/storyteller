@@ -1,4 +1,4 @@
-"""Admin beta-operations routes: invites, feedback review/export, LLM cost summary, reliability."""
+"""Admin beta-operations routes: login links, feedback review/export, LLM cost summary, reliability."""
 
 from __future__ import annotations
 
@@ -9,10 +9,9 @@ from io import StringIO
 from typing import Any
 
 from fastapi import Request, Response
-from pydantic import BaseModel, StrictStr, ValidationError, field_validator
+from pydantic import BaseModel, StrictStr, field_validator
 
 from costs.reports import build_cost_summary
-from db.repo_accounts import BetaInviteStore
 from db.repo_admin import VALID_WINDOWS, reliability_aggregates
 from interfaces.admin import route_helpers as helpers
 
@@ -31,8 +30,8 @@ _CSV_FIELDS = (
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@")
 
 
-class InviteRequest(BaseModel):
-    """Body of ``POST /admin/beta/invites``: one normalised, well-formed email."""
+class NewPlayerRequest(BaseModel):
+    """Body of ``POST /admin/users``: one normalised, well-formed email."""
 
     email: StrictStr
 
@@ -45,27 +44,29 @@ class InviteRequest(BaseModel):
         return email
 
 
-async def list_beta_invites(request: Request) -> dict[str, Any]:
-    """Return beta invite rows for admin management."""
-    async with helpers.open_session(request) as db_session:
-        invites = await BetaInviteStore(db_session).list_invites()
-    return {"invites": invites}
+async def create_user(request: Request) -> Any:
+    """Create the player's account if needed and return its new login key, shown only this once."""
+    body = await helpers.parse_body(request, NewPlayerRequest, lambda _field: "Valid email is required")
+    if isinstance(body, Response):
+        return body
+    async with helpers.open_repo(request) as repo:
+        account_id = await repo.accounts.get_or_create(body.email)
+        login_key = await repo.accounts.issue_login_key(account_id)
+    return {"account_id": account_id, "email": body.email, "login_key": login_key}
 
 
-async def create_beta_invite(request: Request) -> Any:
-    """Create or re-enable a beta invite from the admin dashboard."""
-    try:
-        payload = await request.json()
-    except ValueError:
-        payload = {}
-    try:
-        invite_request = InviteRequest.model_validate(payload)
-    except ValidationError:
-        return helpers.error_response("Valid email is required", 400)
-    async with helpers.open_session(request) as db_session:
-        invite = await BetaInviteStore(db_session).upsert_invite(invite_request.email)
-        await db_session.commit()
-    return {"invite": invite}
+async def issue_login_link(request: Request) -> Any:
+    """Replace the account's login key; the previous link and its signed-in browsers stop working."""
+    async with helpers.open_repo(request) as repo:
+        login_key = await repo.accounts.issue_login_key(request.path_params["id"])
+    return {"login_key": login_key} if login_key else helpers.error_response("user not found", 404)
+
+
+async def revoke_login_link(request: Request) -> Any:
+    """Turn the account's login link off."""
+    async with helpers.open_repo(request) as repo:
+        revoked = await repo.accounts.revoke_login_key(request.path_params["id"])
+    return {"revoked": True} if revoked else helpers.error_response("user not found", 404)
 
 
 async def _recent_feedback(request: Request) -> list[dict[str, Any]]:

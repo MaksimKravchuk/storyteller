@@ -56,16 +56,8 @@ class Config(BaseSettings):
 
     web_port: int = Field(default=8070, ge=1, le=65535)
 
-    # Supabase Auth / beta gate. The defaults keep the local anonymous-cookie mode.
-    supabase_url: str | None = None
-    supabase_publishable_key: str | None = None
-    supabase_anon_key: str | None = None
-    supabase_key: str | None = None
-    supabase_jwks_url: str | None = None
-    supabase_jwt_audience: str = "authenticated"
-    supabase_jwt_issuer: str | None = None
+    # Personal login links (ADR-0028). Off by default: local play is anonymous, without play quotas, and /admin is open.
     beta_auth_required: bool = False
-    beta_invite_gate_enabled: bool = True
 
     # Beta limits, checked before web gameplay spends LLM money.
     beta_enabled: bool = True
@@ -97,11 +89,6 @@ class Config(BaseSettings):
     safety_threshold_prompt_injection: str = "MEDIUM"
     # Per-request override for accounts that opted into 18+ (see safety.moderator); server-wide when set in env.
     safety_mature_content: bool = False
-
-    @property
-    def public_supabase_key(self) -> str | None:
-        """Return the browser-safe Supabase key, preferring modern naming."""
-        return self.supabase_publishable_key or self.supabase_anon_key or self.supabase_key
 
 
 def load_config() -> Config:

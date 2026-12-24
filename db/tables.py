@@ -79,7 +79,7 @@ accounts = Table(
     "accounts",
     metadata,
     _uuid_pk_column(),
-    Column("supabase_user_id", String(128), nullable=False),
+    Column("login_key_hash", String(64), nullable=True),
     Column("email", Text, nullable=False),
     Column("plan", _SHORT_STR, nullable=False, server_default="friend_beta"),
     Column("is_admin", Boolean, nullable=False, server_default="false"),
@@ -90,20 +90,7 @@ accounts = Table(
         f"plan IN ('{USER_PLAN_FRIEND_BETA}', '{USER_PLAN_ADMIN}')",
         name="ck_accounts_plan_allowed",
     ),
-    UniqueConstraint("supabase_user_id", name="uq_accounts_supabase_user_id"),
-)
-
-beta_invites = Table(
-    "beta_invites",
-    metadata,
-    _uuid_pk_column(),
-    Column("email", Text, nullable=False),
-    Column("status", _SHORT_STR, nullable=False, server_default="invited"),
-    Column("invited_by", _UUID, nullable=True),
-    Column("invited_at", _TZ_TS, nullable=False, server_default=func.now()),
-    Column("accepted_at", _TZ_TS, nullable=True),
-    _now_ts_col(),
-    UniqueConstraint("email", name="uq_beta_invites_email"),
+    UniqueConstraint("login_key_hash", name="uq_accounts_login_key_hash"),
 )
 
 sessions = Table(

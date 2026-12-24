@@ -12,9 +12,9 @@ from fastapi.testclient import TestClient
 from config import Config
 from interfaces.web import schemas, service
 from interfaces.web.app import app
-from interfaces.web.auth import PlayerFeedbackContext, SupabaseClaims
+from interfaces.web.auth import LOGIN_COOKIE, PlayerFeedbackContext
 from interfaces.web.deps import get_cfg, get_player_id, get_repo
-from tests.test_web_auth import _auth_headers, _snapshot
+from tests.test_web_auth import _snapshot
 
 pytestmark = [
     allure.epic("Player Interfaces"),
@@ -22,7 +22,6 @@ pytestmark = [
 ]
 
 _ACCOUNT_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-_USER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 _EMAIL = "player@example.com"
 
 
@@ -33,7 +32,6 @@ class _Stop(Exception):
 def _account(mature_content: bool) -> dict[str, object]:
     return {
         "id": _ACCOUNT_ID,
-        "supabase_user_id": _USER_ID,
         "email": _EMAIL,
         "plan": "friend_beta",
         "is_admin": False,
@@ -45,27 +43,17 @@ def _account(mature_content: bool) -> dict[str, object]:
 def repo() -> mock.MagicMock:
     repo = mock.MagicMock(name="repo")
     repo.accounts = mock.AsyncMock(name="accounts")
-    repo.accounts.is_email_invited.return_value = True
-    repo.accounts.get_or_create_for_invited_user.return_value = _account(mature_content=True)
+    repo.accounts.get_by_login_key.return_value = _account(mature_content=True)
     return repo
 
 
 @pytest.fixture
-def client(repo: mock.MagicMock, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    cfg = Config(
-        beta_auth_required=True,
-        supabase_url="https://example.supabase.co",
-        supabase_publishable_key="sb_publishable_test_key",
-        supabase_jwks_url="https://example.supabase.co/auth/v1/.well-known/jwks.json",
-        supabase_jwt_issuer="https://example.supabase.co/auth/v1",
-    )
-    claims = SupabaseClaims(sub=_USER_ID, email=_EMAIL)
-    monkeypatch.setattr("interfaces.web.auth.verify_supabase_token", mock.AsyncMock(return_value=claims))
-    app.dependency_overrides[get_cfg] = lambda: cfg
+def client(repo: mock.MagicMock) -> Iterator[TestClient]:
+    app.dependency_overrides[get_cfg] = lambda: Config(beta_auth_required=True)
     app.dependency_overrides[get_repo] = lambda: repo
     app.dependency_overrides[get_player_id] = lambda: "11111111-1111-1111-1111-111111111111"
     try:
-        yield TestClient(app)
+        yield TestClient(app, base_url="https://testserver", cookies={LOGIN_COOKIE: "key-1"})
     finally:
         app.dependency_overrides.clear()
 
@@ -81,7 +69,7 @@ def open_beta(monkeypatch: pytest.MonkeyPatch) -> None:
 @allure.story("Account API")
 @allure.title("GET /api/me reports the account's mature-content switch")
 def test_me_reports_mature_content(client: TestClient) -> None:
-    response = client.get("/api/me", headers=_auth_headers())
+    response = client.get("/api/me")
 
     assert response.json()["mature_content"] is True
 
@@ -89,7 +77,7 @@ def test_me_reports_mature_content(client: TestClient) -> None:
 @allure.story("Account API")
 @allure.title("PUT /api/me/preferences stores the switch on the account and echoes it back")
 def test_preferences_update_stores_switch(client: TestClient, repo: mock.MagicMock) -> None:
-    response = client.put("/api/me/preferences", json={"mature_content": False}, headers=_auth_headers())
+    response = client.put("/api/me/preferences", json={"mature_content": False})
 
     assert response.status_code == 200
     assert response.json()["mature_content"] is False
@@ -99,6 +87,7 @@ def test_preferences_update_stores_switch(client: TestClient, repo: mock.MagicMo
 @allure.story("Account API")
 @allure.title("PUT /api/me/preferences requires a signed-in account")
 def test_preferences_update_requires_auth(client: TestClient, repo: mock.MagicMock) -> None:
+    client.cookies.clear()
     response = client.put("/api/me/preferences", json={"mature_content": True})
 
     assert response.status_code == 401
@@ -110,7 +99,7 @@ def test_preferences_update_requires_auth(client: TestClient, repo: mock.MagicMo
 def test_start_game_route_passes_switch(client: TestClient) -> None:
     start = mock.AsyncMock(return_value=_snapshot())
     with mock.patch.object(service, "start_game_for_player", new=start):
-        client.post("/api/games", json={"setting": "Rome"}, headers=_auth_headers())
+        client.post("/api/games", json={"setting": "Rome"})
 
     params = start.await_args_list[0].args[2]
     assert params.mature_content is True

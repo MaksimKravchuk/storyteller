@@ -20,7 +20,7 @@ or build step (ADR-0006).
 
 # Contents
 
-- `index.html` — the single page shell; loads `style.css`, supabase-js and
+- `index.html` — the single page shell; loads `style.css` and
   `app.js`.
 - `app.js` — the whole client in one IIFE: auth, library, character
   creation, SSE turn stream, stage header, map, entity popovers.
@@ -58,7 +58,7 @@ or build step (ADR-0006).
 - Do not compose action or cue text client-side (ADR-0010, ADR-0019).
 - Do not add Google Fonts or CDN font links; ship Latin and Cyrillic
   subsets together (ADR-0019).
-- Do not let `sw.js` handle cross-origin requests; it masked Supabase errors
+- Do not let `sw.js` handle cross-origin requests; it masked their errors
   as offline 503s (commit 061f211).
 - Do not cache `/api/` or non-GET requests, or add fonts/icons to
   `PRECACHE_URLS`; bump `CACHE_NAME` when old shells must be evicted.
