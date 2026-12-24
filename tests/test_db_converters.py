@@ -13,7 +13,7 @@ import pytest
 from db.converters import knowledge as kn_conv
 from db.converters import npc as npc_conv
 from db.converters import world as world_conv
-from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models import game_state, location, npc_card, scene, setting
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.relationship import Relationship, RelationshipKind
@@ -387,6 +387,23 @@ class TestKnowledgeConverter:
         assert restored.location_id == make_uuid("loc-court")
         assert restored.timestamp == pytest.approx(12.5)
         assert restored.salience == pytest.approx(0.85)
+
+    @allure.story("Edge metadata")
+    @allure.title("knowledge_edge_to_row makes nested edge metadata JSON-safe: UUID to str, Enum to value")
+    def test_edge_row(self):
+        from_id, to_id, recipient = (make_uuid(name) for name in ("from", "to", "npc"))
+        metadata = {"recipient_id": recipient, "propagated": True, "seen": ({"by": [recipient]}, CanonSource.SESSION)}
+        assert kn_conv.knowledge_edge_to_row(GAME_STATE_ID, from_id, to_id, EdgeType.TOLD_BY, metadata) == {
+            "game_state_id": GAME_STATE_ID,
+            "from_node_id": from_id,
+            "to_node_id": to_id,
+            "edge_type": "told_by",
+            "metadata_": {
+                "recipient_id": str(recipient),
+                "propagated": True,
+                "seen": [{"by": [str(recipient)]}, "session"],
+            },
+        }
 
     @allure.story("Backwards compatibility")
     @allure.title("row_to_knowledge_node defaults canon, salience, and emotional charge on legacy rows missing them")
