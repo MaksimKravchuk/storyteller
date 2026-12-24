@@ -204,6 +204,40 @@ class TestNPCTurnResolverSingleNPC:
         actions = await _resolve(gs, {_NPC_UUID_A: _idle()})
         assert len(actions[0].action_description) > 0
 
+    @allure.title("A malformed Actor reply degrades instead of dropping the turn: {raw}")
+    @pytest.mark.parametrize(
+        ("raw", "action_type", "description"),
+        [
+            ('{"action": "Waits.", "type": null}', "IDLE", "Waits."),
+            ('{"action": "Waits.", "type": 7}', "IDLE", "Waits."),
+            ('{"action": null, "type": "talk"}', "TALK", '{"action": null, "type": "talk"}'),
+            ('{"type": "TALK"}', "TALK", '{"type": "TALK"}'),
+            ('{"action": ["Waits."], "type": "IDLE"}', "IDLE", '{"action": ["Waits."], "type": "IDLE"}'),
+            ('["Waits."]', "IDLE", '["Waits."]'),
+            ("null", "IDLE", "null"),
+            ("He waits.", "IDLE", "He waits."),
+        ],
+    )
+    async def test_malformed_reply_degrades(self, raw, action_type, description):
+        gs = _seat(make_npc(_NPC_UUID_A, _GUARD))
+
+        actions = await _resolve(gs, {_NPC_UUID_A: actor_helpers.make_mock_actor(raw)})
+
+        assert [(action.action_type, action.action_description) for action in actions] == [(action_type, description)]
+        assert [entry.description for entry in gs.scene_action_log] == [description]
+
+    @allure.title("A {action_type} whose target is not a string is treated as having no target")
+    @pytest.mark.parametrize("action_type", ["ATTACK", "MOVE"])
+    async def test_non_string_target_is_dropped(self, action_type):
+        gs = _seat(make_npc(_NPC_UUID_A, _GUARD))
+        reply = json.dumps({"action": "Acts.", "type": action_type, "target": ["player"]})
+
+        actions = await _resolve(gs, {_NPC_UUID_A: actor_helpers.make_mock_actor(reply)})
+
+        assert [(action.action_type, action.target, action.contest_roll) for action in actions] == [
+            (action_type, None, None),
+        ]
+
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")

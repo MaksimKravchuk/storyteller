@@ -1,12 +1,12 @@
 """NPC autonomous turn resolution: each active scene NPC's Actor picks an ``NPCAction``."""
 
 import asyncio
-import json as _json
 from types import MappingProxyType
 from typing import Any
 from uuid import UUID
 
 from loguru import logger
+from pydantic import TypeAdapter
 
 from cast.npc import common as npc_common
 from cast.npc import emotional_memory as _em
@@ -40,6 +40,7 @@ _ACTION_TO_CONTEST: MappingProxyType[str, ContestType] = MappingProxyType(
 )
 
 _MAX_RAW_PREVIEW = 200
+_JSON_OBJECT = TypeAdapter(dict[str, object])
 
 # Tail of the scene action log shown to NPCs; the full log stays in GameState.
 _MAX_SCENE_LOG_ENTRIES = 25
@@ -49,16 +50,18 @@ _MAX_SCENE_LOG_DESC_CHARS = 200
 def _build_npc_action(npc: Any, raw_response: str, game_state: GameState) -> NPCAction:
     """Parse raw Actor response and build an NPCAction with optional contest roll."""
     try:
-        parsed = _json.loads(raw_response)
-    except (ValueError, TypeError):
-        logger.warning("NPC turn response was not valid JSON: {}", raw_response[:_MAX_RAW_PREVIEW])
-        parsed = {"action": raw_response, "type": "IDLE", "target": None}
-    action_type = parsed.get("type", "IDLE").upper()
-    target = parsed.get("target")
+        parsed = _JSON_OBJECT.validate_json(raw_response)
+    except ValueError:
+        logger.warning("NPC turn response was not a JSON object: {}", raw_response[:_MAX_RAW_PREVIEW])
+        parsed = {}
+    # The LLM may send null or a non-string for any field; treat those as missing.
+    reply = {key: field for key, field in parsed.items() if isinstance(field, str)}
+    action_type = reply.get("type", "IDLE").upper()
+    target = reply.get("target")
     return NPCAction(
         npc_uuid=npc.uuid,
         npc_name=npc.name,
-        action_description=parsed.get("action", raw_response),
+        action_description=reply.get("action", raw_response),
         action_type=action_type,
         target=target,
         contest_roll=_roll_npc_contest(npc, action_type, target, game_state),
