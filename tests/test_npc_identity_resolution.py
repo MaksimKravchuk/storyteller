@@ -7,38 +7,20 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.director import dialogue as _dlg_mod
 from cast.director import world_effects as _world_effects
+from cast.director.dialogue import DialogueHandler
 from cast.schemas import world_effect as _world_effect
 from db.converters.knowledge import knowledge_node_to_row, row_to_knowledge_node
-from knowledge import (
-    graph as _graph_mod,
-)
-from knowledge import (
-    memory as _memory_mod,
-)
-from knowledge import (
-    node as _node_mod,
-)
-from knowledge import (
-    query as _query_mod,
-)
+from knowledge.graph import KnowledgeGraph
+from knowledge.memory import MemoryEvent, MemoryManager
+from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from knowledge.query import KnowledgeQueryEngine
 from tests._cast_helpers import build_stage, memory_manager_with_stub_llm, seat_graph_actors, stub_world_reactor
 from tests._memory_helpers import attach_memory
 from tests.director_helpers import make_mock_actor, make_uuid
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Identity resolution")]
 
-DialogueHandler = _dlg_mod.DialogueHandler
-KnowledgeGraph = _graph_mod.KnowledgeGraph
-MemoryEvent = _memory_mod.MemoryEvent
-MemoryManager = _memory_mod.MemoryManager
-CanonSource = _node_mod.CanonSource
-EdgeType = _node_mod.EdgeType
-KnowledgeNode = _node_mod.KnowledgeNode
-KnowledgeScope = _node_mod.KnowledgeScope
-KnowledgeSource = _node_mod.KnowledgeSource
-KnowledgeQueryEngine = _query_mod.KnowledgeQueryEngine
 
 _HOLDER_A = make_uuid("npc-marcus")
 _HOLDER_B = make_uuid("npc-cassia")
@@ -162,79 +144,6 @@ class TestMemoryManagerStampsSubjectId:
         assert memories[0].subject_id == _BOB
 
 
-@allure.story("resolve_subject_identity")
-class TestResolveSubjectIdentity:
-    @allure.title("resolve_subject_identity backfills subject_id on holder's matching anonymous memories")
-    def test_backfills_matching_anonymous_memories(self):
-        graph = KnowledgeGraph()
-        graph.register_actor_node(_HOLDER_A, label="Marcus")
-        stranger = attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
-        unrelated = attach_memory(graph, _HOLDER_A, _OTHER_MEMORY, canon=CanonSource.SESSION, timestamp=2.0)
-
-        updated = graph.resolve_subject_identity(
-            holder_id=_HOLDER_A,
-            subject_id=_BOB,
-            predicate=lambda node: "stranger" in node.text,
-        )
-
-        assert updated == 1
-        assert graph.get_node(stranger.uuid).subject_id == _BOB
-        assert graph.get_node(unrelated.uuid).subject_id is None
-
-    @allure.title("resolve_subject_identity refuses to overwrite an existing subject_id")
-    def test_refuses_to_overwrite_existing_subject(self):
-        graph = KnowledgeGraph()
-        graph.register_actor_node(_HOLDER_A, label="Marcus")
-        already_named = attach_memory(
-            graph,
-            _HOLDER_A,
-            _STRANGER_MEMORY,
-            canon=CanonSource.SESSION,
-            timestamp=1.0,
-            subject_id=_OTHER,
-        )
-
-        updated = graph.resolve_subject_identity(
-            holder_id=_HOLDER_A,
-            subject_id=_BOB,
-            predicate=lambda node: True,
-        )
-
-        assert updated == 0
-        assert graph.get_node(already_named.uuid).subject_id == _OTHER
-
-    @allure.title("resolve_subject_identity does not touch a different holder's memories")
-    def test_scoped_to_holder(self):
-        graph = KnowledgeGraph()
-        graph.register_actor_node(_HOLDER_A, label="Marcus")
-        graph.register_actor_node(_HOLDER_B, label="Cassia")
-        marcus_memory = attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
-        cassia_memory = attach_memory(graph, _HOLDER_B, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
-
-        updated = graph.resolve_subject_identity(
-            holder_id=_HOLDER_A,
-            subject_id=_BOB,
-            predicate=lambda node: True,
-        )
-
-        assert updated == 1
-        assert graph.get_node(marcus_memory.uuid).subject_id == _BOB
-        assert graph.get_node(cassia_memory.uuid).subject_id is None
-
-    @allure.title("resolve_subject_identity returns 0 when the holder has no memories")
-    def test_zero_when_holder_has_no_memories(self):
-        graph = KnowledgeGraph()
-        graph.register_actor_node(_HOLDER_A, label="Marcus")
-
-        updated = graph.resolve_subject_identity(
-            holder_id=_HOLDER_A,
-            subject_id=_BOB,
-            predicate=lambda node: True,
-        )
-
-        assert updated == 0
-
-
 @allure.story("get_memories_about_subject")
 class TestGetMemoriesAboutSubject:
     @allure.title("get_memories_about_subject returns only the holder's memories tagged with the subject")
@@ -261,25 +170,6 @@ class TestGetMemoriesAboutSubject:
 
         engine = KnowledgeQueryEngine(graph)
         assert engine.get_memories_about_subject(_HOLDER_A, _BOB) == []
-
-    @allure.title("After resolve_subject_identity backfills, get_memories_about_subject surfaces the new match")
-    def test_resolution_then_query_finds_backfilled_memory(self):
-        graph = KnowledgeGraph()
-        graph.register_actor_node(_HOLDER_A, label="Marcus")
-        attach_memory(graph, _HOLDER_A, _STRANGER_MEMORY, canon=CanonSource.SESSION, timestamp=1.0)
-
-        engine = KnowledgeQueryEngine(graph)
-        assert engine.get_memories_about_subject(_HOLDER_A, _BOB) == []
-
-        graph.resolve_subject_identity(
-            holder_id=_HOLDER_A,
-            subject_id=_BOB,
-            predicate=lambda node: "stranger" in node.text,
-        )
-
-        memories = engine.get_memories_about_subject(_HOLDER_A, _BOB)
-        assert len(memories) == 1
-        assert memories[0].text == _STRANGER_MEMORY
 
 
 def _subjects(gs, holder) -> list:

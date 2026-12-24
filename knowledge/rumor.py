@@ -7,17 +7,10 @@ gates it) with a ``TOLD_BY`` edge back to the witness. :func:`fan_out_hearsay` a
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from knowledge.node import (
-    CanonSource,
-    EdgeType,
-    KnowledgeNode,
-    KnowledgeScope,
-    KnowledgeSource,
-)
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 
 if TYPE_CHECKING:
     from knowledge.graph import KnowledgeGraph
@@ -27,7 +20,6 @@ if TYPE_CHECKING:
 
 
 _PROPAGATING_SCOPES = frozenset(("city", "region", "country", "world"))
-_CITY_LOCATION_TYPE = "city"
 
 
 def propagate_rumors(
@@ -35,30 +27,27 @@ def propagate_rumors(
     game_state: GameState,
     events: list[GameEvent],
 ) -> list[UUID]:
-    """Transmit CITY+ events with witnesses to same-city non-witnesses; return new HEARSAY node ids."""
+    """Transmit CITY+ events to same-city non-witnesses; return new HEARSAY node ids.
+
+    The first witness at the event's location becomes the ``TOLD_BY`` source; no witness, no rumor.
+    """
     created_ids: list[UUID] = []
     for event in events:
-        created_ids.extend(_spread_event(graph, game_state, event))
+        if event.location_id is None or event.scope not in _PROPAGATING_SCOPES:
+            continue
+        witness_ids = witnesses_at(game_state, event.location_id)
+        if not witness_ids:
+            continue
+        created_ids.extend(
+            fan_out_hearsay(
+                graph,
+                event.on_complete_description or event.name,
+                witness_ids[0],
+                game_state.game_clock,
+                non_witness_city_npcs(game_state, event.location_id, witness_ids),
+            )
+        )
     return created_ids
-
-
-def _spread_event(graph: KnowledgeGraph, game_state: GameState, event: GameEvent) -> list[UUID]:
-    """Fan one eligible event out to same-city non-witnesses; ``[]`` when ineligible.
-
-    The first witness at the event's location becomes the ``TOLD_BY`` source.
-    """
-    if not event.location_id or event.scope not in _PROPAGATING_SCOPES:
-        return []
-    witness_list = witnesses_at(game_state, event.location_id)
-    if not witness_list:
-        return []
-    return fan_out_hearsay(
-        graph,
-        event.on_complete_description or event.name,
-        witness_list[0],
-        game_state.game_clock,
-        non_witness_city_npcs(game_state, event.location_id, witness_list),
-    )
 
 
 def fan_out_hearsay(
@@ -107,41 +96,16 @@ def non_witness_city_npcs(
 
     NPCs at the event's own location count as witnesses even when absent from ``witness_ids``.
     """
-    ctx = _ListenerContext(
-        city_ids=_same_city_locations(game_state.locations, event_location_id),
-        witness_set=set(witness_ids),
-        event_location_id=event_location_id,
-    )
+    locations = game_state.locations
+    city_ids = _reachable_descendants(locations, _city_root(locations, event_location_id))
     return [
-        (npc_id, location_id)
+        (npc_id, npc.location_id)
         for npc_id, npc in game_state.npcs.items()
-        for location_id in (npc.location_id,)
-        if location_id is not None and ctx.accepts(npc_id, location_id)
+        if npc.location_id is not None
+        and npc.location_id in city_ids
+        and npc.location_id != event_location_id
+        and npc_id not in witness_ids
     ]
-
-
-@dataclass(frozen=True)
-class _ListenerContext:
-    """Bundles the shared filter inputs for ``accepts()``."""
-
-    city_ids: set[UUID]
-    witness_set: set[UUID]
-    event_location_id: UUID
-
-    def accepts(self, npc_id: UUID, npc_location: UUID) -> bool:
-        if npc_id in self.witness_set:
-            return False
-        if npc_location == self.event_location_id:
-            return False
-        return npc_location in self.city_ids
-
-
-def _same_city_locations(
-    locations: dict[UUID, Location],
-    event_location_id: UUID,
-) -> set[UUID]:
-    """Return every location_id that shares a city with ``event_location_id``."""
-    return _reachable_descendants(locations, _city_root(locations, event_location_id))
 
 
 def _city_root(locations: dict[UUID, Location], location_id: UUID) -> UUID:
@@ -151,7 +115,7 @@ def _city_root(locations: dict[UUID, Location], location_id: UUID) -> UUID:
     while current in locations and current not in visited:
         visited.add(current)
         node = locations[current]
-        if node.location_type == _CITY_LOCATION_TYPE or node.parent_location_id is None:
+        if node.location_type == "city" or node.parent_location_id is None:
             return current
         current = node.parent_location_id
     return location_id

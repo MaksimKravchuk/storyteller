@@ -7,15 +7,9 @@ import pytest
 
 from cast.scene.place import UNKNOWN_SCENE_LOCATION, place_key, resolve_scene_location_id
 from config import load_config
-from knowledge import node as node_mod
-from knowledge import query as query_mod
 from prompts.base_template import PromptSection, PromptTemplate
 from tests._uuid_helpers import make_uuid
 from timeline.effect_memory import coerce_uuid
-
-KnowledgeNode = node_mod.KnowledgeNode
-KnowledgeScope = node_mod.KnowledgeScope
-passes_location = query_mod.passes_location
 
 
 @allure.epic("Engine & LLM Infrastructure")

@@ -22,8 +22,8 @@ personal memories. Prompt text and agent decisions stay in
 - `node.py` — `KnowledgeNode`, `KnowledgeScope`, `KnowledgeSource`,
   `CanonSource`, `EdgeType` (`WITNESSED`, `TOLD_BY`).
 - `graph.py` — `KnowledgeGraph` over `nx.DiGraph` with a witness-memory index.
-- `query.py` — `KnowledgeQueryEngine` plus its scope, education, location and
-  hearsay-ownership filter predicates; salience+recency ranking.
+- `query.py` — `KnowledgeQueryEngine`: scope, education, location and
+  hearsay-ownership filtering; salience+recency ranking.
 - `memory.py` — `MemoryManager` (LLM summaries); `memory_dedup.py`,
   `memory_slots.py` (slots + the shared `write_event_memory` writer),
   `salience.py`, `charge.py` (emotional presets, shared
@@ -53,8 +53,8 @@ personal memories. Prompt text and agent decisions stay in
   `memory_slots.write_event_memory(graph, MemoryEvent(...))`.
 - Register NPCs with `register_actor_node` (no `data` payload) so they are
   edge endpoints but invisible to queries.
-- Mutate edges via `add_edge` / `remove_node` so the witness index stays in
-  sync.
+- Add edges via `add_edge` so the witness index stays in sync; nodes are never
+  removed.
 - Read an NPC's own memories via `graph.personal_memories_for`, not by
   scanning `WITNESSED` edges.
 - Decay is lazy and read-time, keyed off the passed game clock

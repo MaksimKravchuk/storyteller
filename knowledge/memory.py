@@ -10,11 +10,12 @@ from uuid import UUID
 from loguru import logger
 
 from knowledge import charge as charge_presets
-from knowledge import memory_dedup
-from knowledge import node as _node
 from knowledge import salience as salience_presets
 from knowledge.graph import KnowledgeGraph
+from knowledge.memory_dedup import find_near_duplicate_memory
 from knowledge.memory_slots import EMPTY_SLOTS, MemoryEvent, MemoryEventResult, MemorySlots, write_event_memory
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from llm.message import Message, Role
 from models.game_state import INITIAL_GAME_CLOCK, PlayerState
 
 if TYPE_CHECKING:
@@ -34,34 +35,28 @@ _SUMMARISER_USER_PROMPT = (
     "Write in the language of the conversation.\n\n"
 )
 
+_FullPair = tuple[UUID, str, MemorySlots, charge_presets.ChargePreset]
 # ``(npc_id, transcript[, slots[, charge]])``; omitted slots are empty and charge defaults to neutral
 # (felt charge rides combat / retaliation memories, not chit-chat).
-SplitPair = tuple[UUID, str, MemorySlots, charge_presets.ChargePreset]
-_BarePair = tuple[UUID, str]
-_SlotsPair = tuple[UUID, str, MemorySlots]
-DialoguePair = _BarePair | _SlotsPair | SplitPair
+DialoguePair = tuple[UUID, str] | tuple[UUID, str, MemorySlots] | _FullPair
 
 
-def _split_pair(pair: DialoguePair) -> SplitPair:
-    """Normalise a 2/3/4-tuple :data:`DialoguePair` to ``(npc_id, log, slots, charge)``."""
+def _fill_defaults(pair: DialoguePair) -> _FullPair:
     if len(pair) == 4:
-        return pair[0], pair[1], pair[2], pair[3]
+        return pair
     if len(pair) == 3:
-        return pair[0], pair[1], pair[2], charge_presets.NEUTRAL
-    return pair[0], pair[1], EMPTY_SLOTS, charge_presets.NEUTRAL
+        return *pair, charge_presets.NEUTRAL
+    return *pair, EMPTY_SLOTS, charge_presets.NEUTRAL
 
 
 def _merge_into_duplicate(
-    graph: KnowledgeGraph,
-    npc_id: UUID,
-    summary_text: str,
-    charge: charge_presets.ChargePreset,
+    graph: KnowledgeGraph, npc_id: UUID, summary_text: str, charge: charge_presets.ChargePreset
 ) -> bool:
     """Fold a near-duplicate summary into the existing node; ``True`` when one exists.
 
     A stronger charge is raised in place (never lowered) so emotional memory still sees the event.
     """
-    duplicate = memory_dedup.find_near_duplicate_memory(graph, npc_id, summary_text)
+    duplicate = find_near_duplicate_memory(graph, npc_id, summary_text)
     if duplicate is None:
         return False
     if charge.base_intensity > duplicate.charge_intensity:
@@ -80,11 +75,7 @@ def record_player_learned_fact(player: PlayerState, canonical_id: UUID | None) -
 class MemoryManager:
     """Creates memory nodes from in-game interactions, LLM-summarising conversations."""
 
-    def __init__(
-        self,
-        graph: KnowledgeGraph,
-        llm_client: BaseLLMClient,
-    ) -> None:
+    def __init__(self, graph: KnowledgeGraph, llm_client: BaseLLMClient) -> None:
         self._graph = graph
         self._llm = llm_client
 
@@ -102,16 +93,16 @@ class MemoryManager:
         """
         if not pairs:
             return
-        splits = [_split_pair(pair) for pair in pairs]
-        coros = [self._summarize_one(split, game_time, location_id, salience, subject_id) for split in splits]
+        full_pairs = [_fill_defaults(pair) for pair in pairs]
+        coros = [self._summarize_one(pair, game_time, location_id, salience, subject_id) for pair in full_pairs]
         # Best-effort per NPC: the caller wipes the action log afterwards, so an all-or-nothing gather
         # would let one NPC's failure erase every NPC's scene memory. ``CancelledError`` propagates.
         outcomes = await asyncio.gather(*coros, return_exceptions=True)
-        for split, outcome in zip(splits, outcomes, strict=True):
+        for pair, outcome in zip(full_pairs, outcomes, strict=True):
             if isinstance(outcome, asyncio.CancelledError):
                 raise outcome
             if isinstance(outcome, BaseException):
-                logger.opt(exception=outcome).error("Per-NPC interaction summary failed (npc={})", split[0])
+                logger.opt(exception=outcome).error("Per-NPC interaction summary failed (npc={})", pair[0])
 
     def create_memory_from_event(self, event: MemoryEvent) -> MemoryEventResult:
         """Create memory nodes for all witnesses of an event (see :func:`write_event_memory`)."""
@@ -119,19 +110,16 @@ class MemoryManager:
 
     async def _summarize_one(
         self,
-        pair: SplitPair,
+        pair: _FullPair,
         game_time: float,
         location_id: UUID | None,
         salience: float,
         subject_id: UUID | None,
     ) -> None:
         """Summarise a single interaction into a memory node linked to an NPC."""
-        from llm.message import Message, Role
-
-        npc_id = pair[0]
-        charge = pair[3]
+        npc_id, transcript, slots, charge = pair
         response = await self._llm.send_message(
-            messages=[Message(role=Role.USER, body=_SUMMARISER_USER_PROMPT + pair[1])],
+            messages=[Message(role=Role.USER, body=_SUMMARISER_USER_PROMPT + transcript)],
             system_prompt=_SUMMARISER_SYSTEM_PROMPT,
             max_tokens=_SUMMARY_MAX_TOKENS,
         )
@@ -139,11 +127,11 @@ class MemoryManager:
         if not summary_text or _merge_into_duplicate(self._graph, npc_id, summary_text, charge):
             return
         node_id = self._graph.add_node(
-            _node.KnowledgeNode(
+            KnowledgeNode(
                 text=summary_text,
-                scope=_node.KnowledgeScope.LOCAL,
-                source=_node.KnowledgeSource.PERSONAL_EXPERIENCE,
-                canon=_node.CanonSource.SESSION,
+                scope=KnowledgeScope.LOCAL,
+                source=KnowledgeSource.PERSONAL_EXPERIENCE,
+                canon=CanonSource.SESSION,
                 location_id=location_id,
                 timestamp=game_time,
                 salience=salience,
@@ -151,11 +139,11 @@ class MemoryManager:
                 valence=charge.base_valence,
                 charge_intensity=charge.base_intensity,
                 charge_category=charge.category,
-                **asdict(pair[2]),
+                **asdict(slots),
             ),
         )
         if npc_id in self._graph.digraph:
-            self._graph.add_edge(npc_id, node_id, _node.EdgeType.WITNESSED)
+            self._graph.add_edge(npc_id, node_id, EdgeType.WITNESSED)
         else:
             logger.error(
                 "Summary node {} created for unregistered NPC {}; WITNESSED edge dropped, "

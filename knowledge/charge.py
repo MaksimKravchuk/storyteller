@@ -7,32 +7,14 @@ vector at read time, so one shared node feels different per witness. Decay only 
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+if TYPE_CHECKING:
+    from models.values_vector import ValuesVector
 
 RECENCY_TAU_HOURS = 72.0
-_FLOAT_ZERO = float(0)
-_FULL_RECENCY = float(1)
-_VALENCE_MIN = float(-1)
-_VALENCE_MAX = float(1)
-
-_FULL = float(1)
-_HALF = 0.5
-_COMBAT_VALENCE = -0.8
-_COMBAT_INTENSITY = 0.85
-_RETALIATION_VALENCE = -0.6
-_RETALIATION_INTENSITY = 0.85
-_ROUTINE_VALENCE = _FLOAT_ZERO
-_ROUTINE_INTENSITY = 0.2
-
-# Must match the field names on :class:`models.values_vector.ValuesVector`.
-LAW = "law"
-KINSHIP = "kinship"
-HONOR = "honor"
-WEALTH = "wealth"
-FAITH = "faith"
-VALOR = "valor"
-TRADITION = "tradition"
 
 # The empty neutral category is also the ``KnowledgeNode`` field default.
 NEUTRAL_CATEGORY = ""
@@ -50,23 +32,20 @@ class ChargePreset(NamedTuple):
 
 
 # Signed relevance of each event category to each value axis (``< 0`` = violates it).
+# Keys must match the field names on :class:`models.values_vector.ValuesVector`.
 AXIS_SIGNATURES: MappingProxyType[str, MappingProxyType[str, float]] = MappingProxyType(
     {
-        VIOLENCE: MappingProxyType({LAW: -_FULL, VALOR: -_HALF, KINSHIP: -_HALF}),
-        RETALIATION_CATEGORY: MappingProxyType({VALOR: _HALF, LAW: -_HALF}),
+        VIOLENCE: MappingProxyType({"law": -1.0, "valor": -0.5, "kinship": -0.5}),
+        RETALIATION_CATEGORY: MappingProxyType({"valor": 0.5, "law": -0.5}),
         ROUTINE: MappingProxyType({}),
     },
 )
 
 # Presets — names mirror :mod:`knowledge.salience`.
-COMBAT = ChargePreset(base_valence=_COMBAT_VALENCE, base_intensity=_COMBAT_INTENSITY, category=VIOLENCE)
-RETALIATION = ChargePreset(
-    base_valence=_RETALIATION_VALENCE,
-    base_intensity=_RETALIATION_INTENSITY,
-    category=RETALIATION_CATEGORY,
-)
-ROUTINE_DIALOGUE = ChargePreset(base_valence=_ROUTINE_VALENCE, base_intensity=_ROUTINE_INTENSITY, category=ROUTINE)
-NEUTRAL = ChargePreset(base_valence=_FLOAT_ZERO, base_intensity=_FLOAT_ZERO, category=NEUTRAL_CATEGORY)
+COMBAT = ChargePreset(base_valence=-0.8, base_intensity=0.85, category=VIOLENCE)
+RETALIATION = ChargePreset(base_valence=-0.6, base_intensity=0.85, category=RETALIATION_CATEGORY)
+ROUTINE_DIALOGUE = ChargePreset(base_valence=0.0, base_intensity=0.2, category=ROUTINE)
+NEUTRAL = ChargePreset(base_valence=0.0, base_intensity=0.0, category=NEUTRAL_CATEGORY)
 
 
 def decayed_intensity(charge_intensity: float, timestamp: float | None, now: float) -> float:
@@ -77,31 +56,13 @@ def decayed_intensity(charge_intensity: float, timestamp: float | None, now: flo
 def recency_factor(timestamp: float | None, now: float) -> float:
     """Linear recency in ``[0, 1]`` over :data:`RECENCY_TAU_HOURS`; ``None`` timestamps score zero."""
     if timestamp is None:
-        return _FLOAT_ZERO
-    age = max(_FLOAT_ZERO, now - timestamp)
-    return max(_FLOAT_ZERO, _FULL_RECENCY - age / RECENCY_TAU_HOURS)
+        return 0.0
+    age = max(0.0, now - timestamp)
+    return max(0.0, 1.0 - age / RECENCY_TAU_HOURS)
 
 
-def values_adjusted_valence(base_valence: float, category: str, value_weights: object) -> float:
-    """Add the category signature · witness value weights to ``base_valence``, clamped to ``[-1, 1]``.
-
-    ``value_weights`` is duck-typed so the knowledge layer need not import the model.
-    """
-    signature = AXIS_SIGNATURES.get(category)
-    if not signature:
-        return _clamp_valence(base_valence)
-    return _clamp_valence(base_valence + _axis_gain(signature, value_weights))
-
-
-def _axis_gain(signature: MappingProxyType[str, float], value_weights: object) -> float:
-    """Dot product of an axis signature with a witness's value weights."""
-    return sum(_axis_term(value_weights, pair) for pair in signature.items())
-
-
-def _axis_term(value_weights: object, axis_relevance: tuple[str, float]) -> float:
-    axis, relevance = axis_relevance
-    return float(getattr(value_weights, axis, _FLOAT_ZERO)) * relevance
-
-
-def _clamp_valence(raw_valence: float) -> float:
-    return max(_VALENCE_MIN, min(_VALENCE_MAX, raw_valence))
+def values_adjusted_valence(base_valence: float, category: str, value_weights: ValuesVector) -> float:
+    """Add the category signature · witness value weights to ``base_valence``, clamped to ``[-1, 1]``."""
+    signature: Mapping[str, float] = AXIS_SIGNATURES.get(category, {})
+    gain = sum(getattr(value_weights, axis) * relevance for axis, relevance in signature.items())
+    return max(-1.0, min(1.0, base_valence + gain))
