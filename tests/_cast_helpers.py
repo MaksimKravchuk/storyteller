@@ -130,7 +130,6 @@ _PERFORMER_FIELDS = frozenset(
         "narrator",
         "npc_generator",
         "item_generator",
-        "data_miner",
         "world_reactor",
         "world_chronicler",
         "anachronism_classifier",
@@ -161,7 +160,6 @@ def build_stage(
             Scene(location_id=make_uuid("forum"), description="The bustling Forum."),
         ),
         "npc_generator": director_helpers.make_mock_agent([]),
-        "data_miner": AsyncMock(),
         "item_generator": None,
         **agents,
     }

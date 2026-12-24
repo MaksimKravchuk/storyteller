@@ -42,8 +42,7 @@ AgentKey = Literal[
 
 # Per-agent key constants. Each string literal lives here once, so the
 # per-agent test-file map, the singleton frozensets below, and any
-# debug/log line all read from a single source — flake8's repeated-literal
-# rule (WPS226) stays satisfied and a rename has one site.
+# debug/log line all read from a single source and a rename has one site.
 _KEY_DIRECTOR: AgentKey = "director"
 _KEY_NARRATOR: AgentKey = "narrator"
 _KEY_SCENE_BUILDER: AgentKey = "scene_builder"

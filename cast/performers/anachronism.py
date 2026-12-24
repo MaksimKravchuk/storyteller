@@ -10,10 +10,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from cast._reliability_metrics import record_fallback
 from cast.performers.base import BasePerformer
 from cast.schemas.responses import AnachronismAssessment
 from llm.base_client import BaseLLMClient
+from llm.reliability_metrics import record_fallback
 from models.game_state import GameState
 from prompts.anachronism_classifier import get_anachronism_classifier_prompts
 

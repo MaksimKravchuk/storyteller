@@ -66,7 +66,6 @@ this list (`schemas → scene → npc → performers → director`).
   (`record_anachronism_encounter`) and every LOCAL memory about the player
   (`write_player_memory`: co-witness overhearing, object-interaction
   witnesses).
-- `_reliability_metrics.py` — `record_fallback`, shared by all layers.
 
 # Local Rules
 
@@ -89,7 +88,7 @@ this list (`schemas → scene → npc → performers → director`).
 - Player-visible NPC names go through `NPCCard.label_for_player`, as in
   `npc/ticker.py`'s `_departure_line` (ADR-0007 departure-names).
 - Cold fallbacks call `record_fallback(agent, reason)` from
-  `_reliability_metrics.py` (see `performers/narrator.py`).
+  `llm/reliability_metrics.py` (see `performers/narrator.py`).
 - Locale-dependent phrases live in `make_locale_lookup` tables
   (`performers/narrator_labels.py`, `scene/player_gesture_phrases.py`), never inline strings.
 - Keep a feature in one cohesive module; never split one flow across files to

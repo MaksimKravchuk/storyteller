@@ -139,7 +139,6 @@ def _build_director_for_seam(
         scene_builder=AsyncMock(),
         narrator=AsyncMock(),
         npc_generator=AsyncMock(),
-        data_miner=AsyncMock(),
         item_generator=AsyncMock(),
         language=language,
     )

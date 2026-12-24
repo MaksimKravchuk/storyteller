@@ -10,11 +10,11 @@ import httpx
 import pytest
 from anthropic import RateLimitError
 
-from cast import _reliability_metrics
 from cast.director.routing import ACTION_TOOLS, UnknownToolError, parse_tool_call
 from cast.schemas import action_plan
 from defaults.models import ModelConfig
 from engine.factory import load_role_overrides
+from llm import reliability_metrics
 from llm.anthropic_client import AnthropicClient
 from llm.factory import _cached_client, create_llm_client
 from llm.message import Message, Role, ToolCall
@@ -141,13 +141,13 @@ async def test_anthropic_retries_rate_limit_and_records_metric() -> None:
     request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
     rate_limited = RateLimitError("slow down", response=httpx.Response(429, request=request), body=None)
     sdk_class, _ = install_anthropic_sdk_mock(side_effect=[rate_limited, anthropic_response()])
-    _reliability_metrics.reset_counters()
+    reliability_metrics.reset_counters()
 
     with patch(ANTHROPIC_CTOR, sdk_class), patch("llm.retry.asyncio.sleep", new=AsyncMock()):
         client = AnthropicClient(api_key=_DUMMY_KEY)
         assert (await client.send_message([Message(role=Role.USER, body="hi")])).body == "hello"
 
-    assert _reliability_metrics.snapshot_counters()[("anthropic_client", "validation_retry")] == 1
+    assert reliability_metrics.snapshot_counters()[("anthropic_client", "validation_retry")] == 1
 
 
 def _make_repo(overrides: dict) -> AsyncMock:

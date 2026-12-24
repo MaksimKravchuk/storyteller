@@ -12,6 +12,8 @@ from typing import TypeVar
 
 from loguru import logger
 
+from llm import reliability_metrics
+
 _ReplyT = TypeVar("_ReplyT")
 
 _MAX_ATTEMPTS = 3
@@ -45,14 +47,12 @@ async def call_with_retry(
 
     Backoff is 2 s, 4 s, ... or the server's longer ``Retry-After``; other errors propagate.
     """
-    from cast import _reliability_metrics
-
     for attempt in range(1, _MAX_ATTEMPTS):
         try:
             return await create()
         except retry_on as exc:
             delay = max(_BASE_DELAY * 2 ** (attempt - 1), server_delay(exc))
-            _reliability_metrics.record_retry(agent, attempt)
+            reliability_metrics.record_retry(agent, attempt)
             logger.warning(
                 "{} transient error (attempt {}/{}); retrying in {}s: {}", agent, attempt, _MAX_ATTEMPTS, delay, exc
             )

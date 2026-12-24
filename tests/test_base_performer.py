@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from cast.performers import base as base_performer_class_mod
 from llm import call_logger as call_logger_mod
 from llm import message as message_mod
+from llm.base_client import LLMJSONError
 from tests import (
     base_performer_helpers as base_performer_helpers_mod,
 )
@@ -402,7 +403,7 @@ class TestExecuteAndParent:
     async def test_root_agent_has_no_parent(self):
         _init_test_context()
         await _AgentB(llm_client=make_mock_llm_client()).execute(_HI)
-        buf = call_log_buffer.get([])
+        buf = call_log_buffer.get() or []
         assert len(buf) == 1
         assert buf[0]["agent_name"] == "_AgentB"
         assert buf[0]["parent_agent"] is None
@@ -412,7 +413,7 @@ class TestExecuteAndParent:
     async def test_nested_agent_has_parent(self):
         _init_test_context()
         await _nested_agents().execute(_HI)
-        buf = call_log_buffer.get([])
+        buf = call_log_buffer.get() or []
         assert len(buf) == 2
         assert buf[0]["agent_name"] == "_AgentAWithChild"
         assert buf[0]["parent_agent"] is None
@@ -426,7 +427,7 @@ class TestExecuteAndParent:
         _init_test_context()
         agent = _ParallelAgent(llm_client=make_mock_llm_client(), num_parallel=5)
         await agent.execute(_HI)
-        buf = call_log_buffer.get([])
+        buf = call_log_buffer.get() or []
         # 1 sequential + 5 parallel = 6 entries
         assert len(buf) == 6, f"Expected 6 entries, got {len(buf)}"
         sequences = [entry[_CALL_SEQUENCE] for entry in buf]
@@ -439,12 +440,12 @@ class TestExecuteAndParent:
         _init_test_context()
         parent = _nested_agents()
         await parent.execute(_HI)
-        buf1 = call_log_buffer.get([])
+        buf1 = call_log_buffer.get() or []
         assert buf1[0][_CALL_SEQUENCE] == 0
 
         _init_test_context()
         await parent.execute(_HI)
-        buf2 = call_log_buffer.get([])
+        buf2 = call_log_buffer.get() or []
         assert buf2[0][_CALL_SEQUENCE] == 0, "Turn 2 must restart at 0"
         assert buf2[1][_CALL_SEQUENCE] == 1
 
@@ -523,7 +524,7 @@ class TestSendJson:
         fenced = "```json\nnot valid json\n```"
         with (
             patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=fenced)),
-            pytest.raises(ValueError) as exc_info,
+            pytest.raises(LLMJSONError) as exc_info,
         ):
             await performer._send_json(_PROMPT, response_model=_KeyPayload)
         assert exc_info.value.raw_response.startswith("```")

@@ -18,7 +18,7 @@ class OffSceneOutcomeKind(StrEnum):
     """Structured kind of an off-scene background-tick outcome.
 
     The ticker cannot know the player's language, so it records a kind plus a ``detail`` slot;
-    ``cast.performers.actor_config.format_offscreen_outcome`` renders the localized sentence.
+    ``cast.performers.actor_config.goal_outcome_var`` renders the localized sentence.
     """
 
     PURSUE_CAUGHT_UP = "pursue_caught_up"

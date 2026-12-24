@@ -139,10 +139,9 @@ async def test_start_game_materialises_setting_locations(simple_setting) -> None
 
 @allure.feature("GameEngine lifecycle")
 @allure.story("start_game wiring")
-@allure.title("start_game passes the DataMiner instance into wire_director so agents share research state")
+@allure.title("start_game wires the Director with its LLM clients and the session language")
 @pytest.mark.asyncio
-async def test_start_game_wires_director_with_data_miner(simple_setting) -> None:
-    """wire_director must receive the DataMiner instance as its 5th positional argument."""
+async def test_start_game_wires_director(simple_setting) -> None:
     engine = GameEngine(language="Italian")
     with _StartGameHarness(simple_setting) as harness:
         await engine.start_game("Medieval Florence")
@@ -151,7 +150,6 @@ async def test_start_game_wires_director_with_data_miner(simple_setting) -> None
         call = harness.wire_mock.call_args
         assert call.args[0] is harness.clients
         assert call.args[3] == "Italian"
-        assert call.args[4] is harness.data_miner
 
 
 @allure.feature("GameEngine lifecycle")

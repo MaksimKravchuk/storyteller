@@ -10,7 +10,7 @@ import httpx
 import pytest
 from openai import APITimeoutError, BadRequestError, InternalServerError
 
-from cast import _reliability_metrics
+from llm import reliability_metrics
 from llm._openai_tools import strict_schema
 from llm.message import OutputFormat, Tool
 from llm.openai_client import OpenAIClient, _sanitize
@@ -278,7 +278,7 @@ class TestOpenAIClientRetry:
             patch(OPENAI_CTOR, sdk_class),
             patch(_SLEEP, new=AsyncMock()) as sleep_mock,
         ):
-            _reliability_metrics.reset_counters()
+            reliability_metrics.reset_counters()
             client = OpenAIClient(model=_MODEL, api_key="k")
             result = await client.send_message(messages=[user_msg()])
         assert create_mock.await_count == 3
@@ -288,7 +288,7 @@ class TestOpenAIClientRetry:
             pytest.approx(2.0),
             pytest.approx(4.0),
         ]
-        counters = _reliability_metrics.snapshot_counters()
+        counters = reliability_metrics.snapshot_counters()
         assert counters.get(("openai_client", "validation_retry"), 0) == 2
 
     @allure.title("OpenAIClient.send_message stops retrying after _RETRY_MAX_ATTEMPTS and raises the last 5xx")

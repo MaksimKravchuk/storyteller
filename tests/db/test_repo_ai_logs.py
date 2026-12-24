@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import allure
 import pytest
 
-from tests.db.conftest import GameRepository
+from db.repository import GameRepository
 
 pytestmark = [
     pytest.mark.db,

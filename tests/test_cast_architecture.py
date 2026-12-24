@@ -19,8 +19,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 _CAST_DIR = _REPO_ROOT / "cast"
 _ADMIN_DIR = _REPO_ROOT / "interfaces" / "admin"
 _LAYERS = MappingProxyType({"schemas": 0, "scene": 1, "npc": 2, "performers": 3, "director": 4})
-_LEAF_MODULE = "cast._reliability_metrics"
-_ROOT_FILES = frozenset(("__init__.py", "_reliability_metrics.py"))
 _ADMIN_FORBIDDEN_PREFIXES = ("interfaces.web.routes", "cast.performers", "cast.director")
 
 
@@ -94,29 +92,26 @@ class TestImportParser:
 
 @allure.story("Cast layer DAG")
 class TestCastLayers:
-    @allure.title("cast/ root holds only __init__.py, _reliability_metrics.py and the five layer packages")
+    @allure.title("cast/ root holds only __init__.py and the five layer packages")
     def test_cast_root_has_no_flat_modules(self) -> None:
         root_files = {path.name for path in _CAST_DIR.glob("*.py")}
         packages = {path.parent.name for path in _CAST_DIR.glob("*/__init__.py")}
 
-        assert root_files == _ROOT_FILES
+        assert root_files == {"__init__.py"}
         assert packages == set(_LAYERS)
 
-    @allure.title("cast root modules (_reliability_metrics, the package __init__) import nothing from cast")
-    def test_root_modules_import_nothing_from_cast(self) -> None:
-        graph = _cast_graph()
-
-        assert graph[_LEAF_MODULE] == set()
-        assert graph["cast"] == set()
+    @allure.title("the cast package __init__ imports nothing from cast")
+    def test_package_init_imports_nothing_from_cast(self) -> None:
+        assert _cast_graph()["cast"] == set()
 
     @allure.title("Every intra-cast import points to the same or a lower layer")
     def test_imports_only_go_down_the_layers(self) -> None:
         upward = [
             f"{src} -> {dst}"
             for src, targets in _cast_graph().items()
-            if src not in {"cast", _LEAF_MODULE}
+            if src != "cast"
             for dst in targets
-            if dst != _LEAF_MODULE and _layer(dst) > _layer(src)
+            if _layer(dst) > _layer(src)
         ]
 
         assert not upward, "upward cast imports (order {}):\n{}".format(dict(_LAYERS), "\n".join(sorted(upward)))

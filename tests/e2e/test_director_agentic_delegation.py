@@ -34,7 +34,6 @@ def _make_spy_director(game_state, cast):
         scene_builder=cast["scene_builder"],
         narrator=cast[_KEY_NARRATOR],
         npc_generator=cast[_KEY_NPC_GENERATOR],
-        data_miner=cast["data_miner"],
         item_generator=cast["item_generator"],
         language="English",
     )

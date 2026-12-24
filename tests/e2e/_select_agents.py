@@ -13,9 +13,8 @@ The ``PYTEST_AGENT_TESTS`` environment variable overrides the diff:
 - unset / empty  → diff-driven via :func:`select_agents`
 
 Invoke as ``python -m tests.e2e._select_agents --base origin/main``.
-The module-form invocation avoids any ``sys.path`` bootstrap and keeps
-``flake8 E402`` clean — direct ``python tests/e2e/_select_agents.py``
-is unsupported.
+The module-form invocation avoids any ``sys.path`` bootstrap; direct
+``python tests/e2e/_select_agents.py`` is unsupported.
 """
 
 from __future__ import annotations

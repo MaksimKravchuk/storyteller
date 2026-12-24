@@ -10,11 +10,12 @@ import pytest
 from sqlalchemy import insert
 
 from db import tables as tbl
+from db.repository import GameRepository
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
-from tests.db.conftest import GameRepository, create_account, game_id_for_session
+from tests.db.conftest import create_account, game_id_for_session
 
 pytestmark = [
     pytest.mark.db,

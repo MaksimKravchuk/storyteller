@@ -259,6 +259,7 @@ class TestNPCGeneratorDeduplication:
         await director.act("grab his sword")
 
         assert npc_gen.execute.call_count == 0
+        assert gs.current_scene is not None
         scene_roles = [snpc.role for snpc in gs.current_scene.npcs_present]
         assert "меч" not in scene_roles
 

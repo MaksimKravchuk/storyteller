@@ -15,6 +15,7 @@ import allure
 import pytest
 
 from cast.director import decide as decide_mod
+from cast.director.stage import Turn
 from cast.scene import log as scene_log
 from cast.schemas import action_plan, chronicler_response, responses, world_effect
 from models import goal as goal_mod
@@ -75,7 +76,7 @@ class _Step:
         self.rendezvous = rendezvous
         self.calls: list[tuple] = []
 
-    async def __call__(self, *args, **kwargs) -> object:
+    async def __call__(self, *args, **kwargs) -> Any:
         self.order.append(self.name)
         self.calls.append(args)
         if self.rendezvous is not None:
@@ -103,17 +104,25 @@ def _director_with_classifier(route_response, *, origin_era: str = "21st century
     return director, gs, classifier
 
 
+async def _decide(*args: Any, **kwargs: Any) -> Turn:
+    """Run Decide for a turn that needs no clarification."""
+    turn = await decide_mod.decide(*args, **kwargs)
+    assert isinstance(turn, Turn)
+    return turn
+
+
 @allure.story("Phase 1 · Decide")
 class TestDecide:
     @allure.title("Moderation, routing and the anachronism classifier run concurrently in one round trip")
     async def test_decide_runs_three_calls_concurrently(self):
         director, _, classifier = _director_with_classifier(None)
         rendezvous = _Rendezvous(expected=3)
-        director._router.route_action = _Step("router", route_plan("EXPLORE"), rendezvous=rendezvous)
+        router: Any = director._router
+        router.route_action = _Step("router", route_plan("EXPLORE"), rendezvous=rendezvous)
         classifier.act = _Step("classifier", _STRANGE, rendezvous=rendezvous)
         moderate = _Step("moderation", rendezvous=rendezvous)
 
-        turn = await decide_mod.decide(director._stage, "I take a selfie", moderate=moderate)
+        turn = await _decide(director._stage, "I take a selfie", moderate=moderate)
 
         assert turn.plan.action_type == "EXPLORE"
         assert turn.anachronism is _STRANGE
@@ -123,7 +132,7 @@ class TestDecide:
     async def test_classifier_skipped_without_origin_era(self):
         director, _, classifier = _director_with_classifier("EXPLORE", origin_era="  ")
 
-        turn = await decide_mod.decide(director._stage, "look around")
+        turn = await _decide(director._stage, "look around")
 
         classifier.act.assert_not_awaited()
         assert turn.anachronism is None
@@ -133,7 +142,7 @@ class TestDecide:
         director, _, classifier = _director_with_classifier("EXPLORE")
         classifier.act = AsyncMock(side_effect=RuntimeError("boom"))
 
-        turn = await decide_mod.decide(director._stage, "look around")
+        turn = await _decide(director._stage, "look around")
 
         assert turn.anachronism is None
 
@@ -157,7 +166,7 @@ class TestDecide:
         director, _, classifier = _director_with_classifier("TALK")
         moderate = AsyncMock()
 
-        turn = await decide_mod.decide(director._stage, "wait", moderate=moderate)
+        turn = await _decide(director._stage, "wait", moderate=moderate)
 
         moderate.assert_awaited_once_with("wait")
         router: Any = director._router
@@ -170,7 +179,7 @@ class TestDecide:
         director, _, classifier = _director_with_classifier("TALK")
         moderate = AsyncMock()
 
-        turn = await decide_mod.decide(director._stage, "Look around.", is_opening=True, moderate=moderate)
+        turn = await _decide(director._stage, "Look around.", is_opening=True, moderate=moderate)
 
         moderate.assert_not_awaited()
         router: Any = director._router
@@ -197,7 +206,7 @@ class TestDecide:
 
         await director.execute("I show the guard my phone")
 
-        awaited = director._dialogue.handle_dialogue.await_args
+        awaited = director._dialogue.handle_dialogue.await_args_list[-1]
         assert awaited.kwargs["anachronism_assessment"] is _STRANGE
 
     @allure.title("{scenario}")
@@ -364,6 +373,7 @@ class TestInSceneTurn:
 
         await _cast_helpers.run_turn(stage, route_plan("WAIT"), "wait", time_of_day_before="afternoon")
 
+        assert gs.current_scene is not None
         assert _BARTENDER in {snpc.uuid for snpc in gs.current_scene.npcs_present}
         awaited = stage.cast.narrator.execute.await_args
         assert awaited.kwargs["input_data"].new_npcs == ["bartender"]
@@ -377,12 +387,14 @@ class TestInSceneTurn:
 
         await _cast_helpers.run_turn(stage, route_plan("WAIT"), "wait", time_of_day_before="evening")
 
+        assert gs.current_scene is not None
         assert _BARTENDER not in {snpc.uuid for snpc in gs.current_scene.npcs_present}
 
     @allure.title("An active KILL life goal whose target is in the scene promotes before Mode B NPC turns")
     async def test_in_scene_promotes_life_goal_before_npc_turns(self):
         stage, gs = _in_scene_stage()
         director_helpers.setup_npc(gs, _BARTENDER, name="Marco", occupation="bartender")
+        assert gs.current_scene is not None
         gs.current_scene.npcs_present.append(SceneNPC(role="bartender", uuid=_BARTENDER))
         guard = gs.npcs[_GUARD]
         guard.life_goal = goal_mod.Goal(

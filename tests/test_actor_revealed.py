@@ -61,7 +61,7 @@ class TestActorActNPCTurnMode:
     async def test_npc_turn_uses_action_mode_prompt(self):
         actor, _npc = _make_actor()
         stub_raw = '{"action": "Brutus grips the pugio.", "type": "IDLE", "target": null}'
-        actor._send = AsyncMock(return_value=stub_raw)  # type: ignore[method-assign]
+        actor._send = AsyncMock(return_value=stub_raw)
 
         reply = await actor.act("It is Brutus's turn.", {_LOC_KEY: "taberna", "is_npc_turn": True})
 
@@ -73,9 +73,9 @@ class TestActorActNPCTurnMode:
     async def test_npc_turn_skips_envelope_and_conversation(self):
         actor, _npc = _make_actor()
         stub_raw = '{"action": "watches the merchant", "type": "IDLE", "target": null}'
-        actor._send = AsyncMock(return_value=stub_raw)  # type: ignore[method-assign]
+        actor._send = AsyncMock(return_value=stub_raw)
         envelope_guard = AsyncMock(side_effect=AssertionError("_send_json must not run in NPC-turn mode"))
-        actor._send_json = envelope_guard  # type: ignore[method-assign]
+        actor._send_json = envelope_guard
 
         await actor.act("Marcus sits across the room.", {_LOC_KEY: "taberna", "is_npc_turn": True})
 
@@ -86,7 +86,7 @@ class TestActorActNPCTurnMode:
         actor, _ = _make_actor()
 
         # Simulate a preceding dialogue turn
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="Aye.", revealed_names=[]),
         )
         await actor.act("Tell me your name.", {_LOC_KEY: "taberna"})
@@ -94,7 +94,7 @@ class TestActorActNPCTurnMode:
         assert actor.system_prompt_template is actor._system_dialogue
 
         # Now an NPC autonomous turn runs on the same Actor instance
-        actor._send = AsyncMock(  # type: ignore[method-assign]
+        actor._send = AsyncMock(
             return_value='{"action": "draws sword", "type": "ATTACK", "target": "player"}',
         )
         await actor.act("Turn advances.", {_LOC_KEY: "taberna", "is_npc_turn": True})
@@ -106,7 +106,7 @@ class TestActorActNPCTurnMode:
         actor, _ = _make_actor()
 
         # Simulate a preceding NPC autonomous turn
-        actor._send = AsyncMock(  # type: ignore[method-assign]
+        actor._send = AsyncMock(
             return_value='{"action": "stands watch", "type": "IDLE", "target": null}',
         )
         await actor.act("Turn advances.", {_LOC_KEY: "taberna", "is_npc_turn": True})
@@ -114,7 +114,7 @@ class TestActorActNPCTurnMode:
         assert actor.system_prompt_template is actor._system_action
 
         # Now a dialogue turn runs on the same Actor instance
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="Aye.", revealed_names=[]),
         )
         await actor.act("Tell me your name.", {_LOC_KEY: "taberna"})
@@ -129,7 +129,7 @@ class TestActorActReturnsActorReply:
     @allure.title("Actor.act returns an ActorReply whose revealed_names carries tokens from the JSON envelope")
     async def test_act_returns_actor_reply_with_tokens(self):
         actor, _ = _make_actor()
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="I am Marcus.", revealed_names=["self"]),
         )
 
@@ -142,7 +142,7 @@ class TestActorActReturnsActorReply:
     @allure.title("Actor.act returns an ActorReply with an empty revealed_names when the envelope list is empty")
     async def test_act_returns_empty_revealed_when_no_names(self):
         actor, _ = _make_actor()
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="*nods silently*"),
         )
 
@@ -154,7 +154,7 @@ class TestActorActReturnsActorReply:
     @allure.title("The Actor conversation history stores the narration string, not raw JSON")
     async def test_conversation_history_stores_narration(self):
         actor, _ = _make_actor()
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="I am Marcus.", revealed_names=["self"]),
         )
         await actor.act("who are you?", {_LOC_KEY: "forum"})
@@ -178,7 +178,7 @@ class TestActorEnvelopeIntegrationWithLLMClient:
     @allure.title("Three consecutive bad JSON responses yield a placeholder ActorReply instead of a 500")
     async def test_exhausted_retries_fall_back_to_placeholder(self):
         actor, _ = _make_actor()
-        actor.llm_client.send_message = AsyncMock(  # type: ignore[method-assign]
+        actor.llm_client.send_message = AsyncMock(
             return_value=_llm_body("still not json"),
         )
 
@@ -192,7 +192,7 @@ class TestActorEnvelopeIntegrationWithLLMClient:
     @allure.title("Empty-body LLM responses after exhaustion fall back to the '...' placeholder narration")
     async def test_empty_response_falls_back_to_placeholder(self):
         actor, _ = _make_actor()
-        actor.llm_client.send_message = AsyncMock(  # type: ignore[method-assign]
+        actor.llm_client.send_message = AsyncMock(
             return_value=_llm_body(""),
         )
 
@@ -224,7 +224,7 @@ class TestActorEnvelopeFallbackPaths:
     async def test_long_raw_response_is_truncated_to_salvage_limit(self):
         actor, _ = _make_actor()
         long_prose = "W" * (_SALVAGE_NARRATION_MAX + 100)
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             side_effect=LLMJSONError("decode failed", raw_response=long_prose),
         )
 

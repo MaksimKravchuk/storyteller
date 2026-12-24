@@ -18,12 +18,7 @@ from cast.schemas.action_plan import Delegate
 
 @dataclass(frozen=True)
 class _PlanDefaults:
-    """Bundle of per-verb fields with test-friendly defaults.
-
-    Using attribute access (kw.intent, kw.targets) keeps flake8's
-    overused-expression and string-literal rules happy compared to
-    repeated ``kw["intent"]`` dict lookups.
-    """
+    """Bundle of per-verb fields with test-friendly defaults."""
 
     intent: str
     delegate_to: list[Delegate]

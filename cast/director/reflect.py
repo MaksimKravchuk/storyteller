@@ -12,12 +12,12 @@ from collections.abc import Coroutine
 
 from loguru import logger
 
-from cast._reliability_metrics import record_fallback
 from cast.director.events import schedule_drafts
 from cast.director.stage import Stage, Turn
 from cast.npc.goal_resolution import apply_goal_drafts, apply_goal_updates
 from cast.scene.log import consolidate_outgoing_scene
 from cast.schemas.chronicler_response import ChroniclerResponse, WorldThreadUpdate
+from llm.reliability_metrics import record_fallback
 from models.scene import Scene
 from models.world_state import WorldState, WorldThread
 

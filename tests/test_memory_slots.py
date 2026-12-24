@@ -12,6 +12,7 @@ node carries the expected slots.
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
@@ -430,6 +431,6 @@ class TestMemorySlotsDataclass:
     @allure.story("Frozen dataclass")
     @allure.title("MemorySlots is frozen — fields cannot be mutated post-construction")
     def test_slots_are_frozen(self) -> None:
-        slots = slots_mod.MemorySlots(subject="x")
+        slots: Any = slots_mod.MemorySlots(subject="x")
         with pytest.raises(AttributeError):
-            slots.subject = "y"  # type: ignore[misc]
+            slots.subject = "y"

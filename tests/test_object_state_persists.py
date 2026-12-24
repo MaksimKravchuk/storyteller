@@ -60,8 +60,7 @@ def _make_narrator() -> tuple[Narrator, AsyncMock]:
     """Build a Narrator with a stubbed ``send_message`` for prompt inspection.
 
     Returns the narrator and the ``send_message`` mock so tests can read
-    ``mock.call_args`` without poking at the typed ``llm_client`` attribute
-    (which would trip mypy's ``attr-defined`` check).
+    ``mock.call_args`` without poking at the typed ``llm_client`` attribute.
     """
     mock_send = AsyncMock(
         return_value=AsyncMock(

@@ -84,7 +84,7 @@ def test_wire_director_builds_director_with_deps(game_state, populated_graph) ->
     clients = _fake_llm_clients()
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
 
-    director = wire_director(clients, game_state, event_manager, "English", MagicMock())
+    director = wire_director(clients, game_state, event_manager, "English")
 
     assert isinstance(director, Director)
     assert director._game_state is game_state
@@ -99,7 +99,7 @@ def test_wire_director_wires_anachronism_classifier(game_state, populated_graph)
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
     clients = _fake_llm_clients()
 
-    director = wire_director(clients, game_state, event_manager, "English", MagicMock())
+    director = wire_director(clients, game_state, event_manager, "English")
 
     classifier = director._stage.cast.anachronism_classifier
     assert isinstance(classifier, AnachronismClassifier)
@@ -114,24 +114,11 @@ def test_wire_director_wires_world_reactor(game_state, populated_graph) -> None:
     event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
     clients = _fake_llm_clients()
 
-    director = wire_director(clients, game_state, event_manager, "Russian", MagicMock())
+    director = wire_director(clients, game_state, event_manager, "Russian")
 
     reactor = director._stage.cast.world_reactor
     assert isinstance(reactor, WorldReactor)
     assert reactor.llm_client is clients.agent
-
-
-@allure.story("wire_director")
-@allure.title("wire_director uses the injected DataMiner instance instead of creating a fresh one")
-def test_wire_director_uses_injected_data_miner(game_state, populated_graph) -> None:
-    """When a data_miner is passed in, wire_director must reuse it on the Director cast."""
-    clients = _fake_llm_clients()
-    event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
-    injected_miner = MagicMock(name="shared_miner")
-
-    director = wire_director(clients, game_state, event_manager, "English", data_miner=injected_miner)
-
-    assert director._stage.cast.data_miner is injected_miner
 
 
 class _ActorRecorder:

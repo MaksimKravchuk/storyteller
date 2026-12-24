@@ -16,9 +16,7 @@ import hashlib
 from functools import cache
 from uuid import UUID
 
-# Number of bytes a v4 UUID consumes from the SHA-1 digest. Pulled out
-# as a named constant so the (otherwise magic) slice stays readable
-# under the project's WPS432 rule.
+# Number of bytes a v4 UUID consumes from the SHA-1 digest.
 _UUID_BYTES = 16
 
 

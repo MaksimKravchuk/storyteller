@@ -429,6 +429,7 @@ class TestAggressiveObjectInteractInScene:
     async def test_guard_reaction(self, scenario, is_aggressive, delta, expected_mood, expected_records):
         gs = _tavern()
         setup_npc(gs, _GUARD_UUID, name="Brutus", occupation="guard")
+        assert gs.current_scene is not None
         gs.current_scene.npcs_present.append(scene_mod.SceneNPC(role="guard", uuid=_GUARD_UUID))
         stage: Any = build_stage(
             gs,
@@ -461,7 +462,7 @@ class TestWorldReactorPerformer:
         effect = await reactor.execute(input_data="hearth", context={"game_state": gs, "player_action": "strike flint"})
 
         assert effect.narration == "Sparks fly."
-        prompt = reactor._send_json.await_args.args[0]
+        prompt = reactor._send_json.await_args_list[-1].args[0]
         for expected in ("strike flint", "hearth", "The Rusty Anchor, dim and smoky.", "Flint", marker):
             assert expected in prompt
         system = reactor.system_prompt_template.render(**reactor._system_prompt_vars)

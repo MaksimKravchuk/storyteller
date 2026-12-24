@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -54,9 +55,9 @@ def _make_chronicler(response_payload: dict | Exception) -> WorldChronicler:
     llm_client = AsyncMock()
     chronicler = WorldChronicler(llm_client=llm_client)
     if isinstance(response_payload, Exception):
-        chronicler._send_json = AsyncMock(side_effect=response_payload)  # type: ignore[method-assign]
+        chronicler._send_json = AsyncMock(side_effect=response_payload)
     else:
-        chronicler._send_json = AsyncMock(  # type: ignore[method-assign]
+        chronicler._send_json = AsyncMock(
             return_value=ChroniclerResponse.model_validate(response_payload),
         )
     return chronicler
@@ -82,7 +83,8 @@ class TestChroniclerHappyPath:
             context={"game_state": gs, "player_action": "walk"},
         )
 
-        prompt = chronicler._send_json.call_args.args[0]  # type: ignore[attr-defined]
+        send_json: Any = chronicler._send_json
+        prompt = send_json.call_args.args[0]
         assert "Scene number: 3" in prompt
         assert "The miller owes the guild money" in prompt
 

@@ -77,6 +77,7 @@ class TestMemoryManagerStampsSubjectId:
         # Co-witnesses share one canonical PERSONAL_EXPERIENCE node, so the
         # subject_id must land on that single node and both witnesses must
         # surface the same memory via personal_memories_for.
+        assert memory_result.canonical_id is not None
         assert memory_result.all_ids == (memory_result.canonical_id,)
         canonical = graph.get_node(memory_result.canonical_id)
         assert canonical is not None

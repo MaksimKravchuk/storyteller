@@ -47,13 +47,13 @@ uv run pytest tests/test_web_api.py::test_function_name -v
 
 ### Theater Model
 
-All agents inherit from `BasePerformer` (`cast/performers/base.py`) which provides LLM abstraction, call-chain tracking, and `_send()`/`_send_json()` methods. The **Director** (`cast/director/director.py`) is the central orchestrator — it classifies player actions (EXPLORE, MOVE, TALK, etc.), advances the game clock via EventManager, then delegates to specialized agents. `cast/` is a strict five-layer DAG — `schemas → scene → npc → performers → director`, plus the leaf `cast/_reliability_metrics.py` — enforced by `tests/test_cast_architecture.py` (ADR-0026).
+All agents inherit from `BasePerformer` (`cast/performers/base.py`) which provides LLM abstraction, call-chain tracking, and `_send()`/`_send_json()` methods. The **Director** (`cast/director/director.py`) is the central orchestrator — it classifies player actions (EXPLORE, MOVE, TALK, etc.), advances the game clock via EventManager, then delegates to specialized agents. `cast/` is a strict five-layer DAG — `schemas → scene → npc → performers → director` — enforced by `tests/test_cast_architecture.py` (ADR-0026).
 
 ### Turn Flow
 
 Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (`cast/director/director.py` `perform_turn`, ADR-0026):
 
-1. **Decide** (`cast/director/decide.py`) — moderation, `Director.route_action` and the anachronism classifier run in one `asyncio.gather`; then a synchronous, LLM-free time tick (`EventManager.advance_time` via `EventProcessor.advance_and_resolve`, plus `NPCBackgroundTicker`).
+1. **Decide** (`cast/director/decide.py`) — moderation, `Director.route_action` and the anachronism classifier run in one `asyncio.gather`; then a synchronous, LLM-free time tick (`EventManager.advance_time`, plus `NPCBackgroundTicker`).
 2. **SceneEntry** (`cast/director/scene_entry.py`) for the opening turn, `MOVE` to a new place, `SLEEP` or no scene — SceneBuilder + new NPCs only (on-shift residents are seated by `cast/scene/residents.py`). **InSceneTurn** (`cast/director/in_scene.py`) for everything else — WorldReactor, addressed Actors, on-sight life-goal promotion, bystander NPC turns, and `NPCTicker` shift changes; never SceneBuilder/NPCGenerator.
 3. **Narrator** streams prose live over SSE; `turn_stream.flush()` releases the last sentence.
 4. **Reflect** (`cast/director/reflect.py`) — retired-scene consolidation + `WorldChronicler` (on `SceneEntry` turns; `WAIT` chronicles pre-narration) concurrently, then GameState is persisted and the response returned.

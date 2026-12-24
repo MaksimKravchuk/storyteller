@@ -27,23 +27,19 @@ _DIRECTOR = "Director"
 class TestResetBuffer:
     @allure.title("reset_buffer clears the accumulated call_log_buffer back to an empty list")
     def test_clears_call_log_buffer(self):
-        buf = call_log_buffer.get([])
-        buf.append({_AGENT_NAME: _DIRECTOR})
-        call_log_buffer.set(buf)
+        call_log_buffer.set([{_AGENT_NAME: _DIRECTOR}])
 
         reset_buffer()
 
-        assert call_log_buffer.get([]) == []
+        assert call_log_buffer.get() == []
 
     @allure.title("reset_buffer clears the agent_stack context variable back to empty")
     def test_clears_agent_stack(self):
-        stack = agent_stack.get([])
-        stack.append(_DIRECTOR)
-        agent_stack.set(stack)
+        agent_stack.set([_DIRECTOR])
 
         reset_buffer()
 
-        assert agent_stack.get([]) == []
+        assert agent_stack.get() == []
 
     @allure.title("reset_buffer clears the call_sequence_counter back to zero")
     def test_clears_sequence_counter(self):
@@ -51,7 +47,7 @@ class TestResetBuffer:
 
         reset_buffer()
 
-        assert call_sequence_counter.get([0])[0] == 0
+        assert call_sequence_counter.get() == [0]
 
 
 @allure.story("Sequence counter")

@@ -383,13 +383,13 @@ class TestDirectorRegistersNpcGraphNode:
         gs = make_game_state()
         director = make_director(game_state=gs)
         npc = NPCCard(name="Blacksmith", occupation="smith")
-        npc.uuid = "smith-1"
+        npc.uuid = make_uuid("smith-1")
 
         director._register_new_npc(npc)
 
-        assert "smith-1" in gs.knowledge_graph.digraph.nodes
+        assert npc.uuid in gs.knowledge_graph.digraph.nodes
         # Actor is registered and can be looked up.
-        assert "smith-1" in director._actors
+        assert npc.uuid in director._actors
 
 
 @allure.epic("NPC short-term memory")

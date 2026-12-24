@@ -12,7 +12,9 @@ from models.game_state import GameState
 from models.location import Location
 from models.npc_card import NPCCard
 from models.setting import Setting
-from tests import _db_stubs  # noqa: F401
+from tests._db_stubs import install_db_stubs
+
+install_db_stubs()
 
 _REQUIRED_ALLURE_LABELS = ("epic", "feature", "story")
 _ALLURE_EXEMPT_DIR_PARTS = ("e2e", "evals")

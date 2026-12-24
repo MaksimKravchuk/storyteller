@@ -17,6 +17,7 @@ from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope,
 from models import game_state, location, npc_card, scene, setting
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.relationship import Relationship, RelationshipKind
+from models.scene import PointOfInterest
 from models.values_vector import ValuesVector
 from tests._uuid_helpers import make_uuid
 from timeline import event as timeline_event
@@ -72,7 +73,7 @@ class TestLocationConverter:
             connected_locations=[make_uuid("loc-a"), make_uuid("loc-b")],
         )
         loc.npcs_present = [make_uuid("npc-1"), make_uuid("npc-2")]
-        loc.points_of_interest = ["fountain", "statue"]
+        loc.points_of_interest = [PointOfInterest(names=["fountain"]), PointOfInterest(names=["statue"])]
         loc.object_states = {"shutter": "splintered; frame torn loose"}
 
         row = world_conv.location_to_row(loc, GAME_STATE_ID)
@@ -310,7 +311,7 @@ class TestSceneConverter:
             location_id=make_uuid("loc-1"),
             description="A quiet square",
             npcs_present=[scene.SceneNPC(role="guard", uuid=make_uuid("npc-1"))],
-            points_of_interest=["well"],
+            points_of_interest=[PointOfInterest(names=["well"])],
             ambient_description="Birds chirp",
             time_of_day="dawn",
         )

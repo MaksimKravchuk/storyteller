@@ -8,7 +8,8 @@ import allure
 import pytest
 import pytest_asyncio
 
-from tests.db.conftest import GameRepository, create_account, game_id_for_session
+from db.repository import GameRepository
+from tests.db.conftest import create_account, game_id_for_session
 
 pytestmark = [
     pytest.mark.db,

@@ -7,7 +7,6 @@ from typing import NamedTuple
 from cast.director.director import Director
 from cast.performers import actor
 from cast.performers.anachronism import AnachronismClassifier
-from cast.performers.data_miner import DataMiner
 from cast.performers.item_generator import ItemGenerator
 from cast.performers.narrator import Narrator
 from cast.performers.npc_generator import NPCGenerator
@@ -48,12 +47,8 @@ def wire_director(
     game_state: GameState,
     event_manager: EventManager,
     language: str,
-    data_miner: DataMiner,
 ) -> Director:
-    """Create the Director with all its agent dependencies.
-
-    ``data_miner`` comes from the caller so fresh and restored games share one search provider (ADR-0007).
-    """
+    """Create the Director with all its agent dependencies."""
     return Director(
         llm_client=clients.director,
         game_state=game_state,
@@ -62,7 +57,6 @@ def wire_director(
         scene_builder=SceneBuilder(llm_client=clients.agent, language=language),
         narrator=Narrator(llm_client=clients.narrator, language=language),
         npc_generator=NPCGenerator(llm_client=clients.agent, language=language),
-        data_miner=data_miner,
         item_generator=ItemGenerator(llm_client=clients.agent, language=language),
         world_reactor=WorldReactor(llm_client=clients.agent, language=language),
         world_chronicler=WorldChronicler(llm_client=clients.agent, language=language),

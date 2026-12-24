@@ -217,6 +217,6 @@ def test_responses_expose_world() -> None:
 @allure.title("LocationNode and WorldClock reject missing required fields")
 def test_world_nested_models_require_fields() -> None:
     with pytest.raises(ValidationError):
-        LocationNode(id="loc-1", name="Forum")  # type: ignore[call-arg]
+        LocationNode.model_validate({"id": "loc-1", "name": "Forum"})
     with pytest.raises(ValidationError):
-        WorldClock(day=1, time_of_day="morning")  # type: ignore[call-arg]
+        WorldClock.model_validate({"day": 1, "time_of_day": "morning"})

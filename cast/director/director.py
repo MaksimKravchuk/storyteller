@@ -23,7 +23,6 @@ from cast.npc.turn import NPCTurnResolver
 from cast.performers.actor import Actor
 from cast.performers.anachronism import AnachronismClassifier
 from cast.performers.base import BasePerformer
-from cast.performers.data_miner import DataMiner
 from cast.performers.item_generator import ItemGenerator
 from cast.performers.narrator import Narrator
 from cast.performers.npc_generator import NPCGenerator
@@ -79,7 +78,6 @@ class Director(BasePerformer):
         scene_builder: SceneBuilder,
         narrator: Narrator,
         npc_generator: NPCGenerator,
-        data_miner: DataMiner,
         item_generator: ItemGenerator,
         world_reactor: WorldReactor | None = None,
         world_chronicler: WorldChronicler | None = None,
@@ -102,7 +100,6 @@ class Director(BasePerformer):
                 narrator=narrator,
                 npc_generator=npc_generator,
                 item_generator=item_generator,
-                data_miner=data_miner,
                 world_reactor=world_reactor,
                 world_chronicler=world_chronicler,
                 anachronism_classifier=anachronism_classifier,

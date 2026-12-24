@@ -97,14 +97,14 @@ _BODY_CASES = (
     ),
     *(
         pytest.param(
-            f"Narrator describes a voluntary wait (outputs {fields}) as the player observing the surroundings",
-            TurnOutputs(**fields),
+            f"Narrator describes a voluntary wait (reason {reason}) as the player observing the surroundings",
+            TurnOutputs(wait=True, wait_reason=reason),
             None,
             (("waits and observes",), ()),
             marks=allure.story("Wait action"),
-            id=f"wait-voluntary-{len(fields)}",
+            id=f"wait-voluntary-{reason}",
         )
-        for fields in ({"wait": True}, {"wait": True, "wait_reason": "voluntary"})
+        for reason in (None, "voluntary")
     ),
     pytest.param(
         "Narrator surfaces the wait reason when the player is incapacitated and cannot act",

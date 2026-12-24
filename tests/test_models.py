@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid as uuid_mod
 from types import SimpleNamespace
+from typing import Any
 from uuid import UUID
 
 import allure
@@ -18,7 +19,7 @@ from models.game_state import GameState, PlayerState
 from models.location import Location
 from models.npc_card import NPCCard
 from models.relationship import Relationship, RelationshipKind
-from models.scene import SceneNPC
+from models.scene import PointOfInterest, SceneNPC
 from models.setting import Setting
 from tests._uuid_helpers import make_uuid
 
@@ -26,7 +27,7 @@ _DAGGER = "dagger"
 _NPC_A = "npc-1"
 
 
-def _fake_game_state(known_npcs: set[UUID] | None = None) -> SimpleNamespace:
+def _fake_game_state(known_npcs: set[UUID] | None = None) -> Any:
     """Minimal stand-in for ``GameState`` used by label-for-player tests."""
     return SimpleNamespace(player=SimpleNamespace(known_npcs=known_npcs or set()))
 
@@ -49,7 +50,7 @@ class TestBaseModel:
     @allure.title("Constructing with a non-UUID string raises ValidationError")
     def test_invalid_uuid_rejected(self):
         with pytest.raises(ValidationError):
-            StorytellerBase(uuid="guard")
+            StorytellerBase.model_validate({"uuid": "guard"})
 
 
 @allure.epic("Memory & Persistence")
@@ -250,7 +251,7 @@ class TestLocation:
     @allure.story("Points of interest")
     @allure.title("POI name cleaning drops whitespace-only aliases instead of keeping a blank entry")
     def test_poi_names_drop_whitespace_only_alias(self):
-        loc = Location(name="Forum", points_of_interest=[{"names": ["   ", "Statue"]}])
+        loc = Location(name="Forum", points_of_interest=[PointOfInterest(names=["   ", "Statue"])])
         assert loc.points_of_interest[0].names == ["Statue"]
 
 

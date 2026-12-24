@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import allure
+import httpx
 import pytest
 from openai import APIConnectionError
 from openai.types import Moderation, ModerationCreateResponse
@@ -62,7 +63,7 @@ class _FailingModerations:
     """
 
     async def create(self, **_: object) -> object:
-        raise APIConnectionError(request=object())  # type: ignore[arg-type]
+        raise APIConnectionError(request=httpx.Request("POST", "https://api.test"))
 
 
 class _FailingOpenAIClient:

@@ -25,6 +25,8 @@ _MIGRATION_PATH = (
 
 def _load_migration_module():
     spec = importlib_util.spec_from_file_location("_relationships_migration", _MIGRATION_PATH)
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib_util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from db import tables as tbl
 from db.repo_web_games import PosterImage
-from tests.db.conftest import GameRepository
+from db.repository import GameRepository
 
 pytestmark = [
     pytest.mark.db,

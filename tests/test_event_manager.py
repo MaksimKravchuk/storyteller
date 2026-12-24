@@ -97,7 +97,7 @@ class TestAdvanceTime:
             effects=[
                 EventEffect(
                     effect_type="CHANGE_STATUS",
-                    target_id=npc.uuid,
+                    target_id=str(npc.uuid),
                     effect_data={"npc_id": npc.uuid, "status": "healthy"},
                 ),
             ],

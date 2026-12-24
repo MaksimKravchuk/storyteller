@@ -302,7 +302,7 @@ class TestDirectorWaitFlow:
         performers.narrator.execute.assert_called_once()
 
 
-def _thread(description: str, location_id, category="economic") -> WorldThread:
+def _thread(description: str, location_id, category: world_state.ThreadCategory = "economic") -> WorldThread:
     return WorldThread(
         description=description,
         category=category,

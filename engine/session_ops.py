@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cast import _reliability_metrics as reliability_metrics
 from config import Config
 from engine.factory import create_engine, load_role_overrides, load_search_override
 from engine.game_engine import GameEngine
+from llm import reliability_metrics
 from llm.call_logger import current_session_id, get_and_clear_buffer, reset_buffer
 from llm.turn_event_logger import get_and_clear_events, record_turn_event, reset_events
 

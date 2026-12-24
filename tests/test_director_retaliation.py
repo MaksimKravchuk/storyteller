@@ -89,18 +89,14 @@ class _SideEffect:
 
     def __init__(self, npc, *, tracking=False):
         self._npc = npc
-        self._call_count = [0] if tracking else None
+        self._call_count = 0 if tracking else None
 
     def __call__(self, input_data, context):
-        if self._call_count is not None:
-            return self._mood_change()
         self._npc.current_mood = _HOSTILE
-        return actor_reply(text="*shoves you back*")
-
-    def _mood_change(self):
-        self._call_count[0] += 1
-        self._npc.current_mood = _HOSTILE
-        if self._call_count[0] == 1:
+        if self._call_count is None:
+            return actor_reply(text="*shoves you back*")
+        self._call_count += 1
+        if self._call_count == 1:
             return actor_reply(text="*blocks the strike*")
         return actor_reply(text="*retaliates fiercely*")
 

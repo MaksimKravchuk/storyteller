@@ -48,7 +48,7 @@ uv run pytest evals -m eval -v
 
 ## Architecture map
 
-- cast/: Director and performer agents, a strict five-layer DAG (`schemas → scene → npc → performers → director`, plus leaf `_reliability_metrics.py`) guarded by `tests/test_cast_architecture.py`; turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (ADR-0026)
+- cast/: Director and performer agents, a strict five-layer DAG (`schemas → scene → npc → performers → director`) guarded by `tests/test_cast_architecture.py`; turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (ADR-0026)
   - cast/schemas/: typed response payloads
   - cast/scene/: scene log, places, residents, schedules
   - cast/npc/: deterministic NPC rules, dice, ticker, autonomy

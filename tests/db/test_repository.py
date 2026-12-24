@@ -9,7 +9,7 @@ import pytest
 import sqlalchemy
 
 from db import tables as tbl
-from tests.db.conftest import GameRepository
+from db.repository import GameRepository
 
 pytestmark = [
     pytest.mark.db,

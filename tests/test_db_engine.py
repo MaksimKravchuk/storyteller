@@ -7,6 +7,7 @@ takes effect for subsequent test modules.
 
 from __future__ import annotations
 
+import importlib
 import os
 import ssl
 import sys
@@ -18,7 +19,7 @@ import pytest
 _stashed_stub = sys.modules.pop("db.engine", None)
 sys.modules.pop("db", None)
 
-from db import engine as _real_engine  # noqa: E402
+_real_engine = importlib.import_module("db.engine")
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Database engine")]
 

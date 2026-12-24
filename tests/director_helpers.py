@@ -78,7 +78,6 @@ def make_cast(narrator_response: str = "Narrated result.") -> dict[str, Any]:
         ),
         "narrator": make_mock_agent(narrator_response),
         "npc_generator": make_mock_agent([]),
-        "data_miner": AsyncMock(),
         "item_generator": item_gen,
         "world_reactor": make_mock_agent(world_effect.WorldEffect()),
     }
@@ -161,13 +160,12 @@ def make_director(
         scene_builder=cast["scene_builder"],
         narrator=cast["narrator"],
         npc_generator=cast["npc_generator"],
-        data_miner=cast["data_miner"],
         item_generator=cast["item_generator"],
         world_reactor=cast["world_reactor"],
         language="English",
     )
     if route_response is not None:
-        the_director._router.route_action = AsyncMock(  # type: ignore[method-assign]
+        the_director._router.route_action = AsyncMock(
             return_value=_coerce_route_response(route_response),
         )
     return the_director

@@ -9,8 +9,7 @@ from typing import Any, TypeVar
 from loguru import logger
 from pydantic import BaseModel, ValidationError
 
-from cast import _reliability_metrics
-from llm import call_logger, turn_stream
+from llm import call_logger, reliability_metrics, turn_stream
 from llm.base_client import BaseLLMClient, LLMJSONError, OutputFormat
 from llm.message import LLMResponse, Message, Role, Tool, ToolCall
 from prompts.base_template import PromptTemplate
@@ -307,7 +306,7 @@ class BasePerformer(ABC):
                 logger.warning(
                     "LLM JSON failed schema validation on attempt {}/{}: {}", attempt, retries + 1, errors_preview
                 )
-                _reliability_metrics.record_retry(type(self).__name__, attempt)
+                reliability_metrics.record_retry(type(self).__name__, attempt)
                 if attempt > retries:
                     raise LLMJSONError(
                         f"Agent failed schema validation after {retries + 1} attempts. Errors: {errors_preview}",

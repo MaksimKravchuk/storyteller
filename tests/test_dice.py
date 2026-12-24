@@ -50,7 +50,7 @@ _BOUNDARY_CASES = (
 )
 
 
-class _FakeRng:
+class _FakeRng(random.Random):
     """Fake RNG for deterministic dice tests.
 
     Yields the actor roll first, then the target roll.
@@ -68,9 +68,10 @@ class _FakeRng:
             rolls: list[int] = [actor or 0, target or 0]
         else:
             rolls = [fixed, fixed]
+        super().__init__()
         self._calls: Iterator[int] = iter(rolls)
 
-    def randint(self, low: int, high: int) -> int:
+    def randint(self, a: int, b: int) -> int:
         return next(self._calls)
 
 
@@ -80,8 +81,8 @@ def _rng(
     target: int | None = None,
     fixed: int | None = None,
 ) -> random.Random:
-    """Build a ``_FakeRng`` cast to ``random.Random``."""
-    return _FakeRng(actor=actor, target=target, fixed=fixed)  # type: ignore[return-value]
+    """Build a ``Random`` whose ``randint`` replays the given rolls."""
+    return _FakeRng(actor=actor, target=target, fixed=fixed)
 
 
 def _contest(
@@ -167,12 +168,13 @@ class TestAggressionRollProperties:
     @allure.title("Across 1000 random rolls a hostile NPC attacks between 70% and 90% of the time")
     def test_hostile_high_attack_rate(self):
         rolls = [roll_aggression(_HOSTILE, _rng=random.Random(seed)) for seed in range(1000)]
-        attacks = sum(1 for roll in rolls if roll.will_attack)
+        attacks = sum(1 for roll in rolls if roll and roll.will_attack)
         assert 700 < attacks < 900
 
     @allure.title("AggressionRoll records the raw roll, the mood, and the threshold used for classification")
     def test_aggression_roll_fields(self):
         agg = roll_aggression(_HOSTILE, _rng=_rng(fixed=12))
+        assert agg is not None
         assert agg.roll == 12
         assert agg.mood == _HOSTILE
         assert agg.threshold == 5

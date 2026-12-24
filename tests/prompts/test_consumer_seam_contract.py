@@ -17,7 +17,7 @@ SceneBuilder), this module:
    memory/hostility/goal, Narrator's world_mood, etc.) has its
    preconditions satisfied by real data on the game state. Fixture
    helpers live in ``_consumer_seam_state.py`` / ``_consumer_seam_kwargs.py``
-   / ``_consumer_seam_cases.py`` (split for the WPS import-count budget).
+   / ``_consumer_seam_cases.py``.
 2. Drives the performer's ``act()`` through a mocked LLM.
 3. Captures the system prompt actually sent to the LLM via
    ``llm_client.send_message.call_args.kwargs["system_prompt"]`` —

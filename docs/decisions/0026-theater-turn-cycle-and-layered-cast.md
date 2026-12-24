@@ -139,8 +139,8 @@ deleted. This supersedes or amends the Dramaturge clauses of:
 ### 6. Strict five-layer `cast/` DAG and the `interfaces/` split
 
 - `cast/` is `schemas → scene → npc → performers → director`. A layer imports
-  only the layers before it, plus the leaf `cast/_reliability_metrics.py`,
-  which any layer may import and which imports nothing from `cast/`.
+  only the layers before it. (The shared reliability counters moved to
+  `llm/reliability_metrics.py` on 2026-12-24, so `cast/` has no leaf module.)
 - `tests/test_cast_architecture.py` enforces this with `ast`: top-level,
   `TYPE_CHECKING` and function-body imports, relative imports resolved, plus
   a cycle check. It also keeps `interfaces/admin/` thin: no imports of
@@ -254,7 +254,7 @@ changes still need approved benchmark evidence (`run-benchmarks` skill).
 ## Related files
 
 - `cast/director/director.py`, `cast/director/stage.py`, `cast/director/decide.py`, `cast/director/scene_entry.py`, `cast/director/in_scene.py`, `cast/director/reflect.py`
-- `cast/performers/world_reactor.py`, `cast/performers/item_generator.py`, `cast/schemas/world_effect.py`, `cast/npc/common.py`, `cast/npc/dice.py`, `cast/_reliability_metrics.py`
+- `cast/performers/world_reactor.py`, `cast/performers/item_generator.py`, `cast/schemas/world_effect.py`, `cast/npc/common.py`, `cast/npc/dice.py`, `llm/reliability_metrics.py`
 - `engine/engine_wiring.py`, `llm/turn_stream.py`
 - `interfaces/admin/router.py`, `interfaces/admin/auth.py`, `interfaces/admin/dashboard.html`, `interfaces/web/app.py`
 - `prompts/loader.py`, `prompts/en/*.md`, `prompts/ru/*.md`, `pyproject.toml`, `.github/workflows/ci.yml`, `setup.cfg`

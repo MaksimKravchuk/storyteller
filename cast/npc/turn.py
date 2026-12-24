@@ -231,7 +231,6 @@ class NPCTurnResolver:
             reply = await actor.execute(
                 input_data=prompt,
                 context={
-                    "npc": npc,
                     "game_state": self._gs,
                     "is_npc_turn": True,
                     "goal_target_name": resolve_goal_target_name(npc, self._gs),

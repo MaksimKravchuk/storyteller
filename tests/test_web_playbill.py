@@ -126,7 +126,7 @@ async def test_save_playbill_writes_poster_row(game_state: GameState) -> None:
     save = repo.web_games.posters.save_playbill
     await playbill.save_playbill(repo, "sess-1", _staged_state(game_state))
 
-    session_id, stored = save.await_args.args
+    session_id, stored = save.await_args_list[-1].args
     assert session_id == "sess-1"
     assert stored["hero"] == "Gaius"
     assert stored["cast"][1] == {"label": "a hooded augur", "known": False}
@@ -163,7 +163,7 @@ async def test_start_game_saves_playbill_before_commit(game_state: GameState) ->
         await service.start_game_for_player(repo=repo, cfg=MagicMock(), start_request=start_request)
 
     save = repo.web_games.posters.save_playbill
-    session_id, stored = save.await_args.args
+    session_id, stored = save.await_args_list[-1].args
     assert session_id == "sess-1"
     assert stored["place"] == "Forum Romanum"
     assert calls == ["commit", "playbill", "commit"]

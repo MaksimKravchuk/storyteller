@@ -10,11 +10,11 @@ import pytest
 import sqlalchemy
 
 from db import tables as tbl
+from db.repository import GameRepository
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode
 from models import scene as _scene
 from tests._memory_helpers import attach_memory
-from tests.db.conftest import GameRepository
 
 pytestmark = [
     pytest.mark.db,

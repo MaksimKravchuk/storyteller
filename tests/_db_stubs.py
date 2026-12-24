@@ -4,10 +4,10 @@ import sys
 from types import ModuleType
 from unittest.mock import MagicMock
 
-_engine_stub = ModuleType("db.engine")
-_engine_stub.get_db = MagicMock()  # type: ignore[attr-defined]
-sys.modules.setdefault("db.engine", _engine_stub)
 
-_repo_stub = ModuleType("db.repository")
-_repo_stub.GameRepository = MagicMock()  # type: ignore[attr-defined]
-sys.modules.setdefault("db.repository", _repo_stub)
+def install_db_stubs() -> None:
+    """Put mock ``db.engine`` / ``db.repository`` modules in ``sys.modules`` unless the real ones are loaded."""
+    for module_name, attribute in (("db.engine", "get_db"), ("db.repository", "GameRepository")):
+        stub = ModuleType(module_name)
+        vars(stub)[attribute] = MagicMock()
+        sys.modules.setdefault(module_name, stub)

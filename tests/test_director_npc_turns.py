@@ -161,7 +161,7 @@ class TestDirectorCallsNPCTurns:
         await director.act("punch the guard")
 
         resolve_mock.assert_awaited()
-        assert resolve_mock.await_args.kwargs.get("is_aggressive") is True
+        assert resolve_mock.await_args_list[-1].kwargs.get("is_aggressive") is True
 
 
 @allure.story("Aggressive flag propagation")
@@ -187,7 +187,7 @@ class TestDirectorThreadsIsAggressive:
         await director.act("talk to the guard")
 
         resolve_mock.assert_awaited()
-        assert resolve_mock.await_args.kwargs.get("is_aggressive") is False
+        assert resolve_mock.await_args_list[-1].kwargs.get("is_aggressive") is False
 
 
 class TestNPCTurnsPassedToNarrator:

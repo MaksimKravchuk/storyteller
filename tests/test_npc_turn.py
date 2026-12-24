@@ -831,6 +831,7 @@ class TestNPCTurnSceneMutationLocation:
         location = Location(name="Forum", description="The Forum.")
         location.add_npc(_NPC_UUID_A)
         gs.locations[_FORUM] = location
+        assert gs.current_scene is not None
         gs.current_scene.location_id = _FORUM
 
         await _resolve(gs, {_NPC_UUID_A: _turn(*actor)})

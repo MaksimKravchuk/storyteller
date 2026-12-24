@@ -12,7 +12,6 @@ from cast.npc.background_tick import NPCBackgroundTicker
 from cast.npc.ticker import NPCTicker
 from cast.npc.turn import NPCTurnResolver
 from cast.performers.anachronism import AnachronismClassifier
-from cast.performers.data_miner import DataMiner
 from cast.performers.item_generator import ItemGenerator
 from cast.performers.narrator import Narrator
 from cast.performers.npc_generator import NPCGenerator
@@ -39,7 +38,6 @@ class Performers:
     narrator: Narrator
     npc_generator: NPCGenerator
     item_generator: ItemGenerator
-    data_miner: DataMiner
     world_reactor: WorldReactor | None = None
     world_chronicler: WorldChronicler | None = None
     anachronism_classifier: AnachronismClassifier | None = None

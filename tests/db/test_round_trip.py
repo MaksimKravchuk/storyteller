@@ -7,8 +7,9 @@ import uuid as uuid_mod
 import allure
 import pytest
 
+from db.repository import GameRepository
 from models.scene_action_log import ActorKind, SceneActionEntry
-from tests.db.conftest import GameRepository, save_and_load
+from tests.db.conftest import save_and_load
 
 pytestmark = [
     pytest.mark.db,

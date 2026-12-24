@@ -179,6 +179,7 @@ class TestMultiTargetAndRoleResolution:
         gs = make_game_state()
         guard_a = setup_npc(gs, make_uuid("uuid-a"), name="Aulus", occupation="city guard")
         guard_b = setup_npc(gs, make_uuid("uuid-b"), name="Bassus", occupation="city guard")
+        assert gs.current_scene is not None
         gs.current_scene.npcs_present.append(SceneNPC(role="city guard", uuid=make_uuid("uuid-b")))
 
         force_uuids = hostility.apply_aggressive_turn(
@@ -198,8 +199,8 @@ class TestMultiTargetAndRoleResolution:
     async def test_role_only_target_is_bumped(self):
         gs = make_game_state()
         # NPC with distinct name vs. scene role — e.g. "Quintus" occupying a "sentry" post.
-        gs.current_scene.npcs_present.clear()
-        gs.current_scene.npcs_present.append(SceneNPC(role="sentry", uuid=make_uuid("uuid-q")))
+        assert gs.current_scene is not None
+        gs.current_scene.npcs_present = [SceneNPC(role="sentry", uuid=make_uuid("uuid-q"))]
         quintus = setup_npc(gs, make_uuid("uuid-q"), name="Quintus", occupation="sentry")
 
         hostility.apply_aggressive_turn(gs, ["sentry"], "punch the sentry")

@@ -7,7 +7,6 @@ from uuid import UUID
 
 from loguru import logger
 
-from cast._reliability_metrics import record_fallback
 from cast.performers.base import BasePerformer
 from cast.performers.narrator_labels import (
     format_aka_label,
@@ -20,6 +19,7 @@ from cast.scene.player_context import format_player_appearance, format_player_in
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from llm import turn_stream
 from llm.base_client import BaseLLMClient
+from llm.reliability_metrics import record_fallback
 from models.game_state import GameState
 from models.location import Location
 from models.scene import Scene

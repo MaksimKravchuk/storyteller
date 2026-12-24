@@ -66,7 +66,7 @@ class TestDeathMemoryPropagation:
                 effects=[
                     EventEffect(
                         effect_type="CHANGE_STATUS",
-                        target_id=target.uuid,
+                        target_id=str(target.uuid),
                         effect_data={"npc_id": target.uuid, "status": "dead"},
                     ),
                 ],
@@ -94,7 +94,7 @@ class TestMoveNpcMemory:
         EffectApplier(gs, gs.knowledge_graph).apply(
             EventEffect(
                 effect_type="MOVE_NPC",
-                target_id=target.uuid,
+                target_id=str(target.uuid),
                 effect_data={"npc_id": target.uuid, "to_location_id": str(_LOC_2)},
             ),
         )
@@ -127,7 +127,7 @@ class TestSharedCanonicalWitnessNode:
         EffectApplier(gs, gs.knowledge_graph).apply(
             EventEffect(
                 effect_type="ADD_ITEM",
-                target_id=target.uuid,
+                target_id=str(target.uuid),
                 effect_data={"npc_id": target.uuid, "item": "coin"},
             ),
         )
@@ -357,6 +357,7 @@ class TestWriteEventMemory:
         )
 
         errors = [rec["message"] for rec in loguru_sink if rec["level"].name == "ERROR"]
+        assert result.canonical_id is not None
         assert len(errors) == 1
         assert str(_WITNESS) in errors[0]
         assert str(result.canonical_id) in errors[0]
