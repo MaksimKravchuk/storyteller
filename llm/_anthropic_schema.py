@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import JsonValue
 
 # Rejected by the beta on ``integer`` nodes.
@@ -17,7 +19,7 @@ _NOISE_KEYS = frozenset(("title", "description", "default", "examples"))
 _PROPERTY_MAP_KEYS = frozenset(("properties", "$defs", "definitions", "patternProperties"))
 
 
-def harden_anthropic_schema(node: dict[str, JsonValue]) -> dict[str, JsonValue]:
+def harden_anthropic_schema(node: dict[str, JsonValue]) -> dict[str, Any]:
     """Return a copy of the schema ``node`` that the beta endpoint accepts."""
     rejected = _NOISE_KEYS
     if node.get("type") == "integer":
