@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Two same-named NPCs with distinct uuids do NOT collapse — keying is by uuid, not name","status":"passed","testResultsByEnv":{"default":"d1ddf7e285b74c90e751700c7919ba3a"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Distinct responses for one NPC merge into one entry joined by ' / '","status":"passed","testResultsByEnv":{"default":"5ecfc043930e69d8fbf76162b270e433"}}

@@ -1,1 +1,1 @@
-{"id":"89f44519a583211ee7fdbb38e931171f","fullName":"tests.test_web_auth#test_revoked_cookie_is_rejected","name":"A cookie whose link was turned off stops working and never reaches the game service","status":"passed","testResultsByEnv":{"default":"f5708c61512274ce4f6dd3ed562af521"}}
+{"id":"89f44519a583211ee7fdbb38e931171f","fullName":"tests.test_web_auth#test_revoked_cookie_is_rejected","name":"A cookie whose link was turned off stops working and never reaches the game service","status":"passed","testResultsByEnv":{"default":"a8cc82e41e8772b60ec25316005206bc"}}

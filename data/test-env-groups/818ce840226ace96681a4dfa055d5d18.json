@@ -1,1 +1,1 @@
-{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence strips leading and trailing whitespace","status":"passed","testResultsByEnv":{"default":"3b176184a57b8602e21a5830465b95a4"}}
+{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence strips fences even with trailing text after closing ```","status":"passed","testResultsByEnv":{"default":"5cd438c12b06e42d897def69c12711ec"}}

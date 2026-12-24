@@ -1,1 +1,1 @@
-{"id":"0049345310271b5d36c02fe8db0f87cd","fullName":"tests.test_effect_applier.TestNpcIdResolution#test_falls_back_to_target_id","name":"MOVE_NPC falls back to target_id when no npc_id key is present","status":"passed","testResultsByEnv":{"default":"007fc0b2d022fe41abd2e5067c4677b5"}}
+{"id":"0049345310271b5d36c02fe8db0f87cd","fullName":"tests.test_effect_applier.TestNpcIdResolution#test_falls_back_to_target_id","name":"CHANGE_STATUS falls back to target_id when no npc_id key is present","status":"passed","testResultsByEnv":{"default":"a32399f3ebd1363aa67ff69212a1f88b"}}

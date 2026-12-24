@@ -1,1 +1,1 @@
-{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'frozen' physical status marks the player as incapacitated","status":"passed","testResultsByEnv":{"default":"5bf93efa7e5103a0dabae0ea67b75857"}}
+{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'stunned' physical status marks the player as incapacitated","status":"passed","testResultsByEnv":{"default":"3c9cb14817fe86aaefd08c295f483886"}}

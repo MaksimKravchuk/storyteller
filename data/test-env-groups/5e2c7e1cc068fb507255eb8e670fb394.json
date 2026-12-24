@@ -1,1 +1,1 @@
-{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"list_sessions route surfaces account_email and account_id from the repository payload","status":"passed","testResultsByEnv":{"default":"26c537b2d9a2c6fe389e20e839101fe5"}}
+{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"session_detail route returns the repository payload when the session exists","status":"passed","testResultsByEnv":{"default":"c57ef43a2db9b715aab85803176eb546"}}

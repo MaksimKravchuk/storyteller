@@ -1,1 +1,1 @@
-{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/locations detail route wraps repo.admin.get_locations in a locations envelope","status":"passed","testResultsByEnv":{"default":"d3ee63007ce9c7bcbd459c19ce86ff8f"}}
+{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/npcs/{npc_id} returns the detail payload when the NPC exists","status":"passed","testResultsByEnv":{"default":"30bd54e01664985366080d5ad1d14b6d"}}

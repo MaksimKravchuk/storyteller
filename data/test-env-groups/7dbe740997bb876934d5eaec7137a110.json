@@ -1,1 +1,1 @@
-{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"'Art' does not match inside 'Arthur'","status":"passed","testResultsByEnv":{"default":"67a79e2af24d3a88d44571a417fc7e5a"}}
+{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"Empty input matches nobody","status":"passed","testResultsByEnv":{"default":"af35172d58a2fcbd9415608f2e83f20a"}}

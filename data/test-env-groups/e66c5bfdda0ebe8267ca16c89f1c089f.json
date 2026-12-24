@@ -1,1 +1,1 @@
-{"id":"e66c5bfdda0ebe8267ca16c89f1c089f","fullName":"tests.test_models.TestPlayerState#test_defaults","name":"A new PlayerState defaults to name 'Player', empty inventory, and no location","status":"passed","testResultsByEnv":{"default":"2c18544df8d04fac38f50862827b3600"}}
+{"id":"e66c5bfdda0ebe8267ca16c89f1c089f","fullName":"tests.test_models.TestPlayerState#test_defaults","name":"A new PlayerState defaults to name 'Player', empty inventory, and no location","status":"passed","testResultsByEnv":{"default":"2a58a10f8421ca6be0548c9d7263ce58"}}

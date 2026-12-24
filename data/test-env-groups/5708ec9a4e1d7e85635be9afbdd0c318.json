@@ -1,1 +1,1 @@
-{"id":"5708ec9a4e1d7e85635be9afbdd0c318","fullName":"tests.test_log_scrubbing.TestScrubLogRecord#test_mutates_message","name":"A sink receives the message with its secret redacted","status":"passed","testResultsByEnv":{"default":"5c293cb085e43c7a452addd1fb8d258f"}}
+{"id":"5708ec9a4e1d7e85635be9afbdd0c318","fullName":"tests.test_log_scrubbing.TestScrubLogRecord#test_mutates_message","name":"A sink receives the message with its secret redacted","status":"passed","testResultsByEnv":{"default":"dd5b6fb47db2a43511d6e7ce218ff142"}}

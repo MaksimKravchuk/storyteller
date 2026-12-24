@@ -1,1 +1,1 @@
-{"id":"627390b58162b720104e9497cf61993e","fullName":"tests.test_entity_markup.TestWrapEntities#test_ambiguous_short_form_does_not_wrap","name":"A short form shared by two NPCs wraps neither","status":"passed","testResultsByEnv":{"default":"e2b9523e7484bcd107b7fa1d181fc52d"}}
+{"id":"627390b58162b720104e9497cf61993e","fullName":"tests.test_entity_markup.TestWrapEntities#test_ambiguous_short_form_does_not_wrap","name":"A short form shared by two NPCs wraps neither","status":"passed","testResultsByEnv":{"default":"0ebe763ced5221c858ec17657d792e6d"}}

@@ -1,1 +1,1 @@
-{"id":"9439edae9806a88a926b5e5b61be5a7b","fullName":"tests.test_prompt_localization#test_scene_builder_prompt_is_russian","name":"Russian Scene Builder prompt renders Cyrillic with English JSON keys","status":"passed","testResultsByEnv":{"default":"2dea4b90635dd9fc25a9ff49f1401a84"}}
+{"id":"9439edae9806a88a926b5e5b61be5a7b","fullName":"tests.test_prompt_localization#test_scene_builder_prompt_is_russian","name":"Russian Scene Builder prompt renders Cyrillic with English JSON keys","status":"passed","testResultsByEnv":{"default":"c4e39cbd487eb773c8137a00de9939ea"}}

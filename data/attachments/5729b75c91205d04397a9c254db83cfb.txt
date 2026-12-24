@@ -1,0 +1,2 @@
+[32m2026-12-24 16:54:46.142[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-24 16:54:46.144[0m | [33m[1mWARNING [0m | [36mcast.performers.actor[0m | session=[33m-[0m | Actor envelope parse failed for NPC Marcus (a70a949b-0823-44cd-9525-9d01d11b1f06): decode failed

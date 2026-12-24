@@ -1,1 +1,1 @@
-{"id":"77267b1c28cf244549329589abdead62","fullName":"tests.test_turn_cycle.TestDecide#test_classifier_failure_degrades","name":"A classifier failure degrades to no assessment instead of failing the turn","status":"passed","testResultsByEnv":{"default":"96f1f36789a46149d9f52363599fcff9"}}
+{"id":"77267b1c28cf244549329589abdead62","fullName":"tests.test_turn_cycle.TestDecide#test_classifier_failure_degrades","name":"A classifier failure degrades to no assessment instead of failing the turn","status":"passed","testResultsByEnv":{"default":"38e31380b9c27c9e82d12ee6237956a0"}}

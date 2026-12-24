@@ -1,1 +1,1 @@
-{"id":"de89d0faeb30bfa54d86146a937d0718","fullName":"tests.test_knowledge.TestKnowledgeNode#test_salience_out_of_range_rejected","name":"A KnowledgeNode rejects salience -0.1 outside the [0, 1] range","status":"passed","testResultsByEnv":{"default":"51c05cee05255f5a59f306281fc7fe0f"}}
+{"id":"de89d0faeb30bfa54d86146a937d0718","fullName":"tests.test_knowledge.TestKnowledgeNode#test_salience_out_of_range_rejected","name":"A KnowledgeNode rejects salience 1.5 outside the [0, 1] range","status":"passed","testResultsByEnv":{"default":"8c7f9a93dcd7c8e901dd40b3f4b741ce"}}

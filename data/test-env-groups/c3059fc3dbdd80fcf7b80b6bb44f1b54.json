@@ -1,1 +1,1 @@
-{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"action_type is preserved from the first-seen entry when two entries merge","status":"passed","testResultsByEnv":{"default":"93cc51c2aedb23480a6c7f829969bd0f"}}
+{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"Interleaved same-NPC turns merge without disturbing other NPCs' order","status":"passed","testResultsByEnv":{"default":"1656b4a82aaa13a026ae110c4cd9993a"}}

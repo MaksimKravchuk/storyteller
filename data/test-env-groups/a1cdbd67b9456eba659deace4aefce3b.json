@@ -1,1 +1,1 @@
-{"id":"a1cdbd67b9456eba659deace4aefce3b","fullName":"tests.test_admin_routes_detail#test_fetcher_backed_detail_route","name":"/models aggregates distinct (agent, model) pairs used in the session","status":"passed","testResultsByEnv":{"default":"03b3c6d710b07c81cad9ea76c6593c55"}}
+{"id":"a1cdbd67b9456eba659deace4aefce3b","fullName":"tests.test_admin_routes_detail#test_fetcher_backed_detail_route","name":"/events detail route wraps fetch_events output in an events envelope","status":"passed","testResultsByEnv":{"default":"e0318afb035a2f634e08516da4084f4c"}}

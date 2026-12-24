@@ -1,5 +1,0 @@
-[32m2026-12-24 16:38:39.279[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
-[32m2026-12-24 16:38:39.282[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST https://testserver/api/login "HTTP/1.1 204 No Content"
-[32m2026-12-24 16:38:39.283[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
-[32m2026-12-24 16:38:39.290[0m | [33m[1mWARNING [0m | [36minterfaces.web.auth[0m | session=[33m-[0m | Account-store query failed in auth gate: SQLAlchemyError
-[32m2026-12-24 16:38:39.291[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST https://testserver/api/games "HTTP/1.1 503 Service Unavailable"
