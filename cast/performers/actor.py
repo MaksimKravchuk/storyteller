@@ -103,8 +103,7 @@ class Actor(BasePerformer):
 
         Unset vars make PromptTemplate drop the section, so peaceful, goal-less NPCs see no spurious banners.
         """
-        for key in _OPTIONAL_CONTEXT_KEYS:
-            self._system_prompt_vars.pop(key, None)
+        self.clear_context(*_OPTIONAL_CONTEXT_KEYS)
         npc = self.npc
         memories = select_actor_memories(npc, self.knowledge_query, context)
         if memories:

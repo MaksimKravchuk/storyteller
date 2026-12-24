@@ -110,6 +110,11 @@ class BasePerformer(ABC):
         """Set / update variables used to render the system prompt template."""
         self._system_prompt_vars.update(kwargs)
 
+    def clear_context(self, *keys: str) -> None:
+        """Drop variables a previous turn set, so the optional sections they feed do not outlive it."""
+        for key in keys:
+            self._system_prompt_vars.pop(key, None)
+
     async def execute(self, input_data: Any, context: dict[str, Any] | None = None) -> Any:
         """Run this agent's ``act()`` while tracking the call chain.
 

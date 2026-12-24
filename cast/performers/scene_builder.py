@@ -163,6 +163,7 @@ class SceneBuilder(BasePerformer):
     def _prime_context(self, game_state: GameState) -> None:
         """Set the system-prompt context for one scene build, adding the optional delta/object-state blocks."""
         scene = game_state.current_scene
+        self.clear_context("persistent_world_changes", "known_object_states")
         self.set_context(
             setting_summary=game_state.setting.summary[:_SETTING_SUMMARY_MAX],
             current_location=scene.description if scene else "Starting area",

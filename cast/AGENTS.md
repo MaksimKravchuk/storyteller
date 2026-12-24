@@ -82,7 +82,8 @@ this list (`schemas → scene → npc → performers → director`).
 
 - New performer: subclass `BasePerformer`, pick the locale bundle in
   `__init__` (`get_narrator_prompts(language)` in `performers/narrator.py`), feed vars via
-  `set_context(...)`, implement async `act()`.
+  `set_context(...)`, implement async `act()`. Vars persist between turns: drop
+  optional ones with `clear_context(...)` first, as `performers/narrator.py` does.
 - Structured output: `_send_json(prompt, response_model=SceneResponse)` as in
   `performers/scene_builder.py`; the strict path degrades on `NotImplementedError`.
 - Player-visible NPC names go through `NPCCard.label_for_player`, as in

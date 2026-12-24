@@ -131,6 +131,7 @@ class Narrator(BasePerformer):
             record_fallback("narrator", "visible_entities")
             game_state.last_visible_entities = []
 
+        self.clear_context("world_mood")
         self.set_context(
             **_build_narrator_context_kwargs(game_state, self._language, is_new_scene=input_data.scene is not None)
         )
