@@ -129,7 +129,7 @@ Every PR should include:
 - summary
 - linked issue/card if applicable
 - test evidence
-- screenshots or notes for web UI changes
+- **demo video (`.mp4`, 15–45s) with Russian OpenAI TTS voiceover** attached directly to the PR (`gh pr create --attach <demo.mp4>` or `pr-demo attach`) AND embedded directly in chat as a product-owner demo — required for all functional changes (UI via `playwright-cli` / T3 Preview + `pr-demo mux`; backend/API/CLI/migrations via `pr-demo terminal`); **wait for Max's explicit approval on the demo before merging**; skip only for `docs/`-only or `tests/`-only changes (see `pr-video-demo` skill and `CLAUDE.md` Demo Contract)
 - eval/e2e evidence for narrative-quality changes, if approved
 
 ## Release safety
