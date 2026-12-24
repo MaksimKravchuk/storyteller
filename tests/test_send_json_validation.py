@@ -12,7 +12,7 @@ Covers two paths:
    and a user feedback message are appended to the conversation; the caller's
    conversation list is never mutated.
 
-3. **Validation-error truncation**: ``_retry_after_validation_failure`` truncates
+3. **Validation-error truncation**: ``_send_json`` truncates
    the validation-error string to ``_VALIDATION_ERROR_PREVIEW_CHARS`` (400) chars
    in the raised ``LLMJSONError`` and logger warning, while the retry conversation
    body receives the full (un-truncated) ``exc.errors()`` string.
@@ -36,7 +36,6 @@ from prompts.base_template import PromptTemplate
 pytestmark = [pytest.mark.asyncio, allure.epic("Engine & LLM Infrastructure")]
 
 _SEND_METHOD = "_send"
-_STRICT_HELPER = "cast.performers.base._send_json_strict"
 _PROMPT = "prompt"
 _EMPTY_PROMPT = PromptTemplate([])
 _VALIDATION_ERRORS_MARKER = "failed schema validation"
@@ -85,8 +84,9 @@ def _llm_response(body: str) -> LLMResponse:
 
 def _force_fallback() -> Any:
     """Patch the strict path to raise so ``_send_json`` takes the fallback branch."""
-    return patch(
-        _STRICT_HELPER,
+    return patch.object(
+        BasePerformer,
+        "_send_json_strict",
         new=AsyncMock(side_effect=NotImplementedError("forced fallback for test")),
     )
 
@@ -219,10 +219,10 @@ class TestSendJsonStrictMode:
 
     @allure.story("Strict path fallback")
     @allure.title(
-        "After NotImplementedError forces a fallback, validation-retry recursion stays on the "
+        "After NotImplementedError forces a fallback, validation retries stay on the "
         "prompt-fallback path (no second strict attempt)",
     )
-    async def test_fallback_recursion_does_not_reattempt_strict(self) -> None:
+    async def test_fallback_retry_does_not_reattempt_strict(self) -> None:
         llm = MagicMock()
         llm.model = "test-model"
         # 1) strict attempt raises; 2) prompt-fallback returns invalid payload (validation
@@ -252,9 +252,9 @@ class TestSendJsonStrictMode:
 @allure.feature("BasePerformer JSON send — validation retry")
 @allure.story("Self-correcting retry")
 class TestValidationErrorTruncation:
-    """Regression tests for the validation-error sanitization in ``_retry_after_validation_failure``.
+    """Regression tests for the validation-error sanitization on the prompt-fallback path.
 
-    ``base_performer_class._retry_after_validation_failure`` truncates
+    ``_send_json`` truncates
     ``str(exc.errors())`` to ``_VALIDATION_ERROR_PREVIEW_CHARS`` (400) chars
     before embedding it in log warnings and the raised ``LLMJSONError`` message.
     The retry-conversation body, however, always receives the full

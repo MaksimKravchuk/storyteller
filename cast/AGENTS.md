@@ -40,8 +40,8 @@ this list (`schemas → scene → npc → performers → director`).
   goal drafts), `combat.py` (contest outcome + combat memory), and
   `social_events.py` (social consequences + memory).
 - `performers/` (layer 3) — `base.py` (`BasePerformer`: `set_context`,
-  `_send`, `_send_json` (strict schema first, prompt fallback), `_send_tool`,
-  plus the JSON retry helpers), `actor.py`, `actor_config.py`,
+  `_send`, `_send_json` (strict schema first, prompt fallback), `_send_tool`),
+  `actor.py`, `actor_config.py`,
   `actor_memory.py`, `narrator.py` (also per-NPC dialogue dedup),
   `scene_builder.py`, `npc_generator.py` (also goal emission),
   `data_miner.py`, `world_chronicler.py`, `item_generator.py` (`batch` and
