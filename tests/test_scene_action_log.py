@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import allure
 import pytest
 from pydantic import ValidationError
@@ -29,26 +27,6 @@ def _make_npc() -> NPCCard:
     npc = NPCCard(name="Marcus", occupation="guard")
     npc.uuid = _NPC_UUID
     return npc
-
-
-@dataclass
-class _FakeContestRoll:
-    outcome: object
-
-
-@dataclass
-class _FakeOutcome:
-    value: str
-
-
-@dataclass
-class _FakeNPCAction:
-    npc_uuid: object
-    npc_name: str
-    action_description: str
-    action_type: str
-    target: object
-    contest_roll: object
 
 
 class TestSceneActionEntryRoundTrip:
@@ -98,60 +76,43 @@ class TestAppendPlayerAction:
         assert entry.game_clock == pytest.approx(3.0)
         assert entry.significant is False
 
+    @allure.title("An aggressive player action is significant unless its type is routine scene texture")
+    @pytest.mark.parametrize(("action_type", "significant"), [("INTERACT", True), ("TALK", False), ("", False)])
+    def test_aggressive_player_action(self, action_type, significant):
+        gs = _make_gs()
+        scene_log_mod.append_player_action(gs, action_type, "I kick the stall.", is_aggressive=True)
+        entry = gs.scene_action_log[0]
+        assert entry.action_type == (action_type or "PLAYER_INPUT")
+        assert entry.significant is significant
+        assert entry.metadata == {"player_is_aggressive": True}
+
 
 @allure.story("Append helpers")
 class TestAppendNPCAction:
-    @allure.title("Routine NPC IDLE is not significant; ATTACK is significant")
-    def test_idle_not_significant_attack_is(self):
+    @allure.title("{action_type} with outcome {outcome} is significant: {significant}")
+    @pytest.mark.parametrize(
+        ("action_type", "outcome", "significant"),
+        [
+            ("IDLE", None, False),
+            ("ATTACK", None, True),
+            ("ATTACK", "target_resists", True),
+            ("INTIMIDATE", "actor_succeeds", True),
+            ("INTIMIDATE", "actor_dominates", True),
+            ("INTIMIDATE", "target_resists", False),
+            ("INTIMIDATE", None, False),
+            ("PERSUADE", "actor_dominates", False),
+        ],
+    )
+    def test_significance(self, action_type, outcome, significant):
         gs = _make_gs()
-        npc = _make_npc()
-        idle = _FakeNPCAction(
-            npc_uuid=npc.uuid,
-            npc_name=npc.name,
-            action_description="Marcus watches the crowd.",
-            action_type="IDLE",
-            target=None,
-            contest_roll=None,
+        scene_log_mod.append_npc_action(
+            gs, _make_npc(), action_type, "Marcus acts.", target_name="Merchant", contest_outcome=outcome
         )
-        attack = _FakeNPCAction(
-            npc_uuid=npc.uuid,
-            npc_name=npc.name,
-            action_description="Marcus stabs the merchant.",
-            action_type="ATTACK",
-            target="Merchant",
-            contest_roll=_FakeContestRoll(outcome=_FakeOutcome(value="actor_succeeds")),
-        )
-        scene_log_mod.append_npc_action(gs, npc, idle)
-        scene_log_mod.append_npc_action(gs, npc, attack)
-        assert gs.scene_action_log[0].significant is False
-        assert gs.scene_action_log[1].significant is True
-        assert gs.scene_action_log[1].metadata["contest_outcome"] == "actor_succeeds"
-        assert gs.scene_action_log[1].target_name == "Merchant"
-
-    @allure.title("Successful INTIMIDATE is significant; resisted INTIMIDATE is not")
-    def test_intimidation_outcome_drives_significance(self):
-        gs = _make_gs()
-        npc = _make_npc()
-        won = _FakeNPCAction(
-            npc_uuid=npc.uuid,
-            npc_name=npc.name,
-            action_description="Marcus snarls.",
-            action_type="INTIMIDATE",
-            target="Merchant",
-            contest_roll=_FakeContestRoll(outcome=_FakeOutcome(value="actor_dominates")),
-        )
-        lost = _FakeNPCAction(
-            npc_uuid=npc.uuid,
-            npc_name=npc.name,
-            action_description="Marcus snarls.",
-            action_type="INTIMIDATE",
-            target="Merchant",
-            contest_roll=_FakeContestRoll(outcome=_FakeOutcome(value="target_resists")),
-        )
-        scene_log_mod.append_npc_action(gs, npc, won)
-        scene_log_mod.append_npc_action(gs, npc, lost)
-        assert gs.scene_action_log[0].significant is True
-        assert gs.scene_action_log[1].significant is False
+        entry = gs.scene_action_log[0]
+        assert entry.significant is significant
+        assert entry.metadata == ({} if outcome is None else {"contest_outcome": outcome})
+        assert (entry.actor_uuid, entry.actor_name, entry.target_name) == (_NPC_UUID, "Marcus", "Merchant")
+        assert entry.description == "Marcus acts."
 
 
 class TestAppendNPCDialogue:
@@ -281,7 +242,7 @@ class TestThisTurnNPCReplies:
         scene_log_mod.append_npc_dialogue(gs, npc, "Earlier reply.")
         scene_log_mod.append_player_action(gs, "TALK", "Where am I?")
         scene_log_mod.append_npc_dialogue(gs, npc, "First reply.")
-        scene_log_mod.append_npc_action(gs, npc, _FakeNPCAction(npc.uuid, "Marcus", "Shrugs.", "IDLE", None, None))
+        scene_log_mod.append_npc_action(gs, npc, "IDLE", "Shrugs.")
         scene_log_mod.append_event(gs, scene_log_mod.WitnessedEvent(event_type="WITNESS", description="A bell."))
         scene_log_mod.append_npc_dialogue(gs, npc, "Second reply.")
 

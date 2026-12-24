@@ -27,6 +27,7 @@ from cast.director.witness import build_npc_attack_witness, build_object_smash_w
 from cast.npc import common as npc_common
 from cast.npc import dice as npc_dice
 from cast.npc import turn as npc_turn_mod
+from cast.scene.player_context import PlayerUtterance
 from cast.schemas import turn_outputs as to_mod
 from cast.schemas import world_effect
 from cast.schemas.witness import (
@@ -283,7 +284,7 @@ class TestBuildTurnPromptIncidentClause:
             pytest.param(
                 "_build_turn_prompt with no witnessed events produces the vanilla prompt",
                 _GUARD_UUID,
-                None,
+                [],
                 (("Marcus's turn",), ("INCIDENT:",)),
                 id="no-events",
             ),
@@ -295,9 +296,10 @@ class TestBuildTurnPromptIncidentClause:
             _seed_guard(gs)
         else:
             _seed_tailor(gs)
-        player_action = "look around" if events is None else "smash the shutter"
+        player_action = "smash the shutter" if events else "look around"
 
-        prompt = npc_turn_mod._build_turn_prompt(gs.npcs[witness], player_action, gs, events)
+        utterance = PlayerUtterance(appearance="", action_type="", text=player_action)
+        prompt = npc_turn_mod._build_turn_prompt(gs.npcs[witness], utterance, gs, events)
 
         assert_markers(prompt, *markers)
 

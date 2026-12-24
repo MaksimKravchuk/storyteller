@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import contextvars
 import random
-import types
 import zlib
 from dataclasses import dataclass
 from enum import Enum
+from types import MappingProxyType
 from typing import Any
 from uuid import UUID
-
-from llm.turn_event_logger import record_turn_event
 
 _D20 = 20
 
@@ -57,7 +55,7 @@ def _active_rng() -> random.Random:
 
 
 # Minimum d20 roll for an NPC in this mood to retaliate; unlisted moods never retaliate.
-AGGRESSION_THRESHOLDS: types.MappingProxyType[str, int] = types.MappingProxyType(
+AGGRESSION_THRESHOLDS: MappingProxyType[str, int] = MappingProxyType(
     {
         "hostile": 5,
         "enraged": 3,
@@ -90,7 +88,7 @@ class ContestOutcome(Enum):
 
 
 # ContestType → (actor_skill_attr, target_skill_attr); STEALTH is opposed by perception.
-CONTEST_SKILL_MAP: types.MappingProxyType[ContestType, tuple[str, str]] = types.MappingProxyType(
+CONTEST_SKILL_MAP: MappingProxyType[ContestType, tuple[str, str]] = MappingProxyType(
     {
         ContestType.COMBAT: ("combat_skill", "combat_skill"),
         ContestType.PERSUASION: ("persuasion_skill", "persuasion_skill"),
@@ -100,7 +98,7 @@ CONTEST_SKILL_MAP: types.MappingProxyType[ContestType, tuple[str, str]] = types.
     }
 )
 
-_COMBAT_DESCRIPTIONS: types.MappingProxyType[ContestOutcome, str] = types.MappingProxyType(
+_COMBAT_DESCRIPTIONS: MappingProxyType[ContestOutcome, str] = MappingProxyType(
     {
         ContestOutcome.TARGET_DOMINATES: (
             "The target overpowers the attacker — they counterattack, pin them down, or deliver a decisive blow."
@@ -118,7 +116,7 @@ _COMBAT_DESCRIPTIONS: types.MappingProxyType[ContestOutcome, str] = types.Mappin
     }
 )
 
-_SOCIAL_DESCRIPTIONS: types.MappingProxyType[ContestOutcome, str] = types.MappingProxyType(
+_SOCIAL_DESCRIPTIONS: MappingProxyType[ContestOutcome, str] = MappingProxyType(
     {
         ContestOutcome.TARGET_DOMINATES: (
             "The target sees through the attempt completely and turns it against the actor."
@@ -133,7 +131,7 @@ _SOCIAL_DESCRIPTIONS: types.MappingProxyType[ContestOutcome, str] = types.Mappin
     }
 )
 
-_STEALTH_DESCRIPTIONS: types.MappingProxyType[ContestOutcome, str] = types.MappingProxyType(
+_STEALTH_DESCRIPTIONS: MappingProxyType[ContestOutcome, str] = MappingProxyType(
     {
         ContestOutcome.TARGET_DOMINATES: ("The target spots the actor immediately and reacts decisively."),
         ContestOutcome.TARGET_RESISTS: ("The target notices something suspicious — the actor is partially detected."),
@@ -143,7 +141,7 @@ _STEALTH_DESCRIPTIONS: types.MappingProxyType[ContestOutcome, str] = types.Mappi
 )
 
 
-def _get_descriptions(contest_type: ContestType) -> types.MappingProxyType[ContestOutcome, str]:
+def _get_descriptions(contest_type: ContestType) -> MappingProxyType[ContestOutcome, str]:
     if contest_type == ContestType.COMBAT:
         return _COMBAT_DESCRIPTIONS
     if contest_type == ContestType.STEALTH:
@@ -262,22 +260,3 @@ def aggression_roll_to_dict(roll: AggressionRoll) -> dict[str, Any]:
         "threshold": roll.threshold,
         "mood": roll.mood,
     }
-
-
-def record_npc_contest_event(
-    contest_roll: ContestRoll,
-    npc: Any,
-    action_type: str,
-    target_name: str,
-) -> None:
-    """Emit a ``dice_contest`` turn event for an NPC-initiated contest."""
-    record_turn_event(
-        "dice_contest",
-        {
-            **contest_roll_to_dict(contest_roll),
-            "actor_npc_name": npc.name,
-            "action_type": action_type,
-            "target_name": target_name,
-        },
-        npc_id=getattr(npc, "uuid", None),
-    )

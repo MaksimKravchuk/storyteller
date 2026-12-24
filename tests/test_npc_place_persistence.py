@@ -20,6 +20,7 @@ import pytest
 from cast.director import dialogue as director_dialogue
 from cast.director import stage as stage_mod
 from cast.npc import turn as npc_turn
+from cast.npc.dice import NPCAction
 from cast.performers import actor as actor_mod
 from cast.scene import place as scene_place
 from knowledge import graph as graph_mod
@@ -248,7 +249,15 @@ class TestResidentWandersOff:
     def test_autonomous_move_keeps_residency(self) -> None:
         world = _World()
 
-        npc_turn._apply_scene_mutation(_EIRA, "MOVE", "up the path", world.gs)
+        walks_off = NPCAction(
+            npc_uuid=_EIRA,
+            npc_name="Eira",
+            action_description="Eira walks off.",
+            action_type="MOVE",
+            target="up the path",
+            contest_roll=None,
+        )
+        npc_turn._record_resolved_actions(world.gs, [walks_off])
 
         assert world.gs.current_scene is not None
         assert _EIRA not in {snpc.uuid for snpc in world.gs.current_scene.npcs_present}
