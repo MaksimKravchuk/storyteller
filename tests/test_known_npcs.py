@@ -1,13 +1,11 @@
 """Tests for procedural introduction detection.
 
-Covers the three entry points of :mod:`cast.npc.known_npcs`:
+Covers the two entry points of :mod:`cast.npc.known_npcs`:
 
-* :func:`resolve_revealed_uuids` — Signal A token → UUID resolution,
-  scoped to the current scene.
-* :func:`scan_player_text_for_known_uuids` — Signal B whole-word scan
-  of raw player input against scene NPCs.
-* :func:`mark_player_text_introductions` — the side-effecting wrapper
-  invoked by the Director on every non-clarification turn.
+* :func:`apply_revealed_reply` — Signal A: ``[REVEALED: ...]`` tokens of an
+  Actor reply, scoped to the current scene.
+* :func:`mark_player_text_introductions` — Signal B: whole-word scan of raw
+  player input, run by the Director on every non-clarification turn.
 
 Plus integration tests that drive the Director end-to-end and verify
 ``PlayerState.known_npcs`` is populated both via the Actor's
@@ -22,27 +20,13 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast.npc.known_npcs import (
-    apply_revealed_reply,
-    mark_player_text_introductions,
-    resolve_revealed_uuids,
-    scan_player_text_for_known_uuids,
-)
-from models import npc_card as npc_card_mod
-from models import scene as scene_mod
+from cast.npc.known_npcs import apply_revealed_reply, mark_player_text_introductions
+from models.game_state import GameState
+from models.npc_card import NPCCard
+from models.scene import Scene, SceneNPC
 from tests import _factories
-from tests import _uuid_helpers as _uuid_helpers_mod
-from tests import director_helpers as director_helpers_mod
-
-NPCCard = npc_card_mod.NPCCard
-Scene = scene_mod.Scene
-SceneNPC = scene_mod.SceneNPC
-make_uuid = _uuid_helpers_mod.make_uuid
-actor_reply = director_helpers_mod.actor_reply
-make_director = director_helpers_mod.make_director
-make_game_state = director_helpers_mod.make_game_state
-make_mock_actor = director_helpers_mod.make_mock_actor
-setup_npc = director_helpers_mod.setup_npc
+from tests._uuid_helpers import make_uuid
+from tests.director_helpers import actor_reply, make_director, make_game_state, make_mock_actor, setup_npc
 
 _NPC_A = make_uuid("npc-1")
 _NPC_B = make_uuid("npc-2")
@@ -60,158 +44,106 @@ def _scene_with(*uuids: UUID) -> Scene:
     return _factories.make_scene(*uuids, description="The Forum.")
 
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Player knowledge")
-class TestResolveRevealedUuids:
-    @allure.story("Self token")
-    @allure.title("The 'self' token resolves to the speaker's UUID when the speaker is in the current scene")
-    def test_self_resolves_to_speaker(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
-
-        uuids = resolve_revealed_uuids(["self"], _NPC_A, gs)
-
-        assert uuids == {_NPC_A}
-
-    @allure.story("Name token")
-    @allure.title("A verbatim NPC name resolves case-insensitively to the matching scene NPC's UUID")
-    def test_name_token_matches_case_insensitively(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        setup_npc(gs, _NPC_B, name=_CASSIA, occupation="innkeeper")
-        gs.current_scene = _scene_with(_NPC_A, _NPC_B)
-
-        uuids = resolve_revealed_uuids(["cassia"], _NPC_A, gs)
-
-        assert uuids == {_NPC_B}
-
-    @allure.story("Scene isolation")
-    @allure.title("An NPC with a matching name outside the current scene is NOT resolved (cross-scene leak guard)")
-    def test_cross_scene_name_is_not_leaked(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        # Another "Cassia" exists in the world but is NOT in the current scene.
-        setup_npc(gs, _NPC_OTHER_SCENE, name=_CASSIA, occupation="baker")
-        gs.current_scene = _scene_with(_NPC_A)
-
-        uuids = resolve_revealed_uuids([_CASSIA], _NPC_A, gs)
-
-        assert uuids == set()
-
-    @allure.story("Unknown token")
-    @allure.title("A hallucinated name that matches no scene NPC is silently dropped")
-    def test_unknown_name_dropped(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
-
-        uuids = resolve_revealed_uuids(["Nobody"], _NPC_A, gs)
-
-        assert uuids == set()
+def _forum(*seated: tuple[UUID, str], elsewhere: tuple[UUID, str] | None = None) -> GameState:
+    """Seat ``seated`` NPCs in the Forum; ``elsewhere`` exists in the world but not in the scene."""
+    gs = make_game_state()
+    for npc_uuid, name in [*seated, *([elsewhere] if elsewhere else [])]:
+        setup_npc(gs, npc_uuid, name=name, occupation="legionary")
+    gs.current_scene = _scene_with(*(npc_uuid for npc_uuid, _ in seated))
+    return gs
 
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Player knowledge")
-class TestScanPlayerText:
-    @allure.story("Whole-word match")
-    @allure.title("Typing an NPC's name in player input matches case-insensitively and returns that NPC's UUID")
-    def test_whole_word_match(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
+@allure.story("Signal A tokens")
+class TestApplyRevealedReply:
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "tokens", "known"),
+        [
+            ("The 'self' token resolves to the speaker", ["self"], {_NPC_A}),
+            ("A name resolves case-insensitively, ignoring padding", [" cassia "], {_NPC_B}),
+            ("Every token of one reply is resolved", ["Self", "Cassia"], {_NPC_A, _NPC_B}),
+            ("A same-story NPC outside the current scene is not leaked", ["Titus"], set()),
+            ("Unknown and blank tokens are dropped", ["Nobody", " "], set()),
+            ("A reply without revealed names changes nothing", [], set()),
+        ],
+    )
+    def test_tokens(self, scenario, tokens, known):
+        gs = _forum((_NPC_A, _MARCUS), (_NPC_B, _CASSIA), elsewhere=(_NPC_OTHER_SCENE, "Titus"))
 
-        uuids = scan_player_text_for_known_uuids("I walk up to marcus", gs)
+        apply_revealed_reply(actor_reply(text="Hello.", revealed_names=tokens), _NPC_A, gs)
 
-        assert uuids == {_NPC_A}
+        assert gs.player.known_npcs == known
 
-    @allure.story("Word-boundary guard")
-    @allure.title("An NPC named 'Art' must NOT match on the substring 'Art' inside 'Arthur'")
-    def test_word_boundary_avoids_substring_false_match(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Art", occupation="cook")
-        gs.current_scene = _scene_with(_NPC_A)
+    @allure.title("'self' from a speaker who is not in the current scene is dropped")
+    def test_absent_speaker(self):
+        gs = _forum((_NPC_A, _MARCUS), elsewhere=(_NPC_OTHER_SCENE, "Titus"))
 
-        uuids = scan_player_text_for_known_uuids("Arthur waves back", gs)
+        apply_revealed_reply(actor_reply(text="Hello.", revealed_names=["self"]), _NPC_OTHER_SCENE, gs)
 
-        assert uuids == set()
+        assert gs.player.known_npcs == set()
 
-    @allure.story("Scene isolation")
+
+@allure.epic("Memory & Persistence")
+@allure.feature("Player knowledge")
+@allure.story("Signal B scan")
+class TestMarkPlayerTextIntroductions:
+    @allure.title("{scenario}")
+    @pytest.mark.parametrize(
+        ("scenario", "name", "text", "is_known"),
+        [
+            ("A name matches case-insensitively as a whole word", _MARCUS, "I walk up to marcus", True),
+            ("'Art' does not match inside 'Arthur'", "Art", "Arthur waves back", False),
+            ("A Cyrillic name matches on Unicode word boundaries", "Луций", "иду к Луций", True),
+            ("Empty input matches nobody", _MARCUS, "", False),
+        ],
+    )
+    def test_scan(self, scenario, name, text, is_known):
+        gs = _forum((_NPC_A, name))
+
+        mark_player_text_introductions(text, gs)
+
+        assert gs.player.known_npcs == ({_NPC_A} if is_known else set())
+
     @allure.title("A name that exists elsewhere but is not in the current scene is not matched")
     def test_scene_isolation(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        setup_npc(gs, _NPC_OTHER_SCENE, name=_CASSIA, occupation="baker")
-        gs.current_scene = _scene_with(_NPC_A)
+        gs = _forum((_NPC_A, _MARCUS), elsewhere=(_NPC_OTHER_SCENE, _CASSIA))
 
-        uuids = scan_player_text_for_known_uuids("I ask Cassia about the road", gs)
+        mark_player_text_introductions("I ask Cassia about the road", gs)
 
-        assert uuids == set()
+        assert gs.player.known_npcs == set()
 
-    @allure.story("Cyrillic names")
-    @allure.title("A Cyrillic NPC name is matched via Unicode-aware word boundaries")
-    def test_cyrillic_name_matches(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name="Луций", occupation="страж")
-        gs.current_scene = _scene_with(_NPC_A)
+    @allure.title("Already-known NPCs stay known")
+    def test_keeps_already_known(self):
+        gs = _forum((_NPC_A, _MARCUS), (_NPC_B, _CASSIA))
+        gs.player.known_npcs.add(_NPC_B)
 
-        uuids = scan_player_text_for_known_uuids("иду к Луций", gs)
+        mark_player_text_introductions("hail Marcus!", gs)
 
-        assert uuids == {_NPC_A}
+        assert gs.player.known_npcs == {_NPC_A, _NPC_B}
 
-    @allure.story("Uninitialised SceneNPC")
     @allure.title("An uninitialised SceneNPC stub without a UUID contributes nothing to the scan")
     def test_uninitialised_stub_ignored(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
+        gs = _forum((_NPC_A, _MARCUS))
         gs.current_scene = Scene(
             location_id=_FORUM,
             description="The Forum.",
             npcs_present=[SceneNPC(role="npc", uuid=_NPC_A), SceneNPC(role="beggar")],
         )
 
-        uuids = scan_player_text_for_known_uuids("I look at the beggar", gs)
+        mark_player_text_introductions("I look at the beggar", gs)
 
-        assert uuids == set()
+        assert gs.player.known_npcs == set()
 
-    @allure.story("No scene")
-    @allure.title("A game with no current scene returns an empty match set")
-    def test_no_scene_returns_empty(self):
-        gs = make_game_state()
+    @allure.title("A game with no current scene matches nobody")
+    def test_no_scene(self):
+        gs = _forum((_NPC_A, _MARCUS))
         gs.current_scene = None
 
-        uuids = scan_player_text_for_known_uuids("Marcus!", gs)
+        mark_player_text_introductions("Marcus!", gs)
 
-        assert uuids == set()
-
-
-@allure.epic("Memory & Persistence")
-@allure.feature("Player knowledge")
-@allure.story("Side-effect wrapper")
-class TestMarkPlayerTextIntroductions:
-    @allure.title("mark_player_text_introductions adds matched UUIDs to PlayerState.known_npcs in place")
-    def test_marks_player_known_npcs(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
-        assert _NPC_A not in gs.player.known_npcs
-
-        newly = mark_player_text_introductions("hail Marcus!", gs)
-
-        assert newly == {_NPC_A}
-        assert _NPC_A in gs.player.known_npcs
-
-    @allure.title("Repeated mentions of an already-known NPC return an empty newly-added set")
-    def test_repeat_mention_returns_no_new_additions(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
-        gs.player.known_npcs.add(_NPC_A)
-
-        newly = mark_player_text_introductions("hail Marcus again", gs)
-
-        assert newly == set()
-        assert _NPC_A in gs.player.known_npcs
+        assert gs.player.known_npcs == set()
 
 
 @allure.epic("Memory & Persistence")
@@ -315,21 +247,6 @@ class TestDirectorAppliesSignals:
         )
 
         await director.act("I walk up to Marcus")
-
-        assert gs.player.known_npcs == set()
-
-
-@allure.epic("Memory & Persistence")
-@allure.feature("Player knowledge")
-@allure.story("Signal A helper")
-class TestApplyRevealedReply:
-    @allure.title("apply_revealed_reply is a no-op when the reply carries no revealed_names")
-    def test_empty_revealed_names_is_noop(self):
-        gs = make_game_state()
-        setup_npc(gs, _NPC_A, name=_MARCUS, occupation="legionary")
-        gs.current_scene = _scene_with(_NPC_A)
-
-        apply_revealed_reply(actor_reply(text="Hello."), _NPC_A, gs)
 
         assert gs.player.known_npcs == set()
 

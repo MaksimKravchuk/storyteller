@@ -256,7 +256,7 @@ class TestMoodPrecedence:
     def test_derived_mood_never_lowers_hostility_floor(self):
         npc = NPCCard(name="Guard")
         for _ in range(4):
-            bump_hostility(npc, turn=1, player_action="strikes", severity="high")
+            bump_hostility(npc, turn=1, player_action="strikes")
         floor_before = npc.current_mood
         graph = KnowledgeGraph()
         _charged_memory(graph, npc.uuid, valence=0.9, charge_category=charge.NEUTRAL_CATEGORY, subject_id=uuid4())

@@ -10,24 +10,18 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from typing import TYPE_CHECKING
 from uuid import UUID
 
 from cast.npc.hostility import apply_derived_mood
-from knowledge import charge as charge_presets
+from knowledge.charge import decayed_intensity, values_adjusted_valence
+from knowledge.graph import KnowledgeGraph
+from knowledge.node import KnowledgeNode
+from models.npc_card import NPCCard
 from models.relationship import Relationship, RelationshipKind
+from models.values_vector import ValuesVector
 
-if TYPE_CHECKING:
-    from knowledge.graph import KnowledgeGraph
-    from knowledge.node import KnowledgeNode
-    from models.npc_card import NPCCard
-    from models.values_vector import ValuesVector
-
-_NEUTRAL_MOOD = "neutral"
-# tanh scale squashing a raw charge aggregate into (-1, 1). Shared by the
-# relationship-drift module so mood and drift stay on the same curve.
-MOOD_SATURATION = 2.0
-_FLOAT_ZERO = float(0)
+# tanh scale squashing a raw charge aggregate into (-1, 1), so mood and drift stay on the same curve.
+_SATURATION = 2.0
 
 # Negative-aggregate ladder, strongest first: a squashed score at or below
 # a threshold maps to that hostile label. Cuts are even 0.125 steps so the
@@ -47,31 +41,8 @@ _CONTENT_THRESHOLD = 0.125
 
 def derive_mood(npc: NPCCard, memories: list[KnowledgeNode], now: float) -> str:
     """Map the NPC's decayed, values-coloured memory charge onto a mood label."""
-    return _mood_label(_mood_aggregate(npc.values_vector, memories, now))
-
-
-def has_emotional_signal(memories: list[KnowledgeNode], now: float) -> bool:
-    """Report whether any memory still carries non-decayed emotional intensity."""
-    return any(
-        charge_presets.decayed_intensity(memory.charge_intensity, memory.timestamp, now) > 0 for memory in memories
-    )
-
-
-def memory_contribution(value_weights: ValuesVector, memory: KnowledgeNode, now: float) -> float:
-    """Salience-weighted, decayed, values-coloured signed contribution of one memory."""
-    decayed = charge_presets.decayed_intensity(memory.charge_intensity, memory.timestamp, now)
-    if decayed == 0:
-        return _FLOAT_ZERO
-    witness_valence = charge_presets.values_adjusted_valence(memory.valence, memory.charge_category, value_weights)
-    return memory.salience * decayed * witness_valence
-
-
-def _mood_aggregate(value_weights: ValuesVector, memories: list[KnowledgeNode], now: float) -> float:
-    total = sum(memory_contribution(value_weights, memory, now) for memory in memories)
-    return math.tanh(total / MOOD_SATURATION)
-
-
-def _mood_label(score: float) -> str:
+    total = sum(_memory_contribution(npc.values_vector, memory, now) for memory in memories)
+    score = math.tanh(total / _SATURATION)
     for threshold, label in _NEGATIVE_BANDS:
         if score <= threshold:
             return label
@@ -79,7 +50,21 @@ def _mood_label(score: float) -> str:
         return "happy"
     if score >= _CONTENT_THRESHOLD:
         return "content"
-    return _NEUTRAL_MOOD
+    return "neutral"
+
+
+def has_emotional_signal(memories: list[KnowledgeNode], now: float) -> bool:
+    """Report whether any memory still carries non-decayed emotional intensity."""
+    return any(decayed_intensity(memory.charge_intensity, memory.timestamp, now) > 0 for memory in memories)
+
+
+def _memory_contribution(value_weights: ValuesVector, memory: KnowledgeNode, now: float) -> float:
+    """Salience-weighted, decayed, values-coloured signed contribution of one memory."""
+    decayed = decayed_intensity(memory.charge_intensity, memory.timestamp, now)
+    if decayed == 0:
+        return 0.0
+    witness_valence = values_adjusted_valence(memory.valence, memory.charge_category, value_weights)
+    return memory.salience * decayed * witness_valence
 
 
 _INTENSITY_MIN = -3
@@ -87,11 +72,7 @@ _INTENSITY_MAX = 3
 _DRIFT_SCALE = 3.0  # maps squashed per-subject valence (-1..1) onto ±3
 _HYSTERESIS = 0.6  # min |target - stored| before stored intensity moves
 
-_RIVAL_FLOOR = -1
-_NEUTRAL_LEVEL = 0
-_FRIEND_LEVEL = 1
-_ENEMY_CEILING = -2
-
+# Kinds that follow the intensity; structural ones (KIN, ...) never change.
 _AFFECTIVE_KINDS = frozenset(
     (
         RelationshipKind.NEUTRAL,
@@ -113,7 +94,7 @@ def drift_relationships(
     """Nudge the NPC's relationship toward every subject of its charged memories."""
     for subject_id, valence_sum in _net_valence_by_subject(npc, memories, now).items():
         relationship = _ensure_relationship(npc, subject_id, turn)
-        _apply_intensity(relationship, math.tanh(valence_sum / MOOD_SATURATION) * _DRIFT_SCALE)
+        _apply_intensity(relationship, math.tanh(valence_sum / _SATURATION) * _DRIFT_SCALE)
 
 
 def shift_relationship(npc: NPCCard, subject_id: UUID, delta: int, *, turn: int | None = None) -> None:
@@ -132,7 +113,7 @@ def _net_valence_by_subject(npc: NPCCard, memories: list[KnowledgeNode], now: fl
             # Never-charged memories would seed a spurious NEUTRAL relationship (or relax
             # a real grudge); charged ones still pass once decayed, so grudges can fade.
             continue
-        totals[subject_id] += memory_contribution(npc.values_vector, memory, now)
+        totals[subject_id] += _memory_contribution(npc.values_vector, memory, now)
     return totals
 
 
@@ -141,12 +122,7 @@ def _ensure_relationship(npc: NPCCard, subject_id: UUID, turn: int | None) -> Re
     for relationship in npc.relationships:
         if relationship.target_uuid == target_uuid:
             return relationship
-    created = Relationship(
-        target_uuid=target_uuid,
-        kind=RelationshipKind.NEUTRAL,
-        intensity=0,
-        established_turn=turn,
-    )
+    created = Relationship(target_uuid=target_uuid, kind=RelationshipKind.NEUTRAL, established_turn=turn)
     npc.relationships.append(created)
     return created
 
@@ -154,27 +130,20 @@ def _ensure_relationship(npc: NPCCard, subject_id: UUID, turn: int | None) -> Re
 def _apply_intensity(relationship: Relationship, target: float) -> None:
     if abs(target - relationship.intensity) < _HYSTERESIS:
         return
-    new_intensity = max(_INTENSITY_MIN, min(_INTENSITY_MAX, round(target)))
-    relationship.intensity = new_intensity
-    relationship.kind = _kind_for_intensity(relationship.kind, new_intensity)
-
-
-def _kind_for_intensity(current_kind: RelationshipKind, intensity: int) -> RelationshipKind:
-    if current_kind not in _AFFECTIVE_KINDS:
-        return current_kind
-    return _affective_band(intensity)
-
-
-def _affective_band(intensity: int) -> RelationshipKind:
-    if intensity <= _ENEMY_CEILING:
-        return RelationshipKind.ENEMY
-    if intensity == _RIVAL_FLOOR:
-        return RelationshipKind.RIVAL
-    if intensity == _NEUTRAL_LEVEL:
-        return RelationshipKind.NEUTRAL
-    if intensity == _FRIEND_LEVEL:
-        return RelationshipKind.FRIEND
-    return RelationshipKind.ALLY
+    intensity = max(_INTENSITY_MIN, min(_INTENSITY_MAX, round(target)))
+    relationship.intensity = intensity
+    if relationship.kind not in _AFFECTIVE_KINDS:
+        return
+    if intensity <= -2:
+        relationship.kind = RelationshipKind.ENEMY
+    elif intensity == -1:
+        relationship.kind = RelationshipKind.RIVAL
+    elif intensity == 0:
+        relationship.kind = RelationshipKind.NEUTRAL
+    elif intensity == 1:
+        relationship.kind = RelationshipKind.FRIEND
+    else:
+        relationship.kind = RelationshipKind.ALLY
 
 
 def apply_emotional_state(

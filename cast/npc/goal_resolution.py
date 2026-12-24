@@ -7,40 +7,25 @@ updates referencing unknown UUIDs are skipped.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from types import MappingProxyType
-from typing import Any, Final
 from uuid import UUID
 
 from loguru import logger
 
-from cast.npc import combat as npc_combat
-from cast.npc import common as npc_common
-from cast.npc import goals as npc_goals
-from cast.npc.dice import ContestRoll, NPCAction
+from cast.npc.combat import CombatEvent, apply_contest_aftermath
+from cast.npc.common import find_npc_by_name
+from cast.npc.dice import NPCAction
+from cast.npc.goals import is_active, maybe_complete_social_goal, select_active_goal
+from cast.scene.wait_detection import is_dead
 from cast.schemas.chronicler_response import GoalDraft, GoalUpdate
+from knowledge.memory import MemoryManager
 from models.game_state import GameState
-from models.goal import Goal, GoalScope, GoalStatus
+from models.goal import Goal, GoalKind, GoalScope, GoalStatus
 from models.npc_card import NPCCard
-
-_THREAD_OPEN: Final = "open"
-_THREAD_RESOLVED: Final = "resolved"
-
-
-@dataclass(frozen=True)
-class ActionAftermath:
-    """Bundle of inputs for one NPC action's post-resolution pass."""
-
-    actor: NPCCard
-    action_type: str
-    action_description: str
-    target_name: str | None
-    contest_roll: ContestRoll | None
 
 
 def update_goal_progress(actor: NPCCard, action_type: str, action_description: str) -> None:
     """Advance the actor's active-tier goal (tactical over life) and record this turn's choice."""
-    goal = npc_goals.select_active_goal(actor)
+    goal = select_active_goal(actor)
     if goal is None:
         return
     goal.turns_pursued += 1
@@ -50,88 +35,64 @@ def update_goal_progress(actor: NPCCard, action_type: str, action_description: s
 
 def maybe_complete_kill_goal(actor: NPCCard, target: NPCCard, game_state: GameState) -> None:
     """Complete every matching KILL goal (both tiers) and resolve the open thread when ``target`` is dead."""
-    if not npc_common.is_dead(target):
+    if not is_dead(target):
         return
-    matched = npc_goals.kill_goals_targeting(actor, target.uuid)
+    matched = [
+        goal
+        for goal in (actor.tactical_goal, actor.life_goal)
+        if is_active(goal) and goal.kind is GoalKind.KILL and goal.target_uuid == target.uuid
+    ]
     if not matched:
         return
     for goal in matched:
         goal.status = GoalStatus.COMPLETED
     for thread in game_state.world_state.threads:
-        joined = actor.uuid in thread.involved_npcs and target.uuid in thread.involved_npcs
-        if thread.status == _THREAD_OPEN and joined:
-            thread.status = _THREAD_RESOLVED
+        if thread.status == "open" and {actor.uuid, target.uuid} <= set(thread.involved_npcs):
+            thread.status = "resolved"
 
 
-def resolve_goal_target_name(npc: Any, game_state: GameState) -> str | None:
+def resolve_goal_target_name(npc: NPCCard, game_state: GameState) -> str | None:
     """Resolve an NPC's active-goal target UUID to its display name for the Actor prompt."""
-    goal = npc_goals.select_active_goal(npc)
+    goal = select_active_goal(npc)
     if goal is None or not goal.target_uuid:
         return None
     target_npc = game_state.npcs.get(goal.target_uuid)
     return target_npc.name if target_npc else None
 
 
-def build_aftermath(action: NPCAction, game_state: GameState) -> ActionAftermath | None:
-    """Bundle one ``NPCAction`` into an :class:`ActionAftermath`, or ``None`` for an unknown actor."""
-    actor = game_state.npcs.get(action.npc_uuid)
-    if actor is None:
-        return None
-    return ActionAftermath(
-        actor=actor,
-        action_type=action.action_type,
-        action_description=action.action_description,
-        target_name=action.target,
-        contest_roll=action.contest_roll,
-    )
-
-
-def resolve_one_aftermath(
-    aftermath: ActionAftermath,
-    game_state: GameState,
-    memory_manager: Any,
-) -> npc_combat.CombatEvent | None:
-    """Apply the contest outcome, then advance the goal.
-
-    A memory-write failure leaves the target untouched and the goal unadvanced.
-    """
-    target = npc_common.find_npc_by_name(aftermath.target_name, game_state)
-    event = None
-    if target is not None:
-        event = npc_combat.apply_contest_aftermath(
-            (aftermath.actor, target),
-            aftermath.contest_roll,
-            game_state,
-            memory_manager,
-        )
-    update_goal_progress(aftermath.actor, aftermath.action_type, aftermath.action_description)
-    if target is not None:
-        maybe_complete_kill_goal(aftermath.actor, target, game_state)
-    npc_goals.maybe_complete_social_goal(aftermath.actor, game_state)
-    return event
-
-
 def resolve_actions_aftermath(
     actions: list[NPCAction],
     game_state: GameState,
-    memory_manager: Any,
-) -> list[tuple[NPCAction, npc_combat.CombatEvent | None]]:
+    memory_manager: MemoryManager | None,
+) -> list[tuple[NPCAction, CombatEvent | None]]:
     """Pair each action with its committed outcome in order, so later attackers see earlier kills."""
-    resolved = []
+    resolved: list[tuple[NPCAction, CombatEvent | None]] = []
     for action in actions:
-        aftermath = build_aftermath(action, game_state)
-        event = None if aftermath is None else resolve_one_aftermath(aftermath, game_state, memory_manager)
+        actor = game_state.npcs.get(action.npc_uuid)
+        event = None if actor is None else _resolve_aftermath(actor, action, game_state, memory_manager)
         resolved.append((action, event))
     return resolved
 
 
-# Status names the Chronicler may emit.
-_STATUS_BY_NAME: MappingProxyType[str, GoalStatus] = MappingProxyType(
-    {
-        "abandoned": GoalStatus.ABANDONED,
-        "blocked": GoalStatus.BLOCKED,
-    },
-)
+def _resolve_aftermath(
+    actor: NPCCard,
+    action: NPCAction,
+    game_state: GameState,
+    memory_manager: MemoryManager | None,
+) -> CombatEvent | None:
+    """Apply the contest outcome, then advance the goal.
+
+    A memory-write failure leaves the target untouched and the goal unadvanced.
+    """
+    target = find_npc_by_name(action.target, game_state)
+    event = None
+    if target is not None:
+        event = apply_contest_aftermath(actor, target, action.contest_roll, game_state, memory_manager)
+    update_goal_progress(actor, action.action_type, action.action_description)
+    if target is not None:
+        maybe_complete_kill_goal(actor, target, game_state)
+    maybe_complete_social_goal(actor, game_state)
+    return event
 
 
 def _draft_skip_reason(draft: GoalDraft, npcs: dict[UUID, NPCCard]) -> str | None:
@@ -141,7 +102,7 @@ def _draft_skip_reason(draft: GoalDraft, npcs: dict[UUID, NPCCard]) -> str | Non
         return f"unknown npc_uuid '{draft.npc_uuid}'"
     if draft.target_uuid is not None and draft.target_uuid not in npcs:
         return f"unknown target_uuid '{draft.target_uuid}' for npc '{draft.npc_uuid}'"
-    if npc.life_goal is not None and npc.life_goal.status is GoalStatus.ACTIVE:
+    if is_active(npc.life_goal):
         return f"npc '{draft.npc_uuid}' already carries ACTIVE life_goal"
     return None
 
@@ -161,21 +122,16 @@ def apply_goal_drafts(npcs: dict[UUID, NPCCard], drafts: list[GoalDraft]) -> Non
         )
 
 
-def _apply_one_update(npcs: dict[UUID, NPCCard], update: GoalUpdate) -> None:
-    """Flip one NPC's life-goal status if the NPC and an ACTIVE goal both exist."""
-    npc = npcs.get(update.npc_uuid)
-    if npc is None:
-        logger.warning("Chronicler GoalUpdate references unknown npc_uuid '{0}'; skipping", update.npc_uuid)
-        return
-    goal = npc.life_goal
-    if goal is None or goal.status is not GoalStatus.ACTIVE:
-        return
-    goal.status = _STATUS_BY_NAME[update.status]
-    if update.reason:
-        goal.record_progress(f"chronicler {update.status}: {update.reason}")
-
-
 def apply_goal_updates(npcs: dict[UUID, NPCCard], updates: list[GoalUpdate]) -> None:
-    """Apply each :class:`GoalUpdate` via :func:`_apply_one_update`."""
+    """Flip each named NPC's ACTIVE life goal to the Chronicler's status."""
     for update in updates:
-        _apply_one_update(npcs, update)
+        npc = npcs.get(update.npc_uuid)
+        if npc is None:
+            logger.warning("Chronicler GoalUpdate references unknown npc_uuid '{0}'; skipping", update.npc_uuid)
+            continue
+        goal = npc.life_goal
+        if not is_active(goal):
+            continue
+        goal.status = GoalStatus(update.status)
+        if update.reason:
+            goal.record_progress(f"chronicler {update.status}: {update.reason}")
