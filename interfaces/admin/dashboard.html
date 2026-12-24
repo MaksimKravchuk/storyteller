@@ -310,8 +310,6 @@
   .login-overlay { position: fixed; inset: 0; background: radial-gradient(circle at 30% 20%, var(--raised), var(--bg) 60%); display: flex; align-items: center; justify-content: center; z-index: 100; }
   .login-card { width: 360px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow-overlay); }
   .login-card .brand { padding: 0 0 20px; }
-  .login-card label { display: block; color: var(--muted); font-size: 12px; margin: 12px 0 5px; }
-  .login-card .input { width: 100%; padding: 9px 11px; font-size: 14px; }
   .login-card .btn { width: 100%; justify-content: center; margin-top: 20px; padding: 9px; font-size: 14px; }
   .login-status { color: var(--warn); font-size: 12px; margin-top: 12px; min-height: 1em; }
 
@@ -336,15 +334,11 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <div id="login-overlay" class="login-overlay" hidden>
-  <form class="login-card" onsubmit="onAdminLogin(event)">
+  <div class="login-card">
     <div class="brand"><span class="brand-mark">S</span><span class="brand-name">Storyteller</span><span class="brand-tag">admin</span></div>
-    <label for="login-email">Email</label>
-    <input id="login-email" class="input" type="email" autocomplete="email" required>
-    <label for="login-password">Password</label>
-    <input id="login-password" class="input" type="password" autocomplete="current-password" required>
-    <button class="btn btn-primary" type="submit">Log in</button>
     <div id="login-status" class="login-status" role="status"></div>
-  </form>
+    <a class="btn btn-primary" href="/">Go to sign-in</a>
+  </div>
 </div>
 
 <nav class="rail">
@@ -383,8 +377,8 @@
     </div>
     <div class="list">
       <div id="nav-invites" class="list-item" onclick="go('#/users')">
-        <div class="li-pinned">✉ Beta invites</div>
-        <div class="li-meta">Invite or re-enable testers</div>
+        <div class="li-pinned">✉ Invite a player</div>
+        <div class="li-meta">Create a personal link</div>
       </div>
       <div id="user-list"></div>
     </div>
@@ -393,7 +387,6 @@
 
 <main class="main" id="main"></main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const API = '/admin';
 let _settingsCatalog = [];
@@ -407,7 +400,6 @@ let currentNpcTab = 'state';
 let searchDebounceTimer = null;
 let userSearchDebounceTimer = null;
 const SEARCH_DEBOUNCE_MS = 250;
-let supabaseClient = null;
 const _sessionsById = {};
 
 const VIEWS = ['sessions', 'users', 'feedback', 'reliability', 'settings'];
@@ -484,22 +476,19 @@ function copyText(text, label) {
 
 // ---- Auth ----
 
-// Returns true when the dashboard may load: auth is off (local dev) or a session exists.
+// Returns true when the dashboard may load: auth is off (local dev) or this browser is signed in.
 async function initAuth() {
   const cfg = await (await fetch('/api/config/public')).json();
   if (!cfg.beta_auth_required) return true;
-  if (!(cfg.supabase_url && cfg.supabase_publishable_key && window.supabase)) {
-    showLogin('Login is not configured for this deployment.');
+  const res = await fetch('/api/me');
+  const me = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    showLogin(me.detail || `HTTP ${res.status}`);
     return false;
   }
-  supabaseClient = window.supabase.createClient(cfg.supabase_url, cfg.supabase_publishable_key);
-  const { data } = await supabaseClient.auth.getSession();
-  if (!data.session) {
-    showLogin('');
-    return false;
-  }
-  showAccount(data.session.user.email);
-  return true;
+  showAccount(me.email);
+  if (!me.is_admin) showLogin('This account does not have the admin role.');
+  return me.is_admin;
 }
 
 function showLogin(message) {
@@ -513,45 +502,22 @@ function showAccount(email) {
   document.getElementById('account-wrap').hidden = false;
 }
 
-async function onAdminLogin(event) {
-  event.preventDefault();
-  if (!supabaseClient) return;
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-  if (error) {
-    showLogin(error.message);
-    return;
-  }
-  location.reload();
-}
-
 async function onAdminLogout() {
-  if (supabaseClient) await supabaseClient.auth.signOut();
+  await fetch('/api/logout', { method: 'POST' });
   location.reload();
-}
-
-async function authHeaders(extra) {
-  const headers = Object.assign({}, extra || {});
-  if (!supabaseClient) return headers;
-  const { data } = await supabaseClient.auth.getSession();
-  if (data.session) headers.Authorization = 'Bearer ' + data.session.access_token;
-  return headers;
 }
 
 async function fetchJSON(url, options) {
-  const opts = Object.assign({}, options || {});
-  opts.headers = await authHeaders(opts.headers);
-  const res = await fetch(API + url, opts);
+  const res = await fetch(API + url, options);
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401) showLogin('Your session has expired. Please log in again.');
+  if (res.status === 401) showLogin(data.detail);
   if (res.status === 403) showLogin('This account does not have the admin role.');
   if (!res.ok) throw new Error(data.error || data.detail || `HTTP ${res.status}`);
   return data;
 }
 
 async function downloadFeedbackCsv() {
-  const res = await fetch(API + '/api/admin/beta/feedback.csv', { headers: await authHeaders() });
+  const res = await fetch(API + '/api/admin/beta/feedback.csv');
   if (!res.ok) return toast(`Export failed: HTTP ${res.status}`, 'err');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(await res.blob());
@@ -722,7 +688,6 @@ async function renderUserDetail() {
     const account = data.account || {};
     const usage = data.usage || {};
     const sessions = data.sessions || [];
-    const invites = data.invites || [];
     const feedback = data.feedback || [];
     const sub = [idChip(account.id), escapeHtml(account.plan || '—'), `joined ${fmtRel(account.created_at)}`].join('<span class="dot">·</span>');
     setPage(`${pageHeader(`${escapeHtml(account.email || 'User')} ${account.is_admin ? '<span class="badge badge-info">admin</span>' : ''}`, sub)}
@@ -736,24 +701,20 @@ async function renderUserDetail() {
     <div class="card"><h3>Account</h3><div class="kv">
       <div class="label">Email</div><div>${escapeHtml(account.email || '')}</div>
       <div class="label">Account ID</div><div><code>${escapeHtml(account.id || '')}</code></div>
-      <div class="label">Supabase ID</div><div><code>${escapeHtml(account.supabase_user_id || '—')}</code></div>
+      <div class="label">Personal link</div><div>${account.has_login_link ? 'active' : 'none, cannot sign in'}
+        <button class="btn btn-sm" type="button" onclick="issueLoginLink('${account.id}')">New link</button>
+        ${account.has_login_link ? `<button class="btn btn-sm" type="button" onclick="revokeLoginLink('${account.id}')">Turn off</button>` : ''}
+        <div id="login-link-result"></div></div>
       <div class="label">Plan</div><div>${escapeHtml(account.plan || '—')}</div>
       <div class="label">Admin</div><div>${account.is_admin ? 'yes' : 'no'}</div>
       <div class="label">Created</div><div>${fmtDate(account.created_at)}</div>
       <div class="label">Updated</div><div>${fmtDate(account.updated_at)}</div>
     </div></div>
     <div class="card"><h3>Sessions <span class="count">${sessions.length}</span></h3>${renderUserSessionsTable(sessions)}</div>
-    <div class="card"><h3>Invites <span class="count">${invites.length}</span></h3>${renderUserInvitesTable(invites)}</div>
     <div class="card"><h3>Feedback <span class="count">${feedback.length}</span></h3>${renderUserFeedbackTable(feedback)}</div>`);
   } catch (e) {
     setPage(errorBox('user', e));
   }
-}
-
-function renderUserInvitesTable(invites) {
-  if (!invites.length) return '<div class="empty">No invites for this email.</div>';
-  // User-detail invites carry no account_id, so renderInviteEmailCell falls through to plain text.
-  return renderBetaInvitesTable(invites);
 }
 
 // One feedback <tr>; `userCell` (the full <td>) is only present on the all-users feedback page.
@@ -809,61 +770,57 @@ function renderUserLogGroup(label, entries) {
   return `<details class="user-log-group disclosure"><summary>${escapeHtml(label)} <span class="count">${entries.length}</span></summary>${body}</details>`;
 }
 
-async function renderUsersHome() {
-  setPage(LOADING);
-  try {
-    const data = await fetchJSON('/api/admin/beta/invites');
-    const invites = data.invites || [];
-    setPage(`${pageHeader('Beta invites', `${invites.length} invite${invites.length === 1 ? '' : 's'} · invite or re-enable testers without the Fly shell`)}
-      <div class="card"><h3>Invite a tester</h3>
-        <form onsubmit="submitBetaInvite(event)" class="settings-row">
-          <input id="beta-invite-email" class="input" type="email" placeholder="tester@example.com" required aria-label="Tester email">
-          <button class="btn btn-primary" type="submit">Send invite</button>
-        </form>
-      </div>
-      ${invites.length ? `<div class="toolbar">${filterInput('invites-table', 'Filter invites…')}</div>` : ''}
-      ${renderBetaInvitesTable(invites, 'invites-table')}`);
-  } catch (e) {
-    setPage(errorBox('beta invites', e));
-  }
+function renderUsersHome() {
+  setPage(`${pageHeader('Invite a player', 'They open their personal link once and their browser remembers them')}
+    <div class="card"><h3>Create a personal link</h3>
+      <form onsubmit="submitNewPlayer(event)" class="settings-row">
+        <input id="new-player-email" class="input" type="email" placeholder="friend@example.com" required aria-label="Player email">
+        <button class="btn btn-primary" type="submit">Create link</button>
+      </form>
+      <p class="muted">The email only names the player; nothing is sent. For an existing player this replaces the old link.</p>
+      <div id="login-link-result"></div>
+    </div>`);
 }
 
-function inviteBadge(status) {
-  const cls = status === 'accepted' ? 'badge-playing' : 'badge-awaiting';
-  return `<span class="badge ${cls}">${escapeHtml(status || '—')}</span>`;
+function showLoginLink(loginKey) {
+  const link = `${location.origin}/#login=${loginKey}`;
+  document.getElementById('login-link-result').innerHTML = `<p><code>${escapeHtml(link)}</code>
+    <button class="btn btn-sm" type="button" onclick="copyText('${escapeHtml(link)}', 'Link')">Copy</button></p>
+    <p class="muted">Copy it now: it is not shown again. Anyone with this link can play as this player.</p>`;
 }
 
-function renderBetaInvitesTable(invites, tableId) {
-  if (!invites.length) return '<div class="empty">No beta invites yet.</div>';
-  return tableHtml(['Email', 'Status', 'Invited', 'Accepted'], invites.map(invite => `<tr>
-      <td>${renderInviteEmailCell(invite)}</td>
-      <td>${inviteBadge(invite.status)}</td>
-      <td>${fmtRel(invite.invited_at)}</td>
-      <td>${fmtRel(invite.accepted_at)}</td>
-    </tr>`).join(''), tableId);
-}
-
-function renderInviteEmailCell(invite) {
-  const email = escapeHtml(invite.email || '');
-  if (invite.account_id) {
-    return `<span class="view-link" onclick="openUserFromCrossLink('${invite.account_id}')">${email}</span>`;
-  }
-  return email;
-}
-
-async function submitBetaInvite(event) {
+async function submitNewPlayer(event) {
   event.preventDefault();
-  const input = document.getElementById('beta-invite-email');
-  const email = (input?.value || '').trim();
-  if (!email) return;
+  const email = document.getElementById('new-player-email').value.trim();
   try {
-    const data = await fetchJSON('/api/admin/beta/invites', {
+    const data = await fetchJSON('/api/admin/users', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({email}),
     });
-    toast(`Invited ${data.invite.email}`);
-    renderUsersHome();
+    showLoginLink(data.login_key);
+    loadUsers();
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function issueLoginLink(accountId) {
+  if (!confirm('Create a new link? The old one stops working, and this player is signed out everywhere.')) return;
+  try {
+    const data = await fetchJSON(`/api/admin/users/${accountId}/login-link`, { method: 'POST' });
+    await renderUserDetail();
+    showLoginLink(data.login_key);
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+async function revokeLoginLink(accountId) {
+  if (!confirm('Turn this link off? The player is signed out everywhere.')) return;
+  try {
+    await fetchJSON(`/api/admin/users/${accountId}/login-link`, { method: 'DELETE' });
+    renderUserDetail();
   } catch (e) {
     toast(e.message, 'err');
   }

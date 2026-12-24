@@ -32,15 +32,15 @@ Fly app secrets / runtime environment:
 - `DATABASE_URL`
 - `OPENAI_API_KEY`
 - `ANTHROPIC_API_KEY`
-- `BETA_AUTH_REQUIRED=true` plus the `SUPABASE_*` auth settings — the boot refuses to start on Fly without beta auth, because the admin dashboard is gated by the account admin role (there is no admin token).
+- `BETA_AUTH_REQUIRED=true` — the boot refuses to start on Fly without beta auth, because the admin dashboard is gated by the account admin role (there is no admin token).
 
-Granting the admin role: the account must have logged in to the player UI once, then
+Signing in as admin (first time, or after losing the link). This creates the account if needed, makes it an admin and prints its personal link; any previous link of that account stops working:
 
-```sql
-UPDATE accounts SET is_admin = true WHERE email = 'you@example.com';
+```bash
+flyctl ssh console --app storyteller-quest -C "sh -c 'cd /app && uv run python -m interfaces.admin.make_admin you@example.com'"
 ```
 
-Log in to the admin dashboard with the same email and password.
+Open the printed link once: the same browser is then signed in to both the game and `/admin`. Create links for players in the dashboard under **Users → Invite a player**. The link is a credential, so never paste it into logs, issues or PRs.
 
 Optional Fly app secrets / runtime environment, depending on enabled providers:
 
@@ -160,5 +160,6 @@ Use this when the public deployment is unhealthy or has a severe player-facing r
 - Never paste secret values into GitHub issues, PRs, logs, comments, or chat.
 - Do not run `flyctl deploy` for the public app without Max approval.
 - Do not push directly to `main`; `main` pushes trigger the production deploy workflow for non-docs changes.
+- Releases from before personal login links (ADR-0028) cannot run on the current schema: downgrade Alembic to `b7c8d9e0f1a2` first, and note that they need a Supabase project to sign in.
 - Treat Alembic migrations as forward-only unless a rollback plan explicitly handles schema compatibility.
 - If the rollback fails or the database state is incompatible, leave the app in the safest available state and escalate to Max immediately.

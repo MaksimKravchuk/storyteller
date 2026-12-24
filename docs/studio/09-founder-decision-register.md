@@ -64,42 +64,38 @@ Verification:
 
 ## D002 — Auth provider
 
-Status: **Defaulted**
+Status: **Chosen** (2026-12-24, replaces the Supabase Auth default)
 
 Context:
 
-- Friends Beta needs account identity, persistence ownership, invite gating, and later per-user cost/feedback correlation.
-- Building secure custom auth would distract from validating gameplay.
+- Friends Beta needs account identity, persistence ownership, invite-only access, and per-user cost/feedback correlation.
+- Supabase Auth was the default. By December 2026 it held one user, stored no game data, and its daily check failed from 2026-11-12 to 2026-12-24. Max could not easily test his own game.
 
 Decision:
 
-- Use **Supabase Auth** for Friends Beta unless Max overrides before implementation starts.
+- Use **personal login links** owned by Storyteller. No Supabase, passwords, email or sign-up. See `docs/decisions/0028-personal-login-links.md`.
 
 Rationale:
 
-- Fast beta path for email/social auth without owning password-reset/security workflows.
-- Production-ish session model and account lifecycle.
-- Avoids turning the beta milestone into a custom auth/security project.
+- One tap to sign in, no outside service to pause or break, and stories still follow the account across devices.
+- There is no password or reset flow to own, so the reason for choosing Supabase does not apply.
 
 Alternatives considered:
 
-- **Custom username/password auth** — rejected because password reset, account security, and abuse handling are not beta differentiators.
-- **Clerk** — viable fallback, but Supabase aligns better with possible database/backend integration and keeps the default stack simple.
-- **Google OAuth-only** — simpler, but excludes testers who prefer email/password and is less flexible for invite flows.
-- **Temporary invite-code accounts** — faster for a throwaway demo, but weaker for durable save ownership and feedback/cost attribution.
+- **Supabase Auth** — rejected after use: an outside dependency and five login flows for one user.
+- **One shared code** — rejected because stories would stay tied to one browser and access could not be withdrawn from one person.
+- **Own email + password** — rejected because Storyteller would own password security and manual resets.
 
 Consequences / guardrails:
 
-- Store only Supabase user identifiers and Storyteller account/profile metadata needed by the product.
-- Keep all Supabase URLs/keys in environment variables; never commit secrets.
-- Gate beta play behind invited/allowlisted accounts.
-- Max may still override the provider before implementation starts.
-- Login method is Supabase email + password with Supabase-owned reset (replaced magic links), plus an optional emailed one-time code (`verifyOtp`, ADR-0021 amendment). Admin dashboard access is the `accounts.is_admin` role on the same Supabase session; there is no shared admin token. See `docs/decisions/0021-admin-role-gate-and-password-login.md`.
+- Whoever holds a link can play as that player; withdraw it by turning it off or replacing it in the admin dashboard.
+- Beta play stays invite-only: only an admin creates accounts.
+- Admin access is `accounts.is_admin` on the same sign-in; there is no shared admin token (ADR-0021).
+- Revisit before a public launch, where people must be able to register themselves.
 
 Verification:
 
-- Auth/account PRs should show environment-based configuration, invite gating, and no committed secrets.
-- Tests should cover account-to-game ownership and unauthorized access denial.
+- Tests cover account-to-game ownership, unauthorized access denial, and replaced or revoked links.
 
 ## D003 — Beta audience size
 

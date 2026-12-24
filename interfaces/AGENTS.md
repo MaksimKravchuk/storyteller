@@ -28,7 +28,7 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - `admin/route_helpers.py` — `get_cfg`, `open_repo`, `session_scope`,
   `error_response`, `parse_body` shared by handlers.
 - `admin/routes.py` — sessions, users and per-session detail handlers.
-- `admin/routes_beta.py` — beta invites, feedback review/CSV, cost summary
+- `admin/routes_beta.py` — login links, feedback review/CSV, cost summary
   and reliability.
 - `admin/routes_settings.py` — API-key status, per-role model overrides and
   the search provider (with their Pydantic request models).
@@ -68,7 +68,8 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 # Anti-patterns
 
 - Do not reintroduce a shared admin token (`ADMIN_TOKEN` was removed by
-  ADR-0021); auth is Supabase JWT plus `accounts.is_admin`.
+  ADR-0021); auth is the personal login cookie plus `accounts.is_admin`
+  (ADR-0028).
   `tests/test_admin_auth.py` covers the 401/403 cases.
 - Do not put player- or LLM-derived text into `admin/dashboard.html` via
   `innerHTML` without `escapeHtml()` (commit 711d765 fixed this).

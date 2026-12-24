@@ -510,10 +510,17 @@ label {
 
 .nav-btn svg { flex: none; }
 
-@media (max-width: 600px) {
+@media (max-width: 50rem) {
+  /* Sign-in adds two controls. Let the wordmark give way before any
+     button shrinks or falls off the edge of the screen. */
+  .brand { container: brand / inline-size; flex: 0 1 10rem; min-width: 1.75rem; }
+  .topnav { flex-shrink: 0; }
   .nav-label { display: none; }
   .nav-btn { width: 2.5rem; padding: 0; justify-content: center; }
-  .brand-name { font-size: var(--text-2xl); }
+}
+
+@container brand (width < 9.75rem) {
+  .brand-name { display: none; }
 }
 
 /* ── Layout shell ───────────────────────────────────────── */

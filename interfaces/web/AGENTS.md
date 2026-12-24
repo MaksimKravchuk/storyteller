@@ -30,7 +30,7 @@ Moderation, turn logic and persistence rules stay in `safety/`,
   `runtime.py` runs start/turn with persistence.
 - `deps.py` — cached `get_cfg`, session factory, `get_repo`, their `CfgDep` /
   `RepoDep` aliases, player cookie, and the beta player-identity dependencies.
-- `auth.py`, `beta_policy.py` — Supabase auth and auth DTOs; beta access,
+- `auth.py`, `beta_policy.py` — personal-link sign-in and auth DTOs; beta access,
   quotas, spend budget and `player_lock`.
 - `errors.py` — `PlayerFacingError` family (each carries its HTTP status and
   detail) and `handle_player_error`.

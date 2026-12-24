@@ -107,7 +107,7 @@ class TestStreamingPreview:
           const renderCharacter = () => {}, renderWorld = () => {}, setOfflineNotice = () => {};
           const setStatus = () => {}, selectPane = () => {}, hide = () => {}, scrollToTurn = () => {};
           const appendTurnHTML = (role, text) => { replies.push(text); return {classList: {add() {}}} };
-          const apiFetch = async (url, opts) => {
+          const fetch = async (url, opts) => {
             if (opts) return {ok:true};
             reads.push(url);
             return {ok:true, json:async () => ({id:url.split("/").pop()})};
@@ -167,7 +167,7 @@ class TestStreamingPreview:
           const hide = () => {}, setStatus = () => {}, scrollToTurn = () => {}, autosizeComposer = () => {};
           const escapeHTML = s => s, showPending = () => ({remove() {}});
           const appendTurnHTML = (_, text) => { echo = text; return {remove() {echo = null}} };
-          const apiFetch = () => new Promise((_, fail) => {reject = fail});
+          const fetch = () => new Promise((_, fail) => {reject = fail});
 
           (async () => {
             drafts.set("a", "look");

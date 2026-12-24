@@ -1,11 +1,9 @@
-"""Beta-access persistence: accounts, admin-managed invites, and in-app feedback.
-
-``normalize_email`` is the single email normalization shared by account
-creation, invite lookups, and admin invite management.
-"""
+"""Beta-access persistence: accounts with their personal login links, and in-app feedback."""
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 from typing import Any
 
 from sqlalchemy import func, insert, select, update
@@ -13,100 +11,61 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
 from db._rows import fetch_first, fetch_rows
-from db.tables import accounts, beta_invites
-from defaults.entitlements import DEFAULT_USER_PLAN
+from db.tables import accounts
+from defaults.entitlements import DEFAULT_USER_PLAN, USER_PLAN_ADMIN
 
-_INVITED = "invited"
-_ACCEPTED = "accepted"
 _FEEDBACK_DEFAULT_LIMIT = 200
 _FEEDBACK_MAX_LIMIT = 1000
 
 
-def normalize_email(email: str) -> str:
-    return email.strip().lower()
-
-
-async def _invite_by_email(session: AsyncSession, email: str) -> dict[str, Any] | None:
-    return await fetch_first(session, select(beta_invites).where(beta_invites.c.email == normalize_email(email)))
+def _hash_login_key(login_key: str) -> str:
+    """Hash a login key for storage; a plain SHA-256 is enough because the key is 256 random bits."""
+    return hashlib.sha256(login_key.encode()).hexdigest()
 
 
 class AccountStore:
-    """Persistence operations for Supabase-authenticated beta accounts."""
+    """Persistence operations for player accounts and their personal login keys."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def get_by_supabase_user_id(self, supabase_user_id: str) -> dict[str, Any] | None:
-        stmt = select(accounts).where(accounts.c.supabase_user_id == supabase_user_id)
+    async def get_by_login_key(self, login_key: str) -> dict[str, Any] | None:
+        stmt = select(accounts).where(accounts.c.login_key_hash == _hash_login_key(login_key))
         return await fetch_first(self._session, stmt)
 
-    async def get_or_create_for_invited_user(self, supabase_user_id: str, email: str) -> dict[str, Any]:
-        """Return the existing account, or create one and mark its invite accepted."""
-        existing = await self.get_by_supabase_user_id(supabase_user_id)
+    async def get_or_create(self, email: str) -> str:
+        """Return the id of the newest account with this email, creating the account if there is none."""
+        normalized = email.strip().lower()
+        stmt = select(accounts.c.id).where(func.lower(accounts.c.email) == normalized)
+        existing = await fetch_first(self._session, stmt.order_by(accounts.c.created_at.desc(), accounts.c.id.desc()))
         if existing is not None:
-            return existing
-        normalized = normalize_email(email)
+            return str(existing["id"])
         created = await self._session.execute(
-            insert(accounts)
-            .values(supabase_user_id=supabase_user_id, email=normalized, plan=DEFAULT_USER_PLAN)
-            .returning(accounts)
+            insert(accounts).values(email=normalized, plan=DEFAULT_USER_PLAN).returning(accounts.c.id)
         )
-        await self._session.execute(
-            update(beta_invites)
-            .where(beta_invites.c.email == normalized, beta_invites.c.status == _INVITED)
-            .values(status=_ACCEPTED, accepted_at=func.now())
-        )
-        return dict(created.mappings().one())
+        return str(created.scalar_one())
+
+    async def issue_login_key(self, account_id: str) -> str | None:
+        """Replace the account's login key and return the new one, readable only now; None for an unknown account."""
+        login_key = secrets.token_urlsafe(32)
+        return login_key if await self._update(account_id, login_key_hash=_hash_login_key(login_key)) else None
+
+    async def revoke_login_key(self, account_id: str) -> bool:
+        """Sign the account out everywhere until it gets a new key; False for an unknown account."""
+        return await self._update(account_id, login_key_hash=None)
+
+    async def grant_admin(self, account_id: str) -> None:
+        """Open the admin dashboard to the account and lift its play quotas."""
+        await self._update(account_id, is_admin=True, plan=USER_PLAN_ADMIN)
 
     async def set_mature_content(self, account_id: str, enabled: bool) -> None:
         """Store the account's 18+ opt-in (violence and sexual content pass moderation)."""
-        stmt = update(accounts).where(accounts.c.id == account_id)
-        await self._session.execute(stmt.values(mature_content=enabled, updated_at=func.now()))
+        await self._update(account_id, mature_content=enabled)
 
-    async def is_email_invited(self, email: str) -> bool:
-        """Return True when the normalized email has a non-revoked invite."""
-        invite = await _invite_by_email(self._session, email)
-        return invite is not None and invite["status"] in {_INVITED, _ACCEPTED}
-
-
-class BetaInviteStore:
-    """Persistence operations for admin-managed beta invites."""
-
-    def __init__(self, session: AsyncSession) -> None:
-        self._session = session
-
-    async def upsert_invite(self, email: str, invited_by: str | None = None) -> dict[str, Any]:
-        """Create or re-enable an invite; an already accepted one is returned untouched."""
-        normalized = normalize_email(email)
-        existing = await _invite_by_email(self._session, normalized)
-        if existing and existing["status"] == _ACCEPTED:
-            return existing
-        changes: dict[str, Any] = {"status": _INVITED, "accepted_at": None, "invited_at": func.clock_timestamp()}
-        if invited_by is not None:
-            changes["invited_by"] = invited_by
-        if existing:
-            stmt = update(beta_invites).where(beta_invites.c.email == normalized).values(**changes)
-        else:
-            stmt = insert(beta_invites).values(email=normalized, **changes)
-        saved = await self._session.execute(stmt.returning(beta_invites))
-        return dict(saved.mappings().one())
-
-    async def list_invites(self) -> list[dict[str, Any]]:
-        """Return beta invites newest first, each with its newest matching ``account_id``."""
-        # ``id`` breaks the tie between accounts created in one transaction (identical ``now()``).
-        newest_account_id = (
-            select(accounts.c.id)
-            .where(func.lower(accounts.c.email) == beta_invites.c.email)
-            .order_by(accounts.c.created_at.desc(), accounts.c.id.desc())
-            .limit(1)
-            .correlate(beta_invites)
-            .scalar_subquery()
-            .label("account_id")
-        )
-        stmt = select(beta_invites, newest_account_id)
-        return await fetch_rows(
-            self._session, stmt.order_by(beta_invites.c.invited_at.desc(), beta_invites.c.created_at.desc())
-        )
+    async def _update(self, account_id: str, **changes: Any) -> bool:
+        stmt = update(accounts).where(accounts.c.id == account_id).values(**changes, updated_at=func.now())
+        updated = await self._session.execute(stmt.returning(accounts.c.id))
+        return updated.first() is not None
 
 
 class FeedbackStore:
