@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from decimal import Decimal
 from types import MappingProxyType
 from typing import Any
+
+from pydantic import TypeAdapter
 
 from config import Config
 
@@ -49,35 +50,22 @@ DEFAULT_MODEL_PRICES = MappingProxyType(
 )
 
 
-def _decimal_from_config(raw_value: Any) -> Decimal:
-    """Convert an env/JSON value to Decimal without binary-float artifacts."""
-    return Decimal(str(raw_value))
-
-
 def _price_from_mapping(raw: dict[str, Any]) -> ModelPrice:
     """Build a ModelPrice from accepted JSON field spellings."""
     input_price = raw.get("input_per_million_usd", raw.get("prompt_per_million_usd"))
     output_price = raw.get("output_per_million_usd", raw.get("completion_per_million_usd"))
     if input_price is None or output_price is None:
         raise ValueError("model pricing entries need input/output per-million USD fields")
-    return ModelPrice(
-        input_per_million_usd=_decimal_from_config(input_price),
-        output_per_million_usd=_decimal_from_config(output_price),
-    )
+    # str() first: Decimal(float) would keep binary-float artifacts.
+    return ModelPrice(Decimal(str(input_price)), Decimal(str(output_price)))
 
 
 def configured_prices(cfg: Config) -> dict[str, ModelPrice]:
     """Return default model prices with optional JSON overrides applied."""
     prices = dict(DEFAULT_MODEL_PRICES)
-    if not cfg.model_pricing_json:
-        return prices
-    raw_prices = json.loads(cfg.model_pricing_json)
-    if not isinstance(raw_prices, dict):
-        raise ValueError("model pricing JSON must be an object keyed by model id")
-    for model, raw_entry in raw_prices.items():
-        if not isinstance(raw_entry, dict):
-            raise ValueError("model pricing JSON values must be objects")
-        prices[str(model)] = _price_from_mapping(raw_entry)
+    if cfg.model_pricing_json:
+        overrides = TypeAdapter(dict[str, dict[str, Any]]).validate_json(cfg.model_pricing_json)
+        prices.update({model: _price_from_mapping(raw) for model, raw in overrides.items()})
     return prices
 
 

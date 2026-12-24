@@ -12,22 +12,16 @@ from knowledge.charge import recency_factor
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 
-# ``light_without_flame`` vs ``light_without_fire`` scores ~0.86; 0.85 matches it without
-# sweeping in concepts that only share a prefix.
-_CONCEPT_FUZZY_DEFAULT = 0.85
-
 if TYPE_CHECKING:
     from models.character import Character
-
-_DEFAULT_SORT_PRIORITY = 99
 
 # Salience dominates: a 0.95 pivotal memory beats a fresh 0.3 routine one at every age.
 _SALIENCE_WEIGHT = 0.7
 _RECENCY_WEIGHT = 1 - _SALIENCE_WEIGHT
-_FLOAT_ZERO = float(0)
 
-_RECIPIENT_ID_KEY = "recipient_id"
-_MISSING_RECIPIENT = object()
+# ``light_without_flame`` vs ``light_without_fire`` scores ~0.86; 0.85 matches it without
+# sweeping in concepts that only share a prefix.
+_CONCEPT_SIMILARITY = 0.85
 
 _SOURCE_PRIORITY = MappingProxyType(
     {
@@ -46,59 +40,17 @@ _SOURCE_PREFIXES = MappingProxyType(
     }
 )
 
-
-def passes_location(
-    node: KnowledgeNode,
-    location_id: UUID | None,
-) -> bool:
-    """Local-scope nodes are only visible when their location matches."""
-    if not location_id or not node.location_id:
-        return True
-    if node.scope == KnowledgeScope.LOCAL:
-        return node.location_id == location_id
-    return True
+_SCOPE_BY_NAME = MappingProxyType({scope.name.lower(): scope for scope in KnowledgeScope})
 
 
-def passes_hearsay_ownership(
-    graph: KnowledgeGraph,
-    node: KnowledgeNode,
-    npc_id: UUID | None,
-) -> bool:
-    """Return whether a HEARSAY node is visible to ``npc_id`` under ownership metadata."""
-    if node.source != KnowledgeSource.HEARSAY or npc_id is None:
-        return True
-    owned_recipients = _hearsay_recipient_ids(graph, node.uuid)
-    if not owned_recipients:
-        return True
-    return any(str(recipient_id) == str(npc_id) for recipient_id in owned_recipients)
-
-
-def _hearsay_recipient_ids(graph: KnowledgeGraph, hearsay_id: UUID) -> list[object]:
-    recipient_ids: list[object] = []
-    for target_id, edge_type in graph.get_edges_from(hearsay_id):
-        if edge_type != EdgeType.TOLD_BY:
-            continue
-        metadata = graph.get_edge_metadata(hearsay_id, target_id)
-        recipient_id = metadata.get(_RECIPIENT_ID_KEY, _MISSING_RECIPIENT)
-        if recipient_id is not _MISSING_RECIPIENT:
-            recipient_ids.append(recipient_id)
-    return recipient_ids
-
-
-def concept_tag_matches(tags: list[str], target: str, threshold: float) -> bool:
-    """Return True if any of *tags* is case-insensitively similar enough to *target*."""
-    folded_target = target.casefold()
-    return any(SequenceMatcher(a=tag.casefold(), b=folded_target).ratio() >= threshold for tag in tags)
-
-
-def append_personal_memories(
-    graph: KnowledgeGraph,
-    npc_id: UUID,
-    matching_nodes: list[KnowledgeNode],
-) -> None:
-    """Append *npc_id*'s personal-experience nodes that aren't already in the result list."""
-    existing_ids = {node.uuid for node in matching_nodes}
-    matching_nodes.extend(memory for memory in graph.personal_memories_for(npc_id) if memory.uuid not in existing_ids)
+def _hearsay_recipients(graph: KnowledgeGraph, hearsay_id: UUID) -> set[str]:
+    """Return the NPC ids a hearsay node was told to (strings, since edges reloaded from the DB hold strings)."""
+    told_by = (
+        graph.get_edge_metadata(hearsay_id, target_id)
+        for target_id, edge_type in graph.get_edges_from(hearsay_id)
+        if edge_type == EdgeType.TOLD_BY
+    )
+    return {str(metadata["recipient_id"]) for metadata in told_by if "recipient_id" in metadata}
 
 
 @dataclass
@@ -112,34 +64,37 @@ class KnowledgeFilter:
 
 
 def _node_matches(graph: KnowledgeGraph, node: KnowledgeNode, filt: KnowledgeFilter) -> bool:
-    """Return True if a node passes all filter criteria."""
-    return (
-        node.scope <= filt.max_scope
-        and node.required_education <= filt.max_education_required
-        and passes_location(node, filt.location_id)
-        and passes_hearsay_ownership(graph, node, filt.npc_id)
-    )
+    """Return True if ``filt`` lets the node through.
 
-
-def _now_reference(memories: list[KnowledgeNode]) -> float:
-    """Use the freshest timestamp in the pool as "now" (the engine has no game clock)."""
-    timestamps = [memory.timestamp for memory in memories if memory.timestamp is not None]
-    if not timestamps:
-        return _FLOAT_ZERO
-    return max(timestamps)
+    LOCAL nodes need a matching location, and hearsay with recipients is visible only to them.
+    """
+    if node.scope > filt.max_scope or node.required_education > filt.max_education_required:
+        return False
+    if (
+        node.scope == KnowledgeScope.LOCAL
+        and filt.location_id
+        and node.location_id
+        and node.location_id != filt.location_id
+    ):
+        return False
+    if node.source == KnowledgeSource.HEARSAY and filt.npc_id is not None:
+        recipients = _hearsay_recipients(graph, node.uuid)
+        return not recipients or str(filt.npc_id) in recipients
+    return True
 
 
 def _memory_score(memory: KnowledgeNode, now: float) -> float:
     """Convex blend of salience and recency, both in ``[0, 1]``."""
-    recency = recency_factor(memory.timestamp, now)
-    return _SALIENCE_WEIGHT * memory.salience + _RECENCY_WEIGHT * recency
+    return _SALIENCE_WEIGHT * memory.salience + _RECENCY_WEIGHT * recency_factor(memory.timestamp, now)
 
 
 def _rank_by_score(memories: list[KnowledgeNode]) -> list[KnowledgeNode]:
-    """Sort *memories* in place by the salience+recency blend, newest-impactful first."""
-    now = _now_reference(memories)
-    memories.sort(key=lambda memory: _memory_score(memory, now), reverse=True)
-    return memories
+    """Sort by the salience+recency blend, best first.
+
+    "Now" is the freshest timestamp in the pool, since the engine has no game clock.
+    """
+    now = max((memory.timestamp for memory in memories if memory.timestamp is not None), default=0.0)
+    return sorted(memories, key=lambda memory: _memory_score(memory, now), reverse=True)
 
 
 class KnowledgeQueryEngine:
@@ -149,25 +104,18 @@ class KnowledgeQueryEngine:
         self._graph = graph
 
     def query(self, filt: KnowledgeFilter) -> list[KnowledgeNode]:
-        """Return all knowledge nodes matching ``filt``."""
-        graph = self._graph
-        matching_nodes = [node for node in graph.all_nodes() if _node_matches(graph, node, filt)]
+        """Return all knowledge nodes matching ``filt``, then the NPC's remaining personal memories."""
+        matching = [node for node in self._graph.all_nodes() if _node_matches(self._graph, node, filt)]
         if filt.npc_id:
-            append_personal_memories(self._graph, filt.npc_id, matching_nodes)
-
-        return matching_nodes
+            matching_ids = {node.uuid for node in matching}
+            memories = self._graph.personal_memories_for(filt.npc_id)
+            matching.extend(memory for memory in memories if memory.uuid not in matching_ids)
+        return matching
 
     def build_npc_filter(self, npc: Character) -> KnowledgeFilter:
         """Build a KnowledgeFilter from an NPC's education, knowledge scope and location."""
-        scope_map = {
-            "local": KnowledgeScope.LOCAL,
-            "city": KnowledgeScope.CITY,
-            "region": KnowledgeScope.REGION,
-            "country": KnowledgeScope.COUNTRY,
-            "world": KnowledgeScope.WORLD,
-        }
         return KnowledgeFilter(
-            max_scope=scope_map.get(npc.knowledge_scope, KnowledgeScope.LOCAL),
+            max_scope=_SCOPE_BY_NAME.get(npc.knowledge_scope, KnowledgeScope.LOCAL),
             max_education_required=npc.get_attribute("education", 3),
             location_id=npc.location_id,
             npc_id=npc.uuid,
@@ -175,12 +123,11 @@ class KnowledgeQueryEngine:
 
     def get_context_for_npc(self, npc: Character) -> str:
         """Return the knowledge block injected into this NPC's Actor system prompt."""
-        npc_filter = self.build_npc_filter(npc)
-        nodes = self.query(npc_filter)
+        nodes = self.query(self.build_npc_filter(npc))
         if not nodes:
             return "You don't have any specific knowledge about this topic."
 
-        nodes.sort(key=lambda node: _SOURCE_PRIORITY.get(node.source, _DEFAULT_SORT_PRIORITY))
+        nodes.sort(key=lambda node: _SOURCE_PRIORITY[node.source])
         lines = [f"- {_SOURCE_PREFIXES.get(node.source, '')}{node.text}" for node in nodes]
         return "\n".join(lines)
 
@@ -188,31 +135,20 @@ class KnowledgeQueryEngine:
         """Return the NPC's PERSONAL_EXPERIENCE memories ranked by salience+recency (``limit=None`` = all)."""
         return _rank_by_score(self._graph.personal_memories_for(npc_id))[:limit]
 
-    def get_memories_about_subject(
-        self,
-        holder_id: UUID,
-        subject_id: UUID,
-        limit: int | None = None,
-    ) -> list[KnowledgeNode]:
-        """Return *holder_id*'s ranked personal memories about *subject_id* (``limit=None`` = all)."""
-        matched = [memory for memory in self._graph.personal_memories_for(holder_id) if memory.subject_id == subject_id]
-        return _rank_by_score(matched)[:limit]
+    def get_memories_about_subject(self, holder_id: UUID, subject_id: UUID) -> list[KnowledgeNode]:
+        """Return *holder_id*'s personal memories about *subject_id*, ranked."""
+        memories = self._graph.personal_memories_for(holder_id)
+        return _rank_by_score([memory for memory in memories if memory.subject_id == subject_id])
 
-    def get_memories_about_concept(
-        self,
-        holder_id: UUID,
-        concept_tag: str,
-        fuzzy_threshold: float = _CONCEPT_FUZZY_DEFAULT,
-        limit: int | None = None,
-    ) -> list[KnowledgeNode]:
-        """Return *holder_id*'s ranked personal memories with a tag fuzzily matching *concept_tag*.
+    def get_memories_about_concept(self, holder_id: UUID, concept_tag: str) -> list[KnowledgeNode]:
+        """Return *holder_id*'s personal memories with a tag similar to *concept_tag*, ranked.
 
-        Concepts have no canonical UUID, so this is the tag-keyed counterpart to
-        :meth:`get_memories_about_subject`.
+        Concepts have no canonical UUID, hence the fuzzy tag match.
         """
+        concept = concept_tag.casefold()
         matched = [
             memory
             for memory in self._graph.personal_memories_for(holder_id)
-            if concept_tag_matches(memory.tags, concept_tag, fuzzy_threshold)
+            if any(SequenceMatcher(a=tag.casefold(), b=concept).ratio() >= _CONCEPT_SIMILARITY for tag in memory.tags)
         ]
-        return _rank_by_score(matched)[:limit]
+        return _rank_by_score(matched)

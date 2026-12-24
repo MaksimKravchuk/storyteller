@@ -1,4 +1,4 @@
-"""Tests for ``db.repo_loader.StateLoader`` against a real Postgres."""
+"""Tests for ``db.repo_loader`` against a real Postgres."""
 
 from __future__ import annotations
 

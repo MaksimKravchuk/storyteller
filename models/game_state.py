@@ -15,20 +15,15 @@ from models.setting import Setting
 from models.visible_entity import VisibleEntity
 from models.world_state import WorldState
 
-INITIAL_GAME_CLOCK: float = float(0)
-
-
-_DAWN_HOUR = 6
-_NOON_HOUR = 12
-_EVENING_HOUR = 18
+INITIAL_GAME_CLOCK: float = 0.0
 
 
 def _time_of_day_label(hour_of_day: float) -> str:
-    if hour_of_day < _DAWN_HOUR:
+    if hour_of_day < 6:
         return "night"
-    if hour_of_day < _NOON_HOUR:
+    if hour_of_day < 12:
         return "morning"
-    if hour_of_day < _EVENING_HOUR:
+    if hour_of_day < 18:
         return "afternoon"
     return "evening"
 
@@ -36,12 +31,9 @@ def _time_of_day_label(hour_of_day: float) -> str:
 class PlayerState(StorytellerBase):
     """Mutable state for the player character.
 
-    ``known_npcs`` carries the UUIDs of NPCs the player has been procedurally
-    introduced to; the Narrator uses it to gate names vs. descriptors.
-    ``player_event_log`` is a capped running log of notable turn outcomes
-    (new NPC, completed event, object interaction) surfaced in the Character
-    sidebar. ``learned_facts`` holds UUIDs of KnowledgeNodes the player has
-    personally witnessed or been told.
+    ``known_npcs`` are the NPCs the player has been introduced to; it gates names vs. descriptors.
+    ``player_event_log`` is a capped log of notable turn outcomes for the Character sidebar.
+    ``learned_facts`` are the KnowledgeNodes the player has witnessed or been told.
     """
 
     name: str = "Player"
@@ -56,15 +48,9 @@ class PlayerState(StorytellerBase):
 
 
 class GameState(StorytellerBase):
-    """Central mutable state for an active game session.
+    """Central mutable state for an active game session, shared by reference with every agent."""
 
-    Every agent receives a reference to the same ``GameState`` so they
-    can read (and, where appropriate, update) the world.
-    ``arbitrary_types_allowed`` is required because :class:`KnowledgeGraph`
-    is a NetworkX-backed object with no pydantic schema.
-    """
-
-    model_config = ConfigDict(arbitrary_types_allowed=True)
+    model_config = ConfigDict(arbitrary_types_allowed=True)  # KnowledgeGraph has no pydantic schema
 
     setting: Setting
     knowledge_graph: KnowledgeGraph
@@ -86,14 +72,5 @@ class GameState(StorytellerBase):
 
     def advance_clock(self, hours: float) -> None:
         """Advance the game clock and update the time-of-day label."""
-        _store_clock(self, self.game_clock + hours)
-
-
-def _store_clock(state: GameState, new_clock: float) -> None:
-    """Write the new clock and derived time-of-day label onto ``state``.
-
-    Lives outside the class so the ``self.game_clock`` / ``self.game_time``
-    assignments do not shadow the pydantic class-level defaults (WPS601).
-    """
-    state.game_clock = new_clock
-    state.game_time = _time_of_day_label(new_clock % 24)
+        self.game_clock += hours
+        self.game_time = _time_of_day_label(self.game_clock % 24)

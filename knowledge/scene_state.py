@@ -9,12 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from knowledge.node import (
-    CanonSource,
-    KnowledgeNode,
-    KnowledgeScope,
-    KnowledgeSource,
-)
+from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models.game_state import INITIAL_GAME_CLOCK
 
 if TYPE_CHECKING:

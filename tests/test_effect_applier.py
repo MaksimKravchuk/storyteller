@@ -7,30 +7,16 @@ from typing import Any
 import allure
 import pytest
 
-from knowledge import graph as graph_mod
-from knowledge import node as node_mod
-from models import game_state as game_state_mod
-from models import location as location_mod
-from models import npc_card as npc_card_mod
-from models import scene as scene_mod
-from tests import _factories as _factories_mod
-from tests import _uuid_helpers as _uuid_helpers_mod
-from timeline import effect_applier as effect_applier_mod
-from timeline import event as event_mod
-
-KnowledgeGraph = graph_mod.KnowledgeGraph
-CanonSource = node_mod.CanonSource
-KnowledgeScope = node_mod.KnowledgeScope
-KnowledgeSource = node_mod.KnowledgeSource
-GameState = game_state_mod.GameState
-Location = location_mod.Location
-NPCCard = npc_card_mod.NPCCard
-Scene = scene_mod.Scene
-SceneNPC = scene_mod.SceneNPC
-make_game_state = _factories_mod.make_game_state
-make_uuid = _uuid_helpers_mod.make_uuid
-EffectApplier = effect_applier_mod.EffectApplier
-EventEffect = event_mod.EventEffect
+from knowledge.graph import KnowledgeGraph
+from knowledge.node import CanonSource, KnowledgeScope, KnowledgeSource
+from models.game_state import GameState
+from models.location import Location
+from models.npc_card import NPCCard
+from models.scene import Scene, SceneNPC
+from tests._factories import make_game_state
+from tests._uuid_helpers import make_uuid
+from timeline.effect_applier import EffectApplier
+from timeline.event import EventEffect
 
 pytestmark = [allure.epic("Game Timeline"), allure.feature("Effect application")]
 

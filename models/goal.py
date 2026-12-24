@@ -1,15 +1,7 @@
 """An NPC's autonomous goal — life-tier or tactical-tier.
 
-NPCs carry up to two goals: a long-lived ``life_goal`` driven by
-biography or world events (vengeance, ambition) and an ephemeral
-``tactical_goal`` reacting to immediate stimuli (defend, eat, errand).
-Both are :class:`Goal` instances differing only in :class:`GoalScope`.
-The Actor sees the active goal in its prompt; ``cast.npc.turn`` advances
-``turns_pursued`` and ``last_attempted_action`` after each tick; goal
-completion flips both status and any matching ``WorldThread``.
-
-Shape: pydantic ``BaseModel`` with string enums so values round-trip
-through JSON for persistence.
+NPCs carry up to two goals: a long-lived ``life_goal`` driven by biography or world events and an
+ephemeral ``tactical_goal`` reacting to immediate stimuli. The Actor sees the active one in its prompt.
 """
 
 from __future__ import annotations
@@ -25,12 +17,8 @@ _PROGRESS_NOTE_LIMIT = 6
 class OffSceneOutcomeKind(StrEnum):
     """Structured kind of an off-scene background-tick outcome.
 
-    The off-scene ticker is locale-agnostic — it cannot know whether the
-    Actor will later render in English or Russian — so it records *what*
-    happened as a structured kind plus a free-text ``detail`` slot (a
-    target name or goal description). The Actor prompt layer turns the
-    pair into a localized sentence at render time, keeping the prompt
-    body single-language. See ``cast.performers.actor_config.format_offscreen_outcome``.
+    The ticker cannot know the player's language, so it records a kind plus a ``detail`` slot;
+    ``cast.performers.actor_config.format_offscreen_outcome`` renders the localized sentence.
     """
 
     PURSUE_CAUGHT_UP = "pursue_caught_up"
@@ -46,9 +34,7 @@ class OffSceneOutcomeKind(StrEnum):
 class OffSceneOutcome(BaseModel):
     """A structured, locale-agnostic record of one off-scene goal step.
 
-    ``detail`` fills the localized template's slot — a target's display
-    name (PURSUE) or the goal description (ACQUIRE). Kinds whose template
-    has no slot (REST, PURSUE_TRACKING_UNKNOWN) leave it empty.
+    ``detail`` is a target's name (PURSUE) or the goal description (ACQUIRE); other kinds leave it empty.
     """
 
     kind: OffSceneOutcomeKind
@@ -58,17 +44,15 @@ class OffSceneOutcome(BaseModel):
 class GoalScope(StrEnum):
     """Whether a goal is value-driven (life) or situation-driven (tactical).
 
-    ``LIFE`` goals persist across many scenes and are mutated only by
-    completion or by the World Chronicler. ``TACTICAL`` goals live a
-    handful of turns: a deterministic Director hook spawns them in
-    response to player actions or when an NPC encounters their
-    life-goal target, and a TTL retires them.
+    ``LIFE`` goals change only by completion or by the World Chronicler. ``TACTICAL`` goals are
+    spawned by deterministic Director hooks and retired by a TTL.
     """
 
     LIFE = "life"
     TACTICAL = "tactical"
 
 
+# The docstring is part of the JSON schema the World Chronicler and NPC Generator LLMs read.
 class GoalKind(StrEnum):
     """Coarse classification of what the NPC is trying to do.
 
@@ -107,11 +91,8 @@ class GoalKind(StrEnum):
 class GoalStatus(StrEnum):
     """Lifecycle states of an NPC goal.
 
-    ``BLOCKED`` is set when a pursuer cannot physically reach the target
-    (jail, exile). ``ABANDONED`` is set when circumstances make the goal
-    moot (target left the city, reconciled). The World Chronicler emits
-    both via ``GoalUpdate``; tactical goals also auto-ABANDON when their
-    TTL expires.
+    ``BLOCKED``: the target cannot be reached (jail, exile). ``ABANDONED``: the goal is moot
+    (reconciled, target gone) or a tactical goal's TTL expired.
     """
 
     ACTIVE = "active"
@@ -123,22 +104,11 @@ class GoalStatus(StrEnum):
 class Goal(BaseModel):
     """A standing intention the NPC pursues across turns.
 
-    ``progress_notes`` is bounded — appending more than
-    ``_PROGRESS_NOTE_LIMIT`` entries via :meth:`record_progress` drops
-    the oldest, so the prompt budget stays predictable on long sessions.
+    ``created_on_turn`` drives the TTL of tactical goals; life goals leave it ``None``
+    (``turns_pursued`` only ticks when the actor acts, so it cannot serve as an age).
 
-    ``created_on_turn`` is stamped by tactical-tier callers so a TTL
-    sweep can expire short-lived intents without conflating them with
-    ``turns_pursued`` (which only ticks when the actor takes an action).
-    Life-tier goals leave it ``None``.
-
-    ``last_outcome`` is a structured :class:`OffSceneOutcome` describing
-    the most recent off-scene step the background ticker resolved. It is
-    lighter than ``progress_notes`` and locale-agnostic — the Actor
-    prompt layer renders it as a localized sentence so an NPC re-entering
-    the scene can react to what time did while the player was away, and
-    clears it once consumed. The KILL path leaves it ``None`` so the
-    combat-vendetta prompt stays unchanged.
+    ``last_outcome`` is the latest off-scene step, shown once in the Actor prompt when the NPC
+    re-enters the scene and then cleared. KILL goals leave it ``None``.
     """
 
     scope: GoalScope = GoalScope.LIFE
@@ -153,13 +123,9 @@ class Goal(BaseModel):
     last_outcome: OffSceneOutcome | None = None
 
     def record_progress(self, note: str) -> None:
-        """Append a short retrospective, dropping the oldest note when over budget.
+        """Append a note, dropping the oldest over the limit so the prompt stays bounded.
 
-        Bumping ``turns_pursued`` is the caller's job — keeping it
-        outside this method avoids a pydantic field-rebind that the
-        WPS linter flags as class-attribute shadowing.
+        Bumping ``turns_pursued`` is the caller's job.
         """
         self.progress_notes.append(note)
-        overflow = len(self.progress_notes) - _PROGRESS_NOTE_LIMIT
-        for _ in range(max(overflow, 0)):
-            self.progress_notes.pop(0)
+        del self.progress_notes[:-_PROGRESS_NOTE_LIMIT]

@@ -4,10 +4,7 @@ from models.base_model import StorytellerBase
 
 
 class Setting(StorytellerBase):
-    """Structured historical / geographical context produced by the Data Miner.
-
-    Represents the researched backdrop of the game world.
-    """
+    """Structured historical / geographical context produced by the Data Miner."""
 
     name: str
     time_period: str

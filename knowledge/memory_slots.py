@@ -13,9 +13,9 @@ from uuid import UUID
 from loguru import logger
 
 from knowledge import charge as charge_presets
-from knowledge import node as _node
 from knowledge import salience as salience_presets
 from knowledge.graph import KnowledgeGraph
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models.game_state import INITIAL_GAME_CLOCK
 
 
@@ -54,7 +54,7 @@ class MemoryEvent:
 
     event_description: str
     witness_ids: list[UUID]
-    scope: _node.KnowledgeScope
+    scope: KnowledgeScope
     location_id: UUID | None = None
     game_time: float = INITIAL_GAME_CLOCK
     salience: float = salience_presets.DEFAULT
@@ -73,31 +73,36 @@ def write_event_memory(graph: KnowledgeGraph, event: MemoryEvent) -> MemoryEvent
     state lives on the edge.
     """
     created: list[UUID] = []
-    if event.scope != _node.KnowledgeScope.LOCAL:
-        is_fact = event.scope >= _node.KnowledgeScope.COUNTRY
-        source = _node.KnowledgeSource.FACT if is_fact else _node.KnowledgeSource.RUMOR
-        broadcast = _event_node(event, scope=event.scope, source=source)
-        created.append(graph.add_node(broadcast))
+    if event.scope != KnowledgeScope.LOCAL:
+        source = KnowledgeSource.FACT if event.scope >= KnowledgeScope.COUNTRY else KnowledgeSource.RUMOR
+        created.append(graph.add_node(_event_node(event, scope=event.scope, source=source)))
     if event.witness_ids:
-        personal_id = graph.add_node(
-            _event_node(
-                event,
-                scope=_node.KnowledgeScope.LOCAL,
-                source=_node.KnowledgeSource.PERSONAL_EXPERIENCE,
-                valence=event.valence,
-                charge_intensity=event.charge_intensity,
-                charge_category=event.charge_category,
-            ),
+        personal = _event_node(
+            event,
+            scope=KnowledgeScope.LOCAL,
+            source=KnowledgeSource.PERSONAL_EXPERIENCE,
+            valence=event.valence,
+            charge_intensity=event.charge_intensity,
+            charge_category=event.charge_category,
         )
-        _link_witnesses(graph, event.witness_ids, personal_id)
-        created.append(personal_id)
+        created.append(graph.add_node(personal))
+        for witness_id in event.witness_ids:
+            if witness_id not in graph.digraph:
+                logger.error(
+                    "WITNESSED edge for unregistered witness {} on memory {}; "
+                    "auto-creating a phantom actor node (graph pollution) — "
+                    "NPC registration is out of sync",
+                    witness_id,
+                    personal.uuid,
+                )
+            graph.add_edge(witness_id, personal.uuid, EdgeType.WITNESSED)
     return MemoryEventResult(canonical_id=created[0] if created else None, all_ids=tuple(created))
 
 
-def _event_node(event: MemoryEvent, **overrides: Any) -> _node.KnowledgeNode:
-    return _node.KnowledgeNode(
+def _event_node(event: MemoryEvent, **overrides: Any) -> KnowledgeNode:
+    return KnowledgeNode(
         text=event.event_description,
-        canon=_node.CanonSource.SESSION,
+        canon=CanonSource.SESSION,
         location_id=event.location_id,
         timestamp=event.game_time,
         salience=event.salience,
@@ -106,16 +111,3 @@ def _event_node(event: MemoryEvent, **overrides: Any) -> _node.KnowledgeNode:
         **asdict(event.slots),
         **overrides,
     )
-
-
-def _link_witnesses(graph: KnowledgeGraph, witness_ids: list[UUID], node_id: UUID) -> None:
-    for witness_id in witness_ids:
-        if witness_id not in graph.digraph:
-            logger.error(
-                "WITNESSED edge for unregistered witness {} on memory {}; "
-                "auto-creating a phantom actor node (graph pollution) — "
-                "NPC registration is out of sync",
-                witness_id,
-                node_id,
-            )
-        graph.add_edge(witness_id, node_id, _node.EdgeType.WITNESSED)

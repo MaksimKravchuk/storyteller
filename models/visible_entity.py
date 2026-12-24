@@ -1,10 +1,6 @@
 """Typed descriptor for a single player-visible entity in a scene.
 
-A ``VisibleEntity`` is the payload the post-match step uses to wrap
-entity spans in narrator prose. It carries the list of player-visible
-aliases rather than a single label — the Narrator may alternate between
-them for natural prose and the post-match wraps any of them as a hit
-for the same ``id``.
+The entity-markup post-match wraps any of the entity's ``names`` in narrator prose as a hit for ``id``.
 """
 
 from __future__ import annotations
@@ -27,7 +23,6 @@ class VisibleEntity(BaseModel):
 
     @property
     def primary_name(self) -> str:
-        """Return the first alias — used anywhere a single label is needed."""
         return self.names[0]
 
     @field_validator("names")
@@ -38,9 +33,8 @@ class VisibleEntity(BaseModel):
     @field_validator("id")
     @classmethod
     def _id_non_empty(cls, raw: str) -> str:
-        # An empty id would serialize to `data-id=""` inline spans and
-        # break chip click handlers; fail at construction instead.
-        stripped = raw.strip() if raw else ""
+        # An empty id would serialize to `data-id=""` spans and break chip click handlers.
+        stripped = raw.strip()
         if not stripped:
             raise ValueError("VisibleEntity.id must be a non-empty string")
         return stripped

@@ -15,6 +15,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db import tables as tbl
+from db._rows import fetch_first, fetch_rows
+from db.repo_sessions import SessionStore
 
 
 @dataclass(frozen=True)
@@ -44,12 +46,9 @@ class PosterStore:
         """Return ``(playbill, has_image)`` without loading image bytes, or None."""
         posters = tbl.story_posters
         has_image = posters.c.image.is_not(None).label("has_image")
-        is_session = posters.c.session_id == session_id
-        stmt = select(posters.c.playbill, has_image).where(is_session)
-        row = (await self._session.execute(stmt)).first()
-        if row is None:
-            return None
-        return dict(row.playbill), bool(row.has_image)
+        stmt = select(posters.c.playbill, has_image).where(posters.c.session_id == session_id)
+        row = await fetch_first(self._session, stmt)
+        return None if row is None else (row["playbill"], row["has_image"])
 
     async def save_image(self, session_id: str, image: PosterImage) -> bool:
         """Attach the story's one illustration; False if it already has one."""
@@ -71,7 +70,7 @@ class PosterStore:
             .select_from(posters.join(tbl.sessions, tbl.sessions.c.id == posters.c.session_id))
             .where(tbl.sessions.c.web_player_id == web_player_id, posters.c.image_created_at >= since)
         )
-        return int((await self._session.execute(stmt)).scalar() or 0)
+        return (await self._session.execute(stmt)).scalar_one()
 
     async def get_image_for_player(self, web_player_id: str, game_id: str) -> PosterImage | None:
         """Return the illustration of a player's own, non-archived story, or None."""
@@ -88,10 +87,8 @@ class PosterStore:
                 posters.c.image.is_not(None),
             )
         )
-        row = (await self._session.execute(stmt)).first()
-        if row is None:
-            return None
-        return PosterImage(image_bytes=bytes(row.image), mime=str(row.image_mime))
+        row = await fetch_first(self._session, stmt)
+        return None if row is None else PosterImage(image_bytes=row["image"], mime=row["image_mime"])
 
 
 class WebGameStore:
@@ -104,7 +101,7 @@ class WebGameStore:
     async def list(self, web_player_id: str) -> list[dict[str, Any]]:
         """Return non-archived web games for one player, newest first, with any poster playbill."""
         posters = tbl.story_posters
-        list_stmt = (
+        stmt = (
             select(
                 tbl.sessions.c.id,
                 tbl.sessions.c.title,
@@ -122,12 +119,11 @@ class WebGameStore:
             .where(tbl.sessions.c.archived_at.is_(None))
             .order_by(tbl.sessions.c.updated_at.desc(), tbl.sessions.c.id.desc())
         )
-        query_result = await self._session.execute(list_stmt)
-        return [dict(row) for row in query_result.mappings().all()]
+        return await fetch_rows(self._session, stmt)
 
     async def get_by_game(self, web_player_id: str, game_id: str) -> dict[str, Any] | None:
         """Return an owned, non-archived web session by game id, or None."""
-        lookup_stmt = (
+        stmt = (
             select(tbl.sessions)
             .join(tbl.game_states, tbl.game_states.c.session_id == tbl.sessions.c.id)
             .where(tbl.sessions.c.web_player_id == web_player_id)
@@ -135,19 +131,12 @@ class WebGameStore:
             .where(tbl.game_states.c.id == game_id)
             .limit(1)
         )
-        query_result = await self._session.execute(lookup_stmt)
-        row = query_result.mappings().first()
-        return dict(row) if row else None
+        return await fetch_first(self._session, stmt)
 
     async def archive(self, web_player_id: str, game_id: str) -> bool:
         """Soft-delete an owned web game, returning False for absent/foreign ids."""
         owned_session = await self.get_by_game(web_player_id, game_id)
         if owned_session is None:
             return False
-        archive_stmt = (
-            update(tbl.sessions)
-            .where(tbl.sessions.c.id == owned_session["id"])
-            .values(archived_at=func.clock_timestamp(), updated_at=func.clock_timestamp())
-        )
-        await self._session.execute(archive_stmt)
+        await SessionStore(self._session).archive(owned_session["id"])
         return True

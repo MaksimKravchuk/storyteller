@@ -1,10 +1,4 @@
-"""Tests for witness memories emitted when EventEffects mutate NPC state.
-
-These exercise the graph-side behaviour added by KER-10 plus the exact
-``_plan_text`` wording and ``write_event_memory`` node fields. The older
-field-level assertions in ``tests/test_effect_applier.py`` cover the
-state mutations themselves and are intentionally left untouched.
-"""
+"""Witness memories emitted when EventEffects mutate NPC state, and the nodes ``write_event_memory`` creates."""
 
 from __future__ import annotations
 
@@ -13,48 +7,21 @@ from uuid import UUID
 import allure
 import pytest
 
-from knowledge import graph as graph_mod
-from knowledge import memory_slots as memory_slots_mod
-from knowledge import node as node_mod
-from knowledge import query as query_mod
-from models import (
-    game_state as game_state_mod,
-)
-from models import (
-    location as location_mod,
-)
-from models import (
-    npc_card as npc_card_mod,
-)
-from models import (
-    setting as setting_mod,
-)
+from knowledge.graph import KnowledgeGraph
+from knowledge.memory_slots import MemoryEvent, MemorySlots, write_event_memory
+from knowledge.node import CanonSource, KnowledgeScope, KnowledgeSource
+from knowledge.query import KnowledgeQueryEngine
+from models.game_state import GameState
+from models.location import Location
+from models.npc_card import NPCCard
 from tests._factories import make_game_state
 from tests._uuid_helpers import make_uuid
-from timeline import effect_applier as _ea
-from timeline import event as _ev
-from timeline import event_manager as _em
-from timeline.effect_memory import EffectPreState, _plan_text, capture_pre_state, emit_memory
+from timeline.effect_applier import EffectApplier
+from timeline.effect_memory import EffectPreState, capture_pre_state, describe_effect, emit_memory
+from timeline.event import EventEffect, GameEvent
+from timeline.event_manager import EventManager
 
 pytestmark = [allure.epic("Game Timeline")]
-
-KnowledgeGraph = graph_mod.KnowledgeGraph
-CanonSource = node_mod.CanonSource
-KnowledgeScope = node_mod.KnowledgeScope
-MemoryEvent = memory_slots_mod.MemoryEvent
-MemorySlots = memory_slots_mod.MemorySlots
-write_event_memory = memory_slots_mod.write_event_memory
-KnowledgeSource = node_mod.KnowledgeSource
-KnowledgeQueryEngine = query_mod.KnowledgeQueryEngine
-GameState = game_state_mod.GameState
-Location = location_mod.Location
-NPCCard = npc_card_mod.NPCCard
-Setting = setting_mod.Setting
-
-EffectApplier = _ea.EffectApplier
-EventEffect = _ev.EventEffect
-GameEvent = _ev.GameEvent
-EventManager = _em.EventManager
 
 _LOC_1 = make_uuid("loc-1")
 _LOC_2 = make_uuid("loc-2")
@@ -253,17 +220,15 @@ class TestCapturePreState:
 
         pre = capture_pre_state(state, effect)
 
-        assert pre.npc_id == _TARGET
-        assert pre.npc_name == _NAME
-        assert pre.location_id == _LOC
+        assert pre == _pre()
 
-    @allure.title("capture_pre_state returns an empty pre-state when the NPC cannot be found")
-    def test_empty_when_npc_missing(self):
+    @allure.title("capture_pre_state returns None when the NPC cannot be found")
+    def test_none_when_npc_missing(self):
         pre = capture_pre_state(_bare_state(), _effect("CHANGE_STATUS", status="dead"))
-        assert pre.npc_id is None
+        assert pre is None
 
 
-# Value-level pins for ``_plan_text`` wording and the node fields written by
+# Value-level pins for ``describe_effect`` wording and the node fields written by
 # ``write_event_memory`` — both exercised above but never asserted at the
 # value level, which is where their mutants survived.
 _WITNESS = make_uuid("npc-witness")
@@ -272,8 +237,8 @@ _GAME_TIME = 5.0
 
 @allure.feature("Effect memory wording")
 @allure.story("Memory wording")
-class TestPlanTextExactWording:
-    @allure.title("_plan_text renders the exact witness sentence for each effect type")
+class TestDescribeEffectWording:
+    @allure.title("describe_effect renders the exact witness sentence for each effect type")
     @pytest.mark.parametrize(
         ("effect", "expected"),
         [
@@ -288,9 +253,9 @@ class TestPlanTextExactWording:
         ],
     )
     def test_exact_text_per_effect(self, effect: EventEffect, expected: str):
-        assert _plan_text(effect, _NAME) == expected
+        assert describe_effect(effect, _NAME)[0] == expected
 
-    @allure.title("_plan_text returns None for effect types and states that produce no memory")
+    @allure.title("describe_effect returns no text for effect types and states that produce no memory")
     @pytest.mark.parametrize(
         "effect",
         [
@@ -305,7 +270,7 @@ class TestPlanTextExactWording:
         ],
     )
     def test_returns_none_when_no_memory(self, effect: EventEffect):
-        assert _plan_text(effect, _NAME) is None
+        assert describe_effect(effect, _NAME)[0] is None
 
 
 @allure.feature("Effect memory wording")

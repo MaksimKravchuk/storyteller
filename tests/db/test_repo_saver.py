@@ -1,4 +1,4 @@
-"""Tests for ``db.repo_saver.StateSaver`` against a real Postgres."""
+"""Tests for ``db.repo_saver`` against a real Postgres."""
 
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ class TestGameReplacement:
 
 @allure.story("Replace rows")
 class TestReplaceRows:
-    @allure.title("replace_rows deletes stale children when saves shrink the collection")
+    @allure.title("save deletes stale children when saves shrink the collection")
     async def test_shrinking_locations(
         self,
         repo: GameRepository,

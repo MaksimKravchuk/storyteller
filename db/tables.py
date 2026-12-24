@@ -25,96 +25,61 @@ from defaults.entitlements import USER_PLAN_ADMIN, USER_PLAN_FRIEND_BETA
 
 metadata = MetaData()
 
-# Reusable column type: native Postgres UUID round-tripped as Python ``uuid.UUID``.
-_UUID_STR = UUID(as_uuid=True)
-
-# Column name constants
-_COL_ID = "id"
-_COL_GAME_STATE_ID = "game_state_id"
-_COL_SESSION_ID = "session_id"
-_COL_NAME = "name"
-_COL_LOCATION_ID = "location_id"
-_COL_CREATED_AT = "created_at"
-_COL_TURN_NUMBER = "turn_number"
-_COL_USER_ID = "user_id"
-_FK_GAME_STATES_ID = "game_states.id"
-_FK_SESSIONS_ID = "sessions.id"
-_ON_DELETE_CASCADE = "CASCADE"
-
-# Server-default literals
-_DEFAULT_ZERO = "0"
-_DEFAULT_JSON_ARRAY = "[]"
-_DEFAULT_JSON_OBJECT = "{}"
-
-# String column lengths
-_LEN_TINY = 16
-_LEN_SHORT = 32
-_LEN_MEDIUM = 64
-_LEN_LONG = 128
-
-# Reusable type instances
-_TINY_STR = String(_LEN_TINY)
-_SHORT_STR = String(_LEN_SHORT)
+_UUID = UUID(as_uuid=True)
+_FLOAT: Float[Any] = Float()
+_TINY_STR = String(16)
+_SHORT_STR = String(32)
 _TZ_TS = TIMESTAMP(timezone=True)
 
 
 def _uuid_pk_column(*, generated: bool = True) -> Column[Any]:
-    """Create a UUID primary key; ``generated=False`` when the domain model always supplies the id."""
+    """UUID primary key; ``generated=False`` when the domain model always supplies the id."""
     if generated:
-        return Column(_COL_ID, _UUID_STR, primary_key=True, server_default=func.gen_random_uuid())
-    return Column(_COL_ID, _UUID_STR, primary_key=True)
+        return Column("id", _UUID, primary_key=True, server_default=func.gen_random_uuid())
+    return Column("id", _UUID, primary_key=True)
 
 
 def _fk_cascade(target: str, column_name: str, **kwargs: Any) -> Column[Any]:
-    """Create a UUID column referencing ``target`` with CASCADE delete."""
-    return Column(column_name, _UUID_STR, ForeignKey(target, ondelete=_ON_DELETE_CASCADE), **kwargs)
+    return Column(column_name, _UUID, ForeignKey(target, ondelete="CASCADE"), **kwargs)
 
 
 def _fk_game_state_col(**kwargs: Any) -> Column[Any]:
-    """Create the non-null ``game_state_id`` column referencing game_states.id."""
-    return _fk_cascade(_FK_GAME_STATES_ID, _COL_GAME_STATE_ID, nullable=False, **kwargs)
+    return _fk_cascade("game_states.id", "game_state_id", nullable=False, **kwargs)
 
 
 def _fk_session_col(**kwargs: Any) -> Column[Any]:
-    """Create the ``session_id`` column referencing sessions.id."""
-    return _fk_cascade(_FK_SESSIONS_ID, _COL_SESSION_ID, **kwargs)
+    return _fk_cascade("sessions.id", "session_id", **kwargs)
 
 
-def _now_ts_col(name: str = _COL_CREATED_AT) -> Column[Any]:
-    """Create a non-null timezone-aware timestamp column defaulting to ``now()``."""
+def _now_ts_col(name: str = "created_at") -> Column[Any]:
     return Column(name, _TZ_TS, nullable=False, server_default=func.now())
 
 
 def _json_array_col(name: str) -> Column[Any]:
-    """Create a non-null JSONB column defaulting to ``[]``."""
-    return Column(name, JSONB, nullable=False, server_default=_DEFAULT_JSON_ARRAY)
+    return Column(name, JSONB, nullable=False, server_default="[]")
 
 
 def _json_object_col(name: str) -> Column[Any]:
-    """Create a non-null JSONB column defaulting to ``{}``."""
-    return Column(name, JSONB, nullable=False, server_default=_DEFAULT_JSON_OBJECT)
+    return Column(name, JSONB, nullable=False, server_default="{}")
 
 
 def _text_col(name: str, default: str = "") -> Column[Any]:
-    """Create a non-null Text column with a server default (empty string by default)."""
     return Column(name, Text, nullable=False, server_default=default)
 
 
 def _nullable_text_col(name: str) -> Column[Any]:
-    """Create a nullable Text column."""
     return Column(name, Text, nullable=True)
 
 
 def _int_zero_col(name: str) -> Column[Any]:
-    """Create a non-null Integer column defaulting to 0."""
-    return Column(name, Integer, nullable=False, server_default=_DEFAULT_ZERO)
+    return Column(name, Integer, nullable=False, server_default="0")
 
 
 accounts = Table(
     "accounts",
     metadata,
     _uuid_pk_column(),
-    Column("supabase_user_id", String(_LEN_LONG), nullable=False),
+    Column("supabase_user_id", String(128), nullable=False),
     Column("email", Text, nullable=False),
     Column("plan", _SHORT_STR, nullable=False, server_default="friend_beta"),
     Column("is_admin", Boolean, nullable=False, server_default="false"),
@@ -134,7 +99,7 @@ beta_invites = Table(
     _uuid_pk_column(),
     Column("email", Text, nullable=False),
     Column("status", _SHORT_STR, nullable=False, server_default="invited"),
-    Column("invited_by", _UUID_STR, nullable=True),
+    Column("invited_by", _UUID, nullable=True),
     Column("invited_at", _TZ_TS, nullable=False, server_default=func.now()),
     Column("accepted_at", _TZ_TS, nullable=True),
     _now_ts_col(),
@@ -145,7 +110,7 @@ sessions = Table(
     "sessions",
     metadata,
     _uuid_pk_column(),
-    Column("web_player_id", _UUID_STR, nullable=True),
+    Column("web_player_id", _UUID, nullable=True),
     Column("state", _SHORT_STR, nullable=False, server_default="idle"),
     Column("language", _SHORT_STR, nullable=False, server_default="English"),
     _nullable_text_col("title"),
@@ -163,7 +128,7 @@ game_states = Table(
     _int_zero_col("turn_count"),
     _int_zero_col("round_number"),
     _int_zero_col("scene_number"),
-    Column("game_clock", Float, nullable=False, server_default="0.0"),
+    Column("game_clock", _FLOAT, nullable=False, server_default="0.0"),
     Column("game_time", _TINY_STR, nullable=False, server_default="morning"),
     _json_array_col("conversation_log"),
     _json_array_col("scene_conversation_log"),
@@ -178,7 +143,7 @@ settings = Table(
     metadata,
     _uuid_pk_column(),
     _fk_game_state_col(unique=True),
-    Column(_COL_NAME, Text, nullable=False),
+    Column("name", Text, nullable=False),
     Column("time_period", Text, nullable=False),
     Column("region", Text, nullable=False),
     Column("summary", Text, nullable=False),
@@ -195,8 +160,8 @@ players = Table(
     metadata,
     _uuid_pk_column(),
     _fk_game_state_col(unique=True),
-    Column(_COL_NAME, String(_LEN_LONG), nullable=False, server_default="Player"),
-    _nullable_text_col(_COL_LOCATION_ID),
+    Column("name", String(128), nullable=False, server_default="Player"),
+    _nullable_text_col("location_id"),
     _json_array_col("inventory"),
     _text_col("appearance"),
     _text_col("physical_status", "healthy"),
@@ -210,7 +175,7 @@ locations = Table(
     metadata,
     _uuid_pk_column(generated=False),
     _fk_game_state_col(),
-    Column(_COL_NAME, Text, nullable=False),
+    Column("name", Text, nullable=False),
     _text_col("description"),
     _nullable_text_col("parent_location_id"),
     Column("location_type", _SHORT_STR, nullable=False, server_default="generic"),
@@ -219,7 +184,7 @@ locations = Table(
     _json_array_col("npcs_present"),
     _json_array_col("points_of_interest"),
     _json_object_col("object_states"),
-    Index("idx_locations_game_state", _COL_GAME_STATE_ID),
+    Index("idx_locations_game_state", "game_state_id"),
 )
 
 npcs = Table(
@@ -227,7 +192,7 @@ npcs = Table(
     metadata,
     _uuid_pk_column(generated=False),
     _fk_game_state_col(),
-    Column(_COL_NAME, Text, nullable=False),
+    Column("name", Text, nullable=False),
     _text_col("biography"),
     _text_col("appearance"),
     _text_col("short_descriptor"),
@@ -237,7 +202,7 @@ npcs = Table(
     _text_col("knowledge_scope", "local"),
     _json_object_col("attributes"),
     _json_array_col("inventory"),
-    _nullable_text_col(_COL_LOCATION_ID),
+    _nullable_text_col("location_id"),
     _json_object_col("relationships"),
     _json_array_col("conversation_history"),
     _text_col("current_mood", "neutral"),
@@ -247,7 +212,7 @@ npcs = Table(
     _json_object_col("values_vector"),
     Column("life_goal", JSONB, nullable=True),
     Column("tactical_goal", JSONB, nullable=True),
-    Index("idx_npcs_game_state", _COL_GAME_STATE_ID),
+    Index("idx_npcs_game_state", "game_state_id"),
 )
 
 scenes = Table(
@@ -257,14 +222,14 @@ scenes = Table(
     _fk_game_state_col(),
     Column("is_current", Boolean, nullable=False, server_default="false"),
     _int_zero_col("scene_number"),
-    Column(_COL_LOCATION_ID, Text, nullable=False),
+    Column("location_id", Text, nullable=False),
     _text_col("description"),
     _json_array_col("npcs_present"),
     _json_array_col("points_of_interest"),
     _text_col("ambient_description"),
     _text_col("time_of_day", "day"),
     _text_col("narrated_text"),
-    Index("idx_scenes_game_state", _COL_GAME_STATE_ID),
+    Index("idx_scenes_game_state", "game_state_id"),
 )
 
 knowledge_nodes = Table(
@@ -278,33 +243,33 @@ knowledge_nodes = Table(
     Column("canon", _TINY_STR, nullable=False, server_default="historical"),
     _int_zero_col("required_education"),
     _json_array_col("tags"),
-    _nullable_text_col(_COL_LOCATION_ID),
-    Column("timestamp", Float, nullable=True),
-    Column("salience", Float, nullable=False, server_default="0.5"),
-    Column("valence", Float, nullable=False, server_default="0.0"),
-    Column("charge_intensity", Float, nullable=False, server_default="0.0"),
+    _nullable_text_col("location_id"),
+    Column("timestamp", _FLOAT, nullable=True),
+    Column("salience", _FLOAT, nullable=False, server_default="0.5"),
+    Column("valence", _FLOAT, nullable=False, server_default="0.0"),
+    Column("charge_intensity", _FLOAT, nullable=False, server_default="0.0"),
     _text_col("charge_category"),
     _nullable_text_col("subject"),
     _nullable_text_col("object"),
     _nullable_text_col("action"),
     _nullable_text_col("outcome"),
     _nullable_text_col("subject_id"),
-    Index("idx_kn_game_state", _COL_GAME_STATE_ID),
-    Index("idx_kn_scope", _COL_GAME_STATE_ID, "scope"),
+    Index("idx_kn_game_state", "game_state_id"),
+    Index("idx_kn_scope", "game_state_id", "scope"),
     Index("idx_kn_tags", "tags", postgresql_using="gin"),
 )
 
 knowledge_edges = Table(
     "knowledge_edges",
     metadata,
-    Column(_COL_ID, Integer, primary_key=True, autoincrement=True),
+    Column("id", Integer, primary_key=True, autoincrement=True),
     _fk_game_state_col(),
-    Column("from_node_id", _UUID_STR, nullable=False),
-    Column("to_node_id", _UUID_STR, nullable=False),
+    Column("from_node_id", _UUID, nullable=False),
+    Column("to_node_id", _UUID, nullable=False),
     Column("edge_type", _SHORT_STR, nullable=False, server_default="related_to"),
     _json_object_col("metadata_"),
-    Index("idx_ke_from", _COL_GAME_STATE_ID, "from_node_id"),
-    Index("idx_ke_to", _COL_GAME_STATE_ID, "to_node_id"),
+    Index("idx_ke_from", "game_state_id", "from_node_id"),
+    Index("idx_ke_to", "game_state_id", "to_node_id"),
 )
 
 ai_call_logs = Table(
@@ -312,11 +277,11 @@ ai_call_logs = Table(
     metadata,
     _uuid_pk_column(),
     _fk_session_col(nullable=False),
-    Column(_COL_TURN_NUMBER, Integer, nullable=True),
-    _nullable_text_col(_COL_USER_ID),
-    Column(_COL_GAME_STATE_ID, _UUID_STR, nullable=True),
-    Column("agent_name", String(_LEN_MEDIUM), nullable=False),
-    Column("model", String(_LEN_LONG), nullable=False),
+    Column("turn_number", Integer, nullable=True),
+    _nullable_text_col("user_id"),
+    Column("game_state_id", _UUID, nullable=True),
+    Column("agent_name", String(64), nullable=False),
+    Column("model", String(128), nullable=False),
     Column("system_prompt", Text, nullable=False),
     Column("messages", JSONB, nullable=False),
     Column("response_content", Text, nullable=False),
@@ -324,14 +289,14 @@ ai_call_logs = Table(
     Column("completion_tokens", Integer, nullable=True),
     Column("duration_ms", Integer, nullable=True),
     Column("call_sequence", Integer, nullable=True),
-    Column("parent_agent", String(_LEN_MEDIUM), nullable=True),
+    Column("parent_agent", String(64), nullable=True),
     _now_ts_col(),
-    Index("idx_ai_calls_session", _COL_SESSION_ID),
-    Index("idx_ai_calls_session_turn", _COL_SESSION_ID, _COL_TURN_NUMBER),
-    Index("idx_ai_calls_created", _COL_CREATED_AT),
-    Index("idx_ai_calls_user_created", _COL_USER_ID, _COL_CREATED_AT),
-    Index("idx_ai_calls_model_created", "model", _COL_CREATED_AT),
-    Index("idx_ai_calls_game_state", _COL_GAME_STATE_ID),
+    Index("idx_ai_calls_session", "session_id"),
+    Index("idx_ai_calls_session_turn", "session_id", "turn_number"),
+    Index("idx_ai_calls_created", "created_at"),
+    Index("idx_ai_calls_user_created", "user_id", "created_at"),
+    Index("idx_ai_calls_model_created", "model", "created_at"),
+    Index("idx_ai_calls_game_state", "game_state_id"),
 )
 
 turn_events = Table(
@@ -339,16 +304,16 @@ turn_events = Table(
     metadata,
     _uuid_pk_column(),
     _fk_session_col(nullable=False),
-    Column(_COL_TURN_NUMBER, Integer, nullable=True),
+    Column("turn_number", Integer, nullable=True),
     Column("scene_number", Integer, nullable=True),
     Column("event_type", _SHORT_STR, nullable=False),
-    Column("agent_name", String(_LEN_MEDIUM), nullable=True),
-    Column("npc_id", _UUID_STR, nullable=True),
+    Column("agent_name", String(64), nullable=True),
+    Column("npc_id", _UUID, nullable=True),
     Column("payload", JSONB, nullable=False),
     Column("sequence", Integer, nullable=True),
     _now_ts_col(),
-    Index("idx_turn_events_session_turn", _COL_SESSION_ID, _COL_TURN_NUMBER),
-    Index("idx_turn_events_session_npc", _COL_SESSION_ID, "npc_id"),
+    Index("idx_turn_events_session_turn", "session_id", "turn_number"),
+    Index("idx_turn_events_session_npc", "session_id", "npc_id"),
     Index("idx_turn_events_type", "event_type"),
 )
 
@@ -357,17 +322,17 @@ game_events = Table(
     metadata,
     _uuid_pk_column(generated=False),
     _fk_game_state_col(),
-    Column(_COL_NAME, Text, nullable=False),
-    Column("scheduled_at", Float, nullable=False),
-    Column("duration", Float, nullable=False),
-    Column("completes_at", Float, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("scheduled_at", _FLOAT, nullable=False),
+    Column("duration", _FLOAT, nullable=False),
+    Column("completes_at", _FLOAT, nullable=False),
     Column("status", _TINY_STR, nullable=False, server_default="pending"),
     _nullable_text_col("owner_id"),
-    _nullable_text_col(_COL_LOCATION_ID),
+    _nullable_text_col("location_id"),
     Column("scope", _TINY_STR, nullable=False, server_default="local"),
     _json_array_col("effects"),
     _text_col("on_complete_description"),
-    Index("idx_events_game_state", _COL_GAME_STATE_ID),
+    Index("idx_events_game_state", "game_state_id"),
 )
 
 # Key-value store for operator-mutable runtime settings (model overrides, etc.).
@@ -385,16 +350,16 @@ beta_feedback = Table(
     "beta_feedback",
     metadata,
     _uuid_pk_column(),
-    Column(_COL_USER_ID, _UUID_STR, nullable=False),
+    Column("user_id", _UUID, nullable=False),
     _nullable_text_col("user_email"),
-    _fk_cascade(_FK_GAME_STATES_ID, "game_id", nullable=False),
-    Column(_COL_TURN_NUMBER, Integer, nullable=True),
+    _fk_cascade("game_states.id", "game_id", nullable=False),
+    Column("turn_number", Integer, nullable=True),
     Column("category", _SHORT_STR, nullable=False),
     Column("message", Text, nullable=False),
     _now_ts_col(),
-    Index("idx_beta_feedback_created", _COL_CREATED_AT),
+    Index("idx_beta_feedback_created", "created_at"),
     Index("idx_beta_feedback_game", "game_id"),
-    Index("idx_beta_feedback_user_created", _COL_USER_ID, _COL_CREATED_AT),
+    Index("idx_beta_feedback_user_created", "user_id", "created_at"),
 )
 
 

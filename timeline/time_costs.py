@@ -6,10 +6,10 @@ override them when context demands it (e.g. long-distance travel).
 
 from __future__ import annotations
 
-import types
+from types import MappingProxyType
 
 # Base time costs in hours, keyed by action type (uppercase)
-BASE_ACTION_COSTS: types.MappingProxyType[str, float] = types.MappingProxyType(
+BASE_ACTION_COSTS: MappingProxyType[str, float] = MappingProxyType(
     {
         "TALK": 0.05,  # ~3 minutes — a quick exchange
         "EXPLORE": 0.5,  # 30 minutes
@@ -23,10 +23,7 @@ BASE_ACTION_COSTS: types.MappingProxyType[str, float] = types.MappingProxyType(
 )
 
 
-def resolve_time_cost(
-    action_type: str,
-    llm_override: float | None = None,
-) -> float:
+def resolve_time_cost(action_type: str, llm_override: float | None = None) -> float:
     """Return the LLM's positive override, else the base cost for the action type."""
     if llm_override is not None and llm_override > 0:
         return llm_override
