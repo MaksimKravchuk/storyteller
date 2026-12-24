@@ -90,15 +90,78 @@ class TestStreamingPreview:
         expected = [to_html(text).removeprefix("<p>").removesuffix("</p>") for text in _COMPLETE]
         assert _streaming_html(list(_COMPLETE)) == expected
 
+    @allure.title("Continuing a story mid-turn keeps the live reply and never opens a stale snapshot")
+    def test_continue_pending_turn(self) -> None:
+        source = re.findall(r"async function (?:submitTurn|runTurn|continueStory)\([\s\S]*?\n  }\n", _app_js())
+        script = """
+          const assert = require("node:assert/strict");
+          const drafts = new Map(), pendingTurns = new Map(), reads = [], replies = [];
+          const els = {log: {}, actionInput: {}};
+          let currentGameId = "a", requestedStory = null, pending = false;
+          let screen = "play", prevWorld = null, finish;
+          const setScreen = name => { screen = name; requestedStory = null };
+          const turnPending = () => pending, setTurnPending = on => { pending = on };
+          const releaseComposer = () => setTurnPending(false);
+          const showPending = () => ({remove() {}});
+          const renderSnapshot = data => { currentGameId = data.id; pending = false; setScreen("play") };
+          const renderCharacter = () => {}, renderWorld = () => {}, setOfflineNotice = () => {};
+          const setStatus = () => {}, selectPane = () => {}, hide = () => {}, scrollToTurn = () => {};
+          const appendTurnHTML = (role, text) => { replies.push(text); return {classList: {add() {}}} };
+          const apiFetch = async (url, opts) => {
+            if (opts) return {ok:true};
+            reads.push(url);
+            return {ok:true, json:async () => ({id:url.split("/").pop()})};
+          };
+          const readTurnStream = () => new Promise(resolve => {finish = resolve});
+          const timeout = setTimeout(() => assert.fail("continuation stalled"), 3000);
+          (async () => {
+            const first = submitTurn({gesture:{}});
+            setScreen("library");
+            await continueStory("a");
+            assert.deepEqual(reads, [], "the pre-turn snapshot would replace the live passage");
+            assert.equal(screen, "play");
+            assert(pending);
+            finish({narration_html:"Ticket issued"});
+            await first;
+            assert.deepEqual(replies, ["Ticket issued"]);
+            assert(!pending);
+
+            const second = submitTurn({gesture:{}});
+            setScreen("library");
+            await continueStory("b");
+            assert.equal(currentGameId, "b");
+            setScreen("library");
+            const back = continueStory("a");
+            assert.deepEqual(reads, ["/api/games/b"]);
+            finish({narration_html:"Saved while away"});
+            await Promise.all([second, back]);
+            assert.deepEqual(reads, ["/api/games/b", "/api/games/a"]);
+            assert.equal(currentGameId, "a");
+            assert.deepEqual(replies, ["Ticket issued"]);
+
+            const third = submitTurn({gesture:{}});
+            setScreen("library");
+            await continueStory("b");
+            setScreen("library");
+            const superseded = continueStory("a");
+            await continueStory("c");
+            finish({narration_html:"Another late reply"});
+            await Promise.all([third, superseded]);
+            assert.equal(currentGameId, "c");
+            assert.equal(reads.at(-1), "/api/games/c");
+            assert.equal(pendingTurns.size, 0);
+          })().catch(err => {console.error(err); process.exitCode = 1}).finally(() => clearTimeout(timeout));
+        """
+        subprocess.run(["node", "-e", "\n".join(source) + script], check=True, timeout=10)
+
     @allure.title("A rejected turn retracts its echo and restores only the originating story's draft")
     def test_failed_turn_recovers_draft(self) -> None:
-        source = re.search(r"async function submitTurn[\s\S]*?\n  }\n", _app_js())
-        assert source is not None
+        source = re.findall(r"async function (?:submitTurn|runTurn)\([\s\S]*?\n  }\n", _app_js())
         # Drive the actual request handler at its fetch boundary with a small DOM stand-in.
         script = """
           const assert = require("node:assert/strict");
-          const drafts = new Map(), els = {actionInput: {value: ""}};
-          let currentGameId = "a", activeTurn = null, echo, reject;
+          const drafts = new Map(), pendingTurns = new Map(), els = {actionInput: {value: ""}};
+          let currentGameId = "a", echo, reject;
           const turnPending = () => false, isNetworkError = () => false;
           const setTurnPending = () => {}, releaseComposer = () => {}, selectPane = () => {};
           const hide = () => {}, setStatus = () => {}, scrollToTurn = () => {}, autosizeComposer = () => {};
@@ -126,7 +189,7 @@ class TestStreamingPreview:
             assert.equal(drafts.get("a"), "look");
           })().catch(err => {console.error(err); process.exitCode = 1});
         """
-        subprocess.run(["node", "-e", source.group(0) + script], check=True)
+        subprocess.run(["node", "-e", "\n".join(source) + script], check=True, timeout=10)
 
     @allure.title("No prefix of a streamed passage shows a half-typed marker outside code spans")
     def test_prefixes_hide_unpaired_markers(self) -> None:

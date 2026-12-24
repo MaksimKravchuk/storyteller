@@ -96,7 +96,8 @@
   let currentGameId = null;
   // Keep unsent text in this tab only, scoped to the story that owns it.
   const drafts = new Map();
-  let activeTurn = null;
+  const pendingTurns = new Map();
+  let requestedStory = null;
   let supabaseClient = null;
   let authRequired = false;
   // A password-reset email link lands here with type=recovery in the hash
@@ -172,6 +173,7 @@
   // Panels and top-bar buttons follow the screen, so there is always a way
   // back to the library and never two "New game" buttons on screen at once.
   function setScreen(name) {
+    requestedStory = null;
     document.body.dataset.screen = name;
     if (name !== "play") delete document.body.dataset.daypart;
     els.storiesPanel.hidden = name !== "library";
@@ -482,7 +484,6 @@
 
   function renderSnapshot(snapshot) {
     currentGameId = snapshot.game_id;
-    activeTurn = null;
     setTurnPending(false);
     setStatus(els.actionStatus, "");
     els.actionInput.value = drafts.get(currentGameId) || "";
@@ -945,6 +946,8 @@
   async function onLogout() {
     if (!supabaseClient) return;
     await supabaseClient.auth.signOut();
+    requestedStory = null;
+    currentGameId = null;
     drafts.clear();
     setSignedIn(false);
     setStatus(els.authStatus, "Logged out.", "info");
@@ -1160,6 +1163,16 @@
   async function submitTurn(body, optimisticEcho) {
     if (!currentGameId || turnPending()) return;
     const gameId = currentGameId;
+    const turn = runTurn(gameId, body, optimisticEcho);
+    pendingTurns.set(gameId, turn);
+    try {
+      await turn;
+    } finally {
+      pendingTurns.delete(gameId);
+    }
+  }
+
+  async function runTurn(gameId, body, optimisticEcho) {
     // A submitted line must not show up as an unsent draft if a player switches
     // stories before the response arrives. Gestures leave typed text alone.
     const submitted = optimisticEcho ? drafts.get(gameId) || optimisticEcho : null;
@@ -1168,8 +1181,7 @@
     selectPane("story");
     let cue = optimisticEcho ? appendTurnHTML("player", escapeHTML(optimisticEcho)) : null;
     const pending = showPending();
-    activeTurn = pending;
-    const isCurrent = () => currentGameId === gameId && activeTurn === pending;
+    const isCurrent = () => currentGameId === gameId;
     hide(els.actionHint);
     // The live passage previews streamed prose until the final HTML replaces it.
     let streamed = "";
@@ -1242,10 +1254,7 @@
         ? "Connection lost. Check the story before sending again."
         : "Error: " + err.message);
     } finally {
-      if (isCurrent()) {
-        activeTurn = null;
-        releaseComposer();
-      }
+      if (isCurrent()) releaseComposer();
     }
   }
 
@@ -1325,15 +1334,33 @@
   }
 
   async function continueStory(gameId) {
-    setStatus(els.storiesStatus, "Loading story...", "info");
+    // The library only hides the play pane. Keep its stream and composer lock
+    // intact when returning before the server has committed the turn.
+    if (gameId === currentGameId && turnPending()) {
+      setScreen("play");
+      if (prevWorld) renderStage(prevWorld);
+      selectPane("story");
+      scrollToTurn(els.log.lastElementChild, false);
+      return;
+    }
+    // Another story replaced the pane. Wait only for this story's own save,
+    // and let a later selection or leaving the library supersede this request.
+    requestedStory = gameId;
+    const turn = pendingTurns.get(gameId);
+    setStatus(els.storiesStatus, turn ? "Waiting for the narrator..." : "Loading story...", "info");
     try {
+      if (turn) await turn;
+      if (requestedStory !== gameId) return;
       const response = await apiFetch("/api/games/" + encodeURIComponent(gameId));
       if (!response.ok) {
         throw new Error(await parseError(response));
       }
+      const snapshot = await response.json();
+      if (requestedStory !== gameId) return;
       setOfflineNotice(false);
-      renderSnapshot(await response.json());
+      renderSnapshot(snapshot);
     } catch (err) {
+      if (requestedStory !== gameId) return;
       if (isNetworkError(err)) setOfflineNotice(true);
       setStatus(els.storiesStatus, "Could not continue story: " + err.message);
     }
