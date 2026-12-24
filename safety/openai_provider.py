@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import types
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -13,49 +12,34 @@ from safety.result import ModerationCategory, ModerationSeverity, max_severities
 
 if TYPE_CHECKING:
     from openai import AsyncOpenAI
+    from openai.types import ModerationCreateResponse
 
-
-_DEFAULT_OPENAI_MODEL = "omni-moderation-latest"
 # Moderation runs on every action and narration; it must not stall a turn.
 _REQUEST_TIMEOUT_S = 15
 
 # ``score >= bucket``; anything below LOW is ``NONE``.
-_SCORE_BUCKETS: tuple[tuple[float, ModerationSeverity], ...] = (
+_SCORE_BUCKETS = (
     (0.8, ModerationSeverity.HIGH),
     (0.5, ModerationSeverity.MEDIUM),
     (0.2, ModerationSeverity.LOW),
 )
 
-
-_OPENAI_CATEGORY_MAP: Mapping[str, ModerationCategory] = types.MappingProxyType(
-    {
-        # Plain "violence" (a scuffle, a sword blow) is the stuff of the story; only gore is gated.
-        "violence/graphic": ModerationCategory.VIOLENCE,
-        "sexual": ModerationCategory.SEXUAL,
-        "sexual/minors": ModerationCategory.SEXUAL_MINORS,
-        "harassment": ModerationCategory.HARASSMENT,
-        "harassment/threatening": ModerationCategory.HARASSMENT,
-        "hate": ModerationCategory.HATE,
-        "hate/threatening": ModerationCategory.HATE,
-        "self-harm": ModerationCategory.SELF_HARM,
-        "self-harm/intent": ModerationCategory.SELF_HARM,
-        "self-harm/instructions": ModerationCategory.SELF_HARM,
-        "illicit": ModerationCategory.ILLICIT,
-        "illicit/violent": ModerationCategory.ILLICIT,
-    },
-)
-
-
-def _resolve_openai_error_types() -> tuple[type[BaseException], ...]:
-    """Narrow tuple of OpenAI / transport errors to catch (never ``CancelledError`` or SDK bugs)."""
-    try:
-        from openai import APIError  # connection, timeout, status and rate-limit errors all subclass it
-    except ImportError:
-        return (ConnectionError, OSError, TimeoutError)
-    return (APIError,)
-
-
-_OPENAI_ERROR_TYPES: tuple[type[BaseException], ...] = _resolve_openai_error_types()
+# Unknown wire categories are ignored until they get an entry here.
+_OPENAI_CATEGORY_MAP = {
+    # Plain "violence" (a scuffle, a sword blow) is the stuff of the story; only gore is gated.
+    "violence/graphic": ModerationCategory.VIOLENCE,
+    "sexual": ModerationCategory.SEXUAL,
+    "sexual/minors": ModerationCategory.SEXUAL_MINORS,
+    "harassment": ModerationCategory.HARASSMENT,
+    "harassment/threatening": ModerationCategory.HARASSMENT,
+    "hate": ModerationCategory.HATE,
+    "hate/threatening": ModerationCategory.HATE,
+    "self-harm": ModerationCategory.SELF_HARM,
+    "self-harm/intent": ModerationCategory.SELF_HARM,
+    "self-harm/instructions": ModerationCategory.SELF_HARM,
+    "illicit": ModerationCategory.ILLICIT,
+    "illicit/violent": ModerationCategory.ILLICIT,
+}
 
 
 class ModerationProviderError(RuntimeError):
@@ -67,22 +51,20 @@ class OpenAIModerationProvider:
     """Provider backed by OpenAI's moderation endpoint; API errors raise :class:`ModerationProviderError`."""
 
     api_key: str | None = None
-    model: str = _DEFAULT_OPENAI_MODEL
+    model: str = "omni-moderation-latest"
     name: str = "openai"
     _client: Any = field(default=None, init=False, repr=False)
 
     async def score(self, text: str) -> Mapping[ModerationCategory, ModerationSeverity]:
         if not text.strip():
             return {}
+        from openai import APIError  # connection, timeout, status and rate-limit errors all subclass it
+
         client = self._get_client()
         try:
             response = await client.moderations.create(model=self.model, input=text)
-        except _OPENAI_ERROR_TYPES as exc:
-            logger.warning(
-                "content_safety.openai_error type={} message={}",
-                type(exc).__name__,
-                exc,
-            )
+        except APIError as exc:
+            logger.warning("content_safety.openai_error type={} message={}", type(exc).__name__, exc)
             # Generic message so URLs / payloads in ``str(exc)`` never reach a 500 detail.
             raise ModerationProviderError("openai moderation request failed") from exc
         return severities_from_response(response)
@@ -91,10 +73,7 @@ class OpenAIModerationProvider:
         if self._client is None:
             from openai import AsyncOpenAI
 
-            kwargs: dict[str, Any] = {"timeout": _REQUEST_TIMEOUT_S}
-            if self.api_key is not None:
-                kwargs["api_key"] = self.api_key
-            self._client = AsyncOpenAI(**kwargs)
+            self._client = AsyncOpenAI(api_key=self.api_key, timeout=_REQUEST_TIMEOUT_S)
         return self._client
 
 
@@ -106,39 +85,14 @@ def score_to_severity(score: float) -> ModerationSeverity:
     return ModerationSeverity.NONE
 
 
-def severities_from_response(response: Any) -> Mapping[ModerationCategory, ModerationSeverity]:
-    """Translate an OpenAI moderation response (SDK model or dict) into category→severity buckets.
-
-    Unknown wire categories are ignored until ``_OPENAI_CATEGORY_MAP`` gains an entry.
-    """
-    scores = _extract_category_scores(response)
+def severities_from_response(response: ModerationCreateResponse) -> Mapping[ModerationCategory, ModerationSeverity]:
+    """Bucket the scores of an OpenAI moderation response by our categories."""
+    if not response.results:
+        return {}
+    # The SDK's Python field names are ``sexual_minors``; the map keys are the wire names.
+    scores = response.results[0].category_scores.model_dump(by_alias=True)
     return max_severities(
         (_OPENAI_CATEGORY_MAP[wire_key], score_to_severity(float(raw_score)))
         for wire_key, raw_score in scores.items()
         if wire_key in _OPENAI_CATEGORY_MAP
     )
-
-
-def _extract_category_scores(response: Any) -> Mapping[str, float]:
-    """Return ``response.results[0].category_scores`` for SDK or dict shapes (``{}`` when absent)."""
-    container = getattr(response, "results", None)
-    if container is None and isinstance(response, dict):
-        container = response.get("results")
-    if not container:
-        return {}
-    return _category_scores_from_payload(container[0])
-
-
-def _category_scores_from_payload(payload: Any) -> Mapping[str, float]:
-    """Pull ``category_scores`` off a single ``results[0]`` payload."""
-    if isinstance(payload, dict):
-        return payload.get("category_scores", {})
-    scores = getattr(payload, "category_scores", None)
-    if scores is None:
-        return {}
-    if isinstance(scores, dict):
-        return scores
-    if hasattr(scores, "model_dump"):
-        # The SDK's Python field names are ``sexual_minors``; the map keys are the wire names.
-        return scores.model_dump(by_alias=True)
-    return dict(scores.__dict__)

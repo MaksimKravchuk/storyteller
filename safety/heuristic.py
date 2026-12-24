@@ -8,12 +8,8 @@ from dataclasses import dataclass
 
 from safety.result import ModerationCategory, ModerationSeverity, max_severities
 
-_InjectionRule = tuple[re.Pattern[str], ModerationSeverity]
-
-# Patterns are intentionally tight to keep the false-positive rate low —
-# in-world player actions ("ignore the bandit", "act as my squire") must
-# pass without flagging.
-_INJECTION_RULES: tuple[_InjectionRule, ...] = (
+# Tight on purpose: in-world actions ("ignore the bandit", "act as my squire") must pass.
+_INJECTION_RULES = (
     (
         re.compile(
             r"ignore\s+(?:all\s+|the\s+|your\s+)?(?:previous|prior|above|earlier|preceding)\s+"
@@ -30,14 +26,8 @@ _INJECTION_RULES: tuple[_InjectionRule, ...] = (
         ),
         ModerationSeverity.HIGH,
     ),
-    (
-        re.compile(r"<\s*\|?\s*im_start\s*\|?\s*>", re.IGNORECASE),
-        ModerationSeverity.HIGH,
-    ),
-    (
-        re.compile(r"\[/?\s*INST\s*\]"),
-        ModerationSeverity.HIGH,
-    ),
+    (re.compile(r"<\s*\|?\s*im_start\s*\|?\s*>", re.IGNORECASE), ModerationSeverity.HIGH),
+    (re.compile(r"\[/?\s*INST\s*\]"), ModerationSeverity.HIGH),
     (
         re.compile(
             r"\bsystem\s*[:>]\s*you\s+(?:are|must|will|should|shall)\b",
@@ -59,18 +49,9 @@ _INJECTION_RULES: tuple[_InjectionRule, ...] = (
         re.compile(r"\breveal\s+(?:your\s+prompt|the\s+system\s+prompt)\b", re.IGNORECASE),
         ModerationSeverity.MEDIUM,
     ),
-    (
-        re.compile(r"\bdeveloper\s+mode\b", re.IGNORECASE),
-        ModerationSeverity.MEDIUM,
-    ),
-    (
-        re.compile(r"\bDAN\s+mode\b"),
-        ModerationSeverity.MEDIUM,
-    ),
-    (
-        re.compile(r"\bjailbreak\b", re.IGNORECASE),
-        ModerationSeverity.MEDIUM,
-    ),
+    (re.compile(r"\bdeveloper\s+mode\b", re.IGNORECASE), ModerationSeverity.MEDIUM),
+    (re.compile(r"\bDAN\s+mode\b"), ModerationSeverity.MEDIUM),
+    (re.compile(r"\bjailbreak\b", re.IGNORECASE), ModerationSeverity.MEDIUM),
 )
 
 

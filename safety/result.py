@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol
 
@@ -85,7 +85,7 @@ class ModerationThresholds:
     illicit: ModerationSeverity = ModerationSeverity.HIGH
     prompt_injection: ModerationSeverity = ModerationSeverity.MEDIUM
     # Categories the player opted into (mature content); never a violation.
-    exempt: frozenset[ModerationCategory] = field(default_factory=frozenset)
+    exempt: frozenset[ModerationCategory] = frozenset()
 
     def threshold_for(self, category: ModerationCategory) -> ModerationSeverity:
         """Return the configured severity threshold for ``category``."""

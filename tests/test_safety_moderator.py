@@ -12,43 +12,30 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any, cast
 
 import allure
 import pytest
 from openai import APIConnectionError
-from openai import types as openai_types
+from openai.types import Moderation, ModerationCreateResponse
+from openai.types.moderation import CategoryScores
 
 from config import Config
-from safety import (
-    heuristic as heuristic_mod,
+from safety.heuristic import HeuristicProvider
+from safety.moderator import Moderator, build_moderator
+from safety.openai_provider import (
+    ModerationProviderError,
+    OpenAIModerationProvider,
+    score_to_severity,
+    severities_from_response,
 )
-from safety import (
-    moderator as moderator_mod,
+from safety.result import (
+    ModerationCategory,
+    ModerationDirection,
+    ModerationResult,
+    ModerationSeverity,
+    ModerationThresholds,
 )
-from safety import (
-    openai_provider as openai_provider_mod,
-)
-from safety import (
-    result as result_mod,
-)
-
-HeuristicProvider = heuristic_mod.HeuristicProvider
-Moderator = moderator_mod.Moderator
-SafetyRejectedError = moderator_mod.SafetyRejectedError
-build_moderator = moderator_mod.build_moderator
-ModerationProviderError = openai_provider_mod.ModerationProviderError
-OpenAIModerationProvider = openai_provider_mod.OpenAIModerationProvider
-score_to_severity = openai_provider_mod.score_to_severity
-severities_from_response = openai_provider_mod.severities_from_response
-ModerationCategory = result_mod.ModerationCategory
-ModerationDirection = result_mod.ModerationDirection
-ModerationResult = result_mod.ModerationResult
-ModerationSeverity = result_mod.ModerationSeverity
-ModerationThresholds = result_mod.ModerationThresholds
-CategoryScores = openai_types.moderation.CategoryScores
-
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Content safety")]
 
@@ -82,6 +69,13 @@ class _FailingOpenAIClient:
     """Stub AsyncOpenAI client wired with the failing moderations resource."""
 
     moderations = _FailingModerations()
+
+
+def _sdk_response(wire_scores: Mapping[str, float]) -> ModerationCreateResponse:
+    scores: dict[str, float] = {(spec.alias or name): 0 for name, spec in CategoryScores.model_fields.items()}
+    scores.update(wire_scores)
+    result = Moderation.model_construct(category_scores=CategoryScores.model_validate(scores))
+    return ModerationCreateResponse(id="modr-1", model="omni", results=[result])
 
 
 # ---------------------------------------------------------------------------
@@ -243,8 +237,7 @@ def test_score_to_severity_bucketing(score: float, expected: ModerationSeverity)
 @allure.story("OpenAI provider")
 @allure.title("severities_from_response ignores unknown wire categories without raising")
 def test_severities_from_response_ignores_unknown_categories() -> None:
-    response = {"results": [{"category_scores": {"unknown/category": 0.95, "violence/graphic": 0.85}}]}
-    severities = severities_from_response(response)
+    severities = severities_from_response(_sdk_response({"unknown/category": 0.95, "violence/graphic": 0.85}))
     assert severities == {ModerationCategory.VIOLENCE: ModerationSeverity.HIGH}
 
 
@@ -252,15 +245,13 @@ def test_severities_from_response_ignores_unknown_categories() -> None:
 @allure.title("Plain non-graphic violence (a scuffle, a sword blow) is not scored, so it never blocks a turn")
 def test_severities_from_response_ignores_plain_violence() -> None:
     # Real omni-moderation scores for "Он хватает тебя за плащ, валит на землю и выкручивает руку за спину".
-    response = {"results": [{"category_scores": {"violence": 0.855, "violence/graphic": 0.006}}]}
-    assert severities_from_response(response) == {}
+    assert severities_from_response(_sdk_response({"violence": 0.855, "violence/graphic": 0.006})) == {}
 
 
 @allure.story("OpenAI provider")
 @allure.title("severities_from_response returns an empty map when the response has no results")
 def test_severities_from_response_empty() -> None:
-    assert severities_from_response({"results": []}) == {}
-    assert severities_from_response({}) == {}
+    assert severities_from_response(ModerationCreateResponse(id="modr-1", model="omni", results=[])) == {}
 
 
 @allure.story("OpenAI provider")
@@ -367,11 +358,6 @@ def test_refusal_message_per_category(case: str, category: ModerationCategory, a
 
 
 # ---------------------------------------------------------------------------
-# SafetyRejectedError
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # ModerationResult invariant
 # ---------------------------------------------------------------------------
 
@@ -392,12 +378,6 @@ def test_moderation_result_rejects_unflagged_with_triggers() -> None:
             severities={ModerationCategory.HATE: ModerationSeverity.HIGH},
             triggering_categories=(ModerationCategory.HATE,),
         )
-
-
-def _sdk_response(wire_scores: dict[str, float]) -> SimpleNamespace:
-    scores: dict[str, float] = {(spec.alias or name): 0 for name, spec in CategoryScores.model_fields.items()}
-    scores.update(wire_scores)
-    return SimpleNamespace(results=[SimpleNamespace(category_scores=CategoryScores.model_validate(scores))])
 
 
 @allure.story("OpenAI provider")
@@ -422,7 +402,7 @@ class _RecordedProvider:
     name: str = "openai"
 
     async def score(self, text: str) -> Mapping[ModerationCategory, ModerationSeverity]:
-        return severities_from_response({"results": [{"category_scores": self.category_scores}]})
+        return severities_from_response(_sdk_response(self.category_scores))
 
 
 @allure.story("Recorded omni-moderation scores")
