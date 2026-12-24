@@ -1,1 +1,1 @@
-{"id":"b0661953f9eb6a3f64d886eb2f0b5ad1","fullName":"tests.test_admin_auth.TestFlyBootGuard#test_admin_auth_guard_allows_boot","name":"On Fly, enabled beta auth boots; local runs boot without auth","status":"passed","testResultsByEnv":{"default":"f78dccd16d4cb9d537d1781b7a67f724"}}
+{"id":"b0661953f9eb6a3f64d886eb2f0b5ad1","fullName":"tests.test_admin_auth.TestFlyBootGuard#test_admin_auth_guard_allows_boot","name":"On Fly, enabled beta auth boots; local runs boot without auth","status":"passed","testResultsByEnv":{"default":"baeaf97f90e804025de1cdca7dc9f062"}}

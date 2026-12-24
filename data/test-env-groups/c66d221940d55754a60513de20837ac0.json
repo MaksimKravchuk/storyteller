@@ -1,1 +1,0 @@
-{"id":"c66d221940d55754a60513de20837ac0","fullName":"tests.test_admin_auth.TestAdminRoleGate#test_rejects_invalid_token","name":"Admin API returns 401 when the Supabase token fails verification","status":"passed","testResultsByEnv":{"default":"c8eaaec1d81635b897e0c2caa4f290b6"}}

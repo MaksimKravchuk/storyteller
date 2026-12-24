@@ -1,1 +1,1 @@
-{"id":"12214c8757c9ccd358393d0a1eee639a","fullName":"tests.test_models.TestRelationshipIntensity#test_boundary_intensity_accepted","name":"Intensity -3 is accepted for kind enemy","status":"passed","testResultsByEnv":{"default":"737bdc94d178ceb71b75ed1addfcbe34"}}
+{"id":"12214c8757c9ccd358393d0a1eee639a","fullName":"tests.test_models.TestRelationshipIntensity#test_boundary_intensity_accepted","name":"Intensity 3 is accepted for kind ally","status":"passed","testResultsByEnv":{"default":"a9dcaa4f725d1f398775455e3e58f8fb"}}

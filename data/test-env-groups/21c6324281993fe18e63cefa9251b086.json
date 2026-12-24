@@ -1,1 +1,1 @@
-{"id":"21c6324281993fe18e63cefa9251b086","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_forced_wait_plan","name":"A forced wait plan delegates narration directly to the narrator","status":"passed","testResultsByEnv":{"default":"da44d9b1f6be5c11c71c6def15716853"}}
+{"id":"21c6324281993fe18e63cefa9251b086","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_forced_wait_plan","name":"A forced wait plan records the incapacitation reason in its wait_reason field","status":"passed","testResultsByEnv":{"default":"7fff3567cfc18b709741e67af6a8df92"}}

@@ -1,1 +1,1 @@
-{"id":"337be7932db82d25f8aa3e4714c482c4","fullName":"tests.test_llm_factory.TestClientCache#test_same_key_returns_same_client","name":"create_llm_client reuses one client per (config, api_key)","status":"passed","testResultsByEnv":{"default":"b2ea2511982bc3c584f8565b4bd82755"}}
+{"id":"337be7932db82d25f8aa3e4714c482c4","fullName":"tests.test_llm_factory.TestClientCache#test_same_key_returns_same_client","name":"create_llm_client reuses one client per (config, api_key)","status":"passed","testResultsByEnv":{"default":"a8a6129446c6aa7b1437e3af94d15e7c"}}

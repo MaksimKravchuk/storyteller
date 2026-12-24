@@ -1,0 +1,1 @@
+[32m2026-12-24 16:38:33.433[0m | [31m[1mERROR   [0m | [36mknowledge.memory_slots[0m | session=[33m-[0m | WITNESSED edge for unregistered witness 9d45ae07-f6c3-4cbd-9822-8e09bdfc2c55 on memory 2ac5a1b6-bbbb-49c0-94be-bc2f7032c17d; auto-creating a phantom actor node (graph pollution) — NPC registration is out of sync

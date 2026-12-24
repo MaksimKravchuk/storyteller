@@ -1,1 +1,1 @@
-{"id":"dd85c3c33d783f4af08a249ae2e255fc","fullName":"tests.test_actor_prompt.TestActorPromptRendering#test_russian_catalog_action_mode","name":"Russian catalog mirrors the output-mode split","status":"passed","testResultsByEnv":{"default":"b4caeed636b6932e030b6217c84e9056"}}
+{"id":"dd85c3c33d783f4af08a249ae2e255fc","fullName":"tests.test_actor_prompt.TestActorPromptRendering#test_russian_catalog_action_mode","name":"Russian catalog mirrors the output-mode split","status":"passed","testResultsByEnv":{"default":"1498b1b12c8440d576a5d1e1b138861e"}}

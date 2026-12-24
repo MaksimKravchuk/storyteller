@@ -1,1 +1,0 @@
-{"id":"205fa7021f2fa10e9fd3d001107725ea","fullName":"tests.test_web_auth#test_character_template_requires_auth_when_beta_auth_required","name":"GET /api/character-template requires bearer auth when beta auth is required","status":"passed","testResultsByEnv":{"default":"b1c38913e68a0d3b1d8b419deb495a14"}}

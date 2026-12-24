@@ -1,1 +1,0 @@
-{"id":"c3316a0739678837c7c59b615138e941","fullName":"tests.test_web_auth#test_character_template_allows_authenticated_invited_user","name":"GET /api/character-template returns template for an authenticated invited user","status":"passed","testResultsByEnv":{"default":"c16535de8b5e73a97c22564cb9b77f23"}}

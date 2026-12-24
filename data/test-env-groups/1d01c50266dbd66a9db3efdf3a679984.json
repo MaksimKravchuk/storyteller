@@ -1,0 +1,1 @@
+{"id":"1d01c50266dbd66a9db3efdf3a679984","fullName":"tests.test_web_auth#test_account_query_failure_is_503","name":"POST /api/games answers a retryable 503, not a raw 500, when the account query fails","status":"passed","testResultsByEnv":{"default":"b52a58f9f3370299c7d2e77e78d57e89"}}

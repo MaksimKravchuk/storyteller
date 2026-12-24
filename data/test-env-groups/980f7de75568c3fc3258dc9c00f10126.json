@@ -1,1 +1,1 @@
-{"id":"980f7de75568c3fc3258dc9c00f10126","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_detect_wait_intent","name":"The Russian phrase 'ничего не делаю' (I do nothing) is detected as a wait intent","status":"passed","testResultsByEnv":{"default":"c84ab5b2a2bc074adf36370632f49bf0"}}
+{"id":"980f7de75568c3fc3258dc9c00f10126","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_detect_wait_intent","name":"The phrase 'skip turn' is detected as a wait intent","status":"passed","testResultsByEnv":{"default":"f36e0f0d5842c4fe5838a798299710ee"}}

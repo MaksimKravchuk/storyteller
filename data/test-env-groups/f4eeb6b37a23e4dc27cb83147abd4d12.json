@@ -1,1 +1,1 @@
-{"id":"f4eeb6b37a23e4dc27cb83147abd4d12","fullName":"tests.test_cast_architecture.TestCastLayers#test_imports_only_go_down_the_layers","name":"Every intra-cast import points to the same or a lower layer","status":"passed","testResultsByEnv":{"default":"93256a55b62422f37bb120de273cb199"}}
+{"id":"f4eeb6b37a23e4dc27cb83147abd4d12","fullName":"tests.test_cast_architecture.TestCastLayers#test_imports_only_go_down_the_layers","name":"Every intra-cast import points to the same or a lower layer","status":"passed","testResultsByEnv":{"default":"93ae6025d90a30463c00aabbff247218"}}

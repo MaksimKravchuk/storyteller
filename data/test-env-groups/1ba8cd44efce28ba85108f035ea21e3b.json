@@ -1,1 +1,1 @@
-{"id":"1ba8cd44efce28ba85108f035ea21e3b","fullName":"tests.test_player_gestures#test_npc_introduced","name":"talk→npc resolves an introduced NPC to its gated label, composed per locale","status":"passed","testResultsByEnv":{"default":"6317b2c1b9bc7208c215b6b54e182e02"}}
+{"id":"1ba8cd44efce28ba85108f035ea21e3b","fullName":"tests.test_player_gestures#test_npc_introduced","name":"talk→npc resolves an introduced NPC to its gated label, composed per locale","status":"passed","testResultsByEnv":{"default":"88fab4cb0d4b864766f425fe74b2eced"}}

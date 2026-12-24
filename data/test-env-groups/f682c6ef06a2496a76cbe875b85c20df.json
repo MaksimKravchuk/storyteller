@@ -1,1 +1,1 @@
-{"id":"f682c6ef06a2496a76cbe875b85c20df","fullName":"tests.test_effect_applier.TestRemoveNpcEffect#test_noop_on_missing_npc","name":"REMOVE_NPC targeting an unknown NPC is a silent no-op","status":"passed","testResultsByEnv":{"default":"34144b98e0e3d3fddacc4f67fed9baea"}}
+{"id":"f682c6ef06a2496a76cbe875b85c20df","fullName":"tests.test_effect_applier.TestRemoveNpcEffect#test_noop_on_missing_npc","name":"REMOVE_NPC targeting an unknown NPC is a silent no-op","status":"passed","testResultsByEnv":{"default":"8867969846d6bf5b8c7fb7dee24ffd7f"}}

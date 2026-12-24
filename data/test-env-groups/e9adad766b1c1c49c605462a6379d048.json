@@ -1,0 +1,1 @@
+{"id":"e9adad766b1c1c49c605462a6379d048","fullName":"tests.test_web_auth#test_logout_forgets_the_browser","name":"Logging out forgets the browser","status":"passed","testResultsByEnv":{"default":"ec1c6255448b06895199f8934721c0bc"}}

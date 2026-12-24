@@ -1,1 +1,1 @@
-{"id":"f291b1d660f51a8c22be8223d8acb0c3","fullName":"tests.test_safety_moderator#test_refusal_message_per_category","name":"refusal_message returns the generic refusal when no tailored entry exists","status":"passed","testResultsByEnv":{"default":"04b54ea315e6d22890de1f2772464bef"}}
+{"id":"f291b1d660f51a8c22be8223d8acb0c3","fullName":"tests.test_safety_moderator#test_refusal_message_per_category","name":"refusal_message returns a prompt-injection-tailored line","status":"passed","testResultsByEnv":{"default":"75a1e10f4921d3ac57fd5e3083fc3ce7"}}

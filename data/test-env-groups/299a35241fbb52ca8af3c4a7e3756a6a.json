@@ -1,1 +1,1 @@
-{"id":"299a35241fbb52ca8af3c4a7e3756a6a","fullName":"tests.test_goal_model.TestGoalModel#test_goal_round_trips_through_json","name":"Goal preserves every field through pydantic JSON dump and reparse","status":"passed","testResultsByEnv":{"default":"360613e58c5fbfa2eff3f810fbf34c00"}}
+{"id":"299a35241fbb52ca8af3c4a7e3756a6a","fullName":"tests.test_goal_model.TestGoalModel#test_goal_round_trips_through_json","name":"Goal preserves every field through pydantic JSON dump and reparse","status":"passed","testResultsByEnv":{"default":"88266a9e4fde751f766725879d2e1f93"}}

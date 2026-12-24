@@ -1,0 +1,4 @@
+DEBUG    asyncio:selector_events.py:54 Using selector: EpollSelector
+INFO     httpx:_client.py:1025 HTTP Request: POST https://testserver/api/login "HTTP/1.1 204 No Content"
+DEBUG    asyncio:selector_events.py:54 Using selector: EpollSelector
+INFO     httpx:_client.py:1025 HTTP Request: POST https://testserver/api/games "HTTP/1.1 503 Service Unavailable"

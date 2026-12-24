@@ -1,0 +1,1 @@
+{"id":"1c503bd8d058fcddbd06cbc9beee9121","fullName":"tests.test_web_auth#test_login_remembers_the_browser","name":"A valid link signs the browser in with an HttpOnly, Secure, SameSite=Lax cookie","status":"passed","testResultsByEnv":{"default":"37bcc618d90e13d0163031c4d19171c7"}}

@@ -1,1 +1,1 @@
-{"id":"1b8487af212f64cc47a661669e9aa652","fullName":"tests.test_actor_prompt.TestGoalCoachingReachesPromptBody#test_first_contact","name":"A first friendly approach is explicit and respects a refusal","status":"passed","testResultsByEnv":{"default":"a8643989dfb38fb0fc2d08256664d511"}}
+{"id":"1b8487af212f64cc47a661669e9aa652","fullName":"tests.test_actor_prompt.TestGoalCoachingReachesPromptBody#test_first_contact","name":"A first friendly approach is explicit and respects a refusal","status":"passed","testResultsByEnv":{"default":"62ab323cb89696561f42be2800925f1d"}}

@@ -1,1 +1,1 @@
-{"id":"3520c647daf0890d41185122136c2102","fullName":"tests.test_effect_applier.TestMoveNpcEffect#test_noop_on_missing_npc","name":"MOVE_NPC is silently ignored when the target NPC does not exist","status":"passed","testResultsByEnv":{"default":"6f9a89d7f856ceac7d0ff48c9b7a99fd"}}
+{"id":"3520c647daf0890d41185122136c2102","fullName":"tests.test_effect_applier.TestMoveNpcEffect#test_noop_on_missing_npc","name":"MOVE_NPC is silently ignored when the target NPC does not exist","status":"passed","testResultsByEnv":{"default":"9fd1d829ee7404a227b3a2dae132707c"}}

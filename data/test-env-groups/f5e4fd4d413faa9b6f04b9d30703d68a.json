@@ -1,1 +1,1 @@
-{"id":"f5e4fd4d413faa9b6f04b9d30703d68a","fullName":"tests.test_known_npcs.TestApplyRevealedReply#test_absent_speaker","name":"'self' from a speaker who is not in the current scene is dropped","status":"passed","testResultsByEnv":{"default":"614ae116ecba625b943b49881c7d4e3c"}}
+{"id":"f5e4fd4d413faa9b6f04b9d30703d68a","fullName":"tests.test_known_npcs.TestApplyRevealedReply#test_absent_speaker","name":"'self' from a speaker who is not in the current scene is dropped","status":"passed","testResultsByEnv":{"default":"b68c1542323a7fe5087b9bdb8e1c38f5"}}

@@ -1,2 +1,0 @@
-[32m2026-12-24 07:56:47.721[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
-[32m2026-12-24 07:56:47.735[0m | [33m[1mWARNING [0m | [36mcast.npc.turn[0m | session=[33m-[0m | NPC turn response was not a JSON object: *fights back*

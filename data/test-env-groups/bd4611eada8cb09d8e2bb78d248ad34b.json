@@ -1,1 +1,0 @@
-{"id":"bd4611eada8cb09d8e2bb78d248ad34b","fullName":"tests.test_web_auth#test_start_game_rejects_uninvited_user_without_calling_service","name":"POST /api/games returns 403 for authenticated users who are not invited","status":"passed","testResultsByEnv":{"default":"00996b149a478c51e8d5124eb0e67cea"}}
