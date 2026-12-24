@@ -219,6 +219,20 @@ def test_build_transcript_rewraps_history_entities() -> None:
 
 
 @allure.story("Transcript building")
+@allure.title("On resume only the current scene offers actions, including earlier mentions in that scene")
+def test_transcript_retires_old_scene_actions() -> None:
+    entry = {
+        "response": "The **guard** waits.",
+        "visible_entities": [{"kind": "npc", "id": "guard-1", "names": ["guard"]}],
+    }
+    previous, first, latest = build_transcript([{**entry, "scene_number": n} for n in (1, 2, 2)])
+
+    assert previous.html == "<p>The <strong>guard</strong> waits.</p>"
+    assert 'data-id="guard-1"' in first.html
+    assert latest.html == first.html
+
+
+@allure.story("Transcript building")
 @allure.title("build_transcript tolerates legacy entries without a visible_entities key")
 def test_build_transcript_tolerates_legacy_entries() -> None:
     log = [{"player_action": "look", "response": "A quiet room."}]
@@ -377,7 +391,7 @@ def test_get_index_explains_first_time_setting_prompt(client: TestClient) -> Non
     response = client.get("/")
     assert response.status_code == _HTTP_OK
     assert "AI text quest demo" in response.text
-    assert "Tell Storyteller where and when the adventure should begin" in response.text
+    assert 'for="setting-input" class="premise-label">Where and when?' in response.text
     assert response.text.count("data-setting-example=") >= 3
 
 

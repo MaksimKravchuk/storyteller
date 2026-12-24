@@ -7,6 +7,7 @@ governs:
   - interfaces/web/static/fonts
   - interfaces/web/views.py
   - interfaces/web/view_schemas.py
+  - interfaces/web/transcript.py
   - models/location.py
   - models/game_state.py
   - formatting/entity_markup.py
@@ -175,6 +176,27 @@ What future agents must preserve:
 - **Demo Contract for `interfaces/web/`.** Boot the app and include phone- and desktop-width screenshots in the PR showing the stage header, cues, entity hues and map icons. Include a Russian session so the Cyrillic subsets are exercised.
 - **Standard gauntlet.** ruff, format, flake8, mypy, pytest.
 - **Reference screenshots.** `docs/design/stage-ui/` holds before/after captures (desktop 1440×900, phone 390×844, Russian session, mocked API) of the play screen, map, library, new-story form and opening curtain. Compare new UI work against them.
+
+## Amendment (2026-12-24) — actions belong to the current scene
+
+A player can scroll back through a story after moving. Offering a conversation
+with someone at the previous stop led straight to a rejected action. Restricting
+taps to the last paragraph would also hide useful targets still in the scene.
+
+Keep all passages readable. When the scene number changes, retire earlier
+inline actions. Use the same scene boundary when rebuilding a saved transcript.
+Location alone is insufficient because a new scene can start in the same room.
+The server still checks each gesture against current state under ADR-0010.
+Older logs without scene numbers retain their original behaviour.
+
+Show how to use the first interactive passage where the player takes a turn.
+Keep unsent text in memory per story within the tab. A failed submission removes
+the provisional player line and restores editable text. Never automatically
+resubmit a disconnected turn. It may have finished on the server under ADR-0022.
+
+Verify the restored transcript, scene number and rejected drafts in the web
+tests. On a narrow touch screen, check the first action menu, map travel,
+returning to a save and switching stories during a delayed response.
 
 ## Related files
 

@@ -100,6 +100,7 @@ class WorldView(BaseModel):
     """The dashboard payload for the Map and People & Time panels."""
 
     map: MapView
+    scene_number: int | None = None
     people: list[ScenePerson]
     clock: WorldClock
 

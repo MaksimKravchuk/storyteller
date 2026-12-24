@@ -270,7 +270,6 @@ button { font-family: inherit; }
   color: var(--brass);
 }
 
-.examples-label,
 .optional,
 .story-turns,
 .stage-crumbs,
@@ -782,14 +781,6 @@ main {
 
 .setting-hero { margin: var(--space-2) 0 var(--space-6); }
 
-.intro-copy {
-  max-width: 36em;
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-lg);
-  text-wrap: pretty;
-}
-
 .premise { padding: var(--space-5); }
 
 .premise-label {
@@ -814,7 +805,12 @@ main {
   margin-top: var(--space-4);
 }
 
-.examples-label { margin-right: var(--space-1); }
+.premise-examples summary {
+  margin-top: var(--space-1);
+  padding-block: var(--space-3);
+  cursor: pointer;
+  color: var(--brass);
+}
 
 #setting-examples button {
   padding: var(--space-2) var(--space-3);
@@ -883,8 +879,13 @@ main {
 }
 
 @media (max-width: 600px) {
-  .setting-row { flex-direction: column; align-items: stretch; gap: var(--space-2); }
-  .setting-row select { width: 100%; }
+  body[data-screen="setting"] main { padding-top: var(--space-3); }
+  .setting-hero { margin: 0 0 var(--space-3); }
+  .premise { padding: var(--space-3) var(--space-4) 0; }
+  #setting-input { min-height: 5rem; font-size: var(--text-md); }
+  .setting-row { gap: var(--space-2); padding: var(--space-2) var(--space-4); }
+  .setting-row select { min-width: 0; max-width: 50%; }
+  .setting-actions, .setting-row, .character-details { margin-top: var(--space-3); }
   .setting-actions .btn-primary { width: 100%; }
 }
 
@@ -1324,6 +1325,7 @@ body[data-screen="play"] main { padding-top: 0; }
 }
 
 .composer .status { margin: 0 0 var(--space-2); }
+.composer .hint { margin: 0 0 var(--space-2); color: var(--ink-soft); }
 
 .composer-row {
   display: flex;
@@ -1441,6 +1443,7 @@ body[data-screen="play"] main { padding-top: 0; }
   border-bottom: 1px solid var(--line);
   font-size: var(--text-sm);
   color: var(--ink-bright);
+  overflow-wrap: anywhere;
 }
 
 /* Kind marker: shape as well as hue, so it survives colour-blindness —
@@ -1460,7 +1463,7 @@ body[data-screen="play"] main { padding-top: 0; }
 .ent-pop .ep-act {
   display: block;
   width: 100%;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: var(--space-2) var(--space-2);
   background: transparent;
   border: none;

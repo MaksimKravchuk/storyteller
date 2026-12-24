@@ -1,4 +1,4 @@
-"""Consumer-side guards on the shipped ``app.js``: icon tables and the live stream preview.
+"""Consumer-side guards on the shipped ``app.js``: icon tables and streamed turns.
 
 The player UI renders location types and times of day as inline-SVG icons
 (ADR-0019) instead of printing the English slugs. The icon tests read the icon
@@ -89,6 +89,44 @@ class TestStreamingPreview:
     def test_complete_text_matches_server_renderer(self) -> None:
         expected = [to_html(text).removeprefix("<p>").removesuffix("</p>") for text in _COMPLETE]
         assert _streaming_html(list(_COMPLETE)) == expected
+
+    @allure.title("A rejected turn retracts its echo and restores only the originating story's draft")
+    def test_failed_turn_recovers_draft(self) -> None:
+        source = re.search(r"async function submitTurn[\s\S]*?\n  }\n", _app_js())
+        assert source is not None
+        # Drive the actual request handler at its fetch boundary with a small DOM stand-in.
+        script = """
+          const assert = require("node:assert/strict");
+          const drafts = new Map(), els = {actionInput: {value: ""}};
+          let currentGameId = "a", activeTurn = null, echo, reject;
+          const turnPending = () => false, isNetworkError = () => false;
+          const setTurnPending = () => {}, releaseComposer = () => {}, selectPane = () => {};
+          const hide = () => {}, setStatus = () => {}, scrollToTurn = () => {}, autosizeComposer = () => {};
+          const escapeHTML = s => s, showPending = () => ({remove() {}});
+          const appendTurnHTML = (_, text) => { echo = text; return {remove() {echo = null}} };
+          const apiFetch = () => new Promise((_, fail) => {reject = fail});
+
+          (async () => {
+            drafts.set("a", "look");
+            const first = submitTurn({action:"look"}, "look");
+            assert.equal(echo, "look");
+            assert(!drafts.has("a"));
+            reject(new Error("rejected"));
+            await first;
+            assert.equal(echo, null);
+            assert.equal(els.actionInput.value, "look");
+            assert.equal(drafts.get("a"), "look");
+
+            const second = submitTurn({action:"look"}, "look");
+            currentGameId = "b";
+            els.actionInput.value = "wait";
+            reject(new Error("late rejection"));
+            await second;
+            assert.equal(els.actionInput.value, "wait");
+            assert.equal(drafts.get("a"), "look");
+          })().catch(err => {console.error(err); process.exitCode = 1});
+        """
+        subprocess.run(["node", "-e", source.group(0) + script], check=True)
 
     @allure.title("No prefix of a streamed passage shows a half-typed marker outside code spans")
     def test_prefixes_hide_unpaired_markers(self) -> None:
