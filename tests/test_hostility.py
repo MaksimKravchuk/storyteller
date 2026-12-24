@@ -54,40 +54,24 @@ class TestMoodFloor:
 
 class TestBumpHostility:
     @allure.story("Counter increments")
-    @allure.title("bump_hostility increments level by severity weight and caps at 10")
-    def test_low_severity_bumps_by_one(self, guard):
-        hostility.bump_hostility(guard, turn=1, player_action="shoved", severity=hostility.SEVERITY_LOW)
-        assert guard.hostility_level == 1
-
-    @allure.story("Counter increments")
-    @allure.title("High severity bumps by two")
-    def test_high_severity_bumps_by_two(self, guard):
-        hostility.bump_hostility(guard, turn=1, player_action="punched", severity=hostility.SEVERITY_HIGH)
+    @allure.title("One bump raises the level by two and records the action")
+    def test_bump(self, guard):
+        hostility.bump_hostility(guard, turn=1, player_action="punched")
         assert guard.hostility_level == 2
+        assert guard.recent_hostile_actions == [{"turn": "1", "action": "punched", "severity": "high"}]
 
     @allure.story("Counter cap")
     @allure.title("hostility_level is capped at 10 even under sustained assault")
     def test_level_cap(self, guard):
         for turn in range(12):
-            hostility.bump_hostility(guard, turn=turn, player_action="hit", severity=hostility.SEVERITY_HIGH)
+            hostility.bump_hostility(guard, turn=turn, player_action="hit")
         assert guard.hostility_level == 10
-
-    @allure.story("Unknown severity fallback")
-    @allure.title("Unknown severity strings fall back to the low-severity bump so the counter still moves")
-    def test_unknown_severity_falls_back(self, guard):
-        hostility.bump_hostility(guard, turn=1, player_action="poked", severity="weird")
-        assert guard.hostility_level == 1
 
     @allure.story("History FIFO")
     @allure.title("recent_hostile_actions is capped at 3 entries, newest last")
     def test_history_fifo_cap(self, guard):
         for turn in range(5):
-            hostility.bump_hostility(
-                guard,
-                turn=turn,
-                player_action=f"attack {turn}",
-                severity=hostility.SEVERITY_LOW,
-            )
+            hostility.bump_hostility(guard, turn=turn, player_action=f"attack {turn}")
         assert len(guard.recent_hostile_actions) == 3
         assert guard.recent_hostile_actions[0]["turn"] == "2"
         assert guard.recent_hostile_actions[-1]["turn"] == "4"
@@ -95,8 +79,8 @@ class TestBumpHostility:
     @allure.story("Mood floor application")
     @allure.title("bump_hostility raises current_mood to the computed floor when level crosses a threshold")
     def test_mood_raised_to_floor(self, guard):
-        hostility.bump_hostility(guard, turn=1, player_action="punch", severity=hostility.SEVERITY_HIGH)
-        hostility.bump_hostility(guard, turn=2, player_action="punch", severity=hostility.SEVERITY_HIGH)
+        hostility.bump_hostility(guard, turn=1, player_action="punch")
+        hostility.bump_hostility(guard, turn=2, player_action="punch")
         # level=4 → floor "threatened"
         assert guard.current_mood == "threatened"
 
@@ -104,16 +88,16 @@ class TestBumpHostility:
     @allure.title("bump_hostility does not downgrade a stronger mood the LLM already emitted")
     def test_stronger_mood_is_preserved(self, guard):
         guard.current_mood = "enraged"
-        hostility.bump_hostility(guard, turn=1, player_action="punch", severity=hostility.SEVERITY_LOW)
-        # level=1 → floor "irritated", but enraged > irritated
+        hostility.bump_hostility(guard, turn=1, player_action="punch")
+        # level=2 → floor "irritated", but enraged > irritated
         assert guard.current_mood == "enraged"
 
     @allure.story("Mood floor application")
     @allure.title("bump_hostility overrides LLM-invented moods with a valid floor so retaliation can roll")
     def test_unknown_mood_is_overridden(self, guard):
         guard.current_mood = "stoic"
-        hostility.bump_hostility(guard, turn=1, player_action="punch", severity=hostility.SEVERITY_HIGH)
-        hostility.bump_hostility(guard, turn=2, player_action="punch", severity=hostility.SEVERITY_HIGH)
+        hostility.bump_hostility(guard, turn=1, player_action="punch")
+        hostility.bump_hostility(guard, turn=2, player_action="punch")
         assert guard.current_mood == "threatened"
 
 

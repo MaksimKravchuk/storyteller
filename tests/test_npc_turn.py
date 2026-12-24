@@ -10,71 +10,28 @@ from uuid import UUID
 import allure
 import pytest
 
-from cast.npc import dice as _dice
-from cast.npc import opportunity as _npo_mod
+from cast.npc import emotional_memory
 from cast.npc import turn as npc_turn_mod
+from cast.npc.dice import ContestType, NPCAction
+from cast.npc.opportunity import get_opportunity_clause
+from cast.npc.turn import NPCTurnResolver
 from cast.scene import log as scene_log_mod
-from cast.scene import player_context
-from knowledge import node as node_mod
-from models import (
-    game_state as gs_mod,
-)
-from models import (
-    goal as goal_mod,
-)
-from models import (
-    location as location_mod,
-)
-from models import (
-    npc_card as npc_card_mod,
-)
-from models import (
-    relationship as relationship_mod,
-)
-from models import (
-    scene as scene_mod,
-)
-from models import (
-    scene_action_log as scene_action_log_mod,
-)
-from models import (
-    values_vector as values_vector_mod,
-)
-from tests import (
-    _cast_helpers,
-    actor_helpers,
-)
-from tests import (
-    _factories as _factories_mod,
-)
-from tests import (
-    _memory_helpers as _memory_helpers_mod,
-)
-from tests import (
-    _uuid_helpers as _uuid_helpers_mod,
-)
-
-make_game_state = _factories_mod.make_game_state
-make_npc = _factories_mod.make_npc
-make_scene = _factories_mod.make_scene
-make_uuid = _uuid_helpers_mod.make_uuid
-
-CanonSource = node_mod.CanonSource
-EdgeType = node_mod.EdgeType
-KnowledgeNode = node_mod.KnowledgeNode
-KnowledgeScope = node_mod.KnowledgeScope
-KnowledgeSource = node_mod.KnowledgeSource
-
-ContestType = _dice.ContestType
-NPCAction = npc_turn_mod.NPCAction
-NPCTurnResolver = npc_turn_mod.NPCTurnResolver
-GameState = gs_mod.GameState
-Location = location_mod.Location
-NPCCard = npc_card_mod.NPCCard
-Scene = scene_mod.Scene
-SceneNPC = scene_mod.SceneNPC
-ActorKind = scene_action_log_mod.ActorKind
-SceneActionEntry = scene_action_log_mod.SceneActionEntry
+from cast.scene.player_context import PlayerUtterance
+from cast.schemas.witness import WitnessedAggression
+from knowledge.node import CanonSource
+from models.game_state import GameState
+from models.goal import Goal, GoalKind, GoalScope
+from models.location import Location
+from models.npc_card import NPCCard
+from models.relationship import Relationship
+from models.relationship import RelationshipKind as RK
+from models.scene import Scene
+from models.scene_action_log import ActorKind, SceneActionEntry
+from models.values_vector import ValuesVector
+from tests import _cast_helpers, actor_helpers
+from tests._factories import make_game_state, make_npc, make_scene
+from tests._memory_helpers import attach_memory
+from tests._uuid_helpers import make_uuid
 
 _NPC_UUID_A = make_uuid("npc-a")
 _NPC_UUID_B = make_uuid("npc-b")
@@ -85,9 +42,6 @@ _GHOST = make_uuid("ghost")
 _GUARD = "Guard"
 _MERCHANT = "Merchant"
 _WAITED = "Player waited."
-
-_Rel = relationship_mod.Relationship
-_RK = relationship_mod.RelationshipKind
 
 _ATTACK = "The guard draws his sword and lunges!"
 _DEPART = "The merchant packs up and walks away."
@@ -134,6 +88,11 @@ def _scene_uuids(gs: GameState) -> list:
     return [snpc.uuid for snpc in scene.npcs_present]
 
 
+def _turn_prompt(npc: NPCCard, gs: GameState) -> str:
+    waiting = PlayerUtterance(appearance="", action_type="", text="Player waits.")
+    return npc_turn_mod._build_turn_prompt(npc, waiting, gs, [])
+
+
 def _prompt_for(setup: tuple) -> str:
     """Build ``_build_turn_prompt`` output for ``(actor, peer, relationship, facts[, absent_name])``.
 
@@ -148,10 +107,10 @@ def _prompt_for(setup: tuple) -> str:
     if relationship is not None:
         kind, intensity, *target = relationship
         target_uuid = target[0] if target else _NPC_UUID_B
-        actor.relationships = [_Rel(target_uuid=str(target_uuid), kind=kind, intensity=intensity)]
+        actor.relationships = [Relationship(target_uuid=str(target_uuid), kind=kind, intensity=intensity)]
     for fact in facts:
-        _memory_helpers_mod.attach_memory(gs.knowledge_graph, actor.uuid, fact, canon=CanonSource.SESSION)
-    return npc_turn_mod._build_turn_prompt(actor, "Player waits.", gs)
+        attach_memory(gs.knowledge_graph, actor.uuid, fact, canon=CanonSource.SESSION)
+    return _turn_prompt(actor, gs)
 
 
 @allure.epic("NPC Interaction")
@@ -204,6 +163,40 @@ class TestNPCTurnResolverSingleNPC:
         actions = await _resolve(gs, {_NPC_UUID_A: _idle()})
         assert len(actions[0].action_description) > 0
 
+    @allure.title("A malformed Actor reply degrades instead of dropping the turn: {raw}")
+    @pytest.mark.parametrize(
+        ("raw", "action_type", "description"),
+        [
+            ('{"action": "Waits.", "type": null}', "IDLE", "Waits."),
+            ('{"action": "Waits.", "type": 7}', "IDLE", "Waits."),
+            ('{"action": null, "type": "talk"}', "TALK", '{"action": null, "type": "talk"}'),
+            ('{"type": "TALK"}', "TALK", '{"type": "TALK"}'),
+            ('{"action": ["Waits."], "type": "IDLE"}', "IDLE", '{"action": ["Waits."], "type": "IDLE"}'),
+            ('["Waits."]', "IDLE", '["Waits."]'),
+            ("null", "IDLE", "null"),
+            ("He waits.", "IDLE", "He waits."),
+        ],
+    )
+    async def test_malformed_reply_degrades(self, raw, action_type, description):
+        gs = _seat(make_npc(_NPC_UUID_A, _GUARD))
+
+        actions = await _resolve(gs, {_NPC_UUID_A: actor_helpers.make_mock_actor(raw)})
+
+        assert [(action.action_type, action.action_description) for action in actions] == [(action_type, description)]
+        assert [entry.description for entry in gs.scene_action_log] == [description]
+
+    @allure.title("A {action_type} whose target is not a string is treated as having no target")
+    @pytest.mark.parametrize("action_type", ["ATTACK", "MOVE"])
+    async def test_non_string_target_is_dropped(self, action_type):
+        gs = _seat(make_npc(_NPC_UUID_A, _GUARD))
+        reply = json.dumps({"action": "Acts.", "type": action_type, "target": ["player"]})
+
+        actions = await _resolve(gs, {_NPC_UUID_A: actor_helpers.make_mock_actor(reply)})
+
+        assert [(action.action_type, action.target, action.contest_roll) for action in actions] == [
+            (action_type, None, None),
+        ]
+
 
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
@@ -224,7 +217,7 @@ def _seed_player_grudge(gs: GameState, npc_uuid: UUID, subject_id: UUID) -> None
     """Give *npc_uuid* four strong charged memories blaming *subject_id*."""
     gs.knowledge_graph.register_actor_node(npc_uuid)
     for _ in range(4):
-        _memory_helpers_mod.attach_memory(
+        attach_memory(
             gs.knowledge_graph,
             npc_uuid,
             "the player struck me",
@@ -254,7 +247,7 @@ class TestNPCTurnDerivesEmotionalState:
     @pytest.mark.asyncio
     async def test_autonomous_turn_derives_mood_from_charged_memory(self):
         npc = make_npc(_NPC_UUID_A, _GUARD)
-        npc.values_vector = values_vector_mod.ValuesVector(law=1.0)
+        npc.values_vector = ValuesVector(law=1.0)
         gs = _seat(npc)
         _seed_player_grudge(gs, _NPC_UUID_A, gs.player.uuid)
         actor = _idle()
@@ -398,21 +391,21 @@ class TestBuildTurnPromptOpportunityWindow:
         [
             pytest.param(
                 "co-located hostile relationship fires the clause and drops the routine nudge",
-                ("Brutus", "Marcus", (_RK.ENEMY, -3), ()),
+                ("Brutus", "Marcus", (RK.ENEMY, -3), ()),
                 (_OPPORTUNITY,),
                 (_ROUTINE,),
                 id="hostile-relationship",
             ),
             pytest.param(
                 "clause names the specific hostile co-located target",
-                ("Brutus", "Marcus", (_RK.ENEMY, -3), ()),
+                ("Brutus", "Marcus", (RK.ENEMY, -3), ()),
                 ("Marcus",),
                 (),
                 id="names-target",
             ),
             pytest.param(
                 "peaceful peer with no hostile signals sees the baseline routine nudge",
-                ("Cook", "Carpenter", (_RK.NEUTRAL, 0), ()),
+                ("Cook", "Carpenter", (RK.NEUTRAL, 0), ()),
                 (_ROUTINE,),
                 (_OPPORTUNITY,),
                 id="peaceful-peer",
@@ -445,14 +438,19 @@ class TestBuildTurnPromptOpportunityWindow:
             ),
             pytest.param(
                 "label containing 'kill' as a substring of 'skillful' does not fire on its own",
-                ("Apprentice", "Apothecary", (_RK.NEUTRAL, 0), ("The pharmacist Apothecary mixes salves all day.",)),
+                (
+                    "Apprentice",
+                    "Apothecary",
+                    (RK.NEUTRAL, 0),
+                    ("The pharmacist Apothecary mixes salves all day.",),
+                ),
                 (_ROUTINE,),
                 (_OPPORTUNITY,),
                 id="skillful-substring",
             ),
             pytest.param(
                 "ENEMY relationship with intensity -2 fires the clause",
-                ("Apprentice", "Apothecary", (_RK.ENEMY, -2), ()),
+                ("Apprentice", "Apothecary", (RK.ENEMY, -2), ()),
                 (_OPPORTUNITY,),
                 (),
                 id="enemy-minus-two",
@@ -497,12 +495,12 @@ class TestNPCOpportunityClausePositiveRelationships:
                     ),
                     id=kind.name.lower(),
                 )
-                for kind in (_RK.FRIEND, _RK.ALLY, _RK.KIN)
+                for kind in (RK.FRIEND, RK.ALLY, RK.KIN)
             ),
             pytest.param(
                 "ENEMY relationship still returns the hostile combat agenda",
                 ("Brutus", "Marcus"),
-                _RK.ENEMY,
+                RK.ENEMY,
                 True,
                 ((_HOSTILE_MARKER, "Marcus", "ATTACK directly"), ()),
                 id="enemy",
@@ -513,11 +511,11 @@ class TestNPCOpportunityClausePositiveRelationships:
         actor_name, target_name = names
         actor = make_npc(_NPC_UUID_A, actor_name)
         actor.relationships = [
-            _Rel(target_uuid=str(_NPC_UUID_B), kind=kind, intensity=-2 if is_hostile else 2),
+            Relationship(target_uuid=str(_NPC_UUID_B), kind=kind, intensity=-2 if is_hostile else 2),
         ]
         gs = _seat(actor, make_npc(_NPC_UUID_B, target_name))
 
-        clause = _npo_mod.get_opportunity_clause(actor, gs)
+        clause = get_opportunity_clause(actor, gs)
 
         assert clause is not None
         assert clause.is_hostile is is_hostile
@@ -549,7 +547,7 @@ class TestBuildTurnPromptPositiveOpportunity:
                     (_TACTICAL, _ROUTINE),
                     id=f"relationship-{kind.name.lower()}",
                 )
-                for kind in (_RK.FRIEND, _RK.ALLY, _RK.KIN)
+                for kind in (RK.FRIEND, RK.ALLY, RK.KIN)
             ),
             *(
                 pytest.param(
@@ -587,21 +585,26 @@ class TestBuildTurnPromptPositiveOpportunity:
             ),
             pytest.param(
                 "FRIEND below the +2 threshold does not fire (mirror of the hostile -2 boundary)",
-                ("Drusilla", "Livia", (_RK.FRIEND, 1), ()),
+                ("Drusilla", "Livia", (RK.FRIEND, 1), ()),
                 (_ROUTINE,),
                 (_POSITIVE_MARKER,),
                 id="friend-below-threshold",
             ),
             pytest.param(
                 "A positive keyword does not suppress a co-located hostile relationship",
-                ("Brutus", "Marcus", (_RK.ENEMY, -2), ("Brutus once offered to help Marcus.",)),
+                ("Brutus", "Marcus", (RK.ENEMY, -2), ("Brutus once offered to help Marcus.",)),
                 (_TACTICAL,),
                 (_POSITIVE_MARKER,),
                 id="keyword-under-hostile",
             ),
             pytest.param(
                 "Routine NPC with no hostile or positive trigger sees the baseline nudge",
-                ("Cook", "Carpenter", (_RK.NEUTRAL, 0), ("Carpenter planes oak boards in the workshop all day.",)),
+                (
+                    "Cook",
+                    "Carpenter",
+                    (RK.NEUTRAL, 0),
+                    ("Carpenter planes oak boards in the workshop all day.",),
+                ),
                 (_ROUTINE,),
                 (_POSITIVE_MARKER, _OPPORTUNITY),
                 id="routine",
@@ -609,7 +612,7 @@ class TestBuildTurnPromptPositiveOpportunity:
             *(
                 pytest.param(
                     "Positive keyword as a substring of a longer word does not fire",
-                    ("Drusilla", "Livia", (_RK.NEUTRAL, 0), (knowledge_text,)),
+                    ("Drusilla", "Livia", (RK.NEUTRAL, 0), (knowledge_text,)),
                     (_ROUTINE,),
                     (_POSITIVE_MARKER,),
                     id=f"substring-{word}",
@@ -630,7 +633,7 @@ class TestBuildTurnPromptPositiveOpportunity:
             ),
             pytest.param(
                 "FRIEND relationship to a non-co-located NPC does not fire",
-                ("Drusilla", "Titus", (_RK.FRIEND, 3, _NPC_ABSENT), (), "Livia"),
+                ("Drusilla", "Titus", (RK.FRIEND, 3, _NPC_ABSENT), (), "Livia"),
                 (_ROUTINE,),
                 (_POSITIVE_MARKER,),
                 id="friend-not-co-located",
@@ -639,7 +642,7 @@ class TestBuildTurnPromptPositiveOpportunity:
             # but the combat-only TACTICAL CHOICE coaching must NOT be appended.
             pytest.param(
                 "An adversarial ally name does not inject combat coaching into the prompt",
-                ("Drusilla", _INJECTED_NAME, (_RK.FRIEND, 3), ()),
+                ("Drusilla", _INJECTED_NAME, (RK.FRIEND, 3), ()),
                 (_POSITIVE_MARKER,),
                 (_TACTICAL, "STEALTH"),
                 id="name-injection",
@@ -653,24 +656,18 @@ class TestBuildTurnPromptPositiveOpportunity:
     def test_both_present_hostile_wins(self):
         brutus = make_npc(_NPC_UUID_A, "Brutus")
         brutus.relationships = [
-            _Rel(target_uuid=str(_NPC_UUID_B), kind=_RK.ENEMY, intensity=-3),
-            _Rel(target_uuid=str(_NPC_UUID_C), kind=_RK.FRIEND, intensity=3),
+            Relationship(target_uuid=str(_NPC_UUID_B), kind=RK.ENEMY, intensity=-3),
+            Relationship(target_uuid=str(_NPC_UUID_C), kind=RK.FRIEND, intensity=3),
         ]
         gs = _seat(brutus, make_npc(_NPC_UUID_B, "Marcus"), make_npc(_NPC_UUID_C, "Livia"))
 
-        prompt = npc_turn_mod._build_turn_prompt(brutus, "Player waits.", gs)
+        prompt = _turn_prompt(brutus, gs)
 
         _cast_helpers.assert_markers(prompt, (_TACTICAL, _HOSTILE_MARKER, "Marcus"), (_POSITIVE_MARKER,))
 
-    @allure.title("Positive resolver tolerates a malformed relationship target UUID without crashing")
-    def test_positive_resolver_handles_malformed_uuid(self):
-        rel = _Rel(target_uuid="not-a-uuid", kind=_RK.FRIEND, intensity=3)
-
-        # The malformed string is forced into the co-located set so the UUID
-        # parse is actually reached — the sync turn path must not raise.
-        result = _npo_mod._resolve_positive_target(rel, {"not-a-uuid"}, make_game_state())
-
-        assert result is None
+    @allure.title("A malformed relationship target UUID is ignored instead of crashing the turn")
+    def test_malformed_relationship_target_is_ignored(self):
+        assert _ROUTINE in _prompt_for(("Drusilla", "Livia", (RK.FRIEND, 3, "not-a-uuid"), ()))
 
 
 @allure.epic("NPC Interaction")
@@ -688,7 +685,7 @@ class TestBuildTurnPromptOpportunityWindowIntegration:
     @allure.title("Opportunity clause reaches Actor.execute input_data via the resolver path")
     async def test_opportunity_clause_flows_into_actor_input(self):
         brutus = make_npc(_NPC_UUID_A, "Brutus")
-        brutus.relationships = [_Rel(target_uuid=str(_NPC_UUID_B), kind=_RK.ENEMY, intensity=-3)]
+        brutus.relationships = [Relationship(target_uuid=str(_NPC_UUID_B), kind=RK.ENEMY, intensity=-3)]
         gs = _seat(brutus, make_npc(_NPC_UUID_B, "Marcus"))
         brutus_actor = _idle("Brutus")
         marcus_actor = _idle(_MERCHANT)
@@ -702,7 +699,7 @@ class TestBuildTurnPromptOpportunityWindowIntegration:
 
     @allure.story("Positive opportunity")
     @allure.title("Positive FRIEND/ALLY/KIN agenda reaches Actor.execute input_data via the resolver path")
-    @pytest.mark.parametrize("kind", [_RK.FRIEND, _RK.ALLY, _RK.KIN])
+    @pytest.mark.parametrize("kind", [RK.FRIEND, RK.ALLY, RK.KIN])
     async def test_positive_relationship_agenda_flows_into_actor_input(self, kind):
         """Consumer seam for positive situated agendas.
 
@@ -713,7 +710,7 @@ class TestBuildTurnPromptOpportunityWindowIntegration:
         positive actions, and avoid routine or combat-only coaching.
         """
         drusilla = make_npc(_NPC_UUID_A, "Drusilla")
-        drusilla.relationships = [_Rel(target_uuid=str(_NPC_UUID_B), kind=kind, intensity=3)]
+        drusilla.relationships = [Relationship(target_uuid=str(_NPC_UUID_B), kind=kind, intensity=3)]
         gs = _seat(drusilla, make_npc(_NPC_UUID_B, "Livia"))
         drusilla_actor = _turn("TALK", _CALL_OUT, "Livia")
 
@@ -852,14 +849,14 @@ class TestBuildTurnPromptTacticalClause:
         [
             pytest.param(
                 "Hostile opportunity fires both OPPORTUNITY and TACTICAL CHOICE clauses",
-                ("Brutus", "Marcus", (_RK.ENEMY, -3), ()),
+                ("Brutus", "Marcus", (RK.ENEMY, -3), ()),
                 (_TACTICAL, "STEALTH", "ATTACK"),
                 (),
                 id="hostile",
             ),
             pytest.param(
                 "Peaceful peer sees no TACTICAL CHOICE clause",
-                ("Cook", "Carpenter", (_RK.NEUTRAL, 0), ()),
+                ("Cook", "Carpenter", (RK.NEUTRAL, 0), ()),
                 (),
                 (_TACTICAL,),
                 id="peaceful",
@@ -901,20 +898,18 @@ class TestResolveNPCTurnsSceneLogWiring:
 @allure.epic("NPC Interaction")
 @allure.feature("NPC turn resolution")
 @allure.story("Error handling")
-class TestFilterSuccessfulCancellation:
-    """``_filter_successful`` triages the ``asyncio.gather(..., return_exceptions=True)``
-    results of the parallel NPC turns. ``asyncio.CancelledError`` inherits
-    from ``BaseException``, so an ``isinstance(outcome, BaseException)``
-    branch would swallow cooperative cancellation into a routine error log
-    line. It must re-raise instead.
-    """
+class TestCancellation:
+    """``CancelledError`` is a ``BaseException``: catching it with other NPC failures would swallow the cancellation."""
 
-    @allure.title("A cancelled NPC turn propagates out of _filter_successful instead of being logged")
-    def test_filter_successful_reraises_cancellation(self) -> None:
-        eligible = [("uuid-a", make_npc(_NPC_UUID_A, "Alpha"), None)]
+    @allure.title("A cancelled NPC turn propagates out of resolve_npc_turns instead of being logged")
+    @pytest.mark.asyncio
+    async def test_cancellation_propagates(self) -> None:
+        gs = _seat(make_npc(_NPC_UUID_A, "Alpha"))
+        actor = AsyncMock()
+        actor.execute = AsyncMock(side_effect=asyncio.CancelledError())
 
         with pytest.raises(asyncio.CancelledError):
-            npc_turn_mod._filter_successful([asyncio.CancelledError()], eligible)
+            await _resolve(gs, {_NPC_UUID_A: actor})
 
 
 class _ConcurrencyTrackingActor:
@@ -1061,9 +1056,7 @@ class TestAddressedSpeechGate:
     @allure.title("A bystander with an active tactical goal (fight in progress) still acts")
     async def test_tactical_goal_bystander_acts(self):
         gs, scribe, actors = _addressed_setup()
-        scribe.tactical_goal = goal_mod.Goal(
-            scope=goal_mod.GoalScope.TACTICAL, kind=goal_mod.GoalKind.DEFEND, description="Defend myself."
-        )
+        scribe.tactical_goal = Goal(scope=GoalScope.TACTICAL, kind=GoalKind.DEFEND, description="Defend myself.")
 
         await _resolve_talk(gs, actors)
 
@@ -1074,7 +1067,7 @@ class TestAddressedSpeechGate:
     async def test_guard_witnessing_incident_acts(self):
         gs, scribe, actors = _addressed_setup()
         scribe.occupation = "guard"
-        incident = npc_turn_mod.WitnessedAggression(
+        incident = WitnessedAggression(
             kind="VANDALISM", target="shutter", location_id=_FORUM, description="Someone smashes a shutter."
         )
 
@@ -1087,7 +1080,7 @@ class TestAddressedSpeechGate:
     async def test_skipped_npcs_still_derive_emotional_state(self, monkeypatch):
         gs, _, actors = _addressed_setup()
         spy = MagicMock()
-        monkeypatch.setattr(npc_turn_mod._em, "apply_emotional_state", spy)
+        monkeypatch.setattr(emotional_memory, "apply_emotional_state", spy)
 
         await _resolve_talk(gs, actors)
 
@@ -1133,7 +1126,7 @@ class TestPromptContainsSceneLog:
             ),
         )
 
-        prompt = npc_turn_mod._build_turn_prompt(marcus, "Player tries to barter.", gs)
+        prompt = _turn_prompt(marcus, gs)
 
         _cast_helpers.assert_markers(
             prompt,
@@ -1151,7 +1144,7 @@ class TestPromptContainsSceneLog:
     @allure.title("Empty scene_action_log omits the SCENE SO FAR clause entirely")
     def test_empty_log_omits_clause(self):
         marcus = make_npc(_NPC_UUID_A, "Marcus")
-        prompt = npc_turn_mod._build_turn_prompt(marcus, "Player waits.", _seat(marcus))
+        prompt = _turn_prompt(marcus, _seat(marcus))
         assert "THIS SCENE SO FAR:" not in prompt
 
     @allure.story("Literary phrasing")
@@ -1162,13 +1155,13 @@ class TestPromptContainsSceneLog:
         gs.player.appearance = "190 cm Slav in dark furs"
         scene_log_mod.append_player_action(gs, "TALK", "I demand the silver.")
         gs.scene_action_log.append(_log_entry(ActorKind.NPC, marcus.uuid, "Marcus", "Marcus refuses."))
-        utterance = player_context.PlayerUtterance(
+        utterance = PlayerUtterance(
             appearance="190 cm Slav in dark furs",
             action_type="ATTACK",
             text="I draw my sword.",
         )
 
-        prompt = npc_turn_mod._build_turn_prompt(marcus, utterance, gs)
+        prompt = npc_turn_mod._build_turn_prompt(marcus, utterance, gs, [])
 
         # Player scene-log entry uses PlayerUtterance.
         assert 'The 190 cm Slav in dark furs says: "I demand the silver."' in prompt
@@ -1184,9 +1177,9 @@ class TestPromptContainsSceneLog:
         # gs.player.appearance defaults to "" → format_player_appearance returns "unremarkable".
         gs = _seat(marcus)
         scene_log_mod.append_player_action(gs, "TALK", "I greet the merchant.")
-        utterance = player_context.PlayerUtterance(appearance="", action_type="EXPLORE", text="I look around.")
+        utterance = PlayerUtterance(appearance="", action_type="EXPLORE", text="I look around.")
 
-        prompt = npc_turn_mod._build_turn_prompt(marcus, utterance, gs)
+        prompt = npc_turn_mod._build_turn_prompt(marcus, utterance, gs, [])
 
         # No "A <descriptor> man" prefix; bare Player form.
         assert "A 190 cm" not in prompt
@@ -1203,7 +1196,7 @@ class TestPromptContainsSceneLog:
                 _log_entry(ActorKind.PLAYER, gs.player.uuid, "Player", f"player utterance number {idx}", float(idx)),
             )
 
-        prompt = npc_turn_mod._build_turn_prompt(marcus, "Player keeps talking.", gs)
+        prompt = _turn_prompt(marcus, gs)
 
         # The first ~75 entries must have been dropped from the render.
         _cast_helpers.assert_markers(
@@ -1219,7 +1212,7 @@ class TestPromptContainsSceneLog:
         gs = _seat(marcus)
         gs.scene_action_log.append(_log_entry(ActorKind.PLAYER, gs.player.uuid, "Player", "x" * 5000))
 
-        prompt = npc_turn_mod._build_turn_prompt(marcus, "Player keeps talking.", gs)
+        prompt = _turn_prompt(marcus, gs)
 
         # Only the truncated tail should reach the prompt body.
         assert "x" * 5000 not in prompt

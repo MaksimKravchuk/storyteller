@@ -8,18 +8,17 @@ take precedence over positive ones, so the combat path is never softened.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Iterable
 from typing import NamedTuple
-from uuid import UUID
 
+from cast.npc.common import initialised_scene_witnesses
+from cast.npc.goals import WARM_RELATIONSHIP_KINDS, has_active_tactical_goal
 from knowledge.query import KnowledgeQueryEngine
 from models.game_state import GameState
-from models.goal import GoalStatus
 from models.npc_card import NPCCard
-from models.relationship import Relationship, RelationshipKind
-from models.scene import Scene
+from models.relationship import RelationshipKind
 
-KNOWLEDGE_VIOLENCE_KEYWORDS: frozenset[str] = frozenset(
+_VIOLENCE_KEYWORDS: frozenset[str] = frozenset(
     (
         "kill",
         "murder",
@@ -38,7 +37,7 @@ KNOWLEDGE_VIOLENCE_KEYWORDS: frozenset[str] = frozenset(
     )
 )
 # Positive-intent stems: every social GoalKind plus a few neutral helpers.
-KNOWLEDGE_POSITIVE_KEYWORDS: frozenset[str] = frozenset(
+_POSITIVE_KEYWORDS: frozenset[str] = frozenset(
     (
         "help",
         "assist",
@@ -59,96 +58,16 @@ KNOWLEDGE_POSITIVE_KEYWORDS: frozenset[str] = frozenset(
         "торговать",
     ),
 )
-POSITIVE_RELATIONSHIP_KINDS: frozenset[RelationshipKind] = frozenset(
-    (RelationshipKind.FRIEND, RelationshipKind.ALLY, RelationshipKind.KIN),
-)
-
-# A relationship→target-name resolver: applies a kind/intensity gate then
-# resolves the co-located target's display name (or None).
-TargetResolver = Callable[[Relationship, "set[str]", GameState], "str | None"]
 
 
-def _keyword_regex(keywords: frozenset[str]) -> re.Pattern[str][str]:
-    """Compile a Unicode-aware token alternation for whole-token keywords.
-
-    The negative letter guards stop substring false positives in English and
-    Cyrillic text (e.g. "kill" inside "skillful", "aid" inside "maiden").
-    """
-    ordered_keywords = sorted(keywords, key=len, reverse=True)
-    escaped_keywords = [re.escape(keyword) for keyword in ordered_keywords]
-    alternation = "|".join(escaped_keywords)
-    return re.compile(
-        rf"(?<![^\W\d_])(?:{alternation})(?![^\W\d_])",
-        re.IGNORECASE,
-    )
+def _whole_word_re(words: Iterable[str]) -> re.Pattern[str]:
+    """Match any of *words* as a whole token, in English and Cyrillic text ("kill" is not in "skillful")."""
+    alternation = "|".join(re.escape(word) for word in words)
+    return re.compile(rf"(?<![^\W\d_])(?:{alternation})(?![^\W\d_])", re.IGNORECASE)
 
 
-KNOWLEDGE_KEYWORD_RE = _keyword_regex(KNOWLEDGE_VIOLENCE_KEYWORDS)
-POSITIVE_KEYWORD_RE = _keyword_regex(KNOWLEDGE_POSITIVE_KEYWORDS)
-
-
-def co_located_npc_uuids(scene: Scene, self_npc: NPCCard) -> list[UUID]:
-    """Return the UUIDs of every other NPC sharing ``scene`` with ``self_npc``."""
-    return [snpc.uuid for snpc in scene.npcs_present if snpc.uuid is not None and snpc.uuid != self_npc.uuid]
-
-
-def resolve_named_target(rel: Relationship, co_located_set: set[str], game_state: GameState) -> str | None:
-    """Resolve a relationship's target NPC display name when co-located, else None.
-
-    The ``UUID`` parse is guarded so a malformed ``target_uuid`` cannot crash the turn.
-    """
-    if rel.target_uuid not in co_located_set:
-        return None
-    try:
-        npc_uuid = UUID(rel.target_uuid)
-    except ValueError:
-        return None
-    target_npc = game_state.npcs.get(npc_uuid)
-    return target_npc.name if target_npc else None
-
-
-def name_from_knowledge(
-    npc: NPCCard,
-    co_located_uuids: list[UUID],
-    game_state: GameState,
-    keyword_re: re.Pattern[str][str],
-) -> str | None:
-    """Return a co-located NPC named in a ``keyword_re``-matching knowledge fact, or None."""
-    co_located_names = _co_located_display_names(co_located_uuids, game_state)
-    if not co_located_names:
-        return None
-    query_engine = KnowledgeQueryEngine(game_state.knowledge_graph)
-    knowledge_text = query_engine.get_context_for_npc(npc)
-    if not knowledge_text:
-        return None
-    for fact_text in knowledge_text.splitlines():
-        if keyword_re.search(fact_text):
-            name = _names_in_text(co_located_names, fact_text)
-            if name is not None:
-                return name
-    return None
-
-
-def _names_in_text(names: list[str], text: str) -> str | None:
-    """Return the first name from *names* that appears as a full token in *text*, or None."""
-    for candidate in names:
-        if not candidate:
-            continue
-        pattern = rf"(?<![^\W\d_])(?:{re.escape(candidate)})(?![^\W\d_])"
-        if re.search(pattern, text, re.IGNORECASE):
-            return candidate
-    return None
-
-
-def _co_located_display_names(co_located_uuids: list[UUID], game_state: GameState) -> list[str]:
-    """Resolve UUIDs to NPC display names, skipping any not registered in game state."""
-    names: list[str] = []
-    for uuid in co_located_uuids:
-        npc = game_state.npcs.get(uuid)
-        if npc is not None:
-            names.append(npc.name)
-    return names
-
+_VIOLENCE_RE = _whole_word_re(_VIOLENCE_KEYWORDS)
+_POSITIVE_RE = _whole_word_re(_POSITIVE_KEYWORDS)
 
 _OPPORTUNITY_TEMPLATE = (
     "OPPORTUNITY: {target} — the target of your standing hostile intent — "
@@ -188,58 +107,38 @@ class OpportunityClause(NamedTuple):
 
 def get_opportunity_clause(npc: NPCCard, game_state: GameState) -> OpportunityClause | None:
     """Return an OPPORTUNITY directive naming a co-located target (hostile first, then positive), or None."""
-    scene = game_state.current_scene
-    if scene is None:
+    peers = {
+        str(uuid): game_state.npcs[uuid].name for uuid in initialised_scene_witnesses(game_state) if uuid != npc.uuid
+    }
+    if not peers:
         return None
-    co_located = co_located_npc_uuids(scene, npc)
-    if not co_located:
-        return None
-    hostile = _name_from_relationship(npc, co_located, game_state, _resolve_hostile_target) or name_from_knowledge(
-        npc, co_located, game_state, KNOWLEDGE_KEYWORD_RE
-    )
+    facts = KnowledgeQueryEngine(game_state.knowledge_graph).get_context_for_npc(npc).splitlines()
+    related = [(rel, peers[rel.target_uuid]) for rel in npc.relationships if rel.target_uuid in peers]
+
+    enemies = (name for rel, name in related if rel.kind is RelationshipKind.ENEMY and rel.intensity <= -2)
+    hostile = next(enemies, None) or _peer_in_facts(peers.values(), facts, _VIOLENCE_RE)
     if hostile is not None:
         return OpportunityClause(_OPPORTUNITY_TEMPLATE.format(target=hostile), is_hostile=True)
-    positive = _name_from_relationship(npc, co_located, game_state, _resolve_positive_target) or name_from_knowledge(
-        npc, co_located, game_state, POSITIVE_KEYWORD_RE
-    )
+
+    friends = (name for rel, name in related if rel.kind in WARM_RELATIONSHIP_KINDS and rel.intensity >= 2)
+    positive = next(friends, None) or _peer_in_facts(peers.values(), facts, _POSITIVE_RE)
     if positive is not None:
         return OpportunityClause(_POSITIVE_OPPORTUNITY_TEMPLATE.format(target=positive), is_hostile=False)
     return None
 
 
-def _resolve_hostile_target(rel: Relationship, co_located_set: set[str], game_state: GameState) -> str | None:
-    if rel.kind != RelationshipKind.ENEMY or rel.intensity > -2:
-        return None
-    return resolve_named_target(rel, co_located_set, game_state)
-
-
-def _resolve_positive_target(rel: Relationship, co_located_set: set[str], game_state: GameState) -> str | None:
-    if rel.kind not in POSITIVE_RELATIONSHIP_KINDS or rel.intensity < 2:
-        return None
-    return resolve_named_target(rel, co_located_set, game_state)
-
-
-def _name_from_relationship(
-    npc: NPCCard,
-    co_located_uuids: list[UUID],
-    game_state: GameState,
-    resolve: TargetResolver,
-) -> str | None:
-    co_located_set = {str(uid) for uid in co_located_uuids}
-    for rel in npc.relationships:
-        name = resolve(rel, co_located_set, game_state)
-        if name is not None:
-            return name
+def _peer_in_facts(names: Iterable[str], facts: list[str], keyword_re: re.Pattern[str]) -> str | None:
+    """Return the first peer named in the same fact as a keyword, or None."""
+    for fact in facts:
+        if keyword_re.search(fact):
+            for name in names:
+                if name and _whole_word_re([name]).search(fact):
+                    return name
     return None
 
 
 def has_own_reason_to_act(npc: NPCCard, game_state: GameState) -> bool:
     """True when the NPC is hostile, mid tactical goal, or faces a target of standing intent."""
-    if npc.hostility_level > 0 or _in_tactical_goal(npc):
-        return True
-    return get_opportunity_clause(npc, game_state) is not None
-
-
-def _in_tactical_goal(npc: NPCCard) -> bool:
-    tactical = npc.tactical_goal
-    return tactical is not None and tactical.status is GoalStatus.ACTIVE
+    return (
+        npc.hostility_level > 0 or has_active_tactical_goal(npc) or get_opportunity_clause(npc, game_state) is not None
+    )

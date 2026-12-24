@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import cast
-
 import allure
 import pytest
 
@@ -11,7 +9,6 @@ from cast.director import events as director_events
 from cast.npc import social_events as npc_social_events
 from cast.schemas.chronicler_response import ScheduledEventDraft
 from knowledge import charge as charge_presets
-from knowledge import memory as memory_mod
 from knowledge import node as node_mod
 from knowledge import salience as salience_presets
 from models import goal as goal_mod
@@ -28,7 +25,7 @@ _SOCIAL_EFFECT = "SOCIAL_MEMORY"
 
 def _processor_with_memory(state, memory: RecordingMemoryManager) -> director_events.EventProcessor:
     event_mgr = event_manager_mod.EventManager(game_state=state, knowledge_graph=state.knowledge_graph)
-    return director_events.EventProcessor(state, event_mgr, cast(memory_mod.MemoryManager, memory))
+    return director_events.EventProcessor(state, event_mgr, memory)
 
 
 def _remote_event(effect: event_mod.EventEffect, location_id) -> event_mod.GameEvent:
@@ -137,9 +134,7 @@ class TestOffScreenSocialEvents:
             effect_data={"actor_id": str(actor.uuid), "target_id": str(target.uuid), "kind": "harm"},
         )
 
-        npc_social_events.process_social_effects(
-            [_remote_event(effect, location.uuid)], state, cast(memory_mod.MemoryManager, memory)
-        )
+        npc_social_events.process_social_effects([_remote_event(effect, location.uuid)], state, memory)
 
         assert len(memory.calls) == 1
         assert "grudge" in memory.calls[0]["event_description"]
@@ -193,9 +188,7 @@ class TestOffScreenSocialEvents:
             },
         )
 
-        director_events.EventProcessor(state, event_mgr, cast(memory_mod.MemoryManager, memory)).schedule_drafts(
-            [draft], now=5.0
-        )
+        director_events.EventProcessor(state, event_mgr, memory).schedule_drafts([draft], now=5.0)
 
         scheduled = event_mgr.get_pending_events()
         assert len(scheduled) == 1

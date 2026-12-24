@@ -108,10 +108,9 @@ class TestCollectVisibleEntities:
         assert kinds == {"poi"}
 
     @allure.story("Empty scene")
-    @allure.title("A None scene yields no entities and never raises")
-    def test_none_scene(self):
-        gs = _make_state()
-        assert collect_visible_entities(None, gs, None) == []
+    @allure.title("A turn without any scene yields no entities and never raises")
+    def test_no_scene(self):
+        assert collect_for_turn(TurnOutputs(), _make_state()) == []
 
     @allure.story("Tracked items")
     @allure.title("Token-boundary suppression: a short item key is NOT swallowed by a longer POI alias containing it")
