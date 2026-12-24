@@ -9,7 +9,7 @@ end-to-end:
 1. ``SceneBuilder.act`` injects the current location's
    ``object_states`` into the system prompt AND merges any entry the
    LLM omits from its response back into ``Scene.points_of_interest``.
-2. ``Narrator._build_raw_parts`` appends a ``Prior damage:`` line on
+2. ``Narrator._prior_damage`` appends a ``Prior damage:`` line on
    CONTINUATION turns so the lossy scene-history summary is not the
    only source of truth for what got broken earlier.
 3. The whole-word safety-net match in SceneBuilder does not false-match

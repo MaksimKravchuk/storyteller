@@ -47,7 +47,7 @@ this list (`schemas → scene → npc → performers → director`).
   `data_miner.py`, `world_chronicler.py`, `item_generator.py` (`batch` and
   `examine` only), `world_reactor.py` (`WorldReactor`: physical outcome of an
   INTERACT on a scene object), `anachronism.py` (Director-side assess); locale
-  table `narrator_labels.py` (also WAIT and alias raw-material lines).
+  table `narrator_labels.py` (also name-gated NPC labels).
 - `director/` (layer 4) — `director.py` (`Director`, `perform_turn`) runs the
   turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect`:
   `stage.py` (`Stage` deps bundle, `Performers`, `Turn`), `decide.py`
