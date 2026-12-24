@@ -1,1 +1,1 @@
-{"id":"446e766ddf01c5ebccd5c7cf25fda28c","fullName":"tests.test_admin_routes_settings#test_post_set_model_rejects_invalid_payload","name":"POST rejects an empty model_id with 400","status":"passed","testResultsByEnv":{"default":"756e3c056fbe27becddd2247fe2b40df"}}
+{"id":"446e766ddf01c5ebccd5c7cf25fda28c","fullName":"tests.test_admin_routes_settings#test_post_set_model_rejects_invalid_payload","name":"POST rejects an empty model_id with 400","status":"passed","testResultsByEnv":{"default":"d02fcd9d07a0ed3c09afc9862a25194e"}}

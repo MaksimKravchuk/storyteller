@@ -1,1 +1,1 @@
-{"id":"1a107fbae8102dc5d7c7ab081388ad29","fullName":"tests.test_dice.TestRollContestOutcomes#test_outcome","name":"Actor roll 5 vs target roll 18 (+10 skill) resolves to ContestOutcome.TARGET_DOMINATES","status":"passed","testResultsByEnv":{"default":"13346aa52b9f1a76b3ddb4051518d831"}}
+{"id":"1a107fbae8102dc5d7c7ab081388ad29","fullName":"tests.test_dice.TestRollContestOutcomes#test_outcome","name":"Actor roll 15 vs target roll 3 (+0 skill) resolves to ContestOutcome.ACTOR_DOMINATES","status":"passed","testResultsByEnv":{"default":"cf5cbc58a091b6aa27a98154efb71b3d"}}

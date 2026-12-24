@@ -1,1 +1,1 @@
-{"id":"172a18a48a8d78cfc8e9b8a36570da2d","fullName":"tests.test_effect_memory.TestWriteEventMemory#test_result_shapes","name":"MemoryEventResult shape matches scope=LOCAL witnesses=0","status":"passed","testResultsByEnv":{"default":"7bee32c0aeac7d2cec00ffcf12f1a284"}}
+{"id":"172a18a48a8d78cfc8e9b8a36570da2d","fullName":"tests.test_effect_memory.TestWriteEventMemory#test_result_shapes","name":"MemoryEventResult shape matches scope=CITY witnesses=0","status":"passed","testResultsByEnv":{"default":"43f2fd01be972a48d8f3bb3a02964719"}}

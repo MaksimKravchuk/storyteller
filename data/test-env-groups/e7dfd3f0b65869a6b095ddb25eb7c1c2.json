@@ -1,1 +1,1 @@
-{"id":"e7dfd3f0b65869a6b095ddb25eb7c1c2","fullName":"tests.test_prompt_loader#test_required_vars_inferred_or_explicit","name":"required_vars are inferred unless pinned in the heading","status":"passed","testResultsByEnv":{"default":"1939de88fc966f65dd6aaf00db0f8688"}}
+{"id":"e7dfd3f0b65869a6b095ddb25eb7c1c2","fullName":"tests.test_prompt_loader#test_required_vars_inferred_or_explicit","name":"required_vars are inferred unless pinned in the heading","status":"passed","testResultsByEnv":{"default":"90641df33d9d7322ae9a73fef8a0e83d"}}

@@ -1,1 +1,1 @@
-{"id":"2b054ec90fe1007dc82dc293ad78f37d","fullName":"tests.test_turn_cycle.TestInSceneTurn#test_in_scene_never_builds_scene_or_generates_npcs","name":"INTERACT on an object reaches the World Reactor","status":"passed","testResultsByEnv":{"default":"e8e87702708895077b8a2b0cfc2dfea5"}}
+{"id":"2b054ec90fe1007dc82dc293ad78f37d","fullName":"tests.test_turn_cycle.TestInSceneTurn#test_in_scene_never_builds_scene_or_generates_npcs","name":"TALK reaches the addressed Actor","status":"passed","testResultsByEnv":{"default":"fc1c8d90a53688a0ba5dd7098877c49f"}}

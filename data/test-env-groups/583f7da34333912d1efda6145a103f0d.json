@@ -1,1 +1,1 @@
-{"id":"583f7da34333912d1efda6145a103f0d","fullName":"tests.test_evals#test_default_eval_judge","name":"Sol 6.2 is the default judge and explicit Astra selection still works","status":"passed","testResultsByEnv":{"default":"59a11f3e3e2d6a94ea53b747809139ac"}}
+{"id":"583f7da34333912d1efda6145a103f0d","fullName":"tests.test_evals#test_default_eval_judge","name":"Sol 6.2 is the default judge and explicit Astra selection still works","status":"passed","testResultsByEnv":{"default":"acb9f43bcf4abb170c58668dfb8dad73"}}

@@ -1,0 +1,1 @@
+{"id":"a65e6bcf4926b555eadab136cb8dc29d","fullName":"tests.test_web_static_icons.TestStreamingPreview#test_failed_turn_recovers_draft","name":"A rejected turn retracts its echo and restores only the originating story's draft","status":"passed","testResultsByEnv":{"default":"9e6c2e57d752ee0793c268d1c7eccde0"}}

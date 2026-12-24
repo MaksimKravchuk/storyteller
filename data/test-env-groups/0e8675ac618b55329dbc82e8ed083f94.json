@@ -1,1 +1,1 @@
-{"id":"0e8675ac618b55329dbc82e8ed083f94","fullName":"tests.test_eval_player_appearance#test_cassia_spoke_predicate","name":"A reply requires the intended NPC UUID and non-empty speech","status":"passed","testResultsByEnv":{"default":"c86730c79d8a67bfedff2583a67fade4"}}
+{"id":"0e8675ac618b55329dbc82e8ed083f94","fullName":"tests.test_eval_player_appearance#test_cassia_spoke_predicate","name":"A reply requires the intended NPC UUID and non-empty speech","status":"passed","testResultsByEnv":{"default":"c7f5867b181d09dc8602600a03363830"}}

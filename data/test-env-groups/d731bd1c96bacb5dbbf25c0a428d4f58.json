@@ -1,1 +1,1 @@
-{"id":"d731bd1c96bacb5dbbf25c0a428d4f58","fullName":"tests.test_search_clients#test_factory_unknown_provider_raises","name":"create_search_client raises ValueError for an unknown provider","status":"passed","testResultsByEnv":{"default":"5dee80c5d2651316f7a27df8bc644a7b"}}
+{"id":"d731bd1c96bacb5dbbf25c0a428d4f58","fullName":"tests.test_search_clients#test_factory_unknown_provider_raises","name":"create_search_client raises ValueError for an unknown provider","status":"passed","testResultsByEnv":{"default":"4b48e9e3c887eb891cfa688a0ac0b5f2"}}

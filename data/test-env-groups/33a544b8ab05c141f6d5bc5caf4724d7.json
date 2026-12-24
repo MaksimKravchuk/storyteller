@@ -1,1 +1,1 @@
-{"id":"33a544b8ab05c141f6d5bc5caf4724d7","fullName":"tests.test_narrator.TestNarratorPromptBody#test_prompt_body","name":"Narrator receives NEW_SCENE marker when the turn introduces a fresh location","status":"passed","testResultsByEnv":{"default":"3e4dd0e0be85493e8f07656a323f6f34"}}
+{"id":"33a544b8ab05c141f6d5bc5caf4724d7","fullName":"tests.test_narrator.TestNarratorPromptBody#test_prompt_body","name":"Narrator prompt omits the turn-intent section when TurnOutputs.intent is None","status":"passed","testResultsByEnv":{"default":"ea1089f384876f9f9d1b824e70a464a8"}}

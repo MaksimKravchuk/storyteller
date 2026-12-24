@@ -1,1 +1,1 @@
-{"id":"2f9e16fa4719243272d9028d0cdbc0e3","fullName":"tests.test_models.TestBaseModel#test_invalid_uuid_rejected","name":"Constructing with a non-UUID string raises ValidationError","status":"passed","testResultsByEnv":{"default":"aaed43fdc450637d98d73636b3295f26"}}
+{"id":"2f9e16fa4719243272d9028d0cdbc0e3","fullName":"tests.test_models.TestBaseModel#test_invalid_uuid_rejected","name":"Constructing with a non-UUID string raises ValidationError","status":"passed","testResultsByEnv":{"default":"a78900b7cfc54348a422e8e5abac602c"}}

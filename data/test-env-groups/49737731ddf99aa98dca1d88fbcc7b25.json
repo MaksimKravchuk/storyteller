@@ -1,1 +1,1 @@
-{"id":"49737731ddf99aa98dca1d88fbcc7b25","fullName":"tests.test_search_clients#test_create_engine_search_client","name":"create_engine reuses the env credential for an override provider without its own credential","status":"passed","testResultsByEnv":{"default":"0ee0dfe7aad6e15a941eb443abe41ab5"}}
+{"id":"49737731ddf99aa98dca1d88fbcc7b25","fullName":"tests.test_search_clients#test_create_engine_search_client","name":"create_engine uses the env default search client when no override is given","status":"passed","testResultsByEnv":{"default":"ec76b2d7a9c5c2400cd5d860f7f5d7f5"}}

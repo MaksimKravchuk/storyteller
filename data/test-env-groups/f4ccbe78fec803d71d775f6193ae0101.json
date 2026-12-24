@@ -1,1 +1,1 @@
-{"id":"f4ccbe78fec803d71d775f6193ae0101","fullName":"tests.test_web_api#test_post_action_gesture_resolution_error_maps_to_422","name":"POST /api/games/{id}/actions maps an unresolvable gesture to 422","status":"passed","testResultsByEnv":{"default":"d77c0a2c2ede5c8aff9cb9000c479b87"}}
+{"id":"f4ccbe78fec803d71d775f6193ae0101","fullName":"tests.test_web_api#test_post_action_gesture_resolution_error_maps_to_422","name":"POST /api/games/{id}/actions maps an unresolvable gesture to 422","status":"passed","testResultsByEnv":{"default":"1be6fa83e93a30cfd9f22aba4edecb65"}}

@@ -1,1 +1,1 @@
-{"id":"82ea5bab272c0a7322d5166cacc73aab","fullName":"tests.test_web_api#test_get_index_contains","name":"GET / exposes the in-app beta feedback form","status":"passed","testResultsByEnv":{"default":"e1430db114e3731cc84d6f73a4da0d06"}}
+{"id":"82ea5bab272c0a7322d5166cacc73aab","fullName":"tests.test_web_api#test_get_index_contains","name":"GET / exposes the Story/Character/Map tab bar for the play screen","status":"passed","testResultsByEnv":{"default":"20d7684603ad492b80e7ac68401f08aa"}}

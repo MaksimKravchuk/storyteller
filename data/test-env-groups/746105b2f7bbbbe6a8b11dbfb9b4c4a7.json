@@ -1,1 +1,1 @@
-{"id":"746105b2f7bbbbe6a8b11dbfb9b4c4a7","fullName":"tests.test_prompt_loader#test_locale_directories_match","name":"Every EN catalog has an RU twin with the same blocks and sections","status":"passed","testResultsByEnv":{"default":"ff029ed6fa82e40ea97770e8af62137d"}}
+{"id":"746105b2f7bbbbe6a8b11dbfb9b4c4a7","fullName":"tests.test_prompt_loader#test_locale_directories_match","name":"Every EN catalog has an RU twin with the same blocks and sections","status":"passed","testResultsByEnv":{"default":"d4d38ace88b44c4310bec1cf31358cd6"}}

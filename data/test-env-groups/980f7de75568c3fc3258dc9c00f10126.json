@@ -1,1 +1,1 @@
-{"id":"980f7de75568c3fc3258dc9c00f10126","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_detect_wait_intent","name":"The phrase 'do nothing' is detected as a wait intent","status":"passed","testResultsByEnv":{"default":"d492dadfbb4ac07f22f1259f4169251e"}}
+{"id":"980f7de75568c3fc3258dc9c00f10126","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_detect_wait_intent","name":"The phrase 'I wait' is detected as a wait intent","status":"passed","testResultsByEnv":{"default":"501d5ddf1d7b6c83d6cc47072f248894"}}

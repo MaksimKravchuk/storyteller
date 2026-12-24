@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Distinct responses for one NPC merge into one entry joined by ' / '","status":"passed","testResultsByEnv":{"default":"5ecfc043930e69d8fbf76162b270e433"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Exact-duplicate responses for one NPC collapse to a single entry","status":"passed","testResultsByEnv":{"default":"6368f540915c9a201f421ef396382c6a"}}

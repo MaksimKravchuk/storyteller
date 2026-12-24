@@ -1,4 +1,0 @@
-[32m2026-12-24 16:54:45.710[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
-[32m2026-12-24 16:54:45.714[0m | [1mINFO    [0m | [36mcast.performers.base[0m | session=[33m-[0m | agent=Actor parent=None | start
-[32m2026-12-24 16:54:45.717[0m | [1mINFO    [0m | [36mcast.performers.base[0m | session=[33m-[0m | LLM | agent=Actor model=<AsyncMock name='mock.send_message().model' id='140043583117392'> parent=None | prompt_tokens=<coroutine object AsyncMockMixin._execute_mock_call at 0x7f5e6e544440> completion_tokens=<coroutine object AsyncMockMixin._execute_mock_call at 0x7f5e6e544540> duration_ms=<coroutine object AsyncMockMixin._execute_mock_call at 0x7f5e6e544640>
-[32m2026-12-24 16:54:45.718[0m | [1mINFO    [0m | [36mcast.performers.base[0m | session=[33m-[0m | agent=Actor parent=None | done | duration_ms=4

@@ -1,1 +1,1 @@
-{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"Hostile kinds get the combat escalation bank: kill","status":"passed","testResultsByEnv":{"default":"1466c29c966915bb53a805ba3991a18d"}}
+{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"AVOID gets its own disengage bank: avoid","status":"passed","testResultsByEnv":{"default":"0cc660002d1cfe11a678ca303edff338"}}

@@ -1,1 +1,1 @@
-{"id":"ec63c35f63bc894147d2ee9bc99229f0","fullName":"tests.test_web_auth#test_public_config_exposes_flags_only","name":"GET /api/config/public exposes only feature flags","status":"passed","testResultsByEnv":{"default":"3c79dfa756fce2dc543357fdbf33917d"}}
+{"id":"ec63c35f63bc894147d2ee9bc99229f0","fullName":"tests.test_web_auth#test_public_config_exposes_flags_only","name":"GET /api/config/public exposes only feature flags","status":"passed","testResultsByEnv":{"default":"23c5e98e94e8718891bd73ebf6bd867b"}}

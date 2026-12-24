@@ -1,1 +1,1 @@
-{"id":"c6d6d5bbbd83243a7599eae02a40631e","fullName":"tests.test_web_api#test_route_hides_exception_detail","name":"POST /api/games/{id}/actions hides provider exception details from players","status":"passed","testResultsByEnv":{"default":"9c79dc2abd9454da4763252f2ab39bc8"}}
+{"id":"c6d6d5bbbd83243a7599eae02a40631e","fullName":"tests.test_web_api#test_route_hides_exception_detail","name":"POST /api/games/{id}/actions hides provider exception details from players","status":"passed","testResultsByEnv":{"default":"c02a31cd31ef7f62d5f6c9733cc01f0b"}}

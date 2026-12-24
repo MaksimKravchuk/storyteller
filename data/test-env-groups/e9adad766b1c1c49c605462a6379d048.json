@@ -1,1 +1,1 @@
-{"id":"e9adad766b1c1c49c605462a6379d048","fullName":"tests.test_web_auth#test_logout_forgets_the_browser","name":"Logging out forgets the browser","status":"passed","testResultsByEnv":{"default":"1e56789d48e23e47282702fed7197178"}}
+{"id":"e9adad766b1c1c49c605462a6379d048","fullName":"tests.test_web_auth#test_logout_forgets_the_browser","name":"Logging out forgets the browser","status":"passed","testResultsByEnv":{"default":"034faff62f17a70e20093d0f35158e02"}}

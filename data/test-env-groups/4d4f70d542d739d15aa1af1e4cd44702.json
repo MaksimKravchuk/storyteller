@@ -1,1 +1,1 @@
-{"id":"4d4f70d542d739d15aa1af1e4cd44702","fullName":"tests.test_known_npcs.TestApplyRevealedReply#test_tokens","name":"A name resolves case-insensitively, ignoring padding","status":"passed","testResultsByEnv":{"default":"9caffd4ba316b4d915faeb6898ed5789"}}
+{"id":"4d4f70d542d739d15aa1af1e4cd44702","fullName":"tests.test_known_npcs.TestApplyRevealedReply#test_tokens","name":"A reply without revealed names changes nothing","status":"passed","testResultsByEnv":{"default":"4b184dd1b988429b13ab853df1a5fb0b"}}

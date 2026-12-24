@@ -1,1 +1,1 @@
-{"id":"03208ef5d9da39fe6fb1b2d5e6fe8db7","fullName":"tests.test_known_npcs.TestKnownNamesForPlayer#test_unknown_with_descriptor","name":"Unknown NPC with short_descriptor yields only the descriptor","status":"passed","testResultsByEnv":{"default":"cd1c9cb0bd050850a56f0fdae463e277"}}
+{"id":"03208ef5d9da39fe6fb1b2d5e6fe8db7","fullName":"tests.test_known_npcs.TestKnownNamesForPlayer#test_unknown_with_descriptor","name":"Unknown NPC with short_descriptor yields only the descriptor","status":"passed","testResultsByEnv":{"default":"363b73d6d4789f6324dc481b6b1f0eda"}}

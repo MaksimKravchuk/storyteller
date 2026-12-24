@@ -1,0 +1,1 @@
+{"id":"73296a3f8b39f5f2faa59f2150345aca","fullName":"tests.test_web_static_icons.TestStreamingPreview#test_continue_pending_turn","name":"Continuing a story mid-turn keeps the live reply and never opens a stale snapshot","status":"passed","testResultsByEnv":{"default":"b16413d94aff977ff0813b6f78eb1e10"}}

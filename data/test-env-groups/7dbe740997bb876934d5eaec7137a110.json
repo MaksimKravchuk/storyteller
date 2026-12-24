@@ -1,1 +1,1 @@
-{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"Empty input matches nobody","status":"passed","testResultsByEnv":{"default":"af35172d58a2fcbd9415608f2e83f20a"}}
+{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"A name matches case-insensitively as a whole word","status":"passed","testResultsByEnv":{"default":"238282d2c31fa8db4472886c72ef703c"}}

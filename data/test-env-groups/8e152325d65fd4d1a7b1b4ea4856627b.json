@@ -1,1 +1,1 @@
-{"id":"8e152325d65fd4d1a7b1b4ea4856627b","fullName":"tests.test_memory_manager#test_summarize_batch_dedup_threshold","name":"dissimilar dialogue summaries for the same NPC are kept as distinct memories","status":"passed","testResultsByEnv":{"default":"9e4480fb184da245db4a869c718b2260"}}
+{"id":"8e152325d65fd4d1a7b1b4ea4856627b","fullName":"tests.test_memory_manager#test_summarize_batch_dedup_threshold","name":"summaries with high token overlap but below the dedup threshold are kept distinct","status":"passed","testResultsByEnv":{"default":"a7f9a531d5281145a747f47b9164554e"}}

@@ -1,1 +1,1 @@
-{"id":"901a280ea88c79bd6c34766e64e37fe0","fullName":"tests.test_small_coverage_gaps.TestLoadConfig#test_reads_env_vars","name":"load_config reads OPENAI_API_KEY and model overrides from the environment","status":"passed","testResultsByEnv":{"default":"ef64b5475f797c1636048a9240955ce3"}}
+{"id":"901a280ea88c79bd6c34766e64e37fe0","fullName":"tests.test_small_coverage_gaps.TestLoadConfig#test_reads_env_vars","name":"load_config reads OPENAI_API_KEY and model overrides from the environment","status":"passed","testResultsByEnv":{"default":"bf30d48c10bc8c4010bdb48142b62190"}}
