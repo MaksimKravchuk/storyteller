@@ -1331,7 +1331,7 @@ body[data-screen="play"] main { padding-top: 0; }
   z-index: var(--z-composer);
   margin: var(--space-5) calc(-1 * var(--gutter)) 0;
   padding: var(--space-4) var(--gutter) var(--space-3);
-  background: linear-gradient(180deg, transparent, var(--bg) 1.1rem);
+  background: linear-gradient(180deg, transparent, var(--stage-ground, var(--bg)) 1.1rem);
 }
 
 .composer .status { margin: 0 0 var(--space-2); }
@@ -1971,20 +1971,20 @@ button.map-place:focus-visible .mp-go { opacity: 1; transform: translateX(2px); 
 
 /* A setting gets one illustrated opening. The skyline scrolls away while
  * the quiet lower portion frames the transcript on long and resumed games. */
-body[data-backdrop="rome"] {
+body[data-backdrop="rome"] #pane-story {
   --vista: url("/static/eras/rome.webp");
   --skyline: 26cqw;
   --measure: 66%;
-  --bg: var(--rome-ground);
+  --stage-ground: var(--rome-ground);
   --ink: var(--rome-ink);
   --brass: var(--rome-gold);
 }
 
-body[data-backdrop="moscow"] {
+body[data-backdrop="moscow"] #pane-story {
   --vista: url("/static/eras/moscow.webp");
   --skyline: 29cqw;
   --measure: 74%;
-  --bg: var(--moscow-ground);
+  --stage-ground: var(--moscow-ground);
   --bg-elev: var(--moscow-elev);
   --bg-raised: var(--moscow-raised);
   --ink: var(--moscow-ink);
@@ -1997,6 +1997,7 @@ body[data-backdrop] main { max-width: 1460px; }
 
 [data-backdrop] #pane-story {
   container-type: inline-size;
+  background-color: var(--stage-ground);
   isolation: isolate;
   min-height: calc(100svh - 4rem - var(--tabbar-h));
 }
@@ -2024,6 +2025,7 @@ body[data-backdrop] main { max-width: 1460px; }
 }
 
 [data-backdrop] .stage {
+  background-color: var(--stage-ground);
   border-color: var(--brass-dim);
   align-items: center;
 }

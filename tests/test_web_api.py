@@ -425,6 +425,11 @@ def test_get_manifest_serves_installable_metadata(client: TestClient) -> None:
     assert manifest["display"] == "standalone"
     assert manifest["theme_color"] == "#13100d"
     assert manifest["background_color"] == "#13100d"
+    # A backdrop can paint the stage, but must never override the installed app's shell.
+    styles = client.get("/static/style.css").text
+    assert [line.strip() for line in styles.splitlines() if line.strip().startswith("--bg:")] == [
+        f"--bg: {manifest['background_color']};"
+    ]
     assert {icon["src"] for icon in manifest["icons"]} == {
         "/static/icons/icon-192.png",
         "/static/icons/icon-512.png",
