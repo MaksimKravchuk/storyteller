@@ -1,22 +1,13 @@
 """Shorter match forms for long NPC descriptors.
 
-An unintroduced NPC's alias is a whole descriptive phrase ("Плечистый
-мужчина с обветренным лицом и строгим взглядом", "a broad-shouldered man
-with a weathered face"). The Narrator rarely repeats it verbatim — it
-writes "плечистого мужчину" or just "the man" — so an exact lemma-sequence
-match almost never fires and the NPC is never clickable in the prose.
+An unintroduced NPC's alias is a whole descriptive phrase ("Плечистый мужчина с обветренным лицом"),
+but the prose says "плечистого мужчину" or "the man", so the full alias almost never matches.
 
-:func:`short_forms` derives the shorter phrases the prose actually uses:
-the *head* of the descriptor (everything before the first preposition,
-conjunction or comma), the head trimmed to end at its first noun, and that
-noun alone. Russian finds the noun with pymorphy3's part-of-speech tags;
-other languages assume the head ends in its noun (English word order).
+:func:`short_forms` derives what the prose uses: the *head* of the descriptor (everything before the
+first preposition, conjunction or comma), the head cut after its first noun, and that noun alone.
 
-:func:`unambiguous_forms` then filters the derived forms: a short form
-("мужчина", "потёртый тулуп") is only safe to link when it can mean one
-person — no other NPC derives the same form and it does not occur inside any
-other entity's full alias — otherwise "писарь в потёртом тулупе" would light
-up as the woman whose descriptor starts with "Потёртый тулуп".
+:func:`unambiguous_forms` keeps only forms that can mean one person; otherwise "писарь в потёртом
+тулупе" would light up as the woman whose descriptor starts with "Потёртый тулуп".
 """
 
 from __future__ import annotations
@@ -29,7 +20,7 @@ from models.visible_entity import VisibleEntity
 TokenForm = tuple[str, ...]
 OwnedForm = tuple[str, TokenForm]  # (entity id, tokens or lemmas)
 
-_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+_TOKEN_RE = re.compile(r"\w+")
 
 # Words that end a descriptor's head phrase: what follows them qualifies
 # the head ("мужчина [с обветренным лицом]", "a man [with a scar]").
@@ -45,21 +36,18 @@ _ARTICLES = frozenset(("a", "an", "the"))
 
 
 def short_forms(alias: str, is_noun: NounTest | None) -> list[TokenForm]:
-    """Return shorter token sequences an alias may appear as in prose.
-
-    The alias's own full token sequence is never included, and the result
-    is ordered longest first without duplicates.
-    """
+    """Return shorter token sequences an alias may appear as in prose, longest first, without the full alias."""
     head = _head_tokens(alias)
-    noun_idx = _noun_index(head, is_noun)
+    # Without a noun test the head is assumed to end in its noun (English word order).
+    if is_noun is None:
+        noun_idx = len(head) - 1
+    else:
+        noun_idx = next((index for index, token in enumerate(head) if is_noun(token)), -1)
     if noun_idx < 0:
         return []
+    candidates = (tuple(head), tuple(head[: noun_idx + 1]), (head[noun_idx],))
     full = tuple(_TOKEN_RE.findall(alias))
-    forms: list[TokenForm] = []
-    for form in _candidate_forms(head, noun_idx):
-        if form != full and form not in forms:
-            forms.append(form)
-    return forms
+    return [form for form in dict.fromkeys(candidates) if form != full]
 
 
 def npc_short_forms(
@@ -68,22 +56,13 @@ def npc_short_forms(
     lemmatize: Lemmatizer,
 ) -> list[OwnedForm]:
     """Return ``(entity_id, lemmas)`` for every short form of every NPC alias."""
-    pairs: list[OwnedForm] = []
-    for entity in entities:
-        if entity.kind != "npc":
-            continue
-        for alias in entity.names:
-            for form in short_forms(alias, is_noun):
-                lemmas = tuple(map(lemmatize, form))
-                pairs.append((entity.id, lemmas))
-    return pairs
-
-
-def _candidate_forms(head: list[str], noun_idx: int) -> list[TokenForm]:
-    """Return the whole head, the head cut after its noun, and the noun alone."""
-    through_noun = tuple(head[: noun_idx + 1])
-    noun_alone = (head[noun_idx],)
-    return [tuple(head), through_noun, noun_alone]
+    return [
+        (entity.id, tuple(map(lemmatize, form)))
+        for entity in entities
+        if entity.kind == "npc"
+        for alias in entity.names
+        for form in short_forms(alias, is_noun)
+    ]
 
 
 def _head_tokens(alias: str) -> list[str]:
@@ -99,40 +78,17 @@ def _head_tokens(alias: str) -> list[str]:
     return head
 
 
-def _noun_index(head: list[str], is_noun: NounTest | None) -> int:
-    """Return the position of the head's noun, or -1 when the head has none.
-
-    Without a noun test the head is assumed to end in its noun.
-    """
-    if is_noun is None:
-        return len(head) - 1
-    for idx, token in enumerate(head):
-        if is_noun(token):
-            return idx
-    return -1
-
-
 def unambiguous_forms(owned: list[OwnedForm], full_aliases: list[OwnedForm]) -> list[OwnedForm]:
     """Keep the forms owned by one entity alone and found in no other entity's full alias."""
-    kept: list[OwnedForm] = []
-    for form, ids in _owners_by_form(owned).items():
-        pair = (min(ids), form)
-        if len(ids) == 1 and not _inside_other_alias(pair, full_aliases):
-            kept.append(pair)
-    return kept
-
-
-def _owners_by_form(owned: list[OwnedForm]) -> dict[TokenForm, set[str]]:
     owners: dict[TokenForm, set[str]] = {}
     for entity_id, form in owned:
         owners.setdefault(form, set()).add(entity_id)
-    return owners
-
-
-def _inside_other_alias(pair: OwnedForm, full_aliases: list[OwnedForm]) -> bool:
-    owner, form = pair
-    others = (alias for entity_id, alias in full_aliases if entity_id != owner)
-    return any(_contains_run(alias, form) for alias in others)
+    kept: list[OwnedForm] = []
+    for form, (owner, *others) in owners.items():
+        inside_other_alias = any(_contains_run(alias, form) for entity_id, alias in full_aliases if entity_id != owner)
+        if not others and not inside_other_alias:
+            kept.append((owner, form))
+    return kept
 
 
 def _contains_run(haystack: TokenForm, needle: TokenForm) -> bool:
