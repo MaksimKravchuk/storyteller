@@ -47,10 +47,9 @@ performer logic live in [cast](/cast/AGENTS.md).
 
 - Strict output a provider cannot honour raises `NotImplementedError` so
   `BasePerformer._send_json` falls back to prompt JSON; see
-  `AnthropicClient._guard_strict_supported` and its schema quarantine.
+  `AnthropicClient._send_strict` and its schema quarantine.
 - Retries live in one app layer, `llm.retry.call_with_retry`; each client
-  only names its retryable exceptions in a thin `_call_with_retry`. SDK
-  clients get explicit `_REQUEST_TIMEOUT_S` and `max_retries=0` (#362).
+  only names its retryable exceptions. SDK clients get explicit `_REQUEST_TIMEOUT_S` and `max_retries=0` (#362).
 - Per-turn state uses a module `ContextVar` that is a no-op when unbound
   (`turn_stream.py`, `call_logger.call_log_buffer`).
 - Import provider SDKs lazily inside the factory branch or client, as
@@ -65,7 +64,7 @@ performer logic live in [cast](/cast/AGENTS.md).
 - Retrying a half-sent stream; only the stream opening is retried
   (`docs/decisions/0022-stream-narrator-prose-over-sse.md`,
   `tests/test_llm_streaming.py`).
-- Sending raw Pydantic schemas: OpenAI needs `_StrictSchemaNormalizer`,
+- Sending raw Pydantic schemas: OpenAI needs `strict_response_format`,
   Anthropic needs `harden_anthropic_schema` (`tests/test_strict_schema_regression.py`,
   `tests/test_anthropic_client.py`).
 - Sending `reasoning_effort` to every model; only listed prefixes get it so

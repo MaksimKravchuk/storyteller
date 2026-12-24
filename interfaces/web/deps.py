@@ -6,23 +6,23 @@ Tests override ``get_repo`` (and sometimes ``get_cfg``) via
 
 from __future__ import annotations
 
-import importlib
 import os
-import typing
-import uuid as _uuid
+import uuid
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from functools import lru_cache
+from typing import Annotated
 
 from fastapi import Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.responses import Response
 
 from config import Config, load_config
+from db import engine as db_engine
+from db.repository import GameRepository
 from interfaces.web.auth import PlayerFeedbackContext, get_current_user, is_auth_required
 
 COOKIE_NAME = "web_player_id"
-
-_SECONDS_PER_DAY = 60 * 60 * 24
-_COOKIE_MAX_AGE_DAYS = 365
-_COOKIE_MAX_AGE_SECONDS = _SECONDS_PER_DAY * _COOKIE_MAX_AGE_DAYS
+_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 
 
 @lru_cache(maxsize=1)
@@ -32,24 +32,19 @@ def get_cfg() -> Config:
 
 
 @lru_cache(maxsize=1)
-def get_session_factory() -> typing.Any:
-    """Return the process-wide async session factory for ``DATABASE_URL``, creating it on first use.
-
-    ``db.engine`` is imported lazily so ``tests/_db_stubs.py`` can swap it for a MagicMock shim.
-    """
-    db_engine = importlib.import_module("db.engine")
-    database_url = os.environ["DATABASE_URL"]
-    engine = db_engine.create_async_engine(database_url)
-    return db_engine.create_session_factory(engine)
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Return the process-wide async session factory for ``DATABASE_URL``, creating it on first use."""
+    return db_engine.create_session_factory(db_engine.create_async_engine(os.environ["DATABASE_URL"]))
 
 
-async def get_repo() -> typing.AsyncIterator[typing.Any]:
+async def get_repo() -> AsyncGenerator[GameRepository]:
     """Yield a ``GameRepository`` on a per-request session (commit on success, rollback on error)."""
-    db_engine = importlib.import_module("db.engine")
-    db_repo = importlib.import_module("db.repository")
-    factory = get_session_factory()
-    async with db_engine.get_db(factory) as session:
-        yield db_repo.GameRepository(session)
+    async with db_engine.get_db(get_session_factory()) as session:
+        yield GameRepository(session)
+
+
+CfgDep = Annotated[Config, Depends(get_cfg)]
+RepoDep = Annotated[GameRepository, Depends(get_repo)]
 
 
 def get_player_id(request: Request) -> str:
@@ -59,14 +54,14 @@ def get_player_id(request: Request) -> str:
 
 async def player_id_middleware(
     request: Request,
-    call_next: typing.Callable[[Request], typing.Awaitable[Response]],
+    call_next: Callable[[Request], Awaitable[Response]],
 ) -> Response:
     """Ensure every request carries a ``web_player_id`` cookie, minting one if absent.
 
     Runs as middleware so the Set-Cookie header also lands on error responses (e.g. a first-request 404).
     """
     existing = request.cookies.get(COOKIE_NAME)
-    request.state.web_player_id = existing or str(_uuid.uuid4())
+    request.state.web_player_id = existing or str(uuid.uuid4())
     response = await call_next(request)
     if not existing:
         response.set_cookie(
@@ -81,22 +76,19 @@ async def player_id_middleware(
 
 async def get_beta_player_id(
     request: Request,
-    cfg: typing.Annotated[Config, Depends(get_cfg)],
-    repo: typing.Annotated[typing.Any, Depends(get_repo)],
-    player_id: typing.Annotated[str, Depends(get_player_id)],
+    cfg: CfgDep,
+    repo: RepoDep,
+    player_id: Annotated[str, Depends(get_player_id)],
 ) -> str:
     """Return the legacy player id or authenticated account id when beta auth is enabled."""
-    if not is_auth_required(cfg):
-        return player_id
-    user = await get_current_user(request, cfg, repo)
-    return user.account_id
+    return (await get_beta_player_context(request, cfg, repo, player_id)).player_id
 
 
 async def get_beta_player_context(
     request: Request,
-    cfg: typing.Annotated[Config, Depends(get_cfg)],
-    repo: typing.Annotated[typing.Any, Depends(get_repo)],
-    player_id: typing.Annotated[str, Depends(get_player_id)],
+    cfg: CfgDep,
+    repo: RepoDep,
+    player_id: Annotated[str, Depends(get_player_id)],
 ) -> PlayerFeedbackContext:
     """Return player id plus email when beta auth supplies one."""
     if not is_auth_required(cfg):

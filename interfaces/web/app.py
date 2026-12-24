@@ -19,22 +19,15 @@ from interfaces.web import auth_routes, errors, routes, routes_library
 from interfaces.web.deps import player_id_middleware
 from safety.moderator import SafetyRejectedError
 
-_STATIC_DIR = Path(__file__).parent / "static"
-_GENERIC_PLAYER_ERROR = "Something went wrong. Please try again."
 # Order matters: ``/api/games/current`` (routes) must match before ``/api/games/{game_id}`` (library).
 _ROUTERS = (auth_routes.router, routes.router, routes_library.router, admin_router)
 
 
 async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Return a stable player-facing error while logging internals server-side."""
-    logger.exception(
-        "Unhandled web UI error while serving {} {}",
-        request.method,
-        request.url.path,
-    )
+    logger.exception("Unhandled web UI error while serving {} {}", request.method, request.url.path)
     return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": _GENERIC_PLAYER_ERROR},
+        {"detail": "Something went wrong. Please try again."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
     )
 
 
@@ -47,11 +40,7 @@ def create_app() -> FastAPI:
     fastapi_app.middleware("http")(player_id_middleware)
     for api_router in _ROUTERS:
         fastapi_app.include_router(api_router)
-    fastapi_app.mount(
-        "/static",
-        StaticFiles(directory=_STATIC_DIR),
-        name="static",
-    )
+    fastapi_app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
     return fastapi_app
 
 

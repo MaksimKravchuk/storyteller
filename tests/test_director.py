@@ -16,7 +16,7 @@ from models import game_state as game_state_mod
 from models import npc_card as npc_card_mod
 from models import scene as scene_mod
 from models import setting as setting_mod
-from prompts import director_prompts as director_prompts_mod
+from prompts.director_prompts import get_director_prompts
 from tests import _cast_helpers
 from tests import _uuid_helpers as _uuid_helpers_mod
 from tests import director_helpers as director_helpers_mod
@@ -31,8 +31,8 @@ NPCCard = npc_card_mod.NPCCard
 Scene = scene_mod.Scene
 SceneNPC = scene_mod.SceneNPC
 Setting = setting_mod.Setting
-DIRECTOR_SYSTEM = director_prompts_mod.DIRECTOR_SYSTEM
-DIRECTOR_SYSTEM_RU = director_prompts_mod.DIRECTOR_SYSTEM_RU
+DIRECTOR_SYSTEM = get_director_prompts("English").system
+DIRECTOR_SYSTEM_RU = get_director_prompts("Russian").system
 make_uuid = _uuid_helpers_mod.make_uuid
 make_director = director_helpers_mod.make_director
 make_game_state = director_helpers_mod.make_game_state

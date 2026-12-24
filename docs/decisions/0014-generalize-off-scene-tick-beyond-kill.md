@@ -76,7 +76,7 @@ that close them:
 
 6. **Structured, locale-agnostic outcome.** The Actor prompt renders the
    `OffSceneOutcome` via per-locale template banks
-   (`OFFSCREEN_OUTCOME_TEMPLATES` / `_RU`), so a Russian session never
+   (`ActorPrompts.offscreen_outcomes`), so a Russian session never
    sees mixed-language outcome text. Progress-note audit lines stay
    English (matching the pre-existing note convention).
 7. **Outcome read off `life_goal` directly.** `goal_outcome_var` reads the
@@ -200,8 +200,9 @@ What future agents must preserve:
   set scales with NPC count.
 - The `goal_outcome` Actor section must stay optional (rendered only when
   `goal_last_outcome` is set) and keep EN/RU parity.
-- `OffSceneOutcome` must stay locale-agnostic; add a template to **both**
-  `OFFSCREEN_OUTCOME_TEMPLATES` and `_RU` when introducing a new kind.
+- `OffSceneOutcome` must stay locale-agnostic; add a template to the
+  `offscreen_outcomes` block of **both** `actor.md` files when introducing a
+  new kind.
 - Producer kind lists must stay EN/RU lockstep (guarded by
   `tests/test_prompt_localization.py::TestGoalVocabularyLocaleParity`).
 

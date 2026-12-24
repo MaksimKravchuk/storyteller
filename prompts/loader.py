@@ -18,47 +18,22 @@ from __future__ import annotations
 
 import dataclasses
 import re
+from collections.abc import Callable
 from pathlib import Path
+from typing import TypeVar
 
 from prompts.base_template import PromptSection, PromptTemplate
+from prompts.locales import Locale, make_locale_lookup
 
 _PROMPTS_DIR = Path(__file__).parent
 _HEADING = re.compile(r"^(#{1,2}) (\w+)(?: \[([\w, ]*)\])?$", re.MULTILINE)
-_VAR_NAME = re.compile(r"\w+")
+_BundleT = TypeVar("_BundleT")
 
 
 @dataclasses.dataclass
 class _Block:
     text: str
     sections: list[PromptSection] = dataclasses.field(default_factory=list)
-
-
-@dataclasses.dataclass
-class _Catalog:
-    source: str
-    blocks: dict[str, _Block] = dataclasses.field(default_factory=dict)
-    current: _Block | None = None
-
-    def add(self, level: str, name: str, explicit_vars: str | None, body: str) -> None:
-        if level == "#":
-            self.add_block(name, body.strip("\n"))
-        else:
-            self.add_section(name, explicit_vars, body.strip("\n"))
-
-    def add_block(self, name: str, body: str) -> None:
-        if name in self.blocks:
-            raise ValueError(f"{self.source}: duplicate block '{name}'")
-        self.current = _Block(body)
-        self.blocks[name] = self.current
-
-    def add_section(self, name: str, explicit_vars: str | None, body: str) -> None:
-        block = self.current
-        if block is None or block.text:
-            raise ValueError(f"{self.source}: section '{name}' must follow a '# block' heading directly")
-        if any(section.name == name for section in block.sections):
-            raise ValueError(f"{self.source}: duplicate section '{name}'")
-        required_vars = None if explicit_vars is None else _VAR_NAME.findall(explicit_vars)
-        block.sections.append(PromptSection(name, body, required_vars))
 
 
 class PromptFile:
@@ -96,11 +71,32 @@ def load_prompts(agent: str, lang: str) -> PromptFile:
     return PromptFile(f"{lang}/{agent}.md", path.read_text(encoding="utf-8"))
 
 
+def make_bundle_lookup(agent: str, build: Callable[[PromptFile], _BundleT]) -> Callable[[str | None], _BundleT]:
+    """Build *agent*'s bundle for every locale and return the lookup from a player language."""
+    return make_locale_lookup(
+        {Locale.ENGLISH: build(load_prompts(agent, "en")), Locale.RUSSIAN: build(load_prompts(agent, "ru"))}
+    )
+
+
 def _parse(source: str, text: str) -> dict[str, _Block]:
     preamble, *parts = _HEADING.split(text)
     if preamble.strip():
         raise ValueError(f"{source}: text before the first '# block' heading")
-    catalog = _Catalog(source)
+    blocks: dict[str, _Block] = {}
+    current: _Block | None = None
     for index in range(0, len(parts), 4):
-        catalog.add(*parts[index : index + 4])
-    return catalog.blocks
+        level, name, explicit_vars, body = parts[index : index + 4]
+        body = body.strip("\n")
+        if level == "#":
+            if name in blocks:
+                raise ValueError(f"{source}: duplicate block '{name}'")
+            current = blocks[name] = _Block(body)
+            continue
+        if current is None or current.text:
+            raise ValueError(f"{source}: section '{name}' must follow a '# block' heading directly")
+        if any(section.name == name for section in current.sections):
+            raise ValueError(f"{source}: duplicate section '{name}'")
+        # re.split yields None for a group that did not match, which typeshed does not model.
+        required_vars = re.findall(r"\w+", explicit_vars) if explicit_vars is not None else None
+        current.sections.append(PromptSection(name, body, required_vars))
+    return blocks

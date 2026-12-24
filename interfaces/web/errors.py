@@ -13,10 +13,6 @@ from fastapi.responses import JSONResponse
 
 from safety.moderator import SafetyRejectedError
 
-_START_UNAVAILABLE_DETAIL = "Storyteller is temporarily unable to start games. Please try again later."
-_START_FAILED_DETAIL = "Storyteller could not start this game. Please try another premise or try again."
-_NO_POSTER_DETAIL = "No poster for this story"
-
 
 class PlayerFacingError(Exception):
     """Base for errors whose HTTP status and ``detail`` are safe to show the player."""
@@ -36,21 +32,21 @@ class GameStartUnavailableError(PlayerFacingError):
     """Raised when provider/configuration problems make game start unavailable."""
 
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    detail = _START_UNAVAILABLE_DETAIL
+    detail = "Storyteller is temporarily unable to start games. Please try again later."
 
 
 class GameStartFailedError(PlayerFacingError):
     """Raised when runtime game-start failures should be reported safely to players."""
 
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    detail = _START_FAILED_DETAIL
+    detail = "Storyteller could not start this game. Please try another premise or try again."
 
 
 class PosterError(PlayerFacingError):
     """Base class for poster refusals; the app answers ``status_code`` / ``detail``."""
 
     status_code = status.HTTP_404_NOT_FOUND
-    detail = _NO_POSTER_DETAIL
+    detail = "No poster for this story"
 
 
 class PosterUnavailableError(PosterError):
@@ -102,9 +98,8 @@ async def handle_player_error(request: Request, exc: Exception) -> JSONResponse:
 
 def is_provider_auth_error(exc: Exception) -> bool:
     """Return True for common LLM provider credential/authentication failures."""
-    exc_type_names = {type(exc).__name__}
-    exc_type_names.update(base.__name__ for base in type(exc).__mro__)
-    if any("AuthenticationError" in name or "PermissionDeniedError" in name for name in exc_type_names):
+    names = [cls.__name__ for cls in type(exc).__mro__]
+    if any("AuthenticationError" in name or "PermissionDeniedError" in name for name in names):
         return True
 
     message = str(exc).lower()

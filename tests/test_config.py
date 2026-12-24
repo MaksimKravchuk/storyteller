@@ -51,8 +51,7 @@ class TestResolveModelConfig:
     @allure.title("resolve_model_config routes the claude model id {model_id} to the anthropic provider")
     @pytest.mark.parametrize("model_id", ["claude-sonnet-4-20250514", "claude3"])
     def test_claude_model_resolves_to_anthropic(self, model_id):
-        # "claude3" exercises the bare "claude" prefix element (not the "claude-" element):
-        # a dashless id must still detect anthropic, else it falls through to the openai default.
+        # A dashless id must still detect anthropic, else it falls through to the openai default.
         assert resolve_model_config(model_id).provider == "anthropic"
 
     @allure.title("resolve_model_config falls back to openai for unknown model id prefixes")

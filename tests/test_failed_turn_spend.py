@@ -16,7 +16,7 @@ import pytest
 from cast.performers.base import _record_llm_call
 from config import Config
 from interfaces.web import service
-from interfaces.web.runtime import ActionPersistence
+from interfaces.web.runtime import act_and_persist
 from llm import call_logger
 from llm.message import LLMResponse
 
@@ -98,17 +98,9 @@ async def test_gathered_calls_reach_turn_buffer() -> None:
 @allure.title("A turn that fails after paid LLM calls rolls back state but commits the call logs")
 async def test_failed_turn_commits_spend() -> None:
     repo = _repo()
-    persistence = ActionPersistence(
-        repo=repo,
-        session_id=_SESSION_ID,
-        engine=_failing_engine(),
-        action="look",
-        language="English",
-        user_id=_PLAYER_ID,
-    )
 
     with pytest.raises(RuntimeError, match="narrator failed"):
-        await persistence.run()
+        await act_and_persist(repo, _SESSION_ID, _PLAYER_ID, _failing_engine(), "look", "English")
 
     repo.rollback.assert_awaited_once()
     # No turn number: the spend counts toward the budget but not toward successful-turn quotas.

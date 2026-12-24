@@ -6,12 +6,12 @@ import types
 from unittest.mock import AsyncMock
 
 from cast.schemas.actor_reply import ActorReply
-from prompts.actor_prompts import ACTOR_SYSTEM_ACTION, ACTOR_SYSTEM_DIALOGUE
+from prompts.actor_prompts import get_actor_prompts
 
 # Default Actor-prompt rendering kwargs. Tests across test_actor_prompt.py,
 # test_actor_revealed.py, and test_prompt_localization.py all need this shape;
 # exposing it here keeps their defaults in lockstep so adding a new required
-# var to ACTOR_SYSTEM_DIALOGUE only needs one test-side update.
+# var to the dialogue template only needs one test-side update.
 BASE_ACTOR_PROMPT_VARS: types.MappingProxyType[str, str] = types.MappingProxyType(
     {
         "npc_name": "Guard",
@@ -39,7 +39,8 @@ def render_actor_system(
     ``mode`` is ``"dialogue"`` or ``"action"``.
     """
     prompt_vars = {**BASE_ACTOR_PROMPT_VARS, **overrides}
-    template = ACTOR_SYSTEM_ACTION if mode == "action" else ACTOR_SYSTEM_DIALOGUE
+    prompts = get_actor_prompts("English")
+    template = prompts.system_action if mode == "action" else prompts.system_dialogue
     return template.render(**prompt_vars)
 
 

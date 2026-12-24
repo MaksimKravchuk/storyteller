@@ -10,14 +10,14 @@ from __future__ import annotations
 import base64
 import time
 from dataclasses import dataclass
-from typing import Any, Final, Literal, Protocol, cast
+from typing import Final, Literal, Protocol, cast
 
 _POSTER_SIZE: Final = "1024x1536"
 _OUTPUT_FORMAT: Final = "webp"
 _ImageQuality = Literal["low", "medium", "high", "auto"]
 _OUTPUT_COMPRESSION = 82
-_WEBP_MIME = "image/webp"
-_MS_PER_SECOND = 1000
+# Image generation is slow, but the SDK default of 600 s per attempt is not a useful bound.
+_REQUEST_TIMEOUT_S = 180
 
 
 @dataclass(frozen=True)
@@ -37,17 +37,7 @@ class ImageClient(Protocol):
 
     async def generate(self, prompt: str) -> GeneratedImage:
         """Generate one portrait poster image for ``prompt``."""
-
-
-def _usage_tokens(usage: Any, field: str) -> int | None:
-    token_count = getattr(usage, field, None)
-    if token_count is None:
-        return None
-    return int(token_count)
-
-
-# Image generation is slow, but the SDK default of 600 s per attempt is not a useful bound.
-_REQUEST_TIMEOUT_S = 180
+        ...
 
 
 class OpenAIImageClient:
@@ -77,9 +67,9 @@ class OpenAIImageClient:
             raise ValueError("image model returned no image data")
         return GeneratedImage(
             image_bytes=base64.b64decode(encoded),
-            mime=_WEBP_MIME,
+            mime="image/webp",
             model=self._model,
-            input_tokens=_usage_tokens(response.usage, "input_tokens"),
-            output_tokens=_usage_tokens(response.usage, "output_tokens"),
-            duration_ms=int((time.monotonic() - started) * _MS_PER_SECOND),
+            input_tokens=response.usage.input_tokens if response.usage else None,
+            output_tokens=response.usage.output_tokens if response.usage else None,
+            duration_ms=int((time.monotonic() - started) * 1000),
         )

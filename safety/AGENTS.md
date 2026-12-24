@@ -50,7 +50,7 @@ to [interfaces](/interfaces/AGENTS.md).
 # Anti-patterns
 
 - Logging flagged text or raw provider errors; only category, severity and
-  length may reach logs (`_log_flagged`;
+  length may reach logs (`Moderator.check`;
   `docs/decisions/0006-content-safety-moderation-pipeline.md`).
 - Mapping plain OpenAI `violence` to `VIOLENCE`; it blocked ordinary fights
   in production (#369, ADR-0006 amendment).

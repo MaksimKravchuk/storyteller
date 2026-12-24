@@ -62,7 +62,6 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - Register a new route as one row in the `_ROUTES` table in `admin/router.py`.
 - Keep a feature's helpers in its route module; split out only genuinely
   shared code (`admin/route_helpers.py`).
-  `max-module-members` is 15, so do not split just to fit the lint limit.
 - Allowed admin values come from their owner, e.g.
   `db.repo_settings.ALLOWED_SEARCH_PROVIDERS`.
 

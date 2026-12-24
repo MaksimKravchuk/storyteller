@@ -7,16 +7,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-from config import Config
-from db.repository import GameRepository
 from interfaces.web.auth import AuthenticatedUser, get_current_user
-from interfaces.web.deps import get_cfg, get_repo
+from interfaces.web.deps import CfgDep, RepoDep
 from interfaces.web.service_poster import posters_available
 
 router = APIRouter()
-
-CfgDep = Annotated[Config, Depends(get_cfg)]
-RepoDep = Annotated[GameRepository, Depends(get_repo)]
 
 
 async def current_user(request: Request, cfg: CfgDep, repo: RepoDep) -> AuthenticatedUser:

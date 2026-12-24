@@ -1,66 +1,31 @@
 from __future__ import annotations
 
 import contextlib
-import types
 from collections.abc import Awaitable, Callable
+from functools import partial
 from typing import Any
 
 from loguru import logger
+from pydantic import JsonValue
 
 from llm._anthropic_schema import harden_anthropic_schema
 from llm.base_client import BaseLLMClient, OutputFormat
-from llm.message import LLMResponse, Message, Role, Tool, ToolCall
+from llm.message import LLMResponse, Message, Role, ToolCall
 from llm.retry import call_with_retry
 
+# SDK default is 600 s; retries live only in ``llm.retry.call_with_retry`` so they don't multiply.
+_REQUEST_TIMEOUT_S = 120
 # Claude models whose thinking cannot be switched off and which reject
 # ``temperature``. ``low`` effort is the closest they get to the no-thinking
 # calls performers and judges were written for (ADR-0019).
 _ALWAYS_THINKING_MODEL_PREFIXES = ("claude-opus-5-5", "claude-sonnet-5-5")
 
-_KEY_TYPE = "type"
-_TYPE_TOOL = "tool"
-_TYPE_AUTO = "auto"
-_TYPE_ANY = "any"
-_TYPE_NONE = "none"
-
 # 400-body marker for a schema over the strict beta's grammar budget; mapped to ``NotImplementedError``
 # so ``_send_json`` falls back to prompt-based JSON.
 _SCHEMA_TOO_COMPLEX_MARKER = "Schema is too complex"
 
-
-_NAMED_CHOICE_MAP: types.MappingProxyType[str, dict[str, Any]] = types.MappingProxyType(
-    {
-        "auto": {_KEY_TYPE: _TYPE_AUTO},
-        "required": {_KEY_TYPE: _TYPE_ANY},
-        "none": {_KEY_TYPE: _TYPE_NONE},
-    }
-)
-
-_WireTools = list[dict[str, Any]]
-
-
-def _build_tools(tools: tuple[Tool, ...] | None) -> _WireTools | None:
-    """Translate tool definitions into Anthropic's ``tools`` payload (raw schema as ``input_schema``)."""
-    if not tools:
-        return None
-    return [
-        {
-            "name": tool.name,
-            "description": tool.description,
-            "input_schema": tool.parameters_schema,
-        }
-        for tool in tools
-    ]
-
-
-def _build_tool_choice(tool_choice: str | None) -> dict[str, Any] | None:
-    """Translate the portable ``tool_choice`` knob into Anthropic's shape (``"required"`` → ``any``)."""
-    if tool_choice is None:
-        return None
-    mapped = _NAMED_CHOICE_MAP.get(tool_choice)
-    if mapped is not None:
-        return mapped
-    return {_KEY_TYPE: _TYPE_TOOL, "name": tool_choice}
+# Portable ``tool_choice`` modes in Anthropic's shape; any other value names a tool.
+_TOOL_CHOICE_MODES = {"auto": {"type": "auto"}, "required": {"type": "any"}, "none": {"type": "none"}}
 
 
 async def _call_with_retry(create: Callable[[], Awaitable[Any]]) -> Any:
@@ -70,42 +35,26 @@ async def _call_with_retry(create: Callable[[], Awaitable[Any]]) -> Any:
     return await call_with_retry(create, (InternalServerError, APIConnectionError, RateLimitError), "anthropic_client")
 
 
-def _parse_tool_calls(response: Any) -> list[ToolCall]:
-    """Extract ``ToolCall`` objects from the ``tool_use`` blocks of an Anthropic response."""
-    parsed: list[ToolCall] = []
-    for block in response.content:
-        if getattr(block, _KEY_TYPE, None) != "tool_use":
-            continue
-        arguments = getattr(block, "input", None) or {}
-        parsed.append(
-            ToolCall(
-                name=block.name,
-                arguments=arguments if isinstance(arguments, dict) else {"__raw__": arguments},
-                call_id=getattr(block, "id", None),
-            ),
-        )
-    return parsed
+def _tool_call(block: Any) -> ToolCall:
+    arguments: JsonValue = block.input or {}
+    return ToolCall(
+        name=block.name,
+        arguments=arguments if isinstance(arguments, dict) else {"__raw__": arguments},
+        call_id=block.id,
+    )
 
 
 def _to_llm_response(response: Any) -> LLMResponse:
     """Assemble an :class:`LLMResponse` from an Anthropic ``Message``."""
-    response_text = ""
-    for block in response.content:
-        if block.type == "text":
-            response_text += block.text
-
     return LLMResponse(
-        body=response_text,
+        body="".join(block.text for block in response.content if block.type == "text"),
         usage={
             "prompt_tokens": response.usage.input_tokens,
             "completion_tokens": response.usage.output_tokens,
         },
         model=response.model,
-        tool_calls=_parse_tool_calls(response),
+        tool_calls=[_tool_call(block) for block in response.content if block.type == "tool_use"],
     )
-
-
-_REQUEST_TIMEOUT_S = 120
 
 
 class AnthropicClient(BaseLLMClient):
@@ -120,7 +69,6 @@ class AnthropicClient(BaseLLMClient):
         super().__init__(model=model, api_key=api_key, **kwargs)
         from anthropic import AsyncAnthropic
 
-        # SDK default is 600 s; retries live only in ``llm.retry.call_with_retry`` so they don't multiply.
         self._client = AsyncAnthropic(api_key=self.api_key, timeout=_REQUEST_TIMEOUT_S, max_retries=0)
         # Schemas already rejected as "too complex"; skip the strict path for them.
         self._schemas_skip_strict: set[str] = set()
@@ -133,21 +81,11 @@ class AnthropicClient(BaseLLMClient):
         max_tokens: int | None = None,
         output_format: OutputFormat | None = None,
     ) -> LLMResponse:
+        kwargs = self._build_request_kwargs(messages, system_prompt, temperature, max_tokens, output_format)
         if output_format is not None and output_format.schema is not None:
-            self._guard_strict_supported(output_format.schema_name)
-        kwargs = self._build_request_kwargs(
-            messages,
-            system_prompt,
-            temperature,
-            max_tokens,
-            output_format,
-        )
-        if output_format is not None and output_format.schema is not None:
-            hardened_schema = harden_anthropic_schema(output_format.schema)
-            kwargs["output_format"] = {_KEY_TYPE: "json_schema", "schema": hardened_schema}
-            response = await self._send_strict(kwargs, output_format.schema_name)
+            response = await self._send_strict(kwargs, output_format.schema, output_format.schema_name)
         else:
-            response = await _call_with_retry(lambda: self._client.messages.create(**kwargs))
+            response = await _call_with_retry(partial(self._client.messages.create, **kwargs))
         return _to_llm_response(response)
 
     async def stream_message(
@@ -168,26 +106,25 @@ class AnthropicClient(BaseLLMClient):
             response = await stream.get_final_message()
         return _to_llm_response(response)
 
-    def _guard_strict_supported(self, schema_name: str | None) -> None:
-        """Raise ``NotImplementedError`` if the model lacks strict outputs or the schema is quarantined."""
-        if not self.supports_structured_output:
-            raise NotImplementedError(
-                f"structured outputs not supported for model={self.model}",
-            )
-        if schema_name and schema_name in self._schemas_skip_strict:
-            raise NotImplementedError(
-                f"schema {schema_name!r} previously rejected as too complex; using prompt fallback",
-            )
+    async def _send_strict(self, kwargs: dict[str, Any], schema: dict[str, Any], schema_name: str | None) -> Any:
+        """Call the structured-output beta endpoint.
 
-    async def _send_strict(self, kwargs: dict[str, Any], schema_name: str | None) -> Any:
-        """Call the beta endpoint, quarantining and translating schema-complexity 400s.
-
-        Other errors propagate unchanged.
+        Raises ``NotImplementedError`` when the model lacks strict outputs or the API calls the schema too
+        complex; the schema is then quarantined so later calls skip the round trip. Other errors propagate.
         """
         from anthropic import BadRequestError
 
+        if not self.supports_structured_output:
+            raise NotImplementedError(f"structured outputs not supported for model={self.model}")
+        if schema_name in self._schemas_skip_strict:
+            raise NotImplementedError(
+                f"schema {schema_name!r} previously rejected as too complex; using prompt fallback",
+            )
+        output_format = {"type": "json_schema", "schema": harden_anthropic_schema(schema)}
         try:
-            return await _call_with_retry(lambda: self._client.beta.messages.create(**kwargs))
+            return await _call_with_retry(
+                partial(self._client.beta.messages.create, **kwargs, output_format=output_format)
+            )
         except BadRequestError as exc:
             if _SCHEMA_TOO_COMPLEX_MARKER not in str(exc):
                 raise
@@ -222,16 +159,15 @@ class AnthropicClient(BaseLLMClient):
         if system_prompt:
             kwargs["system"] = system_prompt
         if output_format is not None and output_format.tools:
-            kwargs["tools"] = _build_tools(output_format.tools)
-            wire_tool_choice = _build_tool_choice(output_format.tool_choice)
-            if wire_tool_choice is not None:
-                kwargs["tool_choice"] = wire_tool_choice
+            kwargs["tools"] = [
+                {"name": tool.name, "description": tool.description, "input_schema": tool.parameters_schema}
+                for tool in output_format.tools
+            ]
+            tool_choice = output_format.tool_choice
+            if tool_choice is not None:
+                kwargs["tool_choice"] = _TOOL_CHOICE_MODES.get(tool_choice, {"type": "tool", "name": tool_choice})
         return kwargs
 
     def _format_messages(self, messages: list[Message]) -> list[dict[str, str]]:
         """Format messages for the Anthropic API (system prompt travels separately)."""
-        formatted: list[dict[str, str]] = []
-        for msg in messages:
-            role = "user" if msg.role == Role.USER else "assistant"
-            formatted.append({"role": role, "content": msg.body})
-        return formatted
+        return [{"role": "user" if msg.role == Role.USER else "assistant", "content": msg.body} for msg in messages]

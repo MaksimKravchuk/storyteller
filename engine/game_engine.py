@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 from cast.director.director import Director
 from cast.performers.data_miner import DataMiner
 from defaults.models import AI_MODELS, ModelConfig
@@ -12,8 +14,8 @@ from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState, PlayerState
 from models.player_character_input import PlayerCharacterInput
 from research.search import BaseSearchClient
-from timeline import event as event_mod
-from timeline import event_manager as event_manager_mod
+from timeline.event import GameEvent
+from timeline.event_manager import EventManager
 
 _OPENING_SCENE_PROMPT = (
     "Look around and describe the starting scene. For any premise involving social investigation, rumor-gathering, "
@@ -42,33 +44,13 @@ def _hide_opening_prompt_from_player_history(game_state: GameState) -> None:
     opening_entry["turn"] = 0
     game_state.turn_count = 0
     game_state.round_number = 0
-    if _scene_log_matches_opening_prompt(game_state):
-        game_state.scene_conversation_log.pop()
-
-
-def _scene_log_matches_opening_prompt(game_state: GameState) -> bool:
-    """Return true when the newest scene-history row is the synthetic opening prompt."""
-    if not game_state.scene_conversation_log:
-        return False
-    return game_state.scene_conversation_log[-1].get("player_action") == _OPENING_SCENE_PROMPT
+    scene_log = game_state.scene_conversation_log
+    if scene_log and scene_log[-1].get("player_action") == _OPENING_SCENE_PROMPT:
+        scene_log.pop()
 
 
 class GameEngine:
-    """Top-level API for the Storyteller text quest engine.
-
-    Usage::
-
-        engine = GameEngine()
-        opening = await engine.start_game(
-            "Medieval Florence, 1480s, during the reign of Lorenzo de Medici"
-        )
-        print(opening)
-
-        while True:
-            action = input("> ")
-            response = await engine.process_action(action)
-            print(response)
-    """
+    """Top-level API: ``start_game`` or ``restore_session`` once, then ``process_action`` per turn."""
 
     def __init__(
         self,
@@ -84,7 +66,7 @@ class GameEngine:
         self._director_model = director_model
         self._agent_model = agent_model
         self._narrator_model = narrator_model
-        self._api_keys: dict[str, str | None] = api_keys or {}
+        self._api_keys = api_keys or {}
         self._language = language
         self._moderator = moderator
         self._search_client = search_client
@@ -92,7 +74,7 @@ class GameEngine:
         self._director: Director | None = None
         self._game_state: GameState | None = None
         self._knowledge_graph: KnowledgeGraph | None = None
-        self._event_manager: event_manager_mod.EventManager | None = None
+        self._event_manager: EventManager | None = None
 
     async def start_game(
         self,
@@ -113,10 +95,7 @@ class GameEngine:
         setting_seed.materialise_setting_locations(self._game_state)
         if character is not None:
             _apply_character_to_player(self._game_state.player, character)
-        self._event_manager = event_manager_mod.EventManager(
-            game_state=self._game_state,
-            knowledge_graph=self._knowledge_graph,
-        )
+        self._event_manager = EventManager(game_state=self._game_state, knowledge_graph=self._knowledge_graph)
 
         self._director = wire_director(clients, self._game_state, self._event_manager, self._language, data_miner)
         opening_narration = await self._director.execute(_OPENING_SCENE_PROMPT, context={"opening": True})
@@ -134,11 +113,10 @@ class GameEngine:
         if not director:
             raise RuntimeError("Game not started. Call start_game() first.")
         # Inbound moderation runs inside the Director's Decide phase, in parallel with routing.
-        moderator = self._moderator
-        context = {"moderate_input": lambda action: moderate_input(moderator, action)}
+        context = {"moderate_input": partial(moderate_input, self._moderator)}
         return await moderate_narration(self._moderator, lambda: director.execute(player_action, context=context))
 
-    def assert_running(self) -> tuple[GameState, KnowledgeGraph, event_manager_mod.EventManager]:
+    def assert_running(self) -> tuple[GameState, KnowledgeGraph, EventManager]:
         """Return (game_state, knowledge_graph, event_manager), raising if not started."""
         if self._game_state is None or self._knowledge_graph is None or self._event_manager is None:
             raise RuntimeError("Game not started. Call start_game() first.")
@@ -148,35 +126,21 @@ class GameEngine:
         self,
         game_state: GameState,
         knowledge_graph: KnowledgeGraph,
-        events: list[event_mod.GameEvent],
+        events: list[GameEvent],
     ) -> None:
         """Rewire all agents around previously saved state (instead of ``start_game()``)."""
         self._game_state = game_state
         self._knowledge_graph = knowledge_graph
-        self._event_manager = event_manager_mod.EventManager(
-            game_state=self._game_state,
-            knowledge_graph=self._knowledge_graph,
-        )
+        self._event_manager = EventManager(game_state=self._game_state, knowledge_graph=self._knowledge_graph)
         self._event_manager.all_events = events
 
         clients = self._make_clients()
-        self._director = wire_director(
-            clients,
-            self._game_state,
-            self._event_manager,
-            self._language,
-            self._make_data_miner(clients),
-        )
+        data_miner = self._make_data_miner(clients)
+        self._director = wire_director(clients, self._game_state, self._event_manager, self._language, data_miner)
         restore_actors(self._director, self._game_state, clients.agent, self._language)
 
     def _make_clients(self) -> LLMClients:
-        """Build LLM clients from stored model configs."""
-        return create_llm_clients(
-            self._director_model,
-            self._agent_model,
-            self._narrator_model,
-            self._api_keys,
-        )
+        return create_llm_clients(self._director_model, self._agent_model, self._narrator_model, self._api_keys)
 
     def _make_data_miner(self, clients: LLMClients) -> DataMiner:
         """Build the DataMiner with the configured search client (same on new and restored games)."""

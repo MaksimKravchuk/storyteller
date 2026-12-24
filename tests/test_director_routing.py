@@ -12,7 +12,7 @@ from cast.director.routing import ACTION_TOOLS
 from cast.schemas.action_plan import TalkPlan
 from cast.schemas.turn_outputs import TurnOutputs
 from models.scene import Scene, SceneNPC
-from prompts.director_prompts import DIRECTOR_ACTION_ROUTING
+from prompts.director_prompts import get_director_prompts
 from tests._uuid_helpers import make_uuid
 from tests.director_helpers import make_director, make_game_state
 from tests.director_helpers import route_plan as _route
@@ -225,7 +225,7 @@ _INTENT = "return to the Forum and speak to the guard"
 class TestRoutingPlanIntent:
     @allure.title("Director routing prompt instructs the LLM to restate player intent")
     def test_routing_prompt_mentions_intent(self):
-        rendered = DIRECTOR_ACTION_ROUTING.format(player_action="go back to the forum")
+        rendered = get_director_prompts("English").action_routing.format(player_action="go back to the forum")
         assert "intent" in rendered.lower()
         assert "faithful" in rendered.lower()
 

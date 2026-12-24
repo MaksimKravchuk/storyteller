@@ -11,42 +11,15 @@ import pytest
 from anthropic import RateLimitError
 
 from cast import _reliability_metrics
-from cast import schemas as schemas_mod
-from cast.director import routing as director_routing_mod
+from cast.director.routing import ACTION_TOOLS, UnknownToolError, parse_tool_call
+from cast.schemas import action_plan
 from defaults.models import ModelConfig
 from engine.factory import load_role_overrides
-from llm import (
-    anthropic_client as anthropic_client_mod,
-)
-from llm import (
-    base_client as base_client_mod,
-)
-from llm import (
-    factory as factory_mod,
-)
-from llm import (
-    message as message_mod,
-)
-from llm import (
-    openai_client as openai_client_mod,
-)
-
-BaseLLMClient = base_client_mod.BaseLLMClient
-OutputFormat = base_client_mod.OutputFormat
-LLMResponse = message_mod.LLMResponse
-Message = message_mod.Message
-ToolCall = message_mod.ToolCall
-
-ACTION_TOOLS = director_routing_mod.ACTION_TOOLS
-UnknownToolError = director_routing_mod.UnknownToolError
-parse_tool_call = director_routing_mod.parse_tool_call
-plan_mod = schemas_mod.action_plan
-
-AnthropicClient = anthropic_client_mod.AnthropicClient
-_call_with_retry = anthropic_client_mod._call_with_retry
-_cached_client = factory_mod._cached_client
-create_llm_client = factory_mod.create_llm_client
-OpenAIClient = openai_client_mod.OpenAIClient
+from llm.anthropic_client import AnthropicClient
+from llm.factory import _cached_client, create_llm_client
+from llm.message import Message, Role, ToolCall
+from llm.openai_client import OpenAIClient
+from tests._llm_stubs import ANTHROPIC_CTOR, anthropic_response, install_anthropic_sdk_mock
 
 _DUMMY_KEY = "dummy"
 
@@ -162,16 +135,17 @@ class TestClientCache:
 @allure.epic("LLM")
 @allure.feature("Retry")
 @allure.story("Retry on 429")
-@allure.title("Anthropic call_with_retry retries 429 and records the retry metric")
+@allure.title("AnthropicClient.send_message retries 429 and records the retry metric")
 @pytest.mark.asyncio
 async def test_anthropic_retries_rate_limit_and_records_metric() -> None:
     request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
     rate_limited = RateLimitError("slow down", response=httpx.Response(429, request=request), body=None)
-    create = AsyncMock(side_effect=[rate_limited, "ok"])
+    sdk_class, _ = install_anthropic_sdk_mock(side_effect=[rate_limited, anthropic_response()])
     _reliability_metrics.reset_counters()
 
-    with patch("llm.retry.asyncio.sleep", new=AsyncMock()):
-        assert await _call_with_retry(create) == "ok"
+    with patch(ANTHROPIC_CTOR, sdk_class), patch("llm.retry.asyncio.sleep", new=AsyncMock()):
+        client = AnthropicClient(api_key=_DUMMY_KEY)
+        assert (await client.send_message([Message(role=Role.USER, body="hi")])).body == "hello"
 
     assert _reliability_metrics.snapshot_counters()[("anthropic_client", "validation_retry")] == 1
 
@@ -253,7 +227,7 @@ class TestParseToolCall:
             },
         )
         result = parse_tool_call(call)
-        assert isinstance(result, plan_mod.MovePlan)
+        assert isinstance(result, action_plan.MovePlan)
         assert result.direction == "market"
 
     @allure.story("Round-trip")
@@ -271,7 +245,7 @@ class TestParseToolCall:
             },
         )
         result = parse_tool_call(call)
-        assert isinstance(result, plan_mod.TalkPlan)
+        assert isinstance(result, action_plan.TalkPlan)
         assert result.contest is not None
         assert result.contest.type == "persuasion"
 
@@ -283,7 +257,7 @@ class TestParseToolCall:
             arguments={"question": "Which guard?", "reason": "two guards named Marcus"},
         )
         result = parse_tool_call(call)
-        assert isinstance(result, plan_mod.ClarificationRequest)
+        assert isinstance(result, action_plan.ClarificationRequest)
         assert result.question == "Which guard?"
 
     @allure.story("Error handling")

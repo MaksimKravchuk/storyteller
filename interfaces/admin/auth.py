@@ -7,9 +7,6 @@ from fastapi import HTTPException, Request
 from interfaces.admin import route_helpers as helpers
 from interfaces.web.auth import is_auth_required, verify_supabase_token
 
-_HTTP_UNAUTHORIZED = 401
-_HTTP_FORBIDDEN = 403
-
 
 async def require_admin(request: Request) -> None:
     """Raise 401/403 unless auth is off (local dev) or the bearer token belongs to an admin account."""
@@ -20,8 +17,8 @@ async def require_admin(request: Request) -> None:
     try:
         claims = await verify_supabase_token(token, cfg)
     except Exception as exc:
-        raise HTTPException(_HTTP_UNAUTHORIZED, "Unauthorized") from exc
+        raise HTTPException(401, "Unauthorized") from exc
     async with helpers.open_repo(request) as repo:
         account = await repo.accounts.get_by_supabase_user_id(claims.sub)
     if account is None or not account.get("is_admin"):
-        raise HTTPException(_HTTP_FORBIDDEN, "Admin role required")
+        raise HTTPException(403, "Admin role required")
