@@ -253,7 +253,7 @@ changes still need approved benchmark evidence (`run-benchmarks` skill).
 
 ## Related files
 
-- `cast/director/director.py`, `cast/director/stage.py`, `cast/director/decide.py`, `cast/director/scene_entry.py`, `cast/director/in_scene.py`, `cast/director/reflect.py`, `cast/director/wait_context.py`
+- `cast/director/director.py`, `cast/director/stage.py`, `cast/director/decide.py`, `cast/director/scene_entry.py`, `cast/director/in_scene.py`, `cast/director/reflect.py`
 - `cast/performers/world_reactor.py`, `cast/performers/item_generator.py`, `cast/schemas/world_effect.py`, `cast/npc/common.py`, `cast/npc/dice.py`, `cast/_reliability_metrics.py`
 - `engine/engine_wiring.py`, `llm/turn_stream.py`
 - `interfaces/admin/router.py`, `interfaces/admin/auth.py`, `interfaces/admin/dashboard.html`, `interfaces/web/app.py`

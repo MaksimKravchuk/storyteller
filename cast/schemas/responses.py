@@ -43,8 +43,7 @@ class SceneResponse(BaseModel):
     time_of_day: str | None = None
 
 
-# Fields that the original ``cast/performers/data_miner.py`` code coerces with ``... or []``
-# because the LLM sometimes returns JSON ``null`` for empty collections.
+# The LLM sometimes returns JSON ``null`` for empty collections.
 _NULLABLE_LIST_FIELDS = (
     "key_persons",
     "key_events",

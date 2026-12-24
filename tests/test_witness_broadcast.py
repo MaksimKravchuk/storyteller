@@ -190,7 +190,7 @@ async def _interact(
 @pytest.mark.asyncio
 class TestInteractWithObjectsWitnessPublication:
     @allure.story("Witness publication")
-    @allure.title("_interact_with_objects with is_aggressive=True publishes a WitnessedAggression to raw_outputs")
+    @allure.title("_react_world with is_aggressive=True publishes a WitnessedAggression to raw_outputs")
     async def test_aggressive_interact_publishes_witnessed_event(self):
         _, raw_outputs = await _interact()
 
@@ -202,7 +202,7 @@ class TestInteractWithObjectsWitnessPublication:
         assert "splintered" in event.description
 
     @allure.story("Mood bump")
-    @allure.title("_interact_with_objects with is_aggressive=True flips a neutral guard to threatened")
+    @allure.title("_react_world with is_aggressive=True flips a neutral guard to threatened")
     async def test_aggressive_interact_bumps_guard_mood(self):
         gs, _ = await _interact(tailor=True)
 
@@ -214,7 +214,7 @@ class TestInteractWithObjectsWitnessPublication:
         ("scenario", "interaction"),
         [
             pytest.param(
-                "_interact_with_objects with is_aggressive=False does not publish events nor bump moods",
+                "_react_world with is_aggressive=False does not publish events nor bump moods",
                 {
                     "player_action": "jiggle the shutter",
                     "is_aggressive": False,
@@ -225,7 +225,7 @@ class TestInteractWithObjectsWitnessPublication:
                 id="non-aggressive",
             ),
             pytest.param(
-                "_interact_with_objects with an empty delta skips the witness broadcast even when aggressive",
+                "_react_world with an empty delta skips the witness broadcast even when aggressive",
                 {
                     "targets": ("wall",),
                     "player_action": "punch the wall",
@@ -341,7 +341,7 @@ class TestShutterSmashRegression:
         assert gs.npcs[_GUARD_UUID].current_mood == WITNESS_MOOD_THREATENED
         # The guard's Actor was invoked on this same turn for its
         # autonomous NPC turn — the prompt it received contains the
-        # INCIDENT clause published by _interact_with_objects.
+        # INCIDENT clause published by _react_world.
         assert guard_actor.execute.await_count == 1
         prompt = guard_actor.execute.await_args.kwargs.get("input_data")
         if prompt is None:
