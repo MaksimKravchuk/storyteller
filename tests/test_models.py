@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid as uuid_mod
 from types import SimpleNamespace
+from uuid import UUID
 
 import allure
 import pytest
@@ -25,7 +26,7 @@ _DAGGER = "dagger"
 _NPC_A = "npc-1"
 
 
-def _fake_game_state(known_npcs: set[str] | None = None) -> SimpleNamespace:
+def _fake_game_state(known_npcs: set[UUID] | None = None) -> SimpleNamespace:
     """Minimal stand-in for ``GameState`` used by label-for-player tests."""
     return SimpleNamespace(player=SimpleNamespace(known_npcs=known_npcs or set()))
 
