@@ -1,34 +1,13 @@
 ---
 type: Decision
 title: "Bayesian benchmark-comparison layer + wider judge panel + deterministic landmark conversion"
-status: stable
-governs:
-  - benchmarks/harness/bayes
-  - benchmarks/cli/_bayes_report.py
-  - .github/workflows/benchmark-on-pr.yml
-  - benchmarks/scenarios/scene_builder_re_entry_consistency.py
-  - benchmarks/harness/panel.py
-  - tests/test_benchmarks_bayes.py
-  - tests/test_benchmarks_scenarios_world.py
-  - tests/test_benchmarks_report.py
-  - tests/test_benchmarks_baselines.py
-  - benchmarks/cli
-  - benchmarks/harness/bayes/__init__.py
-  - benchmarks/harness/bayes/_posterior.py
-  - benchmarks/harness/bayes/_report.py
-  - benchmarks/cli/_compare.py
-  - benchmarks/cli/_args.py
-  - benchmarks/cli/_baselines.py
-  - benchmarks/harness/aggregate.py
-  - benchmarks/harness/types.py
-  - benchmarks/harness/baselines.py
-  - .github/workflows/noise-floor-recalibration.yml
-  - .github/workflows/benchmark-baseline.yml
+status: deprecated
+governs: []
 ---
 # ADR-0013: Bayesian benchmark-comparison layer + wider judge panel + deterministic landmark conversion
 
 Date: 2026-06-20
-Status: Accepted (roster composition in Decision 1 superseded by ADR-0019; the odd cap and everything else stand)
+Status: Superseded by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md) (2026-12-24)
 Decision owner: Max
 Related: ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`), ADR-0003 (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`), ADR-0009 (`docs/decisions/0009-ci-benchmark-version-comparison-comment.md`), `benchmarks/harness/bayes/`, `benchmarks/cli/_bayes_report.py`, `.github/workflows/benchmark-on-pr.yml`, `benchmarks/scenarios/scene_builder_re_entry_consistency.py`
 

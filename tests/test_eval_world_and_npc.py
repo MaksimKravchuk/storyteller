@@ -13,7 +13,7 @@ from models.npc_card import NPCCard
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("Benchmark harness"),
+    allure.feature("Eval harness"),
 ]
 
 _FLORENCE_SPOILER_TOKENS: tuple[str, ...] = (

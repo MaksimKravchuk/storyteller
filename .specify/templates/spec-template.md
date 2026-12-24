@@ -127,9 +127,9 @@
 - **Decision records to inspect**: [Relevant ADRs or founder decision register entries, or "None known"]
 - **Likely new ADR required**: [Yes/No, with reason if yes]
 - **Consumer seam to verify**: [Where the final consumer/player/agent receives the value]
-- **Narrative or prompt impact**: [None / prompt-only / narrative-affecting / benchmark-affecting]
-- **Paid evidence needed**: [No / e2e / benchmarks / both; approval status if known]
-- **Demo evidence expected**: [PR link only / screenshots / deterministic test output / benchmark report]
+- **Narrative or prompt impact**: [None / prompt-only / narrative-affecting / eval-affecting]
+- **Paid evidence needed**: [No / e2e / evals / both; approval status if known]
+- **Demo evidence expected**: [PR link only / screenshots / deterministic test output / eval output]
 
 ## Out of Scope / Follow-ups
 

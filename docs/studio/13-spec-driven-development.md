@@ -6,7 +6,7 @@ Related: `docs/decisions/0017-adopt-spec-kit-as-requirements-layer.md`, `.specif
 
 ## Why this exists
 
-Storyteller already uses strict PR, ADR, benchmark, and review gates. The missing layer was a durable place to record the intent of non-trivial features before an agent starts coding. GitHub Spec Kit fills that gap by creating repo-tracked requirements, plans, checklists, and task lists.
+Storyteller already uses strict PR, ADR, eval, and review gates. The missing layer was a durable place to record the intent of non-trivial features before an agent starts coding. GitHub Spec Kit fills that gap by creating repo-tracked requirements, plans, checklists, and task lists.
 
 Spec Kit is not a replacement for Storyteller's engineering workflow. It is the intake and planning layer before implementation.
 
@@ -80,7 +80,7 @@ Local overrides in the generated `speckit-*` skills are marked "Storyteller over
 | Prompt or agent-role changes | Yes | Also inspect ADRs and consider a new ADR. |
 | Web/admin UX feature | Yes | Include demo/screenshot evidence in quickstart or PR. |
 | Persistence or schema behavior | Yes | Include migration/rollback and consumer-seam verification. |
-| Benchmark/scenario additions | Yes | Define expected rubric/evidence before coding. |
+| Eval/scenario additions | Yes | Define expected rubric/evidence before coding. |
 | Small typo/docs fix | No | Direct docs PR is enough. |
 | Narrow bug fix with obvious regression test | No | Use strict TDD directly. |
 | Emergency production fix | Optional after fix | Backfill a spec/ADR if the decision must survive. |
@@ -104,7 +104,7 @@ specs/NNN-short-name/
 For Storyteller, make these concrete:
 
 - `spec.md`: player/founder/operator value, prioritized user stories, acceptance scenarios, success criteria.
-- `plan.md`: touched modules, ADRs inspected, quality gates, benchmark/e2e approval state, implementation approach.
+- `plan.md`: touched modules, ADRs inspected, quality gates, eval/e2e approval state, implementation approach.
 - `research.md`: targeted answers only; avoid broad background research.
 - `quickstart.md`: the exact smoke/demo/test path that proves the feature.
 - `tasks.md`: small implementation tasks that can map to Claude/Hermes work chunks or PR checklist items.
@@ -117,7 +117,7 @@ Every `plan.md` should answer these before coding starts:
 2. **New ADR needed?** Required for significant architecture, agent-role, prompt-boundary, persistence, release, or player-facing decisions.
 3. **Consumer seam**: Where does the final consumer receive the value, and how will we prove it?
 4. **Locale parity**: If touching prompts, are English and Russian prompt variants both in scope?
-5. **Paid evidence**: Does this need e2e or benchmark runs? If yes, has Max approved the cost?
+5. **Paid evidence**: Does this need e2e or eval runs? If yes, has Max approved the cost?
 6. **Demo contract**: What PR evidence is enough for the touched surface?
 
 ## Example prompts
@@ -161,7 +161,7 @@ PRs produced from a Spec Kit flow should link the spec artifacts in the body:
 - ...
 ```
 
-Docs-only Spec Kit workflow changes do not require full app benchmarks. Code or prompt changes still follow the normal Storyteller quality gates.
+Docs-only Spec Kit workflow changes do not require full app evals. Code or prompt changes still follow the normal Storyteller quality gates.
 
 ## Maintenance
 

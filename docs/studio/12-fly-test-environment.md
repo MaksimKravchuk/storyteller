@@ -22,7 +22,7 @@ Do not use the production app `storyteller-quest` for this workflow.
 Default deterministic command:
 
 ```bash
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks --ignore=tests/db -m 'not db and not benchmark and not live' -v
+uv run pytest tests/ --ignore=tests/e2e --ignore=tests/db -m 'not db and not live' -v
 ```
 
 Optional live-provider e2e command, enabled with the workflow input `run_live_e2e=true`:

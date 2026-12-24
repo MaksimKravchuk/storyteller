@@ -15,7 +15,7 @@ from models import scene as scene_mod
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("Benchmark harness"),
+    allure.feature("Eval harness"),
 ]
 
 _PATH_UUID = UUID("99999999-9999-4999-8999-999999999999")

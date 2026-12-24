@@ -16,7 +16,7 @@ from llm.turn_event_logger import record_turn_event
 
 _D20 = 20
 
-# Benchmark-only deterministic-dice seam: production never sets a base, so each roll uses a fresh RNG.
+# Eval-only deterministic-dice seam: production never sets a base, so each roll uses a fresh RNG.
 # NPC turns roll inside ``asyncio.gather``; a shared RNG would make rolls depend on completion order,
 # so ``seed_task_dice`` gives each task its own stream keyed on the NPC uuid.
 _dice_seed_base: contextvars.ContextVar[int | None] = contextvars.ContextVar(
@@ -30,7 +30,7 @@ _task_rng: contextvars.ContextVar[random.Random | None] = contextvars.ContextVar
 
 
 def set_dice_seed_base(base: int | None) -> None:
-    """Install (or clear, with ``None``) the benchmark-only dice seed base; resets any per-task RNG."""
+    """Install (or clear, with ``None``) the eval-only dice seed base; resets any per-task RNG."""
     _dice_seed_base.set(base)
     _task_rng.set(None)
 

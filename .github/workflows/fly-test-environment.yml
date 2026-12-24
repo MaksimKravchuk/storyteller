@@ -6,7 +6,7 @@ on:
       test_command:
         description: "Command to run inside the Fly test machine"
         required: false
-        default: "uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks --ignore=tests/db -m 'not db and not benchmark and not live' -v"
+        default: "uv run pytest tests/ --ignore=tests/e2e --ignore=tests/db -m 'not db and not live' -v"
         type: string
       run_live_e2e:
         description: "Also run the live-provider e2e suite after the deterministic command"

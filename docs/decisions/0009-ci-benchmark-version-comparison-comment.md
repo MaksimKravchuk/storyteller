@@ -1,27 +1,13 @@
 ---
 type: Decision
 title: "CI benchmark version-over-version comparison comment (advisory)"
-status: stable
-governs:
-  - .github/workflows/benchmark-on-pr.yml
-  - .github/workflows/benchmark-baseline.yml
-  - benchmarks/cli/_narration_diff.py
-  - benchmarks/baselines
-  - cast
-  - prompts
-  - engine
-  - benchmarks/scenarios
-  - benchmarks/results
-  - benchmarks/baselines/*.json
-  - tests/test_benchmarks_compare.py
-  - benchmarks/cli
-  - benchmarks/cli/_result_files.py
-  - benchmarks/cli/_args.py
+status: deprecated
+governs: []
 ---
 # ADR-0009: CI benchmark version-over-version comparison comment (advisory)
 
 Date: 2026-05-31
-Status: Accepted
+Status: Superseded by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md) (2026-12-24)
 Decision owner: Max
 Related: ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`), ADR-0003 (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`), `.github/workflows/benchmark-on-pr.yml`, `.github/workflows/benchmark-baseline.yml`, `benchmarks/cli/_narration_diff.py`
 

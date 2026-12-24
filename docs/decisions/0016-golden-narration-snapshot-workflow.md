@@ -1,15 +1,13 @@
 ---
 type: Decision
 title: "Golden narration snapshot workflow"
-status: stable
-governs:
-  - benchmarks/baselines
-  - tests/benchmarks/test_golden_narration.py
+status: deprecated
+governs: []
 ---
 # ADR-0016: Golden narration snapshot workflow
 
 Date: 2026-06-28
-Status: Accepted
+Status: Superseded by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md) (2026-12-24)
 Decision owner: Storyteller engineering
 Related: ADR-0002 (`docs/decisions/0002-benchmark-auto-compare-and-ratchet.md`), ADR-0003 (`docs/decisions/0003-engine-temperature-pinning-in-benchmark-mode.md`), ADR-0009 (`docs/decisions/0009-ci-benchmark-version-comparison-comment.md`), ADR-0013 (`docs/decisions/0013-bayesian-benchmark-comparison-layer.md`), ADR-0015 (`docs/decisions/0015-seed-benchmark-dice-rng.md`), `benchmarks/golden/`, `benchmarks golden-update <scenario>`
 

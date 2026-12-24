@@ -74,7 +74,7 @@ this list (`schemas → scene → npc → performers → director`).
   receive the new value.
 - Coordinate schema changes with [cast schemas](/cast/schemas/AGENTS.md) and
   prompt changes with [prompts](/prompts/AGENTS.md).
-- Narrative-affecting behavior may require approved benchmark evidence.
+- Narrative-affecting behavior may require approved eval evidence.
 - `npc/dice.py` is in the mutation-testing scope (ADR-0005); keep it pure.
 
 # Patterns

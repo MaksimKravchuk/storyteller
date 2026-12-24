@@ -16,7 +16,6 @@ pytestmark = [allure.epic("Documentation"), allure.feature("Open Knowledge Forma
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _OKF_AGENT_ROOTS = (
     "alembic",
-    "benchmarks",
     "cast",
     "costs",
     "db",

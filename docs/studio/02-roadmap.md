@@ -33,7 +33,7 @@ Tasks:
 - Smoke-test web UI at localhost:8070.
 - Smoke-test admin UI at localhost:8080.
 - Check Fly deployment status.
-- Run one benchmark scenario if API keys/cost budget allow.
+- Run one eval scenario if API keys/cost budget allow.
 - Write a release-candidate gap report.
 
 Exit criteria:

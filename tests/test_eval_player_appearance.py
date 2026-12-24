@@ -17,7 +17,7 @@ from tests._factories import make_mock_llm_client
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("Benchmark harness"),
+    allure.feature("Eval harness"),
 ]
 
 _SPOILER_TOKENS = ("northern", "frontier", "barbarian", "wolf", "fur", "accent", "bjorn")

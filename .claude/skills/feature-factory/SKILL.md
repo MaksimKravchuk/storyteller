@@ -79,7 +79,7 @@ Invoke **both** QA agents **in parallel** (single message, two `Agent` tool call
 
 The two agents:
 - `qa-tester` (deterministic) — owns tool-call shape correctness, schema/model invariants & DB round-trip, validation/error paths, deterministic graph/clock behavior, locale parity, async/concurrency correctness.
-- `agent-qa-tester` (AI/agent) — owns semantic determinism / tool-selection stability, tool-selection appropriateness, prompt-injection robustness, narrative/persona consistency, LLM-as-judge wiring in benchmark scenarios, regression-budget hand-off to the benchmark suite.
+- `agent-qa-tester` (AI/agent) — owns semantic determinism / tool-selection stability, tool-selection appropriateness, prompt-injection robustness, narrative/persona consistency, LLM-as-judge wiring in eval scenarios, regression-budget hand-off to the eval suite.
 
 Each returns a **Mode A — QA test plan**: failure-class checklist, recommended test scaffolds (names + fixture sketches + assertion shape, no Python), and explicit hand-offs to peer tools and to the sibling agent. The two plans are designed to be non-overlapping; if you see double coverage, ask one to defer to the other.
 
@@ -97,7 +97,7 @@ The main session implements the approved brief. Discipline (per `CLAUDE.md`):
 - For domain-model changes, round-trip through `db/converters.py`.
 - Run the gauntlet before commit:
   ```bash
-  uv run ruff check . && uv run ruff format --check . && uv run flake8 . && uv run mypy . && uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+  uv run ruff check . && uv run ruff format --check . && uv run flake8 . && uv run mypy . && uv run pytest tests/ --ignore=tests/e2e
   ```
 - If the gauntlet fails, **refactor** — do not commit with failures and do not bypass hooks.
 - If the brief flagged a new significant decision, invoke `/decision-records` before `gh pr create`.

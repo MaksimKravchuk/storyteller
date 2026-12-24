@@ -70,7 +70,7 @@ Secondary:
   - fictional/fantasy setting
   - edge-case weird setting
 - Known P0/P1 issues are closed or explicitly waived by Max.
-- One benchmark run is archived as release baseline.
+- One eval run is archived as release baseline.
 
 ## Must-have launch outcomes
 
@@ -98,7 +98,7 @@ Secondary:
 - Common player action crashes server.
 - API key/secrets leak into logs or UI.
 - Cost runaway from a normal short play session.
-- E2E/benchmark evidence shows severe narrative incoherence.
+- E2E/eval evidence shows severe narrative incoherence.
 
 ## Human approval gate
 

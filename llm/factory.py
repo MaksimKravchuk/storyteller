@@ -42,7 +42,7 @@ def create_llm_client(
 
     Each SDK client owns an HTTP connection pool, so rebuilding one per turn meant fresh TLS
     handshakes every turn. The cache is keyed by the running event loop too, because a pooled
-    httpx client must not outlive its loop (benchmarks and tests call ``asyncio.run`` repeatedly).
+    httpx client must not outlive its loop (evals and tests call ``asyncio.run`` repeatedly).
     If ``api_key`` is None the underlying SDK falls back to its own environment-variable
     detection (``OPENAI_API_KEY`` / ``ANTHROPIC_API_KEY``).
     """

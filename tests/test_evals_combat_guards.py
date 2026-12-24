@@ -13,7 +13,7 @@ from evals.runner import Turn
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("Benchmark harness"),
+    allure.feature("Eval harness"),
 ]
 
 

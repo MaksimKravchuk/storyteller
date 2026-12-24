@@ -73,7 +73,7 @@ def _roll_npc_contest(
     contest_type = _ACTION_TO_CONTEST[action_type]
 
     # NPC turns roll concurrently under asyncio.gather; give this task its own
-    # base-derived RNG (no-op outside benchmark mode) so the contest outcome is
+    # base-derived RNG (no-op outside seeded evals) so the contest outcome is
     # independent of which gathered LLM call finishes first.
     seed_task_dice(str(npc.uuid))
     target_npc = None

@@ -27,7 +27,7 @@ uv run ruff check . && \
 uv run ruff format --check . && \
 uv run flake8 . && \
 uv run mypy . && \
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+uv run pytest tests/ --ignore=tests/e2e
 ```
 
 - [ ] Ruff lint passes
@@ -44,11 +44,11 @@ Only run with explicit cost/API-key approval:
 
 ```bash
 uv run pytest tests/e2e/ --alluredir=allure-results -v
-uv run python -m benchmarks run
+uv run pytest evals -m eval -v
 ```
 
 - [ ] E2E tests pass or failures are triaged
-- [ ] Benchmark run archived
+- [ ] Eval run archived
 - [ ] Narrative quality report reviewed
 - [ ] Any severe coherence regressions addressed or waived
 

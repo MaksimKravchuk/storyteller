@@ -29,17 +29,15 @@ uv run ruff format --check .
 uv run flake8 .
 uv run mypy .
 
-# Unit tests (excludes e2e + benchmarks)
-uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks -v
+# Unit tests (excludes e2e)
+uv run pytest tests/ --ignore=tests/e2e -v
 
 # E2E tests (requires OPENAI_API_KEY, ANTHROPIC_API_KEY)
 uv run pytest tests/e2e/ -m live --alluredir=allure-results -v
 
-# Benchmarks (opt-in, requires API keys; hits paid LLMs)
-uv run python -m benchmarks run
-uv run python -m benchmarks run --scenario memory_follow_up_marcus --iterations 1
-uv run python -m benchmarks compare <baseline.json> <current.json>
-uv run pytest tests/benchmarks -m benchmark -v
+# Evals (opt-in, requires API keys; hits paid LLMs)
+uv run pytest evals -m eval -v              # play scenarios through the engine
+uv run pytest evals -m eval_calibration -v  # test the judge on fixed text
 
 # Run single test
 uv run pytest tests/test_web_api.py -v
@@ -73,7 +71,7 @@ Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (
 - **`db/`** — Async SQLAlchemy + asyncpg with Alembic migrations; `GameRepository` is the single persistence access point; domain↔ORM conversion in `converters.py`
 - **`interfaces/`** — Admin dashboard (`interfaces/admin/`) and FastAPI web UI (`interfaces/web/`)
 - **`research/`** — Async Wikipedia client
-- **`benchmarks/`** — Deterministic narration benchmark harness (opt-in, hits paid LLMs). Fixed scenarios drive the engine through `create_engine()` + `GameEngine.restore_session()`; captured `TurnOutputs` + `GameState` snapshots are scored against an ISU-style rubric with a six-model witness panel for evidence-LLM elements. Results archive to `benchmarks/results/` as JSON + markdown for release-over-release comparison. Entry point: `uv run python -m benchmarks run`. Also runs automatically on PRs touching `cast/`, `prompts/`, `engine/`, or `benchmarks/scenarios/` via `.github/workflows/benchmark-on-pr.yml` (1 iteration, 3-judge panel, ~$0.02–$0.10 per push).
+- **`evals/`** — Opt-in pytest checks of narrative behavior (hits paid LLMs, ADR-0027). `evals/runner.py` drives the real engine from a prepared `GameState`; `evals/judge.py` asks one yes/no question and requires a verbatim quote for every YES. No CI workflow runs them.
 
 ### Configuration
 
@@ -93,7 +91,7 @@ Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (
 
 - Trunk development: `main` is the only long-lived development branch. For code changes, create a short-lived branch (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, or `chore/<topic>`), commit there, push it, and open a PR with `gh pr create` early. PR review is the default code-review surface.
 - Agents may create branches, push them, and open PRs for code work without asking first. NEVER push directly to `main` unless Max explicitly says "push to main".
-- Agents may merge low-risk PRs after the required deterministic checks and CI pass. Stop and ask before merging product/release behavior changes, destructive data changes, paid/e2e/benchmark-dependent changes, or anything with unclear risk.
+- Agents may merge low-risk PRs after the required deterministic checks and CI pass. Stop and ask before merging product/release behavior changes, destructive data changes, paid/e2e/eval-dependent changes, or anything with unclear risk.
 - Release tags are the release boundary: cut annotated tags from `main` only after Max approval and the release checklist. See `docs/decisions/0014-trunk-development-with-release-tags.md`.
 - For non-trivial feature work, use the Spec Kit requirements layer before implementation when it materially improves clarity: `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` for medium work; add `/speckit-clarify` (blocking unknowns only) and one `/speckit-analyze` pass for large/risky work; `/speckit-checklist` and `/speckit-converge` are opt-in. See `docs/decisions/0017-adopt-spec-kit-as-requirements-layer.md`, `docs/studio/13-spec-driven-development.md`, and `.specify/memory/constitution.md`.
 - Treat `/speckit-implement` as optional, not the default autopilot. Spec Kit review steps fix only blocking contradictions: one remediation pass, then escalate to Max; never grow scope while fixing findings (constitution Principle VI). Implementation still follows this file, AGENTS.md, accepted ADRs, deterministic verification, and PR review.
@@ -101,7 +99,7 @@ Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (
 - When making a new significant decision in any of those areas, use the `decision-records` skill and create or update a record covering context, decision, rationale, alternatives, consequences, verification, and future-agent guardrails.
 - Before every commit, run the full gauntlet and only commit if everything passes:
   ```bash
-  uv run ruff check . && uv run ruff format --check . && uv run flake8 . && uv run mypy . && uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+  uv run ruff check . && uv run ruff format --check . && uv run flake8 . && uv run mypy . && uv run pytest tests/ --ignore=tests/e2e
   ```
 - If lint or type checks fail, REFACTOR the code — do not commit with failures and do not bypass hooks with `--no-verify`.
 
@@ -138,7 +136,7 @@ Rules:
 - Keep changes surgical and minimal.
 - For bug fixes, write or adjust the regression test first and observe it fail before fixing.
 - You may push a short-lived branch and open a PR when the implementation is verified.
-- Do not run paid/e2e/benchmark checks unless Max explicitly approved them.
+- Do not run paid/e2e/eval checks unless Max explicitly approved them.
 - After editing, report changed files and commands run.
 " \
   --allowedTools "Read,Edit,Write,Bash(git diff*),Bash(uv run pytest*),Bash(uv run ruff*),Bash(uv run mypy*),Bash(uv run flake8*)" \
@@ -178,10 +176,10 @@ The assistant picks the demo form based on what the change touches (multiple may
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Backend / engine / db / knowledge / timeline / models            | PR link + green CI gauntlet (ruff, format, flake8, mypy, pytest).                     |
 | `interfaces/web/`, admin dashboard                               | Boot the app, exercise the feature, paste screenshots in the PR.                      |
-| `cast/`, `prompts/`, narrative-affecting engine paths            | Run deterministic benchmarks via the `run-benchmarks` skill, post before/after.       |
+| `cast/`, `prompts/`, narrative-affecting engine paths            | Name the affected `evals/` modules; run them once Max approves the cost, post results. |
 | `db/migrations/` (alembic)                                       | Run `alembic upgrade head` against a scratch DB; paste the affected table schema.     |
 | `research/` (Wikipedia client and similar live integrations)     | Recorded request/response or stubbed integration run — CI green alone is insufficient.|
-| `benchmarks/scenarios/` additions                                | Run the new scenario once, post the rubric output in the PR.                          |
+| `evals/` additions                                               | Run the new eval and its calibration cases once (with approval), post the output.     |
 | `tests/`-only changes                                            | Green CI is sufficient — no further demo.                                             |
 | `docs/`, `.claude/`, `CLAUDE.md`, `README*`                      | PR link only — no demo expected.                                                      |
 
@@ -210,7 +208,7 @@ The `decision-records` skill is still required for the boundary changes listed i
 - E2E tests under `tests/e2e/` must carry Allure annotations following the project taxonomy.
 - **Mutation testing:** PRs that touch the mutation scope — `models/`, `timeline/`, `knowledge/` (minus the LLM-driven `memory.py` / `scene_consolidation.py`), `db/converters/`, `cast/npc/dice.py`, or `config.py` (the deterministic core; ADR-0005 expanded this from the original `models/`+`timeline/` pilot of ADR-0004) — run `mutmut` on the full scope and must clear the mutation-score threshold.
   - **Threshold:** 95% (baseline 97.33% = 1789/1838, Linux nightly run 26643646713; threshold = floor(baseline) − 2 for run-to-run noise). Score is `killed / (killed + survived)` from `mutants/mutmut-cicd-stats.json`.
-  - **Async tests are deselected** from mutmut's pytest invocations via `-m "not db and not benchmark and not asyncio"` in `[tool.mutmut].pytest_add_cli_args`. mutmut runs pytest in-process, where `pytest_asyncio`'s event-loop-policy teardown raises `TypeError: loop must be an instance of AbstractEventLoop` and aborts the stats phase (`killed=0`). The mutated modules are pure and densely covered by sync tests, so this preserves the kill signal.
+  - **Async tests are deselected** from mutmut's pytest invocations via `-m "not db and not asyncio"` in `[tool.mutmut].pytest_add_cli_args`. mutmut runs pytest in-process, where `pytest_asyncio`'s event-loop-policy teardown raises `TypeError: loop must be an instance of AbstractEventLoop` and aborts the stats phase (`killed=0`). The mutated modules are pure and densely covered by sync tests, so this preserves the kill signal.
   - **Run locally:** `uv run mutmut run --max-children 4 && uv run mutmut export-cicd-stats && cat mutants/mutmut-cicd-stats.json`.
   - **macOS gotcha:** the bare `Run locally` recipe segfaults under `os.fork()` against the project's C-extension stack on Python 3.14. Pin Python 3.11 and disable fork-safety. One-time setup: `UV_PROJECT_ENVIRONMENT=.venv-mutmut uv sync --python 3.11 --group dev --extra openai --extra anthropic`. Then run: `UV_PROJECT_ENVIRONMENT=.venv-mutmut env OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES uv run --python 3.11 mutmut run --max-children 4 && UV_PROJECT_ENVIRONMENT=.venv-mutmut uv run --python 3.11 mutmut export-cicd-stats && cat mutants/mutmut-cicd-stats.json`.
   - **macOS stats-phase abort:** beyond the segfault, macOS often cannot complete mutmut's in-process stats phase at all (the `pytest_asyncio` teardown `TypeError` above), failing for *any* scope — even the green pilot. The Linux nightly is the authoritative oracle; validate local test *selection* with plain `python -m pytest`, not mutmut. **Never run `uv`/`pytest` with cwd inside `mutants/`** — it builds a nested venv from the mutated tree and yields bogus `ModuleNotFoundError`; and never run two `mutmut run` jobs concurrently in one worktree (they share `mutants/`).

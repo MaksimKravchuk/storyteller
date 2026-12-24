@@ -8,15 +8,15 @@ governs:
   - cast/performers/data_miner.py
   - cast/director/reflect.py
   - tests/test_reliability_metrics.py
-  - benchmarks/cli/_reliability_report.py
-  - tests/test_benchmarks_reliability.py
 ---
 # ADR-0016: Leave cold silent fallbacks unchanged until reliability data shows heat
 
 Date: 2026-06-28
-Status: Accepted
+Status: Accepted; amended by ADR-0027
 Decision owner: Storyteller engineering
 Related: GitHub issue #273, ADR-0002, `cast/_reliability_metrics.py`, `benchmarks reliability-report`
+
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** the `benchmarks reliability-report` command and the baseline artifacts used as evidence are gone. The decision stands. New evidence comes from `reliability_snapshot` events in `turn_events`.
 
 ## Context
 

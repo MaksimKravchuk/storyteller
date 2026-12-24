@@ -62,11 +62,11 @@ Optional Fly app secrets / runtime environment, depending on enabled providers:
    uv run ruff format --check . && \
    uv run flake8 . && \
    uv run mypy . && \
-   uv run pytest tests/ --ignore=tests/e2e --ignore=tests/benchmarks
+   uv run pytest tests/ --ignore=tests/e2e
    ```
 
 4. Confirm CI is green on the release PR, or explicitly record that the workflow was skipped because the change was docs-only.
-5. Confirm any paid e2e or benchmark checks were run only after Max approved API cost.
+5. Confirm any paid e2e or eval checks were run only after Max approved API cost.
 6. Confirm the Fly app exists and `fly.toml` still targets `storyteller-quest`.
 7. Confirm required secret names are present without exposing values:
 

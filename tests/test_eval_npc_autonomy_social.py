@@ -15,7 +15,7 @@ from models.scene_action_log import ActorKind, SceneActionEntry
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
-    allure.feature("Benchmark harness"),
+    allure.feature("Eval harness"),
 ]
 
 

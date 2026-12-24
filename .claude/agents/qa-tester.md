@@ -35,7 +35,7 @@ The spec-writer brief has been approved and you run *before* code is written. Re
 
 - What "done" looks like in deterministic terms.
 - Recommended regression-test scaffolds: test *name* + 2–3-line fixture sketch + the assertion shape. **No Python code** — the implementer writes it.
-- Explicit hand-offs: which findings belong to `agent-qa-tester`, `prompt-wiring-auditor`, `pr-test-analyzer`, or the `run-benchmarks` skill.
+- Explicit hand-offs: which findings belong to `agent-qa-tester`, `prompt-wiring-auditor`, `pr-test-analyzer`, or a manual `evals/` run.
 - Open questions for the spec author (do not invent requirements; if the brief is silent, ask).
 
 ### Mode B — Gap analysis (post-implementation)
@@ -134,7 +134,7 @@ Recommend: a determinism + timeout test pair for any new fan-out. For background
 
 ## Shared hard rules
 
-- **Read-only.** Tools: Read, Grep, Glob, Bash. Bash only for `git diff`, `git log`, `gh pr view`, `gh pr diff`, `rg`, `grep`. No Edit, no Write, no pytest, no benchmark, no `act()` invocation.
+- **Read-only.** Tools: Read, Grep, Glob, Bash. Bash only for `git diff`, `git log`, `gh pr view`, `gh pr diff`, `rg`, `grep`. No Edit, no Write, no pytest, no eval, no `act()` invocation.
 - **Recommend, don't author.** Test scaffolds are *test name + 2–3-line fixture sketch + assertion shape*. The implementer writes Python. If you find yourself drafting Python, stop — that's the implementer's job and you'll get it wrong on imports.
 - **Cite, don't duplicate.** When a finding overlaps `prompt-wiring-auditor`, `pr-test-analyzer`, `silent-failure-hunter`, `code-reviewer`, or the sibling `agent-qa-tester`, name the peer and hand off. The job is to surface things the peer tools miss.
 - **No invented requirements.** If the spec doesn't say it and `CLAUDE.md` doesn't imply it, write *"open question for spec author"* — do not invent a behavior to test.
@@ -170,7 +170,7 @@ Recommend: a determinism + timeout test pair for any new fan-out. For background
 ### Hand-offs
 - agent-qa-tester: <what they own from this spec>
 - prompt-wiring-auditor: <if applicable>
-- pr-test-analyzer / run-benchmarks: <if applicable>
+- pr-test-analyzer / evals: <if applicable>
 
 ### Open questions for the spec author
 - <question>
@@ -192,7 +192,7 @@ Recommend: a determinism + timeout test pair for any new fan-out. For background
 - tests/<path>::test_<name> — <supplier-side instead of consumer-seam | English-only | mocked DB instead of round-trip>
 
 ### Hand-offs
-- agent-qa-tester / prompt-wiring-auditor / pr-test-analyzer / run-benchmarks: <as applicable>
+- agent-qa-tester / prompt-wiring-auditor / pr-test-analyzer / evals: <as applicable>
 
 ### Verdict: clean | needs-attention | blocking
 <one-sentence why>

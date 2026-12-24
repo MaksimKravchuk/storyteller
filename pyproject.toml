@@ -33,7 +33,7 @@ ignore_missing_imports = true
 exclude = ["alembic/", "mutants/", ".venv-mutmut/"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["benchmarks", "cast", "config.py", "db", "defaults", "engine", "interfaces", "knowledge", "llm", "log_scrubbing.py", "models", "prompts", "research", "timeline"]
+packages = ["cast", "config.py", "db", "defaults", "engine", "interfaces", "knowledge", "llm", "log_scrubbing.py", "models", "prompts", "research", "timeline"]
 # Prompt text is data, not code: the loader reads these at import time.
 artifacts = ["prompts/en/*.md", "prompts/ru/*.md"]
 
@@ -59,12 +59,11 @@ dev = [
 env_files = [".env"]
 markers = [
     "db: requires a real Postgres (testcontainers)",
-    "benchmark: opt-in narration benchmarks that hit paid LLMs (see benchmarks/)",
     "eval: opt-in pytest evals that hit paid LLMs (see evals/)",
     "eval_calibration: opt-in judge-calibration checks without booting the engine (see evals/)",
     "live: opt-in live external-API smoke tests (require provider secrets, hit the network)",
 ]
-addopts = "-m 'not db and not benchmark and not eval and not eval_calibration and not live'"
+addopts = "-m 'not db and not eval and not eval_calibration and not live'"
 
 [tool.coverage.run]
 source = ["cast", "engine", "models", "knowledge", "timeline", "llm", "prompts", "db", "interfaces", "research", "formatting"]
@@ -107,7 +106,6 @@ also_copy = [
   "README.md",
   "alembic",
   "alembic.ini",
-  "benchmarks",
   "cast",
   "costs",
   "db",
@@ -142,9 +140,8 @@ pytest_add_cli_args = [
   # kill signal while sidestepping the teardown bug. ``-m`` is last-wins, so
   # this supersedes the ``addopts`` marker expression rather than conflicting.
   "-m",
-  "not db and not benchmark and not asyncio",
+  "not db and not asyncio",
   "--ignore=tests/e2e",
-  "--ignore=tests/benchmarks",
   "--ignore=tests/db",
   # FastAPI I/O tests: mutmut force-disables
   # ``pytest-randomly``, which exposes test-ordering-dependent state

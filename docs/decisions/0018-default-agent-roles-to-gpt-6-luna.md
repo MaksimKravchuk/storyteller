@@ -7,21 +7,12 @@ governs:
   - config.py
   - costs/model_pricing.py
   - cast/performers/base.py
-  - benchmarks/baselines
-  - benchmarks/baselines/.calibration.json
   - defaults/models.py
   - engine/game_engine.py
-  - benchmarks/harness/panel.py
   - costs/reports.py
-  - benchmarks/cli/_auto_compare.py
-  - benchmarks/baselines/*.json
   - tests/test_openai_reasoning_effort.py
   - tests/test_admin.py
   - llm/openai_client.py
-  - .github/workflows/benchmark-on-pr.yml
-  - .github/workflows/benchmark-baseline.yml
-  - .github/workflows/benchmark.yml
-  - .github/workflows/noise-floor-recalibration.yml
   - .github/workflows/ci.yml
   - .env.example
   - README.md
@@ -33,9 +24,11 @@ governs:
 # ADR-0018: Default every agent role to gpt-6-luna with reasoning pinned off
 
 Date: 2026-09-30
-Status: Accepted
+Status: Accepted; Decisions 3 and 4 ended by ADR-0027
 Decision owner: Max (the change alters production spend and player-facing prose; see D004)
 Related: ADR-0002 (pinned baselines + ratchet), ADR-0003 (engine temperature pinning), ADR-0013 (judge panel), ADR-0015 (seeded benchmark dice), `docs/studio/09-founder-decision-register.md` D004 (cost budget)
+
+> **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** `benchmarks/` is deleted, which ends the GPT-5.4 benchmark pins (Decision 3), the judge-panel clause (Decision 4), the re-pinning guardrails and the follow-up plan. The role defaults, the reasoning pin and the pricing stand.
 
 ## Context
 

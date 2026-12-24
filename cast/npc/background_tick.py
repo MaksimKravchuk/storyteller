@@ -150,7 +150,7 @@ def _scene_present_uuids(game_state: GameState) -> set[UUID]:
 def resolve_kill(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
     """Contest a co-located target, else record a wait.
 
-    Never writes ``last_outcome`` so the combat vendetta benchmarks stay identical.
+    Never writes ``last_outcome`` so the combat vendetta path is unaffected.
     """
     target = co_located_target(actor, ctx.game_state)
     if target is None:
