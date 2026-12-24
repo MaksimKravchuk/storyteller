@@ -16,7 +16,7 @@ import pytest
 from cast.performers.base import _record_llm_call
 from config import Config
 from interfaces.web import service
-from interfaces.web.runtime import ActionPersistence
+from interfaces.web.runtime import act_and_persist
 from llm import call_logger
 from llm.message import LLMResponse
 
@@ -98,17 +98,9 @@ async def test_gathered_calls_reach_turn_buffer() -> None:
 @allure.title("A turn that fails after paid LLM calls rolls back state but commits the call logs")
 async def test_failed_turn_commits_spend() -> None:
     repo = _repo()
-    persistence = ActionPersistence(
-        repo=repo,
-        session_id=_SESSION_ID,
-        engine=_failing_engine(),
-        action="look",
-        language="English",
-        user_id=_PLAYER_ID,
-    )
 
     with pytest.raises(RuntimeError, match="narrator failed"):
-        await persistence.run()
+        await act_and_persist(repo, _SESSION_ID, _PLAYER_ID, _failing_engine(), "look", "English")
 
     repo.rollback.assert_awaited_once()
     # No turn number: the spend counts toward the budget but not toward successful-turn quotas.
@@ -122,9 +114,11 @@ async def test_failed_start_commits_spend() -> None:
     repo = _repo()
     start_request = service.StartGameParams(player_id=_PLAYER_ID, setting="Rome", language="English")
 
-    with patch.object(service, "begin_session", new=AsyncMock(return_value=_failing_engine())):
-        with pytest.raises(service.GameStartFailedError):
-            await service.start_game_for_player(repo, Config(), start_request)
+    with (
+        patch.object(service, "begin_session", new=AsyncMock(return_value=_failing_engine())),
+        pytest.raises(service.GameStartFailedError),
+    ):
+        await service.start_game_for_player(repo, Config(), start_request)
 
     repo.rollback.assert_awaited_once()
     repo.sessions.archive.assert_awaited_once_with(_SESSION_ID)
@@ -137,8 +131,10 @@ async def test_engine_build_failure_commits_no_session() -> None:
     repo = _repo()
     start_request = service.StartGameParams(player_id=_PLAYER_ID, setting="Rome", language="English")
 
-    with patch.object(service, "begin_session", new=AsyncMock(side_effect=RuntimeError("no search key"))):
-        with pytest.raises(RuntimeError, match="no search key"):
-            await service.start_game_for_player(repo, Config(), start_request)
+    with (
+        patch.object(service, "begin_session", new=AsyncMock(side_effect=RuntimeError("no search key"))),
+        pytest.raises(RuntimeError, match="no search key"),
+    ):
+        await service.start_game_for_player(repo, Config(), start_request)
 
     repo.commit.assert_not_awaited()

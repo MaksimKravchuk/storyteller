@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
@@ -20,7 +21,6 @@ from tests.director_helpers import (
     make_uuid,
     setup_npc,
 )
-
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Dialogue routing"), pytest.mark.asyncio]
 
@@ -102,8 +102,9 @@ class TestDuplicateNPCNames:
         director._actors[_NPC_A] = make_mock_actor("Hello.")
         director._actors[_NPC_B] = make_mock_actor("Hi there.")
         await director.act("talk to the guard")
-        calls_a = director._actors[_NPC_A].execute.call_count
-        calls_b = director._actors[_NPC_B].execute.call_count
+        actors: Any = director._actors
+        calls_a = actors[_NPC_A].execute.call_count
+        calls_b = actors[_NPC_B].execute.call_count
         # 1 dialogue call (deduped by name); both routine guards then sit the autonomous turn out
         assert calls_a + calls_b == 1
 
@@ -150,8 +151,9 @@ class TestDuplicateNPCNames:
             _make_aggression_stub(True),
             director.act("attack the guard"),
         )
-        calls_a = director._actors[_NPC_A].execute.call_count
-        calls_b = director._actors[_NPC_B].execute.call_count
+        actors: Any = director._actors
+        calls_a = actors[_NPC_A].execute.call_count
+        calls_b = actors[_NPC_B].execute.call_count
         # 1 dialogue (deduped, name-match → only one guard) + 2 NPC turns = 3.
         # No redundant retaliation: the dialogue combat roll already resolved
         # the aggression, see test_aggressive_target_not_retaliated_twice.
@@ -204,7 +206,7 @@ class TestNPCGeneratorDeduplication:
 
         await director.act("talk to the blacksmith")
 
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.npc_generator.execute.assert_not_called()
         performers.scene_builder.execute.assert_not_called()
         assert gs.current_scene.npcs_present == []
@@ -257,6 +259,7 @@ class TestNPCGeneratorDeduplication:
         await director.act("grab his sword")
 
         assert npc_gen.execute.call_count == 0
+        assert gs.current_scene is not None
         scene_roles = [snpc.role for snpc in gs.current_scene.npcs_present]
         assert "меч" not in scene_roles
 
@@ -285,7 +288,7 @@ class TestNPCGeneratorDeduplication:
         )
         director._stage.cast.npc_generator = make_mock_agent([generated])
         await director.act("go to the merchant's stall")
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         narrator_call = performers.narrator.execute.call_args
         input_data = narrator_call.kwargs.get("input_data") or narrator_call.args[0]
         assert input_data.new_npcs
@@ -319,7 +322,7 @@ class TestMoveToExistingNPCNoSceneRebuild:
         await director.act("walk to the guard")
 
         # SceneBuilder must NOT be called — the target NPC is already here
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.scene_builder.execute.assert_not_called()
         # NPCGenerator must NOT be called — no new NPCs needed
         performers.npc_generator.execute.assert_not_called()

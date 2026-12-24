@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import io
+import logging
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import allure
 import pytest
 from loguru import logger
 
+import run_server
 from log_scrubbing import (
     LOGURU_DIAGNOSE_ENABLED,
     REDACTED,
@@ -16,6 +20,8 @@ from log_scrubbing import (
     scrub_secrets,
 )
 
+if TYPE_CHECKING:
+    from loguru import Record
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure"), allure.feature("Log scrubbing")]
 
@@ -134,43 +140,53 @@ class TestScrubSecretsEnvValues:
         assert REDACTED in result
 
 
+def _emitted_record(message: str, **extra: object) -> Record:
+    """Log through the global logger, whose patcher conftest installed, and return what a sink receives."""
+    records: list[Record] = []
+    handler_id = logger.add(lambda emitted: records.append(emitted.record), level="DEBUG")
+    try:
+        logger.bind(**extra).info(message)
+    finally:
+        logger.remove(handler_id)
+    return records[0]
+
+
 @allure.story("Loguru patcher")
 class TestScrubLogRecord:
-    @allure.title("scrub_log_record rewrites ``record['message']`` in place when it contains a secret")
+    @allure.title("A sink receives the message with its secret redacted")
     def test_mutates_message(self) -> None:
-        record: dict = {
-            "message": "key sk-abcdefghijklmnopqrstuv tail",
-            "extra": {},
-        }
-        scrub_log_record(record)
-        assert "sk-abcdefghijklmnopqrstuv" not in record["message"]
-        assert "sk-***REDACTED***" in record["message"]
+        record = _emitted_record("key sk-abcdefghijklmnopqrstuv tail")
+        assert record["message"] == "key sk-***REDACTED*** tail"
 
-    @allure.title("scrub_log_record sanitizes string values inside ``record['extra']``")
+    @allure.title("A sink receives string extras with their secrets redacted")
     def test_mutates_string_extras(self) -> None:
-        record: dict = {
-            "message": "clean message",
-            "extra": {"payload": "sk-ant-api01ABCDEFGHIJKLMNOPQ"},
-        }
-        scrub_log_record(record)
-        assert "sk-ant-api01ABCDEFGHIJKLMNOPQ" not in record["extra"]["payload"]
-        assert "sk-ant-***REDACTED***" in record["extra"]["payload"]
+        record = _emitted_record("clean message", payload="sk-ant-api01ABCDEFGHIJKLMNOPQ")
+        assert record["extra"]["payload"] == "sk-ant-***REDACTED***"
 
     @allure.title("scrub_log_record leaves non-string extras untouched")
     def test_leaves_numeric_extras_alone(self) -> None:
-        record: dict = {
-            "message": "clean",
-            "extra": {"duration_ms": 42, "count": 7},
-        }
-        scrub_log_record(record)
+        record = _emitted_record("clean", duration_ms=42, count=7)
         assert record["extra"]["duration_ms"] == 42
         assert record["extra"]["count"] == 7
 
-    @allure.title("scrub_log_record does not raise when ``record['message']`` is missing or wrong type")
-    def test_robust_to_non_string_message(self) -> None:
-        record: dict = {"message": None, "extra": {}}
-        scrub_log_record(record)
-        assert record["message"] is None
+
+@allure.story("Stdlib logging")
+@pytest.mark.parametrize("log", [logging.getLogger("uvicorn").warning, logging.warning], ids=["logger", "module"])
+@allure.title("A stdlib record reaches loguru sinks scrubbed and attributed to the code that logged it")
+def test_stdlib_records_are_scrubbed_and_attributed(log: Callable[[str], None]) -> None:
+    root = logging.getLogger()
+    handlers: list[logging.Handler] = [run_server._InterceptHandler()]
+    records: list[Record] = []
+    handler_id = logger.add(lambda emitted: records.append(emitted.record), level="DEBUG")
+    others, root.handlers = root.handlers, handlers
+    try:
+        log("key sk-abcdefghijklmnopqrstuv")
+    finally:
+        root.handlers = others
+        logger.remove(handler_id)
+    assert [(record["message"], record["name"], record["level"].name) for record in records] == [
+        ("key sk-***REDACTED***", __name__, "WARNING")
+    ]
 
 
 class TestInstallScrubber:
@@ -193,14 +209,14 @@ class TestTracebackDiagnoseSecretSafety:
 
     @allure.title("The production diagnose setting logs the exception but never renders the secret frame-local")
     def test_diagnose_disabled_sink_does_not_leak_secret(self) -> None:
-        secret = "sk-proj-{0}".format("A" * 40)
+        secret = "sk-proj-{}".format("A" * 40)
         captured = self._capture_exception_log(secret, diagnose=LOGURU_DIAGNOSE_ENABLED)
         assert "boom" in captured
         assert secret not in captured
 
     @allure.title("Control: with diagnose enabled the same secret WOULD leak, proving the guard is load-bearing")
     def test_diagnose_enabled_sink_would_leak_secret(self) -> None:
-        secret = "sk-proj-{0}".format("B" * 40)
+        secret = "sk-proj-{}".format("B" * 40)
         captured = self._capture_exception_log(secret, diagnose=True)
         assert secret in captured
 

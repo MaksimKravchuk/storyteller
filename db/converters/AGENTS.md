@@ -57,8 +57,8 @@ pure functions only: no session, no SQL, no I/O. Saving and loading belong to
   names differ from field names (`content`/`text`, `locations_data`/
   `locations`), and transient fields (`NPCCard.emotional_mood_floor`,
   `Scene.place_name`, `PlayerState.origin_era`) must never reach a row.
-- Edge metadata is made JSONB-safe recursively by
-  `knowledge.edge_metadata_to_json` (UUID → str, Enum → value).
+- `knowledge_edge_to_row` makes edge metadata JSONB-safe recursively with
+  `to_jsonable_python` (UUID → str, Enum → value).
 - Legacy payload shapes are upcast on read, not migrated in place
   (`row_to_relationships` in `npc.py`, bare-UUID scene NPCs in
   `world.row_to_scene`).
@@ -70,8 +70,6 @@ pure functions only: no session, no SQL, no I/O. Saving and loading belong to
 - Do not filter edge metadata on save; ADR-0008 tests in
   `tests/db/test_repo_loader.py` check told-by and actor-root edges survive
   reload.
-- Do not repeat a column-name literal across converters; add it to the
-  module's field tuple (WPS flags overused string literals).
 
 # Related
 

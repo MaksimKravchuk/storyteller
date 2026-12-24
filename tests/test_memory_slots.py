@@ -12,34 +12,40 @@ node carries the expected slots.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from typing import Any
+from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
-from cast.director import (
-    dialogue as dlg_mod,
-    dialogue_helpers as dlg_helpers,
-    events as events_mod,
-    witness as director_witness_mod,
-)
+from cast.director import dialogue as dlg_mod
+from cast.director import events as events_mod
+from cast.director import witness as director_witness_mod
 from cast.npc import combat as combat_mod
+from cast.schemas.turn_outputs import DialogueEntry
 from db.converters import knowledge as kn_conv
 from knowledge import (
     graph as kg_mod,
+)
+from knowledge import (
     memory as mem_mod,
+)
+from knowledge import (
     memory_slots as slots_mod,
+)
+from knowledge import (
     node as node_mod,
 )
 from llm.message import LLMResponse
-from models.npc_card import NPCCard
 from tests import _slots_helpers as helpers
+from tests._cast_helpers import memory_manager_with_stub_llm
+from tests.director_helpers import make_mock_actor
 from timeline import (
     effect_memory as effect_mod,
-    event as event_mod,
-    event_manager as ev_mgr_mod,
 )
-
+from timeline import (
+    event as event_mod,
+)
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Structured memory slots")]
 
@@ -167,27 +173,17 @@ class TestCombatMemorySlotsAtConsumerSeam:
 
 class TestDialogueSummaryPairCarriesSlots:
     @allure.story("Dialogue slots")
-    @allure.title("format_dialogue_summary_pairs sets subject=NPC name, object=player name, action=said")
-    def test_pairs_include_speaker_listener_action(self) -> None:
-        npc = NPCCard(name="Marcus", occupation="merchant")
-        npc.uuid = helpers.MARCUS
-        work_items: list[tuple] = [(npc, object(), "Player: hello\n", None)]
-        entries = [{"npc_name": "Marcus", "response": "Hail, traveller."}]
+    @allure.title("handle_dialogue sets subject=NPC name, object=player name, action=said on the summary memory")
+    @pytest.mark.asyncio
+    async def test_dialogue_memory_includes_speaker_listener_action(self) -> None:
+        state = helpers.make_cowitness_state()
+        manager = memory_manager_with_stub_llm(state.knowledge_graph, "summary text")
+        handler = dlg_mod.DialogueHandler(state, {helpers.MARCUS: make_mock_actor("Hail, traveller.")}, manager)
 
-        pairs = dlg_helpers.format_dialogue_summary_pairs(
-            work_items,
-            entries,
-            "hello",
-            player_name=helpers.PLAYER_NAME,
-        )
+        await handler.handle_dialogue("hello", ["Marcus"])
 
-        assert len(pairs) == 1
-        pair = pairs[0]
-        assert len(pair) == 3, "format_dialogue_summary_pairs must produce slot-bearing 3-tuples"
-        slots = pair[2]
-        assert slots.subject == "Marcus"
-        assert slots.object == helpers.PLAYER_NAME
-        assert slots.action == "said"
+        summary = next(node for node in state.knowledge_graph.all_nodes() if node.text == "summary text")
+        assert _slots_of(summary)[:3] == ("Marcus", helpers.PLAYER_NAME, "said")
 
 
 # ---------------------------------------------------------------------------
@@ -232,10 +228,9 @@ class TestCowitnessSlotsAtConsumerSeam:
         marcus = state.npcs[helpers.MARCUS]
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=AsyncMock())
 
-        work_items: list[tuple] = [(marcus, object(), "Player: hello\n", None)]
-        entries = [{"npc_name": "Marcus", "response": "Hail."}]
+        entries = [DialogueEntry(npc_name="Marcus", response="Hail.")]
 
-        director_witness_mod.broadcast_cowitness_memories(work_items, entries, "hello", state, manager)
+        director_witness_mod.broadcast_cowitness_memories(manager, state, [marcus], entries, "hello")
 
         # Livia is the only co-witness (Marcus is the target). She should carry an overheard memory
         # tagged with subject=player, object="Marcus", action="said".
@@ -255,18 +250,11 @@ class TestCowitnessSlotsAtConsumerSeam:
 # ---------------------------------------------------------------------------
 
 
-class TestEventProcessorSlots:
+class TestRemoteEventSlots:
     @allure.story("Event slots")
-    @allure.title("EventProcessor.build_memory_event threads name → action and description → outcome")
+    @allure.title("build_memory_event threads name → action and description → outcome")
     def test_event_slots_carry_name_and_description(self) -> None:
         state = helpers.make_event_state()
-        event_mgr = ev_mgr_mod.EventManager(state, state.knowledge_graph)
-        memory_mgr = AsyncMock()
-        memory_mgr.create_memory_from_event = MagicMock(
-            return_value=mem_mod.MemoryEventResult(canonical_id=None, all_ids=()),
-        )
-        processor = events_mod.EventProcessor(state, event_mgr, memory_mgr)
-
         ev = event_mod.GameEvent(
             name="Riot",
             scheduled_at=0,
@@ -274,7 +262,7 @@ class TestEventProcessorSlots:
             on_complete_description="A riot breaks out.",
         )
 
-        memory_event = processor.build_memory_event(ev)
+        memory_event = events_mod.build_memory_event(ev, state)
 
         assert memory_event.slots.action == "Riot"
         assert memory_event.slots.outcome == "A riot breaks out."
@@ -361,21 +349,19 @@ class TestEffectMemorySlotsAtConsumerSeam:
 
 @allure.story("Effect slots")
 class TestUnknownEffectFallsBackToEmptySlots:
-    @allure.title("Unknown effect_type falls back to EMPTY_SLOTS via slots_for_effect")
+    @allure.title("Unknown effect_type falls back to EMPTY_SLOTS via describe_effect")
     def test_unknown_effect_returns_empty_slots(self) -> None:
         effect = event_mod.EventEffect(effect_type="GRANT_ANCIENT_BLESSING", target_id="x", effect_data={})
 
-        derived = effect_mod.slots_for_effect(effect, "Marcus")
+        derived = effect_mod.describe_effect(effect, "Marcus")[1]
 
         assert derived == slots_mod.EMPTY_SLOTS
 
     @allure.title("CHANGE_STATUS with no status key yields a None outcome (the absent-status default is empty)")
     def test_change_status_without_status_leaves_outcome_none(self) -> None:
-        # Pins the `edata.get(status, "")` default in _slots_for_status: a missing
-        # status must normalise to "" → outcome None, never a placeholder or a crash.
         effect = event_mod.EventEffect(effect_type="CHANGE_STATUS", target_id="x", effect_data={})
 
-        derived = effect_mod.slots_for_effect(effect, "Marcus")
+        derived = effect_mod.describe_effect(effect, "Marcus")[1]
 
         assert derived.action == "changed_status"
         assert derived.outcome is None
@@ -420,9 +406,7 @@ class TestRetaliationSlotsAtConsumerSeam:
         manager = mem_mod.MemoryManager(graph=state.knowledge_graph, llm_client=llm)
 
         handler = dlg_mod.DialogueHandler(state, {}, manager)
-        retaliation_entries: list[dict] = [
-            {"npc_uuid": helpers.MARCUS, "npc_name": "Marcus", "response": "*lunges*"},
-        ]
+        retaliation_entries = [DialogueEntry(npc_uuid=helpers.MARCUS, npc_name="Marcus", response="*lunges*")]
 
         await handler.summarize_retaliations(retaliation_entries, "shout insults")
 
@@ -447,6 +431,6 @@ class TestMemorySlotsDataclass:
     @allure.story("Frozen dataclass")
     @allure.title("MemorySlots is frozen — fields cannot be mutated post-construction")
     def test_slots_are_frozen(self) -> None:
-        slots = slots_mod.MemorySlots(subject="x")
+        slots: Any = slots_mod.MemorySlots(subject="x")
         with pytest.raises(AttributeError):
-            slots.subject = "y"  # type: ignore[misc]
+            slots.subject = "y"

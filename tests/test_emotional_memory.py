@@ -10,20 +10,13 @@ from pydantic import ValidationError
 
 from cast.npc import emotional_memory as em
 from cast.npc.hostility import _MOOD_INTENSITY, apply_llm_mood_update, bump_hostility
-from knowledge import charge, graph as graph_mod, node as node_mod
+from knowledge import charge
+from knowledge.graph import KnowledgeGraph
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeSource
+from models.npc_card import NPCCard
+from models.relationship import Relationship, RelationshipKind
+from models.values_vector import ValuesVector
 from tests._memory_helpers import attach_memory
-from models import npc_card as npc_card_mod, relationship as relationship_mod, values_vector as values_vector_mod
-
-KnowledgeGraph = graph_mod.KnowledgeGraph
-CanonSource = node_mod.CanonSource
-EdgeType = node_mod.EdgeType
-KnowledgeNode = node_mod.KnowledgeNode
-KnowledgeScope = node_mod.KnowledgeScope
-KnowledgeSource = node_mod.KnowledgeSource
-NPCCard = npc_card_mod.NPCCard
-Relationship = relationship_mod.Relationship
-RelationshipKind = relationship_mod.RelationshipKind
-ValuesVector = values_vector_mod.ValuesVector
 
 pytestmark = [
     allure.epic("NPC Interaction"),
@@ -225,17 +218,6 @@ class TestRelationshipDrift:
         assert npc.relationships[0].intensity == 0
         assert npc.relationships[0].kind == RelationshipKind.NEUTRAL
 
-    @allure.title("A backfilled subject id retroactively feeds relationship drift")
-    def test_backfilled_subject_id_feeds_drift(self):
-        npc = NPCCard(name="Guard", values_vector=ValuesVector(law=1.0))
-        graph = KnowledgeGraph()
-        _charged_memory(graph, npc.uuid, valence=-0.9, subject_id=None)
-        subject = uuid4()
-        graph.resolve_subject_identity(npc.uuid, subject, lambda node: node.subject_id is None)
-        em.drift_relationships(npc, graph.personal_memories_for(npc.uuid), 0)
-        assert npc.relationships[0].target_uuid == str(subject)
-        assert npc.relationships[0].intensity < 0
-
 
 @allure.story("Mood precedence")
 class TestMoodPrecedence:
@@ -252,7 +234,7 @@ class TestMoodPrecedence:
     def test_derived_mood_never_lowers_hostility_floor(self):
         npc = NPCCard(name="Guard")
         for _ in range(4):
-            bump_hostility(npc, turn=1, player_action="strikes", severity="high")
+            bump_hostility(npc, turn=1, player_action="strikes")
         floor_before = npc.current_mood
         graph = KnowledgeGraph()
         _charged_memory(graph, npc.uuid, valence=0.9, charge_category=charge.NEUTRAL_CATEGORY, subject_id=uuid4())

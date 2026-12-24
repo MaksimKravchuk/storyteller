@@ -4,7 +4,8 @@ import allure
 import pytest
 from pydantic import ValidationError
 
-from cast.director import reflect, stage as stage_mod
+from cast.director import reflect
+from cast.director import stage as stage_mod
 from cast.npc import goals, opportunity
 from cast.npc.goal_resolution import apply_goal_drafts, apply_goal_updates
 from cast.schemas import action_plan, turn_outputs

@@ -10,7 +10,9 @@ from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from evals.runner import Turn, render_turn, run_turns
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
-from models import location as location_mod, npc_card as npc_mod, setting as setting_mod
+from models import location as location_mod
+from models import npc_card as npc_mod
+from models import setting as setting_mod
 from models.game_state import GameState, PlayerState
 from models.relationship import Relationship, RelationshipKind
 from models.scene import PointOfInterest, Scene, SceneNPC
@@ -191,14 +193,14 @@ async def test_marcus_recalls_stolen_loaf(
 
     actor_judgment = await judge(transcript, RECALL_QUESTION, speaker=MARCUS_NAME)
     with subtests.test("actor"):
-        assert actor_judgment.verdict == expected, "{0}\n\n{1}".format(actor_judgment, transcript)
+        assert actor_judgment.verdict == expected, f"{actor_judgment}\n\n{transcript}"
 
     if with_memory and actor_judgment.verdict != VERDICT_YES:
         return
 
     narrator_judgment = await judge(turns[0].narration, RECALL_QUESTION)
     with subtests.test("narrator"):
-        assert narrator_judgment.verdict == expected, "{0}\n\n{1}".format(narrator_judgment, transcript)
+        assert narrator_judgment.verdict == expected, f"{narrator_judgment}\n\n{transcript}"
 
 
 @pytest.mark.eval_calibration

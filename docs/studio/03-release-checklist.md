@@ -25,15 +25,13 @@ Run before commit/merge:
 ```bash
 uv run ruff check . && \
 uv run ruff format --check . && \
-uv run flake8 . && \
-uv run mypy . && \
+uv run basedpyright && \
 uv run pytest tests/ --ignore=tests/e2e
 ```
 
 - [ ] Ruff lint passes
 - [ ] Ruff format check passes
-- [ ] Flake8/wemake passes
-- [ ] Mypy passes
+- [ ] basedpyright passes
 - [ ] Unit tests pass
 - [ ] Coverage gate respected
 - [ ] DB tests pass in CI

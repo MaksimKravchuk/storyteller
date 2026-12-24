@@ -1,34 +1,28 @@
-"""Admin read-only query helpers for GameRepository.
+"""Read-only admin dashboard queries for GameRepository.
 
 Reliability snapshots piggyback on the ``turn_events.payload`` JSONB column (ADR-0002).
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from functools import partial
+import asyncio
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import Table, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import repo_admin_helpers as helpers, repo_admin_users, tables as tbl
-from db.repo_loader import rows_for_game_state
+from db import repo_admin_users
+from db import tables as tbl
+from db._rows import fetch_first, fetch_rows, first_for_game_state, rows_for_game_state
 
-_COL_ID = "id"
-_DAYS_IN_MONTH = 30
-_ONE_DAY = timedelta(hours=24)
-_ONE_WEEK = timedelta(days=7)
-_ONE_MONTH = timedelta(days=_DAYS_IN_MONTH)
-
-_WINDOW_DELTAS: tuple[tuple[str, timedelta], ...] = (
-    ("24h", _ONE_DAY),
-    ("7d", _ONE_WEEK),
-    ("30d", _ONE_MONTH),
-)
-
-VALID_WINDOWS: frozenset[str] = frozenset(key for key, _ in _WINDOW_DELTAS)
 _DEFAULT_WINDOW = "24h"
+_WINDOWS = {
+    _DEFAULT_WINDOW: timedelta(hours=24),
+    "7d": timedelta(days=7),
+    "30d": timedelta(days=30),
+}
+VALID_WINDOWS: frozenset[str] = frozenset(_WINDOWS)
 
 _RELIABILITY_QUERY = text(
     """
@@ -46,74 +40,46 @@ _RELIABILITY_QUERY = text(
 )
 
 
-async def fetch_events(session: AsyncSession, session_id: str) -> list[dict]:
-    """Get all events for a session."""
-    return await helpers.joined_rows(session, tbl.game_events, session_id, order_col=tbl.game_events.c.scheduled_at)
-
-
-async def fetch_scenes(session: AsyncSession, session_id: str) -> list[dict]:
-    """Get all scenes (including historical) for a session."""
-    return await helpers.joined_rows(session, tbl.scenes, session_id, order_col=tbl.scenes.c.scene_number)
-
-
-async def fetch_knowledge_graph(session: AsyncSession, session_id: str) -> dict:
-    """Get knowledge graph nodes and edges for a session."""
-    gs_col = tbl.game_states.c
-    gs_id_stmt = select(gs_col.id).where(gs_col.session_id == session_id)
-    game_state_id = (await session.execute(gs_id_stmt)).scalar()
-    if not game_state_id:
-        return {"nodes": [], "edges": []}
-    nodes = await rows_for_game_state(session, tbl.knowledge_nodes, game_state_id)
-    edges = await rows_for_game_state(session, tbl.knowledge_edges, game_state_id)
-    return {"nodes": nodes, "edges": edges}
-
-
-async def fetch_session_models(session: AsyncSession, session_id: str) -> list[dict]:
-    """Return distinct ``(agent_name, model, calls)`` rows actually dispatched for a session."""
-    call_count = func.count().label("calls")
+async def _rows_for_session(
+    session: AsyncSession, table: Table, session_id: str, *criteria: Any, order_by: Any = None
+) -> list[dict[str, Any]]:
+    """Fetch rows of a per-game-state *table* by session id, narrowed by *criteria*."""
     stmt = (
-        select(
-            tbl.ai_call_logs.c.agent_name,
-            tbl.ai_call_logs.c.model,
-            call_count,
-        )
-        .where(tbl.ai_call_logs.c.session_id == session_id)
-        .group_by(tbl.ai_call_logs.c.agent_name, tbl.ai_call_logs.c.model)
-        .order_by(tbl.ai_call_logs.c.agent_name, call_count.desc())
+        select(table)
+        .join(tbl.game_states, tbl.game_states.c.id == table.c.game_state_id)
+        .where(tbl.game_states.c.session_id == session_id, *criteria)
     )
-    rows_query = await session.execute(stmt)
-    return [dict(row) for row in rows_query.mappings().all()]
+    return await fetch_rows(session, stmt if order_by is None else stmt.order_by(order_by))
 
 
-def _delta_for_window(window: str) -> timedelta:
-    """Return the timedelta for the given window key, defaulting to 24h."""
-    for key, delta in _WINDOW_DELTAS:
-        if key == window:
-            return delta
-    return _ONE_DAY
+async def fetch_events(session: AsyncSession, session_id: str) -> list[dict[str, Any]]:
+    """Get all events for a session."""
+    return await _rows_for_session(session, tbl.game_events, session_id, order_by=tbl.game_events.c.scheduled_at)
 
 
-def _window_start(window: str) -> datetime:
-    """Return the UTC start timestamp for the given window key."""
-    return datetime.now(tz=timezone.utc) - _delta_for_window(window)
+async def fetch_scenes(session: AsyncSession, session_id: str) -> list[dict[str, Any]]:
+    """Get all scenes (including historical) for a session."""
+    return await _rows_for_session(session, tbl.scenes, session_id, order_by=tbl.scenes.c.scene_number)
 
 
-def _to_row(mapping: Any) -> dict[str, object]:
-    return {
-        "agent": mapping["agent"],
-        "event_type": mapping["event_type"],
-        "total": int(mapping["total"]),
-    }
+async def fetch_session_models(session: AsyncSession, session_id: str) -> list[dict[str, Any]]:
+    """Return distinct ``(agent_name, model, calls)`` rows actually dispatched for a session."""
+    logs = tbl.ai_call_logs.c
+    calls = func.count().label("calls")
+    stmt = (
+        select(logs.agent_name, logs.model, calls)
+        .where(logs.session_id == session_id)
+        .group_by(logs.agent_name, logs.model)
+        .order_by(logs.agent_name, calls.desc())
+    )
+    return await fetch_rows(session, stmt)
 
 
-async def reliability_aggregates(
-    session: AsyncSession,
-    window: str = _DEFAULT_WINDOW,
-) -> list[dict[str, object]]:
+async def reliability_aggregates(session: AsyncSession, window: str = _DEFAULT_WINDOW) -> list[dict[str, Any]]:
     """Return ``{agent, event_type, total}`` reliability counters for a window (unknown → ``"24h"``)."""
-    since = _window_start(window)
-    query_result = await session.execute(_RELIABILITY_QUERY, {"since": since})
-    return [_to_row(row) for row in query_result.mappings()]
+    since = datetime.now(tz=UTC) - _WINDOWS.get(window, _WINDOWS[_DEFAULT_WINDOW])
+    counters = await session.execute(_RELIABILITY_QUERY, {"since": since})
+    return [dict(row) for row in counters.mappings()]
 
 
 class AdminQueries:
@@ -121,9 +87,12 @@ class AdminQueries:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
-        self.get_knowledge_graph = partial(fetch_knowledge_graph, session)
-        self.list_users = partial(repo_admin_users.list_users, session)
-        self.get_user_detail = partial(repo_admin_users.get_user_detail, session)
+
+    async def list_users(self, *, email_query: str | None = None) -> list[dict[str, Any]]:
+        return await repo_admin_users.list_users(self.session, email_query=email_query)
+
+    async def get_user_detail(self, account_id: str) -> dict[str, Any] | None:
+        return await repo_admin_users.get_user_detail(self.session, account_id)
 
     async def list_sessions(
         self,
@@ -132,7 +101,7 @@ class AdminQueries:
         *,
         web_player_id: str | None = None,
         search: str | None = None,
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """List sessions with basic game info, optionally filtered by player identity."""
         stmt = (
             select(
@@ -152,58 +121,85 @@ class AdminQueries:
             stmt = stmt.where(tbl.sessions.c.web_player_id == web_player_id)
         if search:
             stmt = repo_admin_users.apply_search_filter(stmt, search)
-        sessions_query = await self.session.execute(stmt)
-        return list(map(dict, sessions_query.mappings()))
+        return await fetch_rows(self.session, stmt)
 
-    async def get_session_detail(self, session_id: str) -> dict | None:
+    async def get_session_detail(self, session_id: str) -> dict[str, Any] | None:
         """Get full session detail for admin view."""
         stmt = (
             select(
-                tbl.sessions.c.id,
-                tbl.sessions.c.web_player_id,
-                tbl.sessions.c.state,
-                tbl.sessions.c.language,
-                tbl.sessions.c.title,
-                tbl.sessions.c.archived_at,
-                tbl.sessions.c.created_at,
-                tbl.sessions.c.updated_at,
+                tbl.sessions,
                 tbl.accounts.c.id.label("account_id"),
                 tbl.accounts.c.email.label("account_email"),
             )
             .outerjoin(tbl.accounts, tbl.accounts.c.id == tbl.sessions.c.web_player_id)
             .where(tbl.sessions.c.id == session_id)
         )
-        session_row = (await self.session.execute(stmt)).mappings().first()
-        if not session_row:
+        session_row = await fetch_first(self.session, stmt)
+        if session_row is None:
             return None
-        detail: dict[str, Any] = {"session": dict(session_row)}
-
-        gs_stmt = select(tbl.game_states).where(tbl.game_states.c.session_id == session_id)
-        gs_mapping = (await self.session.execute(gs_stmt)).mappings().first()
-        if not gs_mapping:
-            detail["game_state"] = None
+        game_state = await fetch_first(
+            self.session, select(tbl.game_states).where(tbl.game_states.c.session_id == session_id)
+        )
+        detail: dict[str, Any] = {"session": session_row, "game_state": game_state}
+        if game_state is None:
             return detail
-
-        detail["game_state"] = dict(gs_mapping)
-        await helpers.populate_detail(self.session, detail, gs_mapping[_COL_ID])
+        game_state_id = game_state["id"]
+        detail["setting"] = await first_for_game_state(self.session, tbl.settings, game_state_id)
+        detail["player"] = await first_for_game_state(self.session, tbl.players, game_state_id)
+        count_tables = {
+            "location_count": tbl.locations,
+            "npc_count": tbl.npcs,
+            "knowledge_node_count": tbl.knowledge_nodes,
+            "event_count": tbl.game_events,
+        }
+        counts = await asyncio.gather(
+            *(
+                self.session.execute(
+                    select(func.count()).select_from(table).where(table.c.game_state_id == game_state_id)
+                )
+                for table in count_tables.values()
+            )
+        )
+        detail.update({label: count.scalar() for label, count in zip(count_tables, counts, strict=True)})
         return detail
 
-    async def get_conversation_log(self, session_id: str) -> list[dict]:
+    async def get_conversation_log(self, session_id: str) -> list[dict[str, Any]]:
         """Get conversation log for a session."""
-        log_query = await self.session.execute(
-            select(tbl.game_states.c.conversation_log).where(tbl.game_states.c.session_id == session_id),
-        )
-        row = log_query.scalar()
-        return row if row else []
+        stmt = select(tbl.game_states.c.conversation_log).where(tbl.game_states.c.session_id == session_id)
+        return (await self.session.execute(stmt)).scalar() or []
 
-    async def get_npcs(self, session_id: str) -> list[dict]:
+    async def get_knowledge_graph(self, session_id: str) -> dict[str, list[dict[str, Any]]]:
+        """Get knowledge graph nodes and edges for a session."""
+        stmt = select(tbl.game_states.c.id).where(tbl.game_states.c.session_id == session_id)
+        game_state_id = (await self.session.execute(stmt)).scalar()
+        if game_state_id is None:
+            return {"nodes": [], "edges": []}
+        nodes = await rows_for_game_state(self.session, tbl.knowledge_nodes, game_state_id)
+        edges = await rows_for_game_state(self.session, tbl.knowledge_edges, game_state_id)
+        return {"nodes": nodes, "edges": edges}
+
+    async def get_npcs(self, session_id: str) -> list[dict[str, Any]]:
         """Get all NPCs for a session."""
-        return await helpers.joined_rows(self.session, tbl.npcs, session_id)
+        return await _rows_for_session(self.session, tbl.npcs, session_id)
 
-    async def get_locations(self, session_id: str) -> list[dict]:
+    async def get_locations(self, session_id: str) -> list[dict[str, Any]]:
         """Get all locations for a session."""
-        return await helpers.joined_rows(self.session, tbl.locations, session_id)
+        return await _rows_for_session(self.session, tbl.locations, session_id)
 
-    async def get_npc_detail(self, session_id: str, npc_id: str) -> dict | None:
-        """Return one NPC's row plus its memory graph subset, or ``None``."""
-        return await helpers.fetch_npc_detail(self.session, session_id, npc_id)
+    async def get_npc_detail(self, session_id: str, npc_id: str) -> dict[str, Any] | None:
+        """Return one NPC's row plus the knowledge subgraph rooted at it, or ``None``.
+
+        NPC UUIDs double as ``knowledge_edges.from_node_id``: NPCs are registered in the graph by UUID.
+        """
+        npcs = await _rows_for_session(self.session, tbl.npcs, session_id, tbl.npcs.c.id == npc_id)
+        if not npcs:
+            return None
+        game_state_id = npcs[0]["game_state_id"]
+        edges = await rows_for_game_state(
+            self.session, tbl.knowledge_edges, game_state_id, tbl.knowledge_edges.c.from_node_id == npc_id
+        )
+        nodes: list[dict[str, Any]] = []
+        if edges:
+            targets = tbl.knowledge_nodes.c.id.in_({edge["to_node_id"] for edge in edges})
+            nodes = await rows_for_game_state(self.session, tbl.knowledge_nodes, game_state_id, targets)
+        return {"npc": npcs[0], "memory_nodes": nodes, "memory_edges": edges}

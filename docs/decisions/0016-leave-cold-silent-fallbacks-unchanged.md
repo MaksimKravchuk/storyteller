@@ -3,9 +3,8 @@ type: Decision
 title: "Leave cold silent fallbacks unchanged until reliability data shows heat"
 status: stable
 governs:
-  - cast/_reliability_metrics.py
+  - llm/reliability_metrics.py
   - cast/performers/narrator.py
-  - cast/performers/data_miner.py
   - cast/director/reflect.py
   - tests/test_reliability_metrics.py
 ---
@@ -14,7 +13,7 @@ governs:
 Date: 2026-06-28
 Status: Accepted; amended by ADR-0027
 Decision owner: Storyteller engineering
-Related: GitHub issue #273, ADR-0002, `cast/_reliability_metrics.py`, `benchmarks reliability-report`
+Related: GitHub issue #273, ADR-0002, `llm/reliability_metrics.py`, `benchmarks reliability-report`
 
 > **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** the `benchmarks reliability-report` command and the baseline artifacts used as evidence are gone. The decision stands. New evidence comes from `reliability_snapshot` events in `turn_events`.
 
@@ -33,7 +32,7 @@ The surveyed sites were:
 - `cast/dramaturge.py` scene-dispatch enrichment fallback.
 - `cast/dramaturge.py` scene-finalization enrichment fallback.
 - `cast/performers/narrator.py` visible-entities fallback.
-- `cast/performers/data_miner.py` `ensure_fact` fallback.
+- `cast/performers/data_miner.py` `ensure_fact` fallback (method removed 2026-12-24: nothing called it).
 - `cast/director/execution.py` Dramaturge execution fallback.
 - `cast/director/execution.py` scene-consolidation fallback.
 
@@ -151,7 +150,7 @@ What future agents must preserve:
 ## Related files
 
 - `docs/decisions/0002-reliability-metering-via-turn-events-payload.md`
-- `cast/_reliability_metrics.py`
+- `llm/reliability_metrics.py`
 - `benchmarks/cli/_reliability_report.py`
 - `tests/test_reliability_metrics.py`
 - `tests/test_benchmarks_reliability.py`

@@ -61,9 +61,9 @@ class TestWrapEntities:
             "ты вспоминаешь о вооружённом мужчине",
         ]
         for form in case_forms:
-            html = "<p>{0}.</p>".format(form)
+            html = f"<p>{form}.</p>"
             wrapped = wrap_entities(html, [_NPC_RU], "Russian")
-            assert 'data-id="npc-1"' in wrapped, "no match in case form: {0}".format(form)
+            assert 'data-id="npc-1"' in wrapped, f"no match in case form: {form}"
 
     @allure.story("Empty inputs")
     @allure.title("Empty html returns empty, empty entity list returns the html unchanged")

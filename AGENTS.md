@@ -31,8 +31,7 @@ docker compose down
 ```bash
 uv run ruff check . && \
 uv run ruff format --check . && \
-uv run flake8 . && \
-uv run mypy . && \
+uv run basedpyright && \
 uv run pytest tests/ --ignore=tests/e2e
 ```
 
@@ -49,7 +48,7 @@ uv run pytest evals -m eval -v
 
 ## Architecture map
 
-- cast/: Director and performer agents, a strict five-layer DAG (`schemas → scene → npc → performers → director`, plus leaf `_reliability_metrics.py`) guarded by `tests/test_cast_architecture.py`; turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (ADR-0026)
+- cast/: Director and performer agents, a strict five-layer DAG (`schemas → scene → npc → performers → director`) guarded by `tests/test_cast_architecture.py`; turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (ADR-0026)
   - cast/schemas/: typed response payloads
   - cast/scene/: scene log, places, residents, schedules
   - cast/npc/: deterministic NPC rules, dice, ticker, autonomy
@@ -78,7 +77,7 @@ uv run pytest evals -m eval -v
 - Keep changes surgical and minimal.
 - Do not add speculative abstractions.
 - Do not silently change lint/type/test configuration.
-- Do not add noqa, type-ignore, pragma, or config suppressions to bypass quality rules.
+- Do not add noqa, type-ignore, pyright-ignore, pragma, or config suppressions to bypass quality rules.
 - For bug fixes: write the regression test first, run it and observe the expected failure, then fix the root cause.
 - Prefer tests at the consumer-side integration seam. Prove that the consumer receives the value, not only that the supplier produces it.
 - Maintain 90%+ unit test coverage.
@@ -104,7 +103,7 @@ Rules:
 - Do not run paid/e2e/eval checks unless Max explicitly approved them.
 - After editing, report changed files and commands run.
 " \
-  --allowedTools "Read,Edit,Write,Bash(git diff*),Bash(uv run pytest*),Bash(uv run ruff*),Bash(uv run mypy*),Bash(uv run flake8*)" \
+  --allowedTools "Read,Edit,Write,Bash(git diff*),Bash(uv run pytest*),Bash(uv run ruff*),Bash(uv run basedpyright*)" \
   --max-turns 25 \
   --output-format json
 ```

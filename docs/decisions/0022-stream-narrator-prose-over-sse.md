@@ -64,7 +64,7 @@ How it works:
   - The gate buffers text up to sentence boundaries (terminal punctuation plus closing quotes or brackets, or a line break).
   - It runs the outbound `Moderator.check` on each completed chunk before releasing it.
   - It flushes the unterminated tail when the Narrator finishes.
-  - After the first flagged chunk, it releases nothing more and the whole passage becomes `fallback_narration`.
+  - After the first flagged chunk, it releases nothing more and the whole passage becomes `FALLBACK_NARRATION`.
   - If no chunk is flagged, the **full passage still gets the regular outbound check**, because a passage can read worse than any one sentence in it.
   - With safety disabled (no moderator), deltas pass straight through.
 - **Post-Narrator rewrite steps must not stream (Dramaturge removed).** Originally `PlanExecutor` muted streaming (`stream_live=False`) when the opt-in Dramaturge was enabled on a new scene. The Dramaturge has since been removed; production now always passes `stream_live=True` and streams every turn. The `turn_stream.muted(...)` hook and `stream_live` context flag stay in `Narrator` so any future post-Narrator rewrite pass can still mute live streaming without letting players watch text change after reading it.

@@ -12,7 +12,6 @@ from timeline.event import EventEffect, EventStatus, GameEvent
 from timeline.event_manager import EventManager
 from timeline.time_costs import BASE_ACTION_COSTS, resolve_time_cost
 
-
 pytestmark = [allure.epic("Game Timeline")]
 
 
@@ -24,7 +23,7 @@ def _make_state(npc: NPCCard | None = None) -> GameState:
 
 
 @allure.feature("EventManager scheduling")
-@allure.story("Schedule and cancel")
+@allure.story("Schedule")
 class TestEventManagerSchedule:
     @allure.title("schedule() appends an event and returns its UUID")
     def test_schedule_returns_uuid(self):
@@ -53,33 +52,6 @@ class TestEventManagerSchedule:
         mgr.all_events.append(GameEvent(name="E3", scheduled_at=2.0, duration=1))
         assert len(mgr.all_events) == 2
 
-    @allure.title("cancel() marks a pending event as CANCELLED and returns True")
-    def test_cancel_pending_event(self):
-        gs = _make_state()
-        mgr = EventManager(gs, gs.knowledge_graph)
-        event = GameEvent(name="Raid", scheduled_at=0, duration=5)
-        mgr.schedule(event)
-
-        assert mgr.cancel(event.uuid) is True
-        assert event.status == EventStatus.CANCELLED
-
-    @allure.title("cancel() returns False for an unknown event UUID")
-    def test_cancel_unknown_event(self):
-        gs = _make_state()
-        mgr = EventManager(gs, gs.knowledge_graph)
-
-        assert mgr.cancel("nonexistent") is False
-
-    @allure.title("cancel() will not re-cancel an already-cancelled event")
-    def test_cancel_already_cancelled_event(self):
-        gs = _make_state()
-        mgr = EventManager(gs, gs.knowledge_graph)
-        event = GameEvent(name="Raid", scheduled_at=0, duration=5)
-        mgr.schedule(event)
-        mgr.cancel(event.uuid)
-
-        assert mgr.cancel(event.uuid) is False
-
 
 @allure.feature("EventManager query")
 @allure.story("Pending event queries")
@@ -105,7 +77,7 @@ class TestEventManagerPendingEvents:
         mgr = EventManager(gs, gs.knowledge_graph)
         e1 = GameEvent(name="E1", scheduled_at=0, duration=1)
         mgr.schedule(e1)
-        mgr.cancel(e1.uuid)
+        e1.status = EventStatus.CANCELLED
 
         assert mgr.get_pending_events() == []
 
@@ -125,7 +97,7 @@ class TestAdvanceTime:
             effects=[
                 EventEffect(
                     effect_type="CHANGE_STATUS",
-                    target_id=npc.uuid,
+                    target_id=str(npc.uuid),
                     effect_data={"npc_id": npc.uuid, "status": "healthy"},
                 ),
             ],
@@ -147,7 +119,7 @@ class TestAdvanceTime:
 
     @allure.title("advance_time() fires an event whose completes_at equals the post-advance clock")
     def test_advance_time_inclusive_upper_bound(self):
-        # Pins the <= clock_after half of _collect_completed's window.
+        # Pins the <= clock_after half of the window.
         gs = _make_state()
         mgr = EventManager(gs, gs.knowledge_graph)
         event = GameEvent(name="Bell", scheduled_at=0, duration=2)
@@ -160,7 +132,7 @@ class TestAdvanceTime:
 
     @allure.title("advance_time() does not re-fire an event whose completes_at equals clock_before")
     def test_advance_time_exclusive_lower_bound(self):
-        # Pins the > clock_before half of _collect_completed's window.
+        # Pins the > clock_before half of the window.
         gs = _make_state()
         mgr = EventManager(gs, gs.knowledge_graph)
         event = GameEvent(name="Bell", scheduled_at=0, duration=2)
@@ -210,7 +182,7 @@ class TestAdvanceTime:
         mgr = EventManager(gs, gs.knowledge_graph)
         event = GameEvent(name="Raid", scheduled_at=0, duration=1)
         mgr.schedule(event)
-        mgr.cancel(event.uuid)
+        event.status = EventStatus.CANCELLED
 
         completed = mgr.advance_time(5.0)
 

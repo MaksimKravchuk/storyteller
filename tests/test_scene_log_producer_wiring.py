@@ -3,9 +3,7 @@
 The combat and object-witness hooks write their own long-term node and
 must also drop a scene-log entry flagged ``already_persisted=True`` so
 scene-end consolidation (phase 2) does not double-write the same event.
-The dialogue hook must append exactly one TALK entry per work item.
-These contracts were only covered via the standalone append helper, not
-at the real call sites — this module closes that gap.
+The dialogue hook is covered in ``test_director_dialogue_memory.py``.
 """
 
 from __future__ import annotations
@@ -14,10 +12,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import allure
 
-from cast.npc.combat import CombatEvent, persist_combat_memory
-from cast.npc.combat import OutcomeKind
-from cast.director.dialogue import _record_dialogue_in_scene_log
 from cast.director.witness import emit_witness_memories
+from cast.npc.combat import CombatEvent, OutcomeKind, persist_combat_memory
 from knowledge.memory import MemoryManager
 from models.npc_card import NPCCard
 from models.scene_action_log import ActorKind
@@ -86,29 +82,3 @@ def test_witness_hook_no_witnesses_is_a_no_op() -> None:
 
     memory_manager.create_memory_from_event.assert_not_called()
     assert game_state.scene_action_log == []
-
-
-@allure.story("Dialogue per-target")
-@allure.title("_record_dialogue_in_scene_log appends one TALK entry per work item, attributed to its NPC")
-def test_dialogue_hook_appends_one_entry_per_work_item() -> None:
-    game_state = make_game_state()
-    npc_a = NPCCard(name="Cassius", occupation="guard")
-    npc_a.uuid = make_uuid("dlg-a")
-    npc_b = NPCCard(name="Drusus", occupation="guard")
-    npc_b.uuid = make_uuid("dlg-b")
-    dialogue_entries = [
-        {"response": "State your business."},
-        {"response": "Move along, stranger."},
-    ]
-
-    _record_dialogue_in_scene_log(
-        game_state,
-        [(npc_a, None, "hail", None), (npc_b, None, "hail", None)],
-        dialogue_entries,
-    )
-
-    npc_entries = [entry for entry in game_state.scene_action_log if entry.actor_kind == ActorKind.NPC]
-    assert [entry.actor_uuid for entry in npc_entries] == [npc_a.uuid, npc_b.uuid]
-    assert all(entry.action_type == "TALK" for entry in npc_entries)
-    assert npc_entries[0].description == "State your business."
-    assert npc_entries[1].description == "Move along, stranger."

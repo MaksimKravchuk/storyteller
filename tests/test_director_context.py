@@ -5,14 +5,13 @@ from __future__ import annotations
 import allure
 import pytest
 
-from cast.director.context import ContextFormatter, format_npcs_present
+from cast.director.context import append_turn_logs, build_context_vars, format_npcs_present
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 from models.scene_action_log import ActorKind, SceneActionEntry
 from models.visible_entity import VisibleEntity
 from tests import _factories, _uuid_helpers
-from tests._cast_helpers import CapturingPerformer
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("Director context formatting")]
 
@@ -51,18 +50,16 @@ _NPC_LINE_CASES = (
     pytest.param(
         "Appearance is appended after an em-dash so player references like 'guy in helmet' resolve",
         [
-            ("Crassus", _GUARD, "healthy", "{0}, gladius at the hip".format(_CRASSUS_LOOK)),
+            ("Crassus", _GUARD, "healthy", f"{_CRASSUS_LOOK}, gladius at the hip"),
             ("Tertius", "beggar", "healthy", "Gaunt, ragged tunic, dirty cloak"),
         ],
-        "- Crassus, guard — {0}, gladius at the hip\n- Tertius, beggar — Gaunt, ragged tunic, dirty cloak".format(
-            _CRASSUS_LOOK,
-        ),
+        f"- Crassus, guard — {_CRASSUS_LOOK}, gladius at the hip\n- Tertius, beggar — Gaunt, ragged tunic, dirty cloak",
         id="appearance_included_in_line",
     ),
     pytest.param(
         "A wounded NPC with appearance renders as '- Name, occupation (status) — appearance'",
         [("Crassus", _GUARD, "wounded left arm", _CRASSUS_LOOK)],
-        "- Crassus, guard (wounded left arm) — {0}".format(_CRASSUS_LOOK),
+        f"- Crassus, guard (wounded left arm) — {_CRASSUS_LOOK}",
         id="wounded_with_appearance",
     ),
     pytest.param(
@@ -107,8 +104,8 @@ class TestFormatNpcsPresent:
 
 @allure.story("Turn log snapshot")
 class TestAppendTurnLogsVisibleEntities:
-    @allure.title("sync_context sends recent scene-action log entries to the Director prompt")
-    def test_sync_context_includes_scene_action_log_history(self) -> None:
+    @allure.title("build_context_vars sends recent scene-action log entries to the Director prompt")
+    def test_context_vars_includes_scene_action_log_history(self) -> None:
         gs = _make_game_state_with_npcs([])
         gs.scene_action_log.append(
             SceneActionEntry(
@@ -120,12 +117,10 @@ class TestAppendTurnLogsVisibleEntities:
                 game_clock=gs.game_clock,
             ),
         )
-        performer = CapturingPerformer()
-
-        ContextFormatter(gs).sync_context(performer)
+        context_vars = build_context_vars(gs)
 
         assert (
-            performer.kwargs["scene_history_summary"]
+            context_vars["scene_history_summary"]
             == "- Player looks around, doing: I mark the loose blue tile with chalk."
         )
 
@@ -136,7 +131,7 @@ class TestAppendTurnLogsVisibleEntities:
             VisibleEntity(kind="npc", id="npc-1", names=["an armed man"]),
             VisibleEntity(kind="poi", id="poi-1", names=["notice board", "board"]),
         ]
-        ContextFormatter(gs).append_turn_logs("look", "You see the gate.", "EXPLORE")
+        append_turn_logs(gs, "look", "You see the gate.", "EXPLORE")
         entry = gs.conversation_log[-1]
         assert entry["visible_entities"] == [
             {"kind": "npc", "id": "npc-1", "names": ["an armed man"]},
@@ -146,30 +141,28 @@ class TestAppendTurnLogsVisibleEntities:
     @allure.title("append_turn_logs writes an empty visible_entities list when the narrator produced none")
     def test_empty_visible_entities_still_serialized(self) -> None:
         gs = _make_game_state_with_npcs([])
-        ContextFormatter(gs).append_turn_logs("look", "Silence.", "EXPLORE")
+        append_turn_logs(gs, "look", "Silence.", "EXPLORE")
         assert gs.conversation_log[-1]["visible_entities"] == []
 
 
 @allure.story("Player character context")
 class TestPlayerCharacterContext:
-    @allure.title("ContextFormatter.sync_context populates player_appearance and player_inventory on the performer")
-    def test_sync_context_sets_player_vars(self):
+    @allure.title("build_context_vars populates player_appearance and player_inventory")
+    def test_context_vars_sets_player_vars(self):
         gs = _make_game_state_with_npcs([])
         gs.player.appearance = "grey hoodie"
         gs.player.inventory = ["phone", "keys"]
 
-        performer = CapturingPerformer()
-        ContextFormatter(gs).sync_context(performer)
+        context_vars = build_context_vars(gs)
 
-        assert performer.kwargs["player_appearance"] == "grey hoodie"
-        assert performer.kwargs["player_inventory"] == "phone, keys"
+        assert context_vars["player_appearance"] == "grey hoodie"
+        assert context_vars["player_inventory"] == "phone, keys"
 
-    @allure.title("ContextFormatter.sync_context exposes technology and social-structure setting context")
-    def test_sync_context_sets_setting_worldview_vars(self):
+    @allure.title("build_context_vars exposes technology and social-structure setting context")
+    def test_context_vars_sets_setting_worldview_vars(self):
         gs = _make_game_state_with_npcs([])
 
-        performer = CapturingPerformer()
-        ContextFormatter(gs).sync_context(performer)
+        context_vars = build_context_vars(gs)
 
-        assert performer.kwargs["setting_technologies"] == "aqueducts, wax tablets"
-        assert performer.kwargs["social_structure"] == "senators, equites, plebs, freedmen, and enslaved people"
+        assert context_vars["setting_technologies"] == "aqueducts, wax tablets"
+        assert context_vars["social_structure"] == "senators, equites, plebs, freedmen, and enslaved people"

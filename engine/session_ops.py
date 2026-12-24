@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cast import _reliability_metrics as reliability_metrics
 from config import Config
 from engine.factory import create_engine, load_role_overrides, load_search_override
 from engine.game_engine import GameEngine
+from llm import reliability_metrics
 from llm.call_logger import current_session_id, get_and_clear_buffer, reset_buffer
 from llm.turn_event_logger import get_and_clear_events, record_turn_event, reset_events
 
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 async def persist_engine_state(
-    repo: "GameRepository",
+    repo: GameRepository,
     session_id: str,
     engine: GameEngine,
     turn_number: int | None,
@@ -28,12 +28,7 @@ async def persist_engine_state(
     await repo.save_game_state(session_id, game_state, knowledge_graph, event_manager.all_events)
     ai_logs = get_and_clear_buffer()
     if ai_logs:
-        await repo.ai_logs.save(
-            ai_logs,
-            turn_number=turn_number,
-            user_id=user_id,
-            game_state_id=_game_state_id(game_state),
-        )
+        await repo.ai_logs.save(ai_logs, turn_number=turn_number, user_id=user_id, game_state_id=str(game_state.uuid))
     _flush_reliability_snapshot()
     turn_events = get_and_clear_events()
     if turn_events:
@@ -51,32 +46,12 @@ def _flush_reliability_snapshot() -> None:
     They piggyback on the ``turn_events.payload`` JSONB column; ``ai_call_logs`` has only typed columns.
     """
     counters = reliability_metrics.snapshot_counters()
-    if not counters:
-        return
-    record_turn_event(
-        "reliability_snapshot",
-        {"counters": _serialise_counters(counters)},
-    )
-
-
-_CounterMap = dict[tuple[str, str], int]
-_CounterRow = dict[str, object]
-
-
-def _serialise_counters(counters: _CounterMap) -> list[_CounterRow]:
-    """Render counter map as a JSON-safe list of records."""
-    return [
-        {"agent": agent, "event_type": event_type, "count": count}
-        for (agent, event_type), count in sorted(counters.items())
-    ]
-
-
-def _game_state_id(game_state: object) -> str | None:
-    """Return a string game-state UUID when the runtime state exposes one."""
-    raw_uuid = getattr(game_state, "uuid", None)
-    if raw_uuid is None:
-        return None
-    return str(raw_uuid)
+    if counters:
+        rows = [
+            {"agent": agent, "event_type": event_type, "count": count}
+            for (agent, event_type), count in sorted(counters.items())
+        ]
+        record_turn_event("reliability_snapshot", {"counters": rows})
 
 
 def _bind_session_buffers(session_id: str) -> None:
@@ -87,41 +62,32 @@ def _bind_session_buffers(session_id: str) -> None:
     reliability_metrics.reset_counters()
 
 
-async def begin_session(
-    repo: "GameRepository",
-    cfg: Config,
-    session_id: str,
-    language: str,
-) -> GameEngine:
+async def _build_engine(repo: GameRepository, cfg: Config, language: str) -> GameEngine:
+    return create_engine(
+        cfg, language, await load_role_overrides(repo), search_override=await load_search_override(repo)
+    )
+
+
+async def begin_session(repo: GameRepository, cfg: Config, session_id: str, language: str) -> GameEngine:
     """Bind buffers to the session and build a fresh engine for a new game."""
     _bind_session_buffers(session_id)
-    overrides = await load_role_overrides(repo)
-    search_override = await load_search_override(repo)
-    return create_engine(cfg, language=language, overrides=overrides, search_override=search_override)
+    return await _build_engine(repo, cfg, language)
 
 
 async def restore_engine_with_admin_settings(
-    repo: "GameRepository",
-    cfg: Config,
-    loaded: LoadedState,
-    language: str,
+    repo: GameRepository, cfg: Config, loaded: LoadedState, language: str
 ) -> GameEngine:
     """Restore an engine from saved state using the *current* admin overrides.
 
     Models are not persisted per game (ADR-0007), so every resume follows the admin panel.
     """
-    engine = create_engine(
-        cfg,
-        language,
-        await load_role_overrides(repo),
-        search_override=await load_search_override(repo),
-    )
+    engine = await _build_engine(repo, cfg, language)
     await engine.restore_session(*loaded)
     return engine
 
 
 async def resume_session(
-    repo: "GameRepository",
+    repo: GameRepository,
     cfg: Config,
     session_id: str,
     language: str = "English",

@@ -5,17 +5,12 @@ repos:
       - id: ruff
       - id: ruff-format
 
-  - repo: https://github.com/pycqa/flake8
-    rev: 7.3.0
+  # Local, not a mirror: the type checker needs the project's own environment.
+  - repo: local
     hooks:
-      - id: flake8
+      - id: basedpyright
+        name: basedpyright
+        entry: uv run basedpyright
+        language: system
+        types: [python]
         exclude: ^alembic/
-        additional_dependencies: [wemake-python-styleguide==1.6.1]
-
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.19.1
-    hooks:
-      - id: mypy
-        exclude: ^alembic/
-        additional_dependencies:
-          - types-aiofiles

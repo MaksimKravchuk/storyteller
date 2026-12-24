@@ -3,7 +3,7 @@
 Smashing an inanimate object has no NPC target, so the dialogue/retaliation
 pipeline never fires; guards ten feet away stayed frozen. A per-turn
 :class:`WitnessedAggression` record reaches the NPC turn prompt, and
-:func:`bump_guard_moods` flips neutral guards to ``"threatened"`` — the only
+:func:`publish_witnesses` flips neutral guards to ``"threatened"`` — the only
 accurate mood that is also in ``cast.npc.dice.AGGRESSION_THRESHOLDS``
 (``"alarmed"`` would silently no-op).
 
@@ -14,30 +14,25 @@ INTERACT witnesses, and :func:`record_anachronism_encounter`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Iterable
 from uuid import UUID
 
 from cast.npc import common as npc_common
-from cast.performers.anachronism import perceived_action
 from cast.scene import log as scene_log
+from cast.schemas.responses import AnachronismAssessment
+from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from cast.schemas.witness import (
     WITNESS_KIND_NPC_ATTACK,
     WITNESS_KIND_OBJECT_SMASH,
     WITNESS_MOOD_THREATENED,
     WitnessedAggression,
 )
-from knowledge import memory_slots as slots_mod, node as node_mod, salience as salience_presets
-from knowledge.memory import MemoryEvent, MemoryEventResult, MemoryManager, record_player_learned_fact
-
-if TYPE_CHECKING:
-    from cast.schemas import responses as response_schemas, turn_outputs
-    from models.game_state import GameState
-
-WorkItem = tuple[Any, Any, str, Any]
-DialogueEntry = dict[str, str]
-
-_NEUTRAL_MOOD = "neutral"
+from knowledge import salience as salience_presets
+from knowledge.memory import MemoryManager, record_player_learned_fact
+from knowledge.memory_slots import MemoryEvent, MemoryEventResult, MemorySlots
+from knowledge.node import KnowledgeScope
+from models.game_state import GameState
+from models.npc_card import NPCCard
 
 
 def build_object_smash_witness(
@@ -46,136 +41,69 @@ def build_object_smash_witness(
     player_action: str,
     location_id: UUID | None,
 ) -> WitnessedAggression:
-    """Build a :class:`WitnessedAggression` for an aggressive object INTERACT.
-
-    Prefixes the ItemGenerator delta prose with the player action so the NPC
-    prompt sees both intent and result.
-    """
-    description = _format_witness_description(player_action, delta_text)
+    """Record an aggressive object INTERACT: the player's action, then what it did to the object."""
     return WitnessedAggression(
         kind=WITNESS_KIND_OBJECT_SMASH,
         target=target,
         location_id=location_id,
-        description=description,
+        description=f"{player_action.strip().rstrip('.')}. {delta_text.strip()}",
     )
 
 
-def _format_witness_description(player_action: str, delta_text: str) -> str:
-    """Combine the player action and the object delta into a prompt line."""
-    action = (player_action or "").strip()
-    delta = (delta_text or "").strip()
-    if action and delta:
-        return "{0}. {1}".format(action.rstrip("."), delta)
-    return action or delta
-
-
-def build_npc_attack_witness(
-    target_name: str,
-    player_action: str,
-    location_id: UUID | None,
-) -> WitnessedAggression:
-    """Build a :class:`WitnessedAggression` for a physical attack on a scene NPC."""
-    action = (player_action or "").strip() or "attacked"
-    description = "{0} attacked {1}.".format(action.rstrip("."), target_name) if target_name else action
+def build_npc_attack_witness(target_name: str, player_action: str, location_id: UUID | None) -> WitnessedAggression:
+    """Record a physical attack on a scene NPC."""
     return WitnessedAggression(
         kind=WITNESS_KIND_NPC_ATTACK,
         target=target_name,
         location_id=location_id,
-        description=description,
+        description=f"{player_action.strip().rstrip('.')} attacked {target_name}.",
     )
-
-
-def _eligible_for_bump(npc: object) -> bool:
-    """Return ``True`` when ``npc`` is a neutral-mood guard witness."""
-    occupation = getattr(npc, "occupation", None)
-    if not npc_common.is_guard_occupation(occupation):
-        return False
-    current = getattr(npc, "current_mood", "") or ""
-    return current.lower() == _NEUTRAL_MOOD
-
-
-def bump_guard_moods(
-    game_state: GameState,
-    witness_uuids: list[UUID],
-    new_mood: str = WITNESS_MOOD_THREATENED,
-) -> list[UUID]:
-    """Flip ``current_mood`` to ``new_mood`` for neutral guard witnesses; return the bumped UUIDs.
-
-    Only exactly-``"neutral"`` guards change, so hostile guards are never de-escalated.
-    """
-    bumped: list[UUID] = []
-    for uuid in witness_uuids:
-        npc = game_state.npcs.get(uuid)
-        if npc is None or not _eligible_for_bump(npc):
-            continue
-        npc.current_mood = new_mood
-        bumped.append(uuid)
-    return bumped
 
 
 def publish_witnesses(
     game_state: GameState,
-    raw_outputs: turn_outputs.TurnOutputs,
-    build_records: Callable[[UUID | None], list[WitnessedAggression]],
+    raw_outputs: TurnOutputs,
+    records: Iterable[WitnessedAggression],
 ) -> None:
-    """Broadcast :class:`WitnessedAggression` records into the turn and bump neutral guard witnesses.
+    """Hand *records* to this turn's NPC prompts and alarm the guards on stage.
 
-    Records reach the same-turn NPC prompt. An attacked NPC target is already past
-    ``"neutral"``, so :func:`bump_guard_moods` skips it.
+    Only exactly-``"neutral"`` guards change mood, so hostile guards are never de-escalated.
     """
-    scene = game_state.current_scene
-    if scene is None:
-        return
-    raw_outputs.witnessed_events.extend(build_records(scene.location_id))
-    if raw_outputs.witnessed_events:
-        guards = [
-            uuid
-            for uuid in npc_common.initialised_scene_witnesses(game_state)
-            if npc_common.is_guard_occupation(game_state.npcs[uuid].occupation)
-        ]
-        bump_guard_moods(game_state, guards)
-
-
-@dataclass(frozen=True)
-class PlayerMemory:
-    """One LOCAL memory about the player, held by ``witness_ids``.
-
-    ``action`` / ``object_name`` fill the structured slots (subject is
-    always the player); ``tags`` are concept identifiers.
-    """
-
-    description: str
-    witness_ids: list[UUID]
-    salience: float
-    action: str
-    object_name: str | None = None
-    tags: list[str] = field(default_factory=list)
+    raw_outputs.witnessed_events.extend(records)
+    for uid in npc_common.initialised_scene_witnesses(game_state):
+        npc = game_state.npcs[uid]
+        if npc_common.is_guard_occupation(npc.occupation) and npc.current_mood.lower() == "neutral":
+            npc.current_mood = WITNESS_MOOD_THREATENED
 
 
 def write_player_memory(
     memory_manager: MemoryManager,
     game_state: GameState,
-    memory: PlayerMemory,
+    description: str,
+    witness_ids: list[UUID],
+    *,
+    salience: float,
+    action: str,
+    object_name: str | None = None,
+    tags: Iterable[str] = (),
 ) -> MemoryEventResult:
-    """Persist ``memory`` at the current scene's location as ``PERSONAL_EXPERIENCE`` nodes.
+    """Persist a memory about the player at the current scene's location as ``PERSONAL_EXPERIENCE`` nodes.
 
-    LOCAL scope is what :meth:`KnowledgeQueryEngine.get_memories_held_by` returns;
-    ``subject_id`` is the player's UUID.
+    LOCAL scope is what :meth:`KnowledgeQueryEngine.get_memories_held_by` returns; ``action`` and
+    ``object_name`` fill the structured slots (the subject is always the player).
     """
     scene = game_state.current_scene
     return memory_manager.create_memory_from_event(
         MemoryEvent(
-            event_description=memory.description,
-            witness_ids=memory.witness_ids,
-            scope=node_mod.KnowledgeScope.LOCAL,
+            event_description=description,
+            witness_ids=witness_ids,
+            scope=KnowledgeScope.LOCAL,
             location_id=scene.location_id if scene else None,
             game_time=game_state.game_clock,
-            salience=memory.salience,
-            slots=slots_mod.MemorySlots(
-                subject=game_state.player.name, object=memory.object_name, action=memory.action
-            ),
+            salience=salience,
+            slots=MemorySlots(subject=game_state.player.name, object=object_name, action=action),
             subject_id=game_state.player.uuid,
-            tags=list(memory.tags),
+            tags=list(tags),
         ),
     )
 
@@ -186,20 +114,21 @@ def emit_witness_memories(
     witness_ids: list[UUID],
     delta_text: str,
 ) -> None:
-    """Broadcast a ``PERSONAL_EXPERIENCE`` memory of an object INTERACT to initialised scene NPCs.
+    """Broadcast a memory of an object INTERACT to initialised scene NPCs.
 
     No-op without witnesses or delta, so empty INTERACTs leave no ghost nodes.
     """
     if not witness_ids or not delta_text:
         return
-    memory = PlayerMemory(
-        description=delta_text,
-        witness_ids=witness_ids,
+    memory = write_player_memory(
+        memory_manager,
+        game_state,
+        delta_text,
+        witness_ids,
         salience=salience_presets.OBJECT_INTERACTION,
         action="interacted_with",
     )
-    memory_result = write_player_memory(memory_manager, game_state, memory)
-    record_player_learned_fact(game_state.player, memory_result.canonical_id)
+    record_player_learned_fact(game_state.player, memory.canonical_id)
     scene_log.append_event(
         game_state,
         scene_log.WitnessedEvent(
@@ -211,82 +140,50 @@ def emit_witness_memories(
     )
 
 
-def cowitness_uuids(targeted_uuids: set[UUID], game_state: GameState) -> list[UUID]:
-    """Return UUIDs of initialised scene NPCs who aren't the dialogue targets."""
-    return [uid for uid in npc_common.initialised_scene_witnesses(game_state) if uid not in targeted_uuids]
-
-
-def _render_reply(entry: DialogueEntry) -> str:
-    """Render a single dialogue entry as ``"<name> replied: <text>"``."""
-    speaker = entry.get("npc_name", "")
-    reply = entry.get("response", "")
-    return "{0} replied: {1}".format(speaker, reply)
-
-
-def format_overheard_text(
-    player_action: str,
-    work_items: list[WorkItem],
-    dialogue_entries: list[DialogueEntry],
-) -> str:
-    """Render the raw transcript a co-witness would carry away from the scene.
-
-    Names every targeted NPC so later queries can match speaker, listener or statement.
-    """
-    targeted_names = ", ".join(wi[0].name for wi in work_items) or "someone"
-    responses = " ".join(_render_reply(entry) for entry in dialogue_entries)
-    return '[overheard] You overheard the player tell {0}: "{1}". {2}'.format(
-        targeted_names,
-        player_action,
-        responses,
-    ).strip()
-
-
 def broadcast_cowitness_memories(
-    work_items: list[WorkItem],
-    dialogue_entries: list[DialogueEntry],
-    player_action: str,
-    game_state: GameState,
     memory_manager: MemoryManager,
+    game_state: GameState,
+    addressed: list[NPCCard],
+    entries: list[DialogueEntry],
+    player_action: str,
 ) -> None:
-    """Emit a verbatim overheard-dialogue memory for every non-targeted scene NPC.
+    """Give every scene NPC the player did not address a verbatim overheard-dialogue memory (no LLM call).
 
-    No LLM call; no-op when no dialogue was produced this turn.
+    The text names every addressed NPC so later queries can match speaker, listener or statement.
     """
-    if not work_items or not dialogue_entries:
+    addressed_uuids = {npc.uuid for npc in addressed}
+    witnesses = [uid for uid in npc_common.initialised_scene_witnesses(game_state) if uid not in addressed_uuids]
+    if not addressed or not witnesses:
         return
-    targeted_uuids = {wi[0].uuid for wi in work_items}
-    witnesses = cowitness_uuids(targeted_uuids, game_state)
-    if not witnesses:
-        return
-    # Slots: the player said something to the joined targeted-NPC names;
-    # the witness identity is encoded by the ``WITNESSED`` edge.
-    targeted_names = ", ".join(wi[0].name for wi in work_items)
-    memory = PlayerMemory(
-        description=format_overheard_text(player_action, work_items, dialogue_entries),
-        witness_ids=witnesses,
+    names = ", ".join(npc.name for npc in addressed)
+    replies = " ".join(f"{entry.npc_name} replied: {entry.response}" for entry in entries)
+    memory = write_player_memory(
+        memory_manager,
+        game_state,
+        f'[overheard] You overheard the player tell {names}: "{player_action}". {replies}'.strip(),
+        witnesses,
         salience=salience_presets.OVERHEARD,
         action="said",
-        object_name=targeted_names or None,
+        object_name=names,
     )
-    memory_result = write_player_memory(memory_manager, game_state, memory)
-    record_player_learned_fact(game_state.player, memory_result.canonical_id)
+    record_player_learned_fact(game_state.player, memory.canonical_id)
 
 
 def record_anachronism_encounter(
-    memory_manager: Any,
+    memory_manager: MemoryManager,
     game_state: GameState,
-    assessment: response_schemas.AnachronismAssessment | None,
-    player_action: str,
-    npc_uuids: list[Any],
+    assessment: AnachronismAssessment,
+    perceived_action: str,
+    addressed: list[NPCCard],
 ) -> None:
     """Give each addressed NPC a memory of the out-of-era encounter, tagged by concept."""
-    if assessment is None or not npc_uuids:
-        return
-    memory = PlayerMemory(
-        description=perceived_action(assessment, player_action),
-        witness_ids=npc_uuids,
-        salience=salience_presets.ANACHRONISM_ENCOUNTER,
-        action="said",
-        tags=list(assessment.unfamiliar_concepts),
-    )
-    write_player_memory(memory_manager, game_state, memory)
+    if addressed:
+        write_player_memory(
+            memory_manager,
+            game_state,
+            perceived_action,
+            [npc.uuid for npc in addressed],
+            salience=salience_presets.ANACHRONISM_ENCOUNTER,
+            action="said",
+            tags=assessment.unfamiliar_concepts,
+        )

@@ -18,7 +18,11 @@ from cast.npc.ticker import NPCTicker
 from cast.schemas.turn_outputs import TurnOutputs
 from knowledge.memory_preservation import _DEPARTURE_PROPAGATION_TAG
 from knowledge.node import EdgeType
-from models import game_state as _gs, location as _loc, npc_card as _npc, scene as _scene, setting as _setting
+from models import game_state as _gs
+from models import location as _loc
+from models import npc_card as _npc
+from models import scene as _scene
+from models import setting as _setting
 from tests._factories import make_game_state
 from tests._memory_helpers import CITY_ID, MARKET_ID, MEMORY_TEXT, TAVERN_ID, add_session_memory, hearsay_nodes_at
 from tests._uuid_helpers import make_uuid
@@ -85,7 +89,7 @@ def _add_city_npc(
 def _set_scene_at(gs: GameState, location_id: UUID, *npc_uuids: UUID) -> Scene:
     scene = Scene(
         location_id=location_id,
-        description="The {0}".format(gs.locations[location_id].name),
+        description=f"The {gs.locations[location_id].name}",
         npcs_present=[SceneNPC(role="npc", uuid=uid) for uid in npc_uuids],
     )
     gs.current_scene = scene

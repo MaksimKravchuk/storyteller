@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import allure
 import pytest
-from engine.game_engine import GameEngine
 
 from config import Config, get_api_key_for_provider, load_config, resolve_model_config
 from engine.factory import create_engine
+from engine.game_engine import GameEngine
 from tests.e2e.session_transcript import SessionTranscript, TurnRecord
 
 SETTING = "Ancient Rome, 1st century AD"
@@ -97,7 +97,7 @@ def _skip_without_required_keys(cfg: Config) -> None:
 
 
 def _api_key_name(provider: str) -> str:
-    return "{0}_API_KEY".format(provider)
+    return f"{provider}_API_KEY"
 
 
 def _attach_turn(index: int, goal: str, action: str, narration: str) -> None:
@@ -106,4 +106,4 @@ def _attach_turn(index: int, goal: str, action: str, narration: str) -> None:
 
 
 def _turn_attachment_name(index: int) -> str:
-    return "turn-{0}".format(str(index).zfill(2))
+    return f"turn-{str(index).zfill(2)}"

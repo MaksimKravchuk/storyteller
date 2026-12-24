@@ -63,9 +63,7 @@ if not _docker_available():
 
 _engine_module, _repo_module = _load_real_db_modules()
 
-# Re-export names used by tests and fixtures within this package.
 create_async_engine = _engine_module.create_async_engine
-GameRepository = _repo_module.GameRepository
 _tables = importlib.import_module("db.tables")
 
 
@@ -153,7 +151,7 @@ async def async_engine(postgres_url):
 @pytest_asyncio.fixture
 async def repo(async_session):
     """Return a real ``GameRepository`` bound to the savepointed session."""
-    return GameRepository(async_session)
+    return _repo_module.GameRepository(async_session)
 
 
 @pytest_asyncio.fixture

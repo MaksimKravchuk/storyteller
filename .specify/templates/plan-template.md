@@ -24,7 +24,7 @@
 
 **Storage**: PostgreSQL via async SQLAlchemy when persistence is needed; in-memory/domain models for engine flows; files for docs/spec artifacts
 
-**Testing**: pytest + pytest-asyncio; ruff, ruff format --check, flake8, mypy; optional paid e2e/evals only with approval
+**Testing**: pytest + pytest-asyncio; ruff, ruff format --check, basedpyright; optional paid e2e/evals only with approval
 
 **Target Platform**: Linux server/local development via uv; web UI/admin where applicable
 

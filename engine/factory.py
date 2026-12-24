@@ -7,12 +7,12 @@ env defaults; anything unset falls back to ``Config``.
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from config import Config, provider_api_keys, resolve_model_config
 from defaults.models import ModelConfig
 from engine.game_engine import GameEngine
-from research.search import create_search_client
+from research.search import BaseSearchClient, create_search_client
 from safety.moderator import build_moderator
 
 if TYPE_CHECKING:
@@ -28,7 +28,7 @@ class SearchSettings:
     searxng_base_url: str | None = None
 
 
-async def load_search_override(repo: "GameRepository") -> SearchSettings:
+async def load_search_override(repo: GameRepository) -> SearchSettings:
     """Read DB search settings into a :class:`SearchSettings`; missing rows leave fields ``None``."""
     stored = await repo.settings.search_overrides()
     return SearchSettings(
@@ -38,25 +38,18 @@ async def load_search_override(repo: "GameRepository") -> SearchSettings:
     )
 
 
-async def load_role_overrides(
-    repo: "GameRepository",
-) -> dict[str, ModelConfig]:
+async def load_role_overrides(repo: GameRepository) -> dict[str, ModelConfig]:
     """Read DB role overrides as a role -> ``ModelConfig`` map; missing rows mean no override."""
     stored = await repo.settings.get_model_overrides()
     return {role: ModelConfig(*provider_and_model) for role, provider_and_model in stored.items()}
 
 
-def _role_model(
-    cfg: Config,
-    role: str,
-    overrides: dict[str, ModelConfig] | None,
-) -> ModelConfig:
+def _role_model(cfg: Config, role: str, overrides: dict[str, ModelConfig] | None) -> ModelConfig:
     """Return a role's ModelConfig: DB override, else ``cfg.<role>_model``."""
-    pinned = (overrides or {}).get(role)
-    return resolve_model_config(getattr(cfg, f"{role}_model")) if pinned is None else pinned
+    return (overrides or {}).get(role) or resolve_model_config(getattr(cfg, f"{role}_model"))
 
 
-def _resolve_search_client(cfg: Config, search_override: SearchSettings | None) -> Any:
+def _resolve_search_client(cfg: Config, search_override: SearchSettings | None) -> BaseSearchClient:
     """Build the search client; a DB ``search_override`` provider wins, unset credentials fall back to env."""
     provider = cfg.search_provider
     tavily_api_key = cfg.tavily_api_key

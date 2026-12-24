@@ -21,12 +21,12 @@ _HTTP_OK = 200
 _HTTP_NOT_FOUND = 404
 _SESSION_ID = "sess-xyz"
 _NPC_ID = "npc-abc"
-_BASE = "/api/sessions/{0}".format(_SESSION_ID)
+_BASE = f"/api/sessions/{_SESSION_ID}"
 
 
 def _case(story: str, title: str, request: tuple, outcome: tuple) -> Any:
     """``request`` is (path, repo method, its result); ``outcome`` is (status, body, call args, call kwargs)."""
-    return pytest.param(title, request, outcome, marks=allure.story(story), id="{0} {1}".format(request[0], outcome[0]))
+    return pytest.param(title, request, outcome, marks=allure.story(story), id=f"{request[0]} {outcome[0]}")
 
 
 def _npc_payload() -> dict:
@@ -89,13 +89,13 @@ _REPO_ROUTES = (
     _case(
         "NPC detail",
         "/npcs/{npc_id} returns the detail payload when the NPC exists",
-        ("/npcs/{0}".format(_NPC_ID), "admin.get_npc_detail", _npc_payload()),
+        (f"/npcs/{_NPC_ID}", "admin.get_npc_detail", _npc_payload()),
         (_HTTP_OK, _npc_payload(), (_SESSION_ID, _NPC_ID), {}),
     ),
     _case(
         "NPC detail",
         "/npcs/{npc_id} returns 404 when the NPC row is not found for the session",
-        ("/npcs/{0}".format(_NPC_ID), "admin.get_npc_detail", None),
+        (f"/npcs/{_NPC_ID}", "admin.get_npc_detail", None),
         (_HTTP_NOT_FOUND, {"error": "NPC not found"}, (_SESSION_ID, _NPC_ID), {}),
     ),
 )
@@ -153,7 +153,7 @@ async def test_repo_backed_detail_route(title: str, request_spec: tuple, outcome
 @allure.title("{title}")
 @pytest.mark.parametrize(("title", "fetcher", "path", "envelope", "rows"), _FETCH_ROUTES)
 async def test_fetcher_backed_detail_route(title: str, fetcher: str, path: str, envelope: str, rows: list) -> None:
-    with patch("interfaces.admin.routes.{0}".format(fetcher), new=AsyncMock(return_value=rows)) as fetch_mock:
+    with patch(f"interfaces.admin.routes.{fetcher}", new=AsyncMock(return_value=rows)) as fetch_mock:
         resp = await admin_request(AsyncMock(), "GET", _BASE + path)
         fetch_mock.assert_awaited_once()
 

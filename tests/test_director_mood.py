@@ -31,7 +31,7 @@ class TestActorMoodUpdate:
             personality_traits=["friendly"],
             speech_style="cheerful",
         )
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="Welcome, friend!"),
         )
         await actor.act("hello", {_LOC_KEY: "market"})
@@ -42,7 +42,7 @@ class TestActorMoodUpdate:
         npc = NPCCard(name="Guard", occupation="guard")
         kq = KnowledgeQueryEngine(KnowledgeGraph())
         actor = Actor(llm_client=AsyncMock(), npc=npc, knowledge_query=kq)
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="*blocks*", mood=_HOSTILE),
         )
         await actor.act("punch guard", {_LOC_KEY: _GATE})
@@ -55,7 +55,7 @@ class TestActorStatusUpdate:
     @allure.title("An actor envelope with status=None leaves the NPC's physical_status as healthy")
     async def test_status_unchanged_when_no_tag(self):
         actor, npc = _make_actor_with_npc()
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="*blocks the attack*"),
         )
         await actor.act("attack guard", {_LOC_KEY: _GATE})
@@ -64,7 +64,7 @@ class TestActorStatusUpdate:
     @allure.title("An envelope with both mood and status fields updates the NPC card for both")
     async def test_both_mood_and_status_extracted(self):
         actor, npc = _make_actor_with_npc()
-        actor._send_json = AsyncMock(  # type: ignore[method-assign]
+        actor._send_json = AsyncMock(
             return_value=ActorEnvelope(narration="*falls to knees*", mood=_HOSTILE, status="barely standing"),
         )
         response = await actor.act("hit guard hard", {_LOC_KEY: _GATE})

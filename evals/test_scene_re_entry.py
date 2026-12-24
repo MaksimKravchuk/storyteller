@@ -11,7 +11,8 @@ import pytest
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from evals.runner import Turn, run_turns
 from knowledge.graph import KnowledgeGraph
-from models import location as location_mod, setting as setting_mod
+from models import location as location_mod
+from models import setting as setting_mod
 from models.game_state import GameState, PlayerState
 from models.scene import PointOfInterest, Scene
 

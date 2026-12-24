@@ -60,10 +60,7 @@ class TestSceneBuilderRealModel:
         # not interpolated into the prompt body.
         lower = scene.description.lower()
         assert any(keyword in lower for keyword in _LANDMARK_KEYWORDS), (
-            "Scene description did not surface landmark {0!r}.\nDescription was:\n{1}".format(
-                _LANDMARK_KEYWORDS,
-                scene.description,
-            )
+            f"Scene description did not surface landmark {_LANDMARK_KEYWORDS!r}.\nDescription was:\n{scene.description}"
         )
 
     @allure.story("Social-opening affordance injection")
@@ -93,7 +90,6 @@ class TestSceneBuilderRealModel:
             if isinstance(snpc, SceneNPC) and snpc.role.strip().lower() not in _GENERIC_SOCIAL_ROLES
         ]
         assert non_generic, (
-            "SceneBuilder produced only generic bystanders for a social opening; roles were: {0}".format(
-                [snpc.role for snpc in scene.npcs_present]
-            )
+            f"SceneBuilder produced only generic bystanders for a social opening; "
+            f"roles were: {[snpc.role for snpc in scene.npcs_present]}"
         )

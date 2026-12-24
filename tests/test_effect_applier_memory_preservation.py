@@ -13,7 +13,6 @@ EffectApplier wiring at the consumer-side seam.
 
 from __future__ import annotations
 
-
 import allure
 
 from knowledge.node import KnowledgeSource
@@ -127,10 +126,10 @@ def test_remove_npc_propagates_hearsay_alongside_post_handler_witness_memory() -
     # PERSONAL_EXPERIENCE node WITNESSED by the co-located witness.
     witness_targets = {target for target, _ in graph.get_edges_from(witness_id)}
     new_witness_memories = [
-        graph.get_node(target_id)
-        for target_id in witness_targets
-        if graph.get_node(target_id) is not None
-        and graph.get_node(target_id).source == KnowledgeSource.PERSONAL_EXPERIENCE  # type: ignore[union-attr]
-        and "no longer here" in (graph.get_node(target_id).text or "")  # type: ignore[union-attr]
+        node
+        for node in map(graph.get_node, witness_targets)
+        if node is not None
+        and node.source == KnowledgeSource.PERSONAL_EXPERIENCE
+        and "no longer here" in (node.text or "")
     ]
     assert len(new_witness_memories) == 1

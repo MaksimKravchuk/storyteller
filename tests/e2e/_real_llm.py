@@ -11,8 +11,9 @@ api_key → BaseLLMClient`` plumbing so each test file is a one-liner:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Mapping
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -49,14 +50,12 @@ AGENT_TO_MODEL_ATTR: Mapping[AgentKey, str] = MappingProxyType(
 # adding an agent in one map and forgetting the other type-checks
 # silently and shows up only as a runtime ``KeyError`` deep in CI.
 assert AGENT_TO_MODEL_ATTR.keys() == ALL_AGENTS, (
-    "AGENT_TO_MODEL_ATTR keys drifted from ALL_AGENTS: missing={0}, extra={1}".format(
-        ALL_AGENTS - AGENT_TO_MODEL_ATTR.keys(),
-        AGENT_TO_MODEL_ATTR.keys() - ALL_AGENTS,
-    )
+    f"AGENT_TO_MODEL_ATTR keys drifted from ALL_AGENTS: missing={ALL_AGENTS - AGENT_TO_MODEL_ATTR.keys()}, "
+    f"extra={AGENT_TO_MODEL_ATTR.keys() - ALL_AGENTS}"
 )
 
 
-def real_llm_for(agent: AgentKey) -> "BaseLLMClient":
+def real_llm_for(agent: AgentKey) -> BaseLLMClient:
     """Create the configured LLM client for ``agent``, or ``pytest.skip`` it.
 
     The skip message names which environment variable to set so a missing
@@ -71,12 +70,7 @@ def real_llm_for(agent: AgentKey) -> "BaseLLMClient":
     api_key = config_mod.get_api_key_for_provider(model_config.provider, config)
     if not api_key:
         pytest.skip(
-            "No API key for {0} ({1} via {2}={3}); set {4}_API_KEY to run real-LLM smoke test.".format(
-                agent,
-                model_config.provider,
-                model_attr.upper(),
-                model_id,
-                model_config.provider.upper(),
-            ),
+            f"No API key for {agent} ({model_config.provider} via {model_attr.upper()}={model_id}); "
+            f"set {model_config.provider.upper()}_API_KEY to run real-LLM smoke test.",
         )
     return llm_factory.create_llm_client(model_config, api_key=api_key)

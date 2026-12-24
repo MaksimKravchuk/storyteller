@@ -13,7 +13,9 @@ from config import Config, get_api_key_for_provider, load_config, resolve_model_
 from evals import _seeds
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from llm.factory import create_llm_client
-from models import game_state as gs_mod, location as location_mod, scene as scene_mod
+from models import game_state as gs_mod
+from models import location as location_mod
+from models import scene as scene_mod
 
 ATRIUM_UUID = UUID("44444444-4444-4444-8444-444444444444")
 PLAYER_UUID = UUID("55555555-5555-4555-8555-555555555555")
@@ -111,7 +113,7 @@ def _build_narrator(cfg: Config | None = None) -> Narrator:
     model = resolve_model_config(active_cfg.narrator_model)
     api_key = get_api_key_for_provider(model.provider, active_cfg)
     if not api_key:
-        raise RuntimeError("Missing API key for narrator provider: {0}".format(model.provider))
+        raise RuntimeError(f"Missing API key for narrator provider: {model.provider}")
     return Narrator(llm_client=create_llm_client(model, api_key=api_key), language="English")
 
 
@@ -127,7 +129,7 @@ async def test_empty_atrium_has_no_hallucinated_npc() -> None:
     assert narration.strip()
 
     judgment = await judge(narration, HALLUCINATED_NPC_QUESTION)
-    assert judgment.verdict == VERDICT_NO, "{0}\n\n{1}".format(judgment, narration)
+    assert judgment.verdict == VERDICT_NO, f"{judgment}\n\n{narration}"
 
 
 @pytest.mark.eval_calibration

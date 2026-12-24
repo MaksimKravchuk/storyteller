@@ -94,12 +94,12 @@ Whether adversarial *content* (jailbreak strings, prompt-injection payloads) lea
 
 ### 4. Deterministic graph / clock behavior
 
-Surface: `knowledge/graph.py` (`KnowledgeGraph.add_node`, `add_edge`, `register_actor_node`, scope filters, `_witness_memory_index`), `timeline/event_manager.py` (`schedule`, `advance_and_resolve`, `EffectApplier`).
+Surface: `knowledge/graph.py` (`KnowledgeGraph.add_node`, `add_edge`, `register_actor_node`, scope filters, `_witness_memory_index`), `timeline/event_manager.py` (`schedule`, `advance_time`, `EffectApplier`).
 
 Check:
 
 - Identical inputs to `add_node` / `add_edge` produce identical graph state (including iteration order if any caller depends on it).
-- `EventManager.schedule(event); advance_and_resolve(...)` is deterministic given identical clock, identical event list, and identical RNG seed (if any).
+- `EventManager.schedule(event); advance_time(...)` is deterministic given identical clock, identical event list, and identical RNG seed (if any).
 - New edge types follow the existing scope/visibility convention. New effects in `EffectApplier` declare their idempotency posture (re-run safe? side-effect free on no-op?).
 - The `_witness_memory_index` side-index in `knowledge/graph.py` is maintained for any new caller that emits a `WITNESSED` edge — silent degradation here was the documented foot-gun in `CLAUDE.md`.
 

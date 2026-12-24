@@ -64,8 +64,7 @@ Quality gate before commits:
 ```bash
 uv run ruff check . && \
 uv run ruff format --check . && \
-uv run flake8 . && \
-uv run mypy . && \
+uv run basedpyright && \
 uv run pytest tests/ --ignore=tests/e2e
 ```
 
@@ -87,7 +86,7 @@ GitHub Actions workflows present:
 - .github/workflows/claude.yml
 
 Main CI jobs:
-- lint: ruff, ruff format check, flake8/wemake
+- lint: ruff, ruff format check
 - test: pytest with coverage and Allure unit results
 - test-db: Postgres/testcontainers DB tests
 - e2e: paid LLM e2e tests on push or non-draft PRs

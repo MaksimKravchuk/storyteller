@@ -7,34 +7,24 @@ The playbill is a deterministic (no-LLM) projection of the post-prologue ``GameS
 from __future__ import annotations
 
 import re
-from typing import Mapping
+from collections.abc import Mapping
 
 from loguru import logger
 from pydantic import ValidationError
 
 from db.repository import GameRepository
-from interfaces.web.view_schemas import GameSummary, Playbill, PlaybillCastMember, ScenePerson
+from interfaces.web.view_schemas import GameSummary, Playbill, PlaybillCastMember
 from interfaces.web.views import build_world_view
 from models.game_state import GameState, PlayerState
 
 _TAGLINE_MAX_CHARS = 160
 _CAST_LIMIT = 4
-_GENERIC_PLACE_TYPE = "generic"
 _MARKUP_RE = re.compile(r"[*_`]")
 # Latin-script sentences end at punctuation plus a space; Japanese full-width
 # terminators end a sentence with no space after them.
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?…])\s|(?<=[。！？])")
-_TRAILING_PUNCTUATION = ",;:—– "
 # The engine's name for a player who left the name blank; not billed as the hero.
 _ANONYMOUS_HERO = PlayerState.model_fields["name"].default
-
-
-def _opening_text(game_state: GameState) -> str:
-    for entry in game_state.conversation_log:
-        response = entry.get("response")
-        if response:
-            return str(response)
-    return ""
 
 
 def tagline_from_opening(opening: str) -> str:
@@ -44,16 +34,7 @@ def tagline_from_opening(opening: str) -> str:
     if len(first_sentence) <= _TAGLINE_MAX_CHARS:
         return first_sentence
     clipped = first_sentence[:_TAGLINE_MAX_CHARS].rsplit(" ", 1)[0]
-    return "{0}…".format(clipped.rstrip(_TRAILING_PUNCTUATION))
-
-
-def _billed_hero(name: str) -> str | None:
-    return None if name == _ANONYMOUS_HERO else name
-
-
-def _cast(people: list[ScenePerson]) -> list[PlaybillCastMember]:
-    billed = people[:_CAST_LIMIT]
-    return [PlaybillCastMember(label=person.label, known=person.known) for person in billed]
+    return f"{clipped.rstrip(',;:—– ')}…"
 
 
 def build_playbill(game_state: GameState) -> Playbill:
@@ -61,28 +42,25 @@ def build_playbill(game_state: GameState) -> Playbill:
     world = build_world_view(game_state)
     current = world.map.current
     setting = game_state.setting
+    hero = game_state.player.name
+    opening = next((str(entry["response"]) for entry in game_state.conversation_log if entry.get("response")), "")
     return Playbill(
-        tagline=tagline_from_opening(_opening_text(game_state)),
+        tagline=tagline_from_opening(opening),
         setting=setting.name,
-        hero=_billed_hero(game_state.player.name),
+        hero=None if hero == _ANONYMOUS_HERO else hero,
         hero_look=game_state.player.appearance,
         era=setting.time_period,
         region=setting.region,
         place=current.name if current else None,
-        place_type=current.location_type if current else _GENERIC_PLACE_TYPE,
+        place_type=current.location_type if current else "generic",
         daypart=world.clock.time_of_day,
-        cast=_cast(world.people),
+        cast=[PlaybillCastMember(label=person.label, known=person.known) for person in world.people[:_CAST_LIMIT]],
     )
 
 
 async def save_playbill(repo: GameRepository, session_id: str, game_state: GameState) -> None:
     """Store the playbill for a new story."""
     await repo.web_games.posters.save_playbill(session_id, build_playbill(game_state).model_dump())
-
-
-def _turn_count(row: Mapping[str, object]) -> int:
-    raw_value = row.get("turn_count")
-    return int(raw_value) if isinstance(raw_value, int) else 0
 
 
 def _playbill(row: Mapping[str, object]) -> Playbill | None:
@@ -99,11 +77,12 @@ def _playbill(row: Mapping[str, object]) -> Playbill | None:
 def game_summary_from_row(row: Mapping[str, object]) -> GameSummary:
     """Build a compact library summary from a joined session/game/poster row."""
     setting = str(row.get("setting") or "Untitled setting")
+    turn_count = row.get("turn_count")
     return GameSummary(
         game_id=str(row["game_id"]),
         title=str(row.get("title") or setting),
         setting=setting,
-        turn_count=_turn_count(row),
+        turn_count=turn_count if isinstance(turn_count, int) else 0,
         playbill=_playbill(row),
         has_poster_image=bool(row.get("has_poster_image")),
     )

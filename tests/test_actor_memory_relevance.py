@@ -57,7 +57,7 @@ class TestActorMemorySelection:
             attach_memory(
                 graph,
                 _ACTOR_ID,
-                "Concept memory {0}".format(idx),
+                f"Concept memory {idx}",
                 timestamp=float(idx),
                 salience=0.8,
                 tags=["light_without_flame"],
@@ -101,7 +101,7 @@ class TestActorMemorySelection:
             attach_memory(
                 graph,
                 _ACTOR_ID,
-                "Other NPC memory {0}".format(idx),
+                f"Other NPC memory {idx}",
                 timestamp=10.0 + idx,
                 salience=1.0,
                 subject_id=_OTHER_ID,

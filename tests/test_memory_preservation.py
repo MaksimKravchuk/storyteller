@@ -295,7 +295,7 @@ def test_memory_count_capped_newest_first() -> None:
         add_session_memory(
             graph,
             _BARTENDER_ID,
-            text="memory #{0}".format(idx),
+            text=f"memory #{idx}",
             timestamp=float(idx),
         )
 
@@ -304,10 +304,10 @@ def test_memory_count_capped_newest_first() -> None:
     # Two recipients per propagated memory; cap applies to memories, not recipients.
     assert len(created_ids) == _MAX_MEMORIES_PER_DEPARTURE * 2
     # Spot-check the oldest memory was NOT propagated (no hearsay text matches).
-    propagated_texts = {graph.get_node(uid).text for uid in created_ids}  # type: ignore[union-attr]
+    propagated_texts = {node.text for node in map(graph.get_node, created_ids) if node}
     assert "memory #0" not in propagated_texts
     # ...and the newest one WAS.
-    assert "memory #{0}".format(over_cap - 1) in propagated_texts
+    assert f"memory #{over_cap - 1}" in propagated_texts
 
 
 @allure.title("Propagated hearsay surfaces via KnowledgeQueryEngine.get_context_for_npc on the recipient")

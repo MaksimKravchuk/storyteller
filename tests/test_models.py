@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import uuid as uuid_mod
 from types import SimpleNamespace
+from typing import Any
+from uuid import UUID
 
 import allure
 import pytest
@@ -11,35 +13,21 @@ from pydantic import ValidationError
 
 from defaults.player_character import TEMPLATE_CHARACTER
 from knowledge.graph import KnowledgeGraph
-from models import (
-    base_model as base_model_mod,
-    character as character_mod,
-    game_state as game_state_mod,
-    location as location_mod,
-    npc_card as npc_card_mod,
-    relationship as relationship_mod,
-    scene as scene_mod,
-    setting as setting_mod,
-)
+from models.base_model import StorytellerBase
+from models.character import Character
+from models.game_state import GameState, PlayerState
+from models.location import Location
+from models.npc_card import NPCCard
+from models.relationship import Relationship, RelationshipKind
+from models.scene import PointOfInterest, SceneNPC
+from models.setting import Setting
 from tests._uuid_helpers import make_uuid
-
-StorytellerBase = base_model_mod.StorytellerBase
-Character = character_mod.Character
-GameState = game_state_mod.GameState
-PlayerState = game_state_mod.PlayerState
-Location = location_mod.Location
-NPCCard = npc_card_mod.NPCCard
-_dedup_preserving_order = npc_card_mod._dedup_preserving_order
-Relationship = relationship_mod.Relationship
-RelationshipKind = relationship_mod.RelationshipKind
-SceneNPC = scene_mod.SceneNPC
-Setting = setting_mod.Setting
 
 _DAGGER = "dagger"
 _NPC_A = "npc-1"
 
 
-def _fake_game_state(known_npcs: set[str] | None = None) -> SimpleNamespace:
+def _fake_game_state(known_npcs: set[UUID] | None = None) -> Any:
     """Minimal stand-in for ``GameState`` used by label-for-player tests."""
     return SimpleNamespace(player=SimpleNamespace(known_npcs=known_npcs or set()))
 
@@ -62,7 +50,7 @@ class TestBaseModel:
     @allure.title("Constructing with a non-UUID string raises ValidationError")
     def test_invalid_uuid_rejected(self):
         with pytest.raises(ValidationError):
-            StorytellerBase(uuid="guard")
+            StorytellerBase.model_validate({"uuid": "guard"})
 
 
 @allure.epic("Memory & Persistence")
@@ -125,15 +113,6 @@ class TestNPCCard:
     def test_current_mood_default(self, sample_npc):
         assert sample_npc.current_mood == "neutral"
 
-    @allure.story("Alias dedup")
-    @allure.title("_dedup_preserving_order drops blanks and duplicates while keeping first-seen order")
-    def test_dedup_preserving_order(self):
-        # Pins both the `not stripped or stripped in seen` skip and the `seen.add(stripped)`
-        # bookkeeping: a real duplicate and a blank must both be dropped, order preserved.
-        assert _dedup_preserving_order(["Marcus", "Marcus"]) == ["Marcus"]
-        assert _dedup_preserving_order(["", "Marcus"]) == ["Marcus"]
-        assert _dedup_preserving_order(["Marcus", "the guard", "Marcus"]) == ["Marcus", "the guard"]
-
 
 @allure.epic("Narrative Delivery")
 @allure.feature("NPC label formatting")
@@ -165,6 +144,22 @@ class TestNPCCardLabelForPlayer:
         gs = _fake_game_state({npc.uuid})
 
         assert npc.label_for_player(gs, role_fallback="soldier") == "Marcus"
+
+    @allure.story("Known NPC")
+    @allure.title("known_names_for_player strips aliases and drops duplicates and blanks, keeping order")
+    @pytest.mark.parametrize(
+        ("name", "occupation", "expected"),
+        [
+            ("Marcus ", "guard", ["Marcus  (guard)", "Marcus", "the guard"]),
+            ("the guard", "guard", ["the guard (guard)", "the guard"]),
+            (" ", "guard", ["(guard)", "the guard"]),
+        ],
+        ids=["strips", "duplicate", "blank name"],
+    )
+    def test_known_names_are_cleaned(self, name, occupation, expected):
+        npc = NPCCard(name=name, occupation=occupation)
+
+        assert npc.known_names_for_player(_fake_game_state({npc.uuid}), role_fallback="soldier") == expected
 
     @allure.story("Unknown NPC")
     @allure.title("label_for_player returns the short_descriptor when the NPC is not yet introduced")
@@ -256,9 +251,7 @@ class TestLocation:
     @allure.story("Points of interest")
     @allure.title("POI name cleaning drops whitespace-only aliases instead of keeping a blank entry")
     def test_poi_names_drop_whitespace_only_alias(self):
-        # Pins clean_names' `name and name.strip()` filter against the `or` mutant,
-        # which would let a whitespace-only alias through as an empty string.
-        loc = Location(name="Forum", points_of_interest=[{"names": ["   ", "Statue"]}])
+        loc = Location(name="Forum", points_of_interest=[PointOfInterest(names=["   ", "Statue"])])
         assert loc.points_of_interest[0].names == ["Statue"]
 
 

@@ -8,8 +8,9 @@ on the shared fixtures file.
 from __future__ import annotations
 
 import types
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from cast.schemas import action_plan as plan_mod
 from cast.schemas.action_plan import Delegate
@@ -17,12 +18,7 @@ from cast.schemas.action_plan import Delegate
 
 @dataclass(frozen=True)
 class _PlanDefaults:
-    """Bundle of per-verb fields with test-friendly defaults.
-
-    Using attribute access (kw.intent, kw.targets) keeps flake8's
-    overused-expression and string-literal rules happy compared to
-    repeated ``kw["intent"]`` dict lookups.
-    """
+    """Bundle of per-verb fields with test-friendly defaults."""
 
     intent: str
     delegate_to: list[Delegate]

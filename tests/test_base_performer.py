@@ -15,9 +15,13 @@ import pytest
 from pydantic import BaseModel
 
 from cast.performers import base as base_performer_class_mod
-from llm import call_logger as call_logger_mod, message as message_mod
+from llm import call_logger as call_logger_mod
+from llm import message as message_mod
+from llm.base_client import LLMJSONError
 from tests import (
     base_performer_helpers as base_performer_helpers_mod,
+)
+from tests import (
     base_performer_nested as base_performer_nested_mod,
 )
 from tests._factories import make_mock_llm_client
@@ -176,7 +180,7 @@ class _ParallelAgent(BasePerformer):
     async def act(self, input_data, context):
         # One sequential call first so the shared buffer is non-empty (truthy).
         await self._send("setup call")
-        messages = ["parallel {0}".format(idx) for idx in range(self._num_parallel)]
+        messages = [f"parallel {idx}" for idx in range(self._num_parallel)]
         coros = [self._send(msg) for msg in messages]
         await asyncio.gather(*coros)
         return "done parallel"
@@ -203,7 +207,7 @@ async def _bad_send(*args, **kwargs):
 @pytest.fixture
 def _strict_unavailable():
     """Force the prompt-based fallback path by making strict outputs unsupported."""
-    with patch("cast.performers.base._send_json_strict", new=AsyncMock(side_effect=NotImplementedError)):
+    with patch.object(BasePerformer, "_send_json_strict", new=AsyncMock(side_effect=NotImplementedError)):
         yield
 
 
@@ -227,21 +231,21 @@ _VAL_JSON = '{"key": "val"}'
         ),
         pytest.param(
             "_strip_markdown_fence strips ```json fences",
-            "```json\n{0}\n```".format(_VALUE_JSON),
+            f"```json\n{_VALUE_JSON}\n```",
             _VALUE_JSON,
             marks=_STRIPPING,
             id="strips_json_fenced",
         ),
         pytest.param(
             "_strip_markdown_fence strips plain fences without language tag",
-            "```\n{0}\n```".format(_VALUE_JSON),
+            f"```\n{_VALUE_JSON}\n```",
             _VALUE_JSON,
             marks=_STRIPPING,
             id="strips_plain_fence",
         ),
         pytest.param(
             "_strip_markdown_fence strips leading and trailing whitespace",
-            "  {0}  ".format(_VALUE_JSON),
+            f"  {_VALUE_JSON}  ",
             _VALUE_JSON,
             marks=_STRIPPING,
             id="strips_whitespace",
@@ -255,22 +259,22 @@ _VAL_JSON = '{"key": "val"}'
         ),
         pytest.param(
             "_strip_markdown_fence strips uppercase ```JSON fences without including the tag in the content",
-            "```JSON\n{0}\n```".format(_VALUE_JSON),
+            f"```JSON\n{_VALUE_JSON}\n```",
             _VALUE_JSON,
             marks=_STRIPPING,
             id="strips_uppercase_json_tag",
         ),
         pytest.param(
             "_strip_markdown_fence strips fences even with trailing text after closing ```",
-            "```json\n{0}\n```\nNote: here you go.".format(_VALUE_JSON),
+            f"```json\n{_VALUE_JSON}\n```\nNote: here you go.",
             _VALUE_JSON,
             marks=_STRIPPING,
             id="strips_fence_with_trailing_text",
         ),
         pytest.param(
             "_strip_markdown_fence returns stripped original text when the closing fence is absent",
-            "  ```json\n{0}\n".format(_VAL_JSON),
-            "```json\n{0}".format(_VAL_JSON),
+            f"  ```json\n{_VAL_JSON}\n",
+            f"```json\n{_VAL_JSON}",
             marks=_RECOVERY,
             id="malformed_unclosed_fence_returns_stripped_original_text",
         ),
@@ -342,11 +346,11 @@ class TestExecuteLogging:
         performer = _json_performer()
         strict_unavailable = AsyncMock(side_effect=NotImplementedError)
         with (
-            patch("cast.performers.base._send_json_strict", new=strict_unavailable),
+            patch.object(performer, "_send_json_strict", new=strict_unavailable),
             patch.object(performer, "_send", new=AsyncMock(return_value="not json")),
+            pytest.raises(ValueError, match="non-JSON response on fallback path"),
         ):
-            with pytest.raises(ValueError, match="non-JSON response on fallback path"):
-                await performer._send_json("prompt", retries=1, response_model=_KeyPayload)
+            await performer._send_json("prompt", retries=1, response_model=_KeyPayload)
         warnings = [rec for rec in loguru_sink if rec["level"].name == "WARNING"]
         assert warnings == []
 
@@ -399,7 +403,7 @@ class TestExecuteAndParent:
     async def test_root_agent_has_no_parent(self):
         _init_test_context()
         await _AgentB(llm_client=make_mock_llm_client()).execute(_HI)
-        buf = call_log_buffer.get([])
+        buf = call_log_buffer.get() or []
         assert len(buf) == 1
         assert buf[0]["agent_name"] == "_AgentB"
         assert buf[0]["parent_agent"] is None
@@ -409,7 +413,7 @@ class TestExecuteAndParent:
     async def test_nested_agent_has_parent(self):
         _init_test_context()
         await _nested_agents().execute(_HI)
-        buf = call_log_buffer.get([])
+        buf = call_log_buffer.get() or []
         assert len(buf) == 2
         assert buf[0]["agent_name"] == "_AgentAWithChild"
         assert buf[0]["parent_agent"] is None
@@ -423,11 +427,11 @@ class TestExecuteAndParent:
         _init_test_context()
         agent = _ParallelAgent(llm_client=make_mock_llm_client(), num_parallel=5)
         await agent.execute(_HI)
-        buf = call_log_buffer.get([])
+        buf = call_log_buffer.get() or []
         # 1 sequential + 5 parallel = 6 entries
-        assert len(buf) == 6, "Expected 6 entries, got {0}".format(len(buf))
+        assert len(buf) == 6, f"Expected 6 entries, got {len(buf)}"
         sequences = [entry[_CALL_SEQUENCE] for entry in buf]
-        assert len(set(sequences)) == 6, "Expected 6 unique sequences, got {0}".format(sequences)
+        assert len(set(sequences)) == 6, f"Expected 6 unique sequences, got {sequences}"
 
     @allure.story("Parent/sequence capture")
     @allure.title("call_sequence restarts at zero for each new turn after reset_buffer is called")
@@ -436,12 +440,12 @@ class TestExecuteAndParent:
         _init_test_context()
         parent = _nested_agents()
         await parent.execute(_HI)
-        buf1 = call_log_buffer.get([])
+        buf1 = call_log_buffer.get() or []
         assert buf1[0][_CALL_SEQUENCE] == 0
 
         _init_test_context()
         await parent.execute(_HI)
-        buf2 = call_log_buffer.get([])
+        buf2 = call_log_buffer.get() or []
         assert buf2[0][_CALL_SEQUENCE] == 0, "Turn 2 must restart at 0"
         assert buf2[1][_CALL_SEQUENCE] == 1
 
@@ -465,13 +469,15 @@ class TestSendJson:
     )
     async def test_decode_failure_raises_immediately_on_fallback(self):
         performer = _json_performer()
-        with patch.object(
-            performer,
-            _SEND_METHOD,
-            new=AsyncMock(return_value="not json at all"),
-        ) as mock_send:
-            with pytest.raises(ValueError, match="non-JSON response on fallback path"):
-                await performer._send_json(_PROMPT, retries=2, response_model=_KeyPayload)
+        with (
+            patch.object(
+                performer,
+                _SEND_METHOD,
+                new=AsyncMock(return_value="not json at all"),
+            ) as mock_send,
+            pytest.raises(ValueError, match="non-JSON response on fallback path"),
+        ):
+            await performer._send_json(_PROMPT, retries=2, response_model=_KeyPayload)
         assert mock_send.call_count == 1
 
     @allure.story("Decode failure")
@@ -482,9 +488,11 @@ class TestSendJson:
     async def test_decode_failure_does_not_extract_from_prose(self):
         performer = _json_performer()
         body = 'noise {"extracted": true} noise'
-        with patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=body)):
-            with pytest.raises(ValueError, match="non-JSON response on fallback path"):
-                await performer._send_json(_PROMPT, retries=0, response_model=_KeyPayload)
+        with (
+            patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=body)),
+            pytest.raises(ValueError, match="non-JSON response on fallback path"),
+        ):
+            await performer._send_json(_PROMPT, retries=0, response_model=_KeyPayload)
 
     @allure.story("Error handling")
     @allure.title(
@@ -492,9 +500,8 @@ class TestSendJson:
     )
     async def test_non_json_exception_propagates(self):
         performer = _json_performer()
-        with patch.object(performer, _SEND_METHOD, new=_bad_send):
-            with pytest.raises(UnicodeDecodeError):
-                await performer._send_json(_PROMPT, retries=0, response_model=_KeyPayload)
+        with patch.object(performer, _SEND_METHOD, new=_bad_send), pytest.raises(UnicodeDecodeError):
+            await performer._send_json(_PROMPT, retries=0, response_model=_KeyPayload)
 
     @allure.story("Markdown fence recovery")
     @allure.title(
@@ -515,7 +522,9 @@ class TestSendJson:
     async def test_fenced_invalid_json_preserves_raw_in_error(self):
         performer = _json_performer()
         fenced = "```json\nnot valid json\n```"
-        with patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=fenced)):
-            with pytest.raises(ValueError) as exc_info:
-                await performer._send_json(_PROMPT, response_model=_KeyPayload)
+        with (
+            patch.object(performer, _SEND_METHOD, new=AsyncMock(return_value=fenced)),
+            pytest.raises(LLMJSONError) as exc_info,
+        ):
+            await performer._send_json(_PROMPT, response_model=_KeyPayload)
         assert exc_info.value.raw_response.startswith("```")

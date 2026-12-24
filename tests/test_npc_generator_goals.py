@@ -8,13 +8,11 @@ import allure
 import pytest
 from loguru import logger
 
-from cast.performers.npc_generator import build_life_goal, candidate_goal_targets
-from cast.performers.npc_generator import NPCGenerator
+from cast.performers.npc_generator import NPCGenerator, build_life_goal
 from cast.schemas.npc_response import NPCAttributes, NPCGoalDraft, NPCResponse
 from models.goal import GoalKind, GoalScope
 from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("NPC Interaction"), allure.feature("NPC Generator")]
 
@@ -26,7 +24,7 @@ _SEND_JSON = "_send_json"
 def _payload(name: str, goal: NPCGoalDraft | None = None) -> NPCResponse:
     return NPCResponse(
         name=name,
-        biography="{0} bio".format(name),
+        biography=f"{name} bio",
         appearance="tall",
         short_descriptor="a tall figure in plain cloth",
         occupation="legionary",
@@ -147,17 +145,6 @@ class TestGoalApplier:
         assert goal.target_uuid is None
 
 
-class TestCandidateTargets:
-    """``candidate_goal_targets`` lists the NPCs the LLM may reference by name."""
-
-    @allure.story("Candidate listing")
-    @allure.title("All registered NPC names are candidate targets")
-    def test_lists_registered_names(self, game_state) -> None:
-        _seed_marcus(game_state)
-        targets = candidate_goal_targets(game_state)
-        assert "Marcus" in targets
-
-
 @pytest.mark.asyncio
 class TestGeneratorGoalIntegration:
     """End-to-end: NPCGenerator.act applies emitted goals with per-batch rate limit."""
@@ -168,9 +155,11 @@ class TestGeneratorGoalIntegration:
         _seed_marcus(game_state)
         gen = NPCGenerator(llm_client=MagicMock())
         goal_draft = NPCGoalDraft(kind=GoalKind.KILL, description="avenge brother", target_name="Marcus")
-        with patch.object(gen, _SEND_JSON, new=AsyncMock(side_effect=[_payload("Brutus", goal=goal_draft)])):
+        send_json = AsyncMock(side_effect=[_payload("Brutus", goal=goal_draft)])
+        with patch.object(gen, _SEND_JSON, new=send_json):
             cards = await gen.act(["vengeful brother"], {"game_state": game_state})
 
+        assert "Marcus" in send_json.await_args_list[0].args[0].split("one of these registered NPCs")[1]
         card = cards[0]
         assert card.life_goal is not None
         assert card.life_goal.kind is GoalKind.KILL

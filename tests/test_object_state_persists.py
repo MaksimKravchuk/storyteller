@@ -9,7 +9,7 @@ end-to-end:
 1. ``SceneBuilder.act`` injects the current location's
    ``object_states`` into the system prompt AND merges any entry the
    LLM omits from its response back into ``Scene.points_of_interest``.
-2. ``Narrator._build_raw_parts`` appends a ``Prior damage:`` line on
+2. ``Narrator._prior_damage`` appends a ``Prior damage:`` line on
    CONTINUATION turns so the lossy scene-history summary is not the
    only source of truth for what got broken earlier.
 3. The whole-word safety-net match in SceneBuilder does not false-match
@@ -30,7 +30,6 @@ from cast.schemas.turn_outputs import TurnOutputs
 from models.location import Location
 from models.scene import PointOfInterest, Scene
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [pytest.mark.asyncio, allure.story("Object state persistence")]
 
@@ -61,8 +60,7 @@ def _make_narrator() -> tuple[Narrator, AsyncMock]:
     """Build a Narrator with a stubbed ``send_message`` for prompt inspection.
 
     Returns the narrator and the ``send_message`` mock so tests can read
-    ``mock.call_args`` without poking at the typed ``llm_client`` attribute
-    (which would trip mypy's ``attr-defined`` check).
+    ``mock.call_args`` without poking at the typed ``llm_client`` attribute.
     """
     mock_send = AsyncMock(
         return_value=AsyncMock(
@@ -128,6 +126,18 @@ class TestSceneBuilderPreservesObjectStates:
         game_state.locations[_LOCATION_ID].object_states.clear()
         builder = SceneBuilder(llm_client=MagicMock())
         with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=SceneResponse())):
+            await builder.act("look around", {_GAME_STATE: game_state})
+
+        rendered_system = builder.system_prompt_template.render(**builder._system_prompt_vars)
+        assert "Known object states" not in rendered_system
+
+    @allure.title("Damage at the previous place does not leak into the prompt for a place without any")
+    async def test_section_does_not_outlive_the_place(self, game_state) -> None:
+        _seed_damaged_location(game_state)
+        builder = SceneBuilder(llm_client=MagicMock())
+        with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=SceneResponse())):
+            await builder.act("look around", {_GAME_STATE: game_state})
+            game_state.locations[_LOCATION_ID].object_states.clear()
             await builder.act("look around", {_GAME_STATE: game_state})
 
         rendered_system = builder.system_prompt_template.render(**builder._system_prompt_vars)
@@ -226,7 +236,7 @@ class TestNarratorSurfacesPriorDamage:
         )
 
         user_msg = _last_user_message(mock_send)
-        expected_line = "Prior damage:\n- {0}: {1}".format(_DAMAGE_KEY, _DAMAGE_STATE)
+        expected_line = f"Prior damage:\n- {_DAMAGE_KEY}: {_DAMAGE_STATE}"
         assert expected_line in user_msg
 
     @allure.title("Narrator omits the Prior damage line when the current location has no tracked object state")

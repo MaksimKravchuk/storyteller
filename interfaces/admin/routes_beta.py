@@ -12,14 +12,11 @@ from fastapi import Request, Response
 from pydantic import BaseModel, StrictStr, ValidationError, field_validator
 
 from costs.reports import build_cost_summary
-from db.repo_admin import VALID_WINDOWS, reliability_aggregates
 from db.repo_accounts import BetaInviteStore
+from db.repo_admin import VALID_WINDOWS, reliability_aggregates
 from interfaces.admin import route_helpers as helpers
 
-_HTTP_BAD_REQUEST = 400
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_DEFAULT_FEEDBACK_LIMIT = 500
-_DEFAULT_WINDOW = "24h"
 _CSV_FIELDS = (
     "created_at",
     "user_id",
@@ -64,7 +61,7 @@ async def create_beta_invite(request: Request) -> Any:
     try:
         invite_request = InviteRequest.model_validate(payload)
     except ValidationError:
-        return helpers.error_response("Valid email is required", _HTTP_BAD_REQUEST)
+        return helpers.error_response("Valid email is required", 400)
     async with helpers.open_session(request) as db_session:
         invite = await BetaInviteStore(db_session).upsert_invite(invite_request.email)
         await db_session.commit()
@@ -72,8 +69,7 @@ async def create_beta_invite(request: Request) -> Any:
 
 
 async def _recent_feedback(request: Request) -> list[dict[str, Any]]:
-    raw_limit = request.query_params.get("limit")
-    limit = _DEFAULT_FEEDBACK_LIMIT if raw_limit is None else int(raw_limit)
+    limit = int(request.query_params.get("limit", "500"))
     async with helpers.open_repo(request) as repo:
         return await repo.feedback.list_recent(limit=limit)
 
@@ -109,33 +105,25 @@ def _optional_datetime(raw_datetime: str | None) -> datetime | None:
     return datetime.fromisoformat(raw_datetime.replace("Z", "+00:00")) if raw_datetime else None
 
 
-async def _cost_summary_payload(request: Request) -> dict[str, Any]:
-    """Fetch usage rows for the requested period and return the cost summary."""
-    query = request.query_params
-    start_at = _optional_datetime(query.get("start_at"))
-    end_at = _optional_datetime(query.get("end_at"))
-    async with helpers.open_repo(request) as repo:
-        rows = await repo.ai_logs.usage_summary(start_at=start_at, end_at=end_at)
-    return build_cost_summary(rows, helpers.get_cfg(request))
-
-
 async def beta_cost_summary(request: Request) -> Any:
-    """Return prompt-free beta LLM usage and cost summary JSON."""
+    """Return prompt-free beta LLM usage and cost summary JSON for the requested period."""
+    query = request.query_params
     try:
-        payload = await _cost_summary_payload(request)
+        start_at = _optional_datetime(query.get("start_at"))
+        end_at = _optional_datetime(query.get("end_at"))
+        async with helpers.open_repo(request) as repo:
+            rows = await repo.ai_logs.usage_summary(start_at=start_at, end_at=end_at)
+        payload = build_cost_summary(rows, helpers.get_cfg(request))
     except ValueError:
-        return helpers.error_response("Invalid ISO datetime query parameter", _HTTP_BAD_REQUEST)
+        return helpers.error_response("Invalid ISO datetime query parameter", 400)
     return {**payload, "currency": "USD", "date_basis": "UTC"}
 
 
 async def reliability_summary(request: Request) -> Any:
     """Return reliability counters grouped by (agent, event_type) over ``window`` (24h / 7d / 30d)."""
-    window = request.query_params.get("window", _DEFAULT_WINDOW)
+    window = request.query_params.get("window", "24h")
     if window not in VALID_WINDOWS:
-        return helpers.error_response(
-            "window must be one of: {0}".format(", ".join(sorted(VALID_WINDOWS))),
-            _HTTP_BAD_REQUEST,
-        )
+        return helpers.error_response(f"window must be one of: {', '.join(sorted(VALID_WINDOWS))}", 400)
     async with helpers.open_repo(request) as repo:
         rows = await reliability_aggregates(repo.admin.session, window=window)
     return {"window": window, "rows": rows}

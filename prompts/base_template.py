@@ -55,11 +55,11 @@ class PromptTemplate:
 
     def render(self, **kwargs: str) -> str:
         """Render all sections whose required vars are satisfied."""
-        parts: list[str] = []
-        for section in self._sections:
-            if all(required_var in kwargs for required_var in section.required_vars):
-                parts.append(section.render(**kwargs))
-        return self._separator.join(parts)
+        return self._separator.join(
+            section.render(**kwargs)
+            for section in self._sections
+            if all(var in kwargs for var in section.required_vars)
+        )
 
     @property
     def required_vars(self) -> set[str]:

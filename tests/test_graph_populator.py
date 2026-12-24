@@ -13,7 +13,6 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, KnowledgeScope, KnowledgeSource
 from models.setting import Setting
 
-
 pytestmark = [allure.epic("Game World"), allure.feature("Knowledge graph population")]
 
 
@@ -102,7 +101,7 @@ class TestPopulateGraphFromSetting:
         region_nodes = _nodes_by_scope(graph, KnowledgeScope.REGION)
         event_nodes = [node for node in region_nodes if "event" in node.tags]
         assert len(event_nodes) == 1
-        assert "Crossing the Rubicon (49 BC): Caesar crosses" == event_nodes[0].text
+        assert event_nodes[0].text == "Crossing the Rubicon (49 BC): Caesar crosses"
         assert event_nodes[0].required_education == 2
         assert "history" in event_nodes[0].tags
 

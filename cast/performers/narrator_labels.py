@@ -1,4 +1,4 @@
-"""Locale-aware connector strings used by the Narrator agent, plus label-driven line renderers.
+"""Locale-aware connector strings and NPC name labels for the Narrator's raw material.
 
 English-only labels in the raw material degraded non-English narration, so
 :func:`get_narrator_labels` returns a per-locale :class:`NarratorLabels`
@@ -11,12 +11,12 @@ short descriptor, so a proper name never reaches the prompt early.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 from uuid import UUID
 
 from loguru import logger
 
-from cast.schemas.turn_outputs import TurnOutputs, WaitContext
+from models.game_state import GameState
+from models.scene import SceneNPC
 from prompts.locales import Locale, make_locale_lookup
 
 
@@ -116,75 +116,16 @@ _RUSSIAN = NarratorLabels(
 )
 
 
-get_narrator_labels = make_locale_lookup(
-    {
-        Locale.ENGLISH: _ENGLISH,
-        Locale.RUSSIAN: _RUSSIAN,
-    }
-)
-
-
-def format_wait_line(wait_reason: str | None, labels: NarratorLabels) -> str:
-    """Render a single raw-parts line describing the player's wait state."""
-    if (wait_reason or "") in ("", "voluntary"):
-        return labels.waits_and_observes
-    return labels.cannot_act.format(wait_reason)
-
-
-def _wait_context_lines(ctx: WaitContext, thread: str, on_shift: str, stirring: str) -> list[str]:
-    """Render threads, on-shift NPCs and imminent events through the given templates, in that order."""
-    return [
-        *(thread.format(active.description) for active in ctx.active_threads),
-        *(on_shift.format(npc_label) for npc_label in ctx.on_shift_npcs),
-        *(stirring.format(event_line) for event_line in ctx.imminent_events),
-    ]
-
-
-def format_wait_context_bullets(ctx: WaitContext, labels: NarratorLabels) -> list[str]:
-    """Render a :class:`WaitContext` as localised bullet lines."""
-    return _wait_context_lines(
-        ctx,
-        labels.wait_bullet_thread,
-        labels.wait_bullet_on_shift,
-        labels.wait_bullet_stirring,
-    )
-
-
-def append_wait_parts(raw_parts: list[str], input_data: TurnOutputs, labels: NarratorLabels) -> None:
-    """Render the rich wait-context material when present, else the stub wait line."""
-    ctx = input_data.wait_context
-    if ctx is None:
-        raw_parts.append(format_wait_line(input_data.wait_reason, labels))
-        return
-    raw_parts.append(labels.waits_for_hours.format(ctx.hours_waited))
-    raw_parts.extend(
-        _wait_context_lines(ctx, labels.ongoing_thread, labels.on_shift_nearby, labels.stirring_background),
-    )
-
-
-_AKA_SEPARATOR = ", "
-
-
-def _join_extras(extras: list[str]) -> str:
-    """Join the non-primary alias entries with the canonical separator."""
-    return _AKA_SEPARATOR.join(extras)
+get_narrator_labels = make_locale_lookup({Locale.ENGLISH: _ENGLISH, Locale.RUSSIAN: _RUSSIAN})
 
 
 def format_aka_label(aliases: list[str]) -> str:
     """Render a non-empty alias list as ``primary (aka: alt1, alt2)``; a single alias renders bare."""
-    primary = aliases[0]
-    extras = aliases[1:]
-    if not extras:
-        return primary
-    return "{0} (aka: {1})".format(primary, _join_extras(extras))
+    primary, *extras = aliases
+    return f"{primary} (aka: {', '.join(extras)})" if extras else primary
 
 
-def format_poi_aliases(poi: Any) -> str:
-    """Render a POI as ``primary (aka: alias1, alias2)``."""
-    return format_aka_label(list(poi.names))
-
-
-def format_scene_npc_label(snpc: Any, game_state: Any) -> str:
+def format_scene_npc_label(snpc: SceneNPC, game_state: GameState) -> str:
     """Render a ``SceneNPC`` label, gating proper names on ``known_npcs``.
 
     Unintroduced NPCs render their descriptor/role. A uuid missing from
@@ -205,7 +146,7 @@ def format_scene_npc_label(snpc: Any, game_state: Any) -> str:
 def resolve_dialogue_npc_label(
     npc_uuid: UUID | None,
     fallback_name: str,
-    game_state: Any,
+    game_state: GameState,
     *,
     unknown_descriptor: str,
 ) -> str:

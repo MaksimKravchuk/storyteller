@@ -15,7 +15,7 @@ import pytest
 from openai import RateLimitError
 
 from llm.image_client import OpenAIImageClient
-from llm.openai_client import _call_with_retry
+from llm.retry import call_with_retry
 from safety.openai_provider import OpenAIModerationProvider
 
 pytestmark = [
@@ -42,5 +42,5 @@ async def test_app_retry_honors_retry_after(headers: dict[str, str], expected_de
     create = AsyncMock(side_effect=[RateLimitError("slow down", response=response, body=None), "ok"])
     sleep = AsyncMock()
     with patch("llm.retry.asyncio.sleep", new=sleep):
-        assert await _call_with_retry(create) == "ok"
+        assert await call_with_retry(create, (RateLimitError,), "openai_client") == "ok"
     sleep.assert_awaited_once_with(expected_delay)

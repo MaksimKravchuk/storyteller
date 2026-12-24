@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -23,7 +23,7 @@ _BASE_URL = "/api/admin/reliability"
 
 
 async def _reliability_request(mock_repo: AsyncMock, window: str = "24h") -> tuple[int, Any]:
-    resp = await admin_request(mock_repo, "GET", "{0}?window={1}".format(_BASE_URL, window))
+    resp = await admin_request(mock_repo, "GET", f"{_BASE_URL}?window={window}")
     return resp.status_code, resp.json()
 
 
@@ -78,9 +78,9 @@ async def test_reliability_aggregates_window_cutoff(window: str, span: timedelta
     mock_result.mappings.return_value = []
     mock_session.execute.return_value = mock_result
 
-    before = datetime.now(tz=timezone.utc)
+    before = datetime.now(tz=UTC)
     await reliability_aggregates(mock_session, window=window)
-    after = datetime.now(tz=timezone.utc)
+    after = datetime.now(tz=UTC)
 
     mock_session.execute.assert_awaited_once()
     bind_params: dict[str, Any] = mock_session.execute.call_args.args[1]

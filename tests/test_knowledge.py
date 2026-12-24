@@ -126,18 +126,6 @@ class TestKnowledgeGraphNodes:
     def test_get_node_missing_returns_none(self, empty_graph):
         assert empty_graph.get_node("nonexistent") is None
 
-    @allure.title("Removing a node drops it from the graph and decrements the node count")
-    def test_remove_node(self, empty_graph):
-        node = KnowledgeNode(text="Removable")
-        empty_graph.add_node(node)
-        empty_graph.remove_node(node.uuid)
-        assert empty_graph.get_node(node.uuid) is None
-        assert empty_graph.digraph.number_of_nodes() == 0
-
-    @allure.title("Removing a nonexistent node id is a silent no-op rather than raising")
-    def test_remove_nonexistent_node_is_noop(self, empty_graph):
-        empty_graph.remove_node("ghost")  # should not raise
-
     @allure.title("all_nodes returns every node currently in the populated graph fixture")
     def test_all_nodes(self, populated_graph):
         nodes = populated_graph.all_nodes()
@@ -191,19 +179,6 @@ class TestKnowledgeGraphEdges:
 
         assert empty_graph.get_edges_from(n1.uuid) == [(n2.uuid, EdgeType.TOLD_BY)]
         assert empty_graph.get_edge_metadata(n1.uuid, n2.uuid) == {"recipient_id": _NPC_1}
-
-    @allure.story("Edge CRUD")
-    @allure.title("get_edges_from falls back to WITNESSED for an edge stored without an edge_type")
-    def test_get_edges_from_defaults_missing_edge_type_to_witnessed(self, empty_graph):
-        n1 = KnowledgeNode(text="A")
-        n2 = KnowledgeNode(text="B")
-        empty_graph.add_node(n1)
-        empty_graph.add_node(n2)
-        # A raw edge with no ``edge_type`` attribute exercises the ``.get``
-        # default branch, which must resolve to WITNESSED (not None).
-        empty_graph.digraph.add_edge(n1.uuid, n2.uuid)
-        edges = empty_graph.get_edges_from(n1.uuid)
-        assert edges == [(n2.uuid, EdgeType.WITNESSED)]
 
     @allure.story("Edge flags")
     @allure.title("edge_has_flag returns False for a from_id that is not in the graph at all")
@@ -282,20 +257,21 @@ class TestQueryEngineFilters:
         # required_education == max must pass: the comparison is <=, not <.
         assert at_bound.uuid in matched_uuids
 
-    @allure.title("A LOCAL node at a different location is excluded when the filter pins a location_id")
+    @allure.title("A pinned location_id hides only LOCAL nodes anchored elsewhere, not unanchored or wider-scope ones")
     def test_query_local_node_excluded_by_location(self, empty_graph):
         here = make_uuid("loc-here")
         elsewhere = make_uuid("loc-elsewhere")
         local_here = KnowledgeNode(text="here", scope=KnowledgeScope.LOCAL, location_id=here)
         local_elsewhere = KnowledgeNode(text="elsewhere", scope=KnowledgeScope.LOCAL, location_id=elsewhere)
-        empty_graph.add_node(local_here)
-        empty_graph.add_node(local_elsewhere)
+        local_unanchored = KnowledgeNode(text="anywhere", scope=KnowledgeScope.LOCAL)
+        city_elsewhere = KnowledgeNode(text="city news", scope=KnowledgeScope.CITY, location_id=elsewhere)
+        for node in (local_here, local_elsewhere, local_unanchored, city_elsewhere):
+            empty_graph.add_node(node)
         engine = KnowledgeQueryEngine(empty_graph)
-        matched_uuids = {node.uuid for node in engine.query(KnowledgeFilter(location_id=here))}
-        # The filter's location_id must reach passes_location: the LOCAL node
-        # anchored elsewhere is gated out, the matching one stays.
-        assert local_here.uuid in matched_uuids
-        assert local_elsewhere.uuid not in matched_uuids
+
+        matched = engine.query(KnowledgeFilter(location_id=here))
+
+        assert matched == [local_here, local_unanchored, city_elsewhere]
 
     @allure.title("A located LOCAL node stays visible when the filter carries no location_id")
     def test_query_local_node_visible_without_filter_location(self, empty_graph):
@@ -410,7 +386,7 @@ class TestQueryEnginePersonalMemoryInclusion:
     def test_query_includes_npc_personal_memory(self, empty_graph):
         empty_graph.register_actor_node(_NPC_1, label="Guard")
         # required_education far above the filter limit means _node_matches
-        # rejects it, so its presence is solely due to append_personal_memories
+        # rejects it, so its presence is solely due to the personal-memory pass
         # running for the npc_id.
         memory = KnowledgeNode(
             text="I watched the secret duel",
@@ -623,7 +599,7 @@ class TestQueryEngineGetMemoriesHeldBy:
             attach_memory(
                 empty_graph,
                 _NPC_1,
-                "small-talk-{0}".format(idx),
+                f"small-talk-{idx}",
                 timestamp=11.0 + idx,
                 salience=0.3,
             )
@@ -636,75 +612,20 @@ class TestQueryEngineGetMemoriesHeldBy:
 
 @allure.epic("Memory & Persistence")
 @allure.feature("Memory query")
-class TestResolveSubjectIdentityCount:
-    @allure.story("resolve_subject_identity")
-    @allure.title("resolve_subject_identity returns the total count of memories it backfilled")
-    def test_returns_count_of_all_updated(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        first = attach_memory(empty_graph, _NPC_1, "the stranger paid me", timestamp=1.0)
-        second = attach_memory(empty_graph, _NPC_1, "the stranger left town", timestamp=2.0)
-        subject = make_uuid("subject-x")
-
-        updated = empty_graph.resolve_subject_identity(
-            holder_id=_NPC_1,
-            subject_id=subject,
-            predicate=lambda node: "stranger" in node.text,
-        )
-
-        # Two anonymous matches resolved → the counter must accumulate to 2,
-        # not be reset to a constant 1.
-        assert updated == 2
-        assert empty_graph.get_node(first.uuid).subject_id == subject
-        assert empty_graph.get_node(second.uuid).subject_id == subject
-
-
-@allure.epic("Memory & Persistence")
-@allure.feature("Memory query")
 class TestGetMemoriesAboutConceptBoundary:
     @allure.story("get_memories_about_concept")
-    @allure.title("A tag whose similarity exactly equals the threshold still matches (inclusive bound)")
-    def test_exact_threshold_match_is_inclusive(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = KnowledgeNode(
-            text="I learned to spark light without flame",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            timestamp=1.0,
-            tags=["light_without_flame"],
+    @allure.title("A tag matches concept similarity of exactly 0.85 (inclusive bound) but nothing below it")
+    @pytest.mark.parametrize(("shared", "matches"), [(17, True), (16, False)], ids=["0.85", "0.80"])
+    def test_similarity_threshold_is_inclusive(self, empty_graph, shared, matches):
+        # 20-char tags sharing a prefix of n characters score 2n / 40.
+        memory = attach_memory(
+            empty_graph, _NPC_1, "a strange light", timestamp=1.0, tags=["a" * shared + "b" * (20 - shared)]
         )
-        empty_graph.add_node(memory)
-        empty_graph.add_edge(_NPC_1, memory.uuid, EdgeType.WITNESSED)
         engine = KnowledgeQueryEngine(empty_graph)
-        # An identical tag scores ratio 1.0; at threshold 1.0 the comparison
-        # must be >= (inclusive), so the memory is still returned.
-        matched = engine.get_memories_about_concept(_NPC_1, "light_without_flame", fuzzy_threshold=1.0)
-        assert [mem.uuid for mem in matched] == [memory.uuid]
 
+        matched = engine.get_memories_about_concept(_NPC_1, "a" * shared + "c" * (20 - shared))
 
-@allure.epic("Memory & Persistence")
-@allure.feature("Memory query")
-class TestGetMemoriesAboutSubjectLimit:
-    @allure.story("get_memories_about_subject")
-    @allure.title("get_memories_about_subject caps the result at an explicit limit")
-    def test_explicit_limit_caps_results(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        subject = make_uuid("subject-y")
-        for idx in range(3):
-            memory = KnowledgeNode(
-                text="encounter-{0}".format(idx),
-                scope=KnowledgeScope.LOCAL,
-                source=KnowledgeSource.PERSONAL_EXPERIENCE,
-                timestamp=float(idx),
-                subject_id=subject,
-            )
-            empty_graph.add_node(memory)
-            empty_graph.add_edge(_NPC_1, memory.uuid, EdgeType.WITNESSED)
-
-        engine = KnowledgeQueryEngine(empty_graph)
-        # limit is not None, so the result must be sliced down to 2.
-        assert len(engine.get_memories_about_subject(_NPC_1, subject, limit=2)) == 2
-        # limit None returns every match.
-        assert len(engine.get_memories_about_subject(_NPC_1, subject)) == 3
+        assert [mem.uuid for mem in matched] == ([memory.uuid] if matches else [])
 
 
 @allure.epic("Memory & Persistence")
@@ -781,71 +702,6 @@ class TestWitnessMemoryIndex:
         innkeeper_memories = empty_graph.personal_memories_for(_NPC_2)
 
         assert [mem.uuid for mem in innkeeper_memories] == [innkeeper_memory.uuid]
-
-    @allure.title("Removing a memory node evicts it from every witness's index entry")
-    def test_remove_memory_node_evicts_from_index(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        survivor = attach_memory(empty_graph, _NPC_1, "lasting", timestamp=1.0)
-        ephemeral = attach_memory(empty_graph, _NPC_1, "removed", timestamp=2.0)
-
-        empty_graph.remove_node(ephemeral.uuid)
-
-        remaining = empty_graph.personal_memories_for(_NPC_1)
-        assert [mem.uuid for mem in remaining] == [survivor.uuid]
-
-    @allure.title("Removing a witness NPC node clears that NPC's index entry but leaves the memory node intact")
-    def test_remove_witness_clears_index_entry(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = attach_memory(empty_graph, _NPC_1, "memory", timestamp=1.0)
-
-        empty_graph.remove_node(_NPC_1)
-
-        assert empty_graph.personal_memories_for(_NPC_1) == []
-        assert empty_graph.get_node(memory.uuid) is not None
-
-    @allure.title("Removing a witness's only memory drops the now-empty witness key from the index")
-    def test_remove_only_memory_evicts_empty_witness_key(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        memory = attach_memory(empty_graph, _NPC_1, "the only thing I saw", timestamp=1.0)
-        assert _NPC_1 in empty_graph._witness_memory_index
-
-        empty_graph.remove_node(memory.uuid)
-
-        # The witness's set is now empty, so the witness key itself must be
-        # discarded from the index — not left dangling with a stale id.
-        assert _NPC_1 not in empty_graph._witness_memory_index
-
-    @allure.title("Removing one of a witness's two memories keeps the witness key and the surviving memory")
-    def test_remove_one_of_two_memories_keeps_witness(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        keep = attach_memory(empty_graph, _NPC_1, "kept", timestamp=1.0)
-        drop = attach_memory(empty_graph, _NPC_1, "dropped", timestamp=2.0)
-
-        empty_graph.remove_node(drop.uuid)
-
-        # Only the dropped id is discarded; the witness key and the surviving
-        # memory id must remain (a discard(None) would leave the dropped id in
-        # place instead).
-        assert empty_graph._witness_memory_index[_NPC_1] == {keep.uuid}
-
-    @allure.title("Removing a memory shared by two witnesses evicts it from both index entries")
-    def test_remove_shared_memory_evicts_from_all_witnesses(self, empty_graph):
-        empty_graph.register_actor_node(_NPC_1, label="Guard")
-        empty_graph.register_actor_node(_NPC_2, label="Innkeeper")
-        shared = KnowledgeNode(
-            text="shared",
-            scope=KnowledgeScope.LOCAL,
-            source=KnowledgeSource.PERSONAL_EXPERIENCE,
-            timestamp=1.0,
-        )
-        shared_id = empty_graph.add_node(shared)
-        empty_graph.add_edge(_NPC_1, shared_id, EdgeType.WITNESSED)
-        empty_graph.add_edge(_NPC_2, shared_id, EdgeType.WITNESSED)
-
-        empty_graph.remove_node(shared_id)
-
-        assert empty_graph.personal_memories_for(_NPC_1) == []
-        assert empty_graph.personal_memories_for(_NPC_2) == []
 
     @allure.title("Non-WITNESSED outgoing edges from an NPC to a PERSONAL_EXPERIENCE node are not indexed")
     def test_non_witnessed_outgoing_edge_not_indexed(self, empty_graph):

@@ -10,21 +10,13 @@ import httpx
 import pytest
 from openai import APITimeoutError, BadRequestError, InternalServerError
 
-from cast import _reliability_metrics
-from llm import base_client, message
-from llm.openai_client import OpenAIClient, _call_with_retry, _sanitize, _StrictSchemaNormalizer
+from llm import reliability_metrics
+from llm._openai_tools import strict_schema
+from llm.message import OutputFormat, Tool
+from llm.openai_client import OpenAIClient, _sanitize
 from tests._llm_stubs import OPENAI_CTOR, api_error, install_openai_sdk_mock, openai_response, openai_send, user_msg
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
-OutputFormat = base_client.OutputFormat
-Tool = message.Tool
-
-
-def _to_strict_schema(schema: dict, name: str) -> dict:
-    """Thin shim so tests can keep using a function-level call."""
-    return _StrictSchemaNormalizer.wrap(schema, name)
-
 
 _MODEL = "gpt-4"
 _JSON_MODE_TYPE = "json_object"
@@ -196,7 +188,7 @@ class TestOpenAIClient:
     @pytest.mark.asyncio
     async def test_send_message_empty_response(self) -> None:
         blank = SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=None))],
+            choices=[SimpleNamespace(message=SimpleNamespace(content=None, tool_calls=None))],
             usage=None,
             model=_MODEL,
         )
@@ -286,7 +278,7 @@ class TestOpenAIClientRetry:
             patch(OPENAI_CTOR, sdk_class),
             patch(_SLEEP, new=AsyncMock()) as sleep_mock,
         ):
-            _reliability_metrics.reset_counters()
+            reliability_metrics.reset_counters()
             client = OpenAIClient(model=_MODEL, api_key="k")
             result = await client.send_message(messages=[user_msg()])
         assert create_mock.await_count == 3
@@ -296,7 +288,7 @@ class TestOpenAIClientRetry:
             pytest.approx(2.0),
             pytest.approx(4.0),
         ]
-        counters = _reliability_metrics.snapshot_counters()
+        counters = reliability_metrics.snapshot_counters()
         assert counters.get(("openai_client", "validation_retry"), 0) == 2
 
     @allure.title("OpenAIClient.send_message stops retrying after _RETRY_MAX_ATTEMPTS and raises the last 5xx")
@@ -315,25 +307,24 @@ class TestOpenAIClientRetry:
         assert create_mock.await_count == 3
         assert exc_info.value is final_error
 
-    @allure.title("_call_with_retry does not retry 4xx errors and propagates them on the first attempt")
-    async def test_call_with_retry_does_not_retry_4xx(self) -> None:
-        create = AsyncMock(side_effect=api_error(BadRequestError, 400, "bad request"))
+    @allure.title("OpenAIClient.send_message does not retry 4xx errors and propagates them on the first attempt")
+    async def test_send_message_does_not_retry_4xx(self) -> None:
+        sdk_class, create_mock = install_openai_sdk_mock(side_effect=api_error(BadRequestError, 400, "bad request"))
         sleep_mock = AsyncMock()
-        with patch(_SLEEP, new=sleep_mock):
-            with pytest.raises(BadRequestError):
-                await _call_with_retry(create)
-        assert create.await_count == 1
+        with patch(OPENAI_CTOR, sdk_class), patch(_SLEEP, new=sleep_mock), pytest.raises(BadRequestError):
+            await OpenAIClient(model=_MODEL, api_key="k").send_message(messages=[user_msg()])
+        assert create_mock.await_count == 1
         sleep_mock.assert_not_awaited()
 
-    @allure.title("_call_with_retry retries on APITimeoutError (transient network error) with backoff")
-    async def test_call_with_retry_retries_on_timeout(self) -> None:
+    @allure.title("OpenAIClient.send_message retries on APITimeoutError (transient network error) with backoff")
+    async def test_send_message_retries_on_timeout(self) -> None:
         request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
         timeouts = [APITimeoutError(request=request), APITimeoutError(request=request)]
-        create = AsyncMock(side_effect=[*timeouts, openai_response()])
-        with patch(_SLEEP, new=AsyncMock()) as sleep_mock:
-            result = await _call_with_retry(create)
-        assert create.await_count == 3
-        assert result.choices[0].message.content == "hello"
+        sdk_class, create_mock = install_openai_sdk_mock(side_effect=[*timeouts, openai_response()])
+        with patch(OPENAI_CTOR, sdk_class), patch(_SLEEP, new=AsyncMock()) as sleep_mock:
+            result = await OpenAIClient(model=_MODEL, api_key="k").send_message(messages=[user_msg()])
+        assert create_mock.await_count == 3
+        assert result.body == "hello"
         assert [call.args[0] for call in sleep_mock.await_args_list] == [
             pytest.approx(2.0),
             pytest.approx(4.0),
@@ -343,7 +334,7 @@ class TestOpenAIClientRetry:
 @allure.feature("OpenAI client — strict schema normalizer")
 class TestToStrictSchema:
     @allure.story("Recursion")
-    @allure.title("_to_strict_schema recurses into array items, $defs, and anyOf composites")
+    @allure.title("strict_schema recurses into array items, $defs, and anyOf composites")
     def test_recurses_into_items_defs_and_anyof(self) -> None:
         schema = {
             "type": "object",
@@ -369,7 +360,7 @@ class TestToStrictSchema:
                 },
             },
         }
-        normalized = _to_strict_schema(schema, "Widget")["json_schema"]["schema"]
+        normalized = strict_schema(schema)
         item = normalized["properties"]["items"]["items"]
         assert item["additionalProperties"] is False
         assert item["required"] == ["name"]
@@ -382,7 +373,7 @@ class TestToStrictSchema:
         assert "default" not in nested["properties"]["x"]
 
     @allure.story("Caller isolation")
-    @allure.title("_to_strict_schema does not mutate the caller's schema dict")
+    @allure.title("strict_schema does not mutate the caller's schema dict")
     def test_caller_schema_is_not_mutated(self) -> None:
         property_a: dict[str, object] = {"type": "string", "default": "x"}
         schema: dict[str, object] = {
@@ -390,7 +381,7 @@ class TestToStrictSchema:
             "properties": {"a": property_a},
             "required": ["a"],
         }
-        _to_strict_schema(schema, "Widget")
+        strict_schema(schema)
         assert "additionalProperties" not in schema
         assert property_a["default"] == "x"
 

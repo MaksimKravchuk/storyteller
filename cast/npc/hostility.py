@@ -8,30 +8,24 @@ level lands on a mood that can trigger retaliation.
 
 from __future__ import annotations
 
-import types
+from types import MappingProxyType
 from uuid import UUID
+
+from loguru import logger
 
 from cast.npc.common import resolve_target_uuids
 from llm.turn_event_logger import record_turn_event
-from loguru import logger
 from models.game_state import GameState
 from models.npc_card import NPCCard
 
 _HISTORY_CAP = 3
 _LEVEL_CAP = 10
 
-SEVERITY_LOW = "low"
 SEVERITY_HIGH = "high"
+_HOSTILITY_BUMP = 2
 
 # Hostility level at which a forced retaliation roll kicks in.
 RETALIATION_THRESHOLD = 3
-
-_SEVERITY_BUMPS: types.MappingProxyType[str, int] = types.MappingProxyType(
-    {
-        SEVERITY_LOW: 1,
-        SEVERITY_HIGH: 2,
-    }
-)
 
 _MOOD_FLOOR_LADDER: tuple[tuple[int, str], ...] = (
     (9, "enraged"),
@@ -41,7 +35,7 @@ _MOOD_FLOOR_LADDER: tuple[tuple[int, str], ...] = (
     (1, "irritated"),
 )
 
-_MOOD_INTENSITY: types.MappingProxyType[str, int] = types.MappingProxyType(
+_MOOD_INTENSITY: MappingProxyType[str, int] = MappingProxyType(
     {
         "neutral": 0,
         "happy": 0,
@@ -68,60 +62,28 @@ def mood_floor(hostility_level: int) -> str | None:
 
 def _effective_mood_floor(npc: NPCCard) -> str | None:
     """Return the stronger of the hostility floor and the emotional floor, or ``None``."""
-    candidates = [
-        candidate for candidate in (mood_floor(npc.hostility_level), npc.emotional_mood_floor) if candidate is not None
-    ]
-    if not candidates:
-        return None
-    return max(candidates, key=lambda mood: _MOOD_INTENSITY.get(mood.lower(), 0))
+    floors = (mood_floor(npc.hostility_level), npc.emotional_mood_floor)
+    return max(filter(None, floors), key=_mood_intensity, default=None)
 
 
-def bump_hostility(
-    npc: NPCCard,
-    *,
-    turn: int,
-    player_action: str,
-    severity: str = SEVERITY_LOW,
-) -> None:
-    """Bump ``npc.hostility_level``, append to the FIFO history, and raise mood to the floor.
+def bump_hostility(npc: NPCCard, *, turn: int, player_action: str) -> None:
+    """Bump ``npc.hostility_level``, append to the FIFO history, and raise mood to the floor (never lower it)."""
+    npc.hostility_level = min(npc.hostility_level + _HOSTILITY_BUMP, _LEVEL_CAP)
+    entry = {"turn": str(turn), "action": player_action, "severity": SEVERITY_HIGH}
+    npc.recent_hostile_actions = [*npc.recent_hostile_actions, entry][-_HISTORY_CAP:]
+    _raise_mood_to_floor(npc)
 
-    Unknown ``severity`` falls back to the low bump; mood is only ever raised, never lowered.
-    """
-    bump = _SEVERITY_BUMPS.get(severity)
-    if bump is None:
-        # Unknown severity strings (typos, migrations) would otherwise halve
-        # the bump silently — log so the mismatch is visible in turn events.
-        record_turn_event(
-            "hostility_unknown_severity",
-            {"severity": severity, "npc_name": npc.name},
-            npc_id=npc.uuid,
-        )
-        bump = _SEVERITY_BUMPS[SEVERITY_LOW]
-    npc.hostility_level = min(npc.hostility_level + bump, _LEVEL_CAP)
 
-    history = list(npc.recent_hostile_actions)
-    history.append(
-        {
-            "turn": str(turn),
-            "action": player_action,
-            "severity": severity,
-        },
-    )
-    npc.recent_hostile_actions = history[-_HISTORY_CAP:]
-
+def _raise_mood_to_floor(npc: NPCCard) -> None:
     floor = mood_floor(npc.hostility_level)
-    if floor is not None and _is_stronger_mood(floor, npc.current_mood):
+    if floor is not None and _mood_intensity(floor) > _mood_intensity(npc.current_mood):
         npc.current_mood = floor
 
 
 def format_hostile_actions_summary(actions: list[dict[str, str]]) -> str:
     """Render recent hostile actions as a bullet list for prompts ("" when empty)."""
     return "\n".join(
-        "- Turn {0} ({1}): {2}".format(
-            entry.get("turn", "?"),
-            entry.get("severity", SEVERITY_LOW),
-            entry.get("action", ""),
-        )
+        f"- Turn {entry.get('turn', '?')} ({entry.get('severity', 'low')}): {entry.get('action', '')}"
         for entry in actions
     )
 
@@ -132,7 +94,7 @@ def apply_llm_mood_update(npc: NPCCard, new_mood: str) -> None:
     Without the guard an LLM emitting ``[MOOD: calm]`` right after a ratchet would defeat retaliation.
     """
     floor = _effective_mood_floor(npc)
-    if floor is not None and _is_stronger_mood(floor, new_mood):
+    if floor is not None and _mood_intensity(floor) > _mood_intensity(new_mood):
         record_turn_event(
             "hostility_mood_downgrade_blocked",
             {
@@ -164,16 +126,12 @@ def apply_llm_mood_update(npc: NPCCard, new_mood: str) -> None:
 def apply_derived_mood(npc: NPCCard, derived_mood: str) -> None:
     """Overwrite ``current_mood`` with the emotionally derived mood, never below the hostility floor."""
     npc.current_mood = derived_mood
-    floor = mood_floor(npc.hostility_level)
-    if floor is not None and _is_stronger_mood(floor, npc.current_mood):
-        npc.current_mood = floor
+    _raise_mood_to_floor(npc)
 
 
-def _is_stronger_mood(candidate: str, current: str) -> bool:
-    """Report whether ``candidate`` outranks ``current`` on the hostility ladder (unknown moods score 0)."""
-    candidate_score = _MOOD_INTENSITY.get(candidate.lower(), 0)
-    current_score = _MOOD_INTENSITY.get(current.lower(), 0)
-    return candidate_score > current_score
+def _mood_intensity(mood: str) -> int:
+    """Rank a mood on the hostility ladder (unknown moods score 0)."""
+    return _MOOD_INTENSITY.get(mood.lower(), 0)
 
 
 def apply_aggressive_turn(
@@ -182,8 +140,6 @@ def apply_aggressive_turn(
     player_action: str,
 ) -> set[UUID]:
     """Bump hostility on each targeted NPC and return the UUIDs now past the retaliation threshold."""
-    if not target_names:
-        return set()
     force_uuids: set[UUID] = set()
     for uuid in resolve_target_uuids(target_names, game_state):
         npc = game_state.npcs.get(uuid)
@@ -195,12 +151,7 @@ def apply_aggressive_turn(
                 npc_id=uuid,
             )
             continue
-        bump_hostility(
-            npc,
-            turn=game_state.turn_count,
-            player_action=player_action,
-            severity=SEVERITY_HIGH,
-        )
+        bump_hostility(npc, turn=game_state.turn_count, player_action=player_action)
         if npc.hostility_level >= RETALIATION_THRESHOLD:
             force_uuids.add(uuid)
     return force_uuids

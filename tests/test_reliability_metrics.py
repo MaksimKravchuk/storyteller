@@ -1,14 +1,16 @@
-"""Tests for cast/_reliability_metrics contextvar counters."""
+"""Tests for llm/reliability_metrics contextvar counters."""
 
 from __future__ import annotations
 
 import allure
 import pytest
 
-from cast import _reliability_metrics as reliability_metrics
 from cast.schemas.turn_outputs import TurnOutputs
-from llm import call_logger as call_logger_mod, turn_event_logger as turn_event_logger_mod
+from llm import call_logger as call_logger_mod
+from llm import reliability_metrics
+from llm import turn_event_logger as turn_event_logger_mod
 from tests._cast_helpers import make_forum_state, make_narrator
+from tests._uuid_helpers import make_uuid
 
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 
@@ -151,6 +153,7 @@ async def test_narration_byte_identical_when_fallback_fires(monkeypatch: pytest.
 
 
 _SESSION_ID = "sess-abc"
+_NPC_ID = make_uuid("npc-1")
 
 
 @allure.feature("Turn event logger")
@@ -172,13 +175,13 @@ def test_record_appends_entries_with_sequence():
     current_session_id.set(_SESSION_ID)
     reset_events()
 
-    record_turn_event("dice_contest", {"outcome": "actor_succeeds"}, npc_id="npc-1")
+    record_turn_event("dice_contest", {"outcome": "actor_succeeds"}, npc_id=_NPC_ID)
     record_turn_event("item_list", {"expanded": ["dagger"]})
 
     snapshot = get_and_clear_events()
     assert len(snapshot) == 2
     assert snapshot[0]["event_type"] == "dice_contest"
-    assert snapshot[0]["npc_id"] == "npc-1"
+    assert snapshot[0]["npc_id"] == str(_NPC_ID)
     assert snapshot[0]["sequence"] == 0
     assert snapshot[1]["event_type"] == "item_list"
     assert snapshot[1]["sequence"] == 1

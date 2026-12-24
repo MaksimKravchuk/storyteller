@@ -18,20 +18,25 @@ scene that contains a guard, the pipeline must:
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
-from cast.npc import common as npc_common, dice as npc_dice, turn as npc_turn_mod
-from cast.director.witness import build_npc_attack_witness, build_object_smash_witness, bump_guard_moods
+from cast.director.witness import build_npc_attack_witness, build_object_smash_witness, publish_witnesses
+from cast.npc import common as npc_common
+from cast.npc import dice as npc_dice
+from cast.npc import turn as npc_turn_mod
+from cast.scene.player_context import PlayerUtterance
+from cast.schemas import turn_outputs as to_mod
+from cast.schemas import world_effect
 from cast.schemas.witness import (
     WITNESS_KIND_NPC_ATTACK,
     WITNESS_KIND_OBJECT_SMASH,
     WITNESS_MOOD_THREATENED,
     WitnessedAggression,
 )
-from cast.schemas import turn_outputs as to_mod, world_effect
 from models.scene import SceneNPC
 from tests._cast_helpers import assert_markers, memory_manager_with_stub_llm, run_turn, stub_world_reactor
 from tests.director_helpers import make_director, make_game_state, make_mock_actor, make_uuid, route_plan, setup_npc
@@ -126,26 +131,25 @@ class TestDirectorWitnessHelpers:
         assert "Aulus" in event.description
 
     @allure.story("Mood bump")
-    @allure.title("bump_guard_moods leaves non-guard occupations at their current mood")
-    def test_bump_guard_moods_skips_non_guard(self):
+    @allure.title("publish_witnesses alarms the guard and leaves non-guard occupations at their current mood")
+    def test_publish_witnesses_skips_non_guard(self):
         gs = make_game_state()
         _seed_guard(gs)
         _seed_tailor(gs)
 
-        bumped = bump_guard_moods(gs, [_GUARD_UUID, _TAILOR_UUID])
+        publish_witnesses(gs, to_mod.TurnOutputs(), [])
 
-        assert bumped == [_GUARD_UUID]
+        assert gs.npcs[_GUARD_UUID].current_mood == WITNESS_MOOD_THREATENED
         assert gs.npcs[_TAILOR_UUID].current_mood == _NEUTRAL
 
     @allure.story("Mood bump")
-    @allure.title("bump_guard_moods does not downgrade an already-hostile guard")
-    def test_bump_guard_moods_does_not_downgrade_hostile(self):
+    @allure.title("publish_witnesses does not downgrade an already-hostile guard")
+    def test_publish_witnesses_does_not_downgrade_hostile(self):
         gs = make_game_state()
         setup_npc(gs, _GUARD_UUID, name="Marcus", occupation="city guard", mood="hostile")
 
-        bumped = bump_guard_moods(gs, [_GUARD_UUID])
+        publish_witnesses(gs, to_mod.TurnOutputs(), [])
 
-        assert bumped == []
         assert gs.npcs[_GUARD_UUID].current_mood == "hostile"
 
     @allure.story("Aggression thresholds")
@@ -175,7 +179,7 @@ async def _interact(
         _seed_tailor(gs)
     director = make_director(game_state=gs)
     _wire_world_reactor(director, gs, **kwargs)
-    stage = director._stage
+    stage: Any = director._stage
     stage.npc_turns.resolve_npc_turns = AsyncMock(return_value=[])
     plan = route_plan("INTERACT", targets=tuple(targets), is_aggressive=is_aggressive)
     await run_turn(stage, plan, player_action)
@@ -187,7 +191,7 @@ async def _interact(
 @pytest.mark.asyncio
 class TestInteractWithObjectsWitnessPublication:
     @allure.story("Witness publication")
-    @allure.title("_interact_with_objects with is_aggressive=True publishes a WitnessedAggression to raw_outputs")
+    @allure.title("_react_world with is_aggressive=True publishes a WitnessedAggression to raw_outputs")
     async def test_aggressive_interact_publishes_witnessed_event(self):
         _, raw_outputs = await _interact()
 
@@ -199,7 +203,7 @@ class TestInteractWithObjectsWitnessPublication:
         assert "splintered" in event.description
 
     @allure.story("Mood bump")
-    @allure.title("_interact_with_objects with is_aggressive=True flips a neutral guard to threatened")
+    @allure.title("_react_world with is_aggressive=True flips a neutral guard to threatened")
     async def test_aggressive_interact_bumps_guard_mood(self):
         gs, _ = await _interact(tailor=True)
 
@@ -211,7 +215,7 @@ class TestInteractWithObjectsWitnessPublication:
         ("scenario", "interaction"),
         [
             pytest.param(
-                "_interact_with_objects with is_aggressive=False does not publish events nor bump moods",
+                "_react_world with is_aggressive=False does not publish events nor bump moods",
                 {
                     "player_action": "jiggle the shutter",
                     "is_aggressive": False,
@@ -222,7 +226,7 @@ class TestInteractWithObjectsWitnessPublication:
                 id="non-aggressive",
             ),
             pytest.param(
-                "_interact_with_objects with an empty delta skips the witness broadcast even when aggressive",
+                "_react_world with an empty delta skips the witness broadcast even when aggressive",
                 {
                     "targets": ("wall",),
                     "player_action": "punch the wall",
@@ -280,7 +284,7 @@ class TestBuildTurnPromptIncidentClause:
             pytest.param(
                 "_build_turn_prompt with no witnessed events produces the vanilla prompt",
                 _GUARD_UUID,
-                None,
+                [],
                 (("Marcus's turn",), ("INCIDENT:",)),
                 id="no-events",
             ),
@@ -292,9 +296,10 @@ class TestBuildTurnPromptIncidentClause:
             _seed_guard(gs)
         else:
             _seed_tailor(gs)
-        player_action = "look around" if events is None else "smash the shutter"
+        player_action = "smash the shutter" if events else "look around"
 
-        prompt = npc_turn_mod._build_turn_prompt(gs.npcs[witness], player_action, gs, events)
+        utterance = PlayerUtterance(appearance="", action_type="", text=player_action)
+        prompt = npc_turn_mod._build_turn_prompt(gs.npcs[witness], utterance, gs, events)
 
         assert_markers(prompt, *markers)
 
@@ -338,7 +343,7 @@ class TestShutterSmashRegression:
         assert gs.npcs[_GUARD_UUID].current_mood == WITNESS_MOOD_THREATENED
         # The guard's Actor was invoked on this same turn for its
         # autonomous NPC turn — the prompt it received contains the
-        # INCIDENT clause published by _interact_with_objects.
+        # INCIDENT clause published by _react_world.
         assert guard_actor.execute.await_count == 1
         prompt = guard_actor.execute.await_args.kwargs.get("input_data")
         if prompt is None:

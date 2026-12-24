@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
-from typing import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 
 import anyio
 from fastapi.responses import StreamingResponse
@@ -48,7 +48,7 @@ class _QueueSink:
 def _sse_frame(event: _Event) -> str:
     """Encode one event as an SSE frame."""
     name, payload = event
-    return "event: {0}\ndata: {1}\n\n".format(name, json.dumps(payload, ensure_ascii=False))
+    return f"event: {name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
 async def _run_to_queue(run_turn: TurnRunner, queue: asyncio.Queue[_Event | None]) -> None:

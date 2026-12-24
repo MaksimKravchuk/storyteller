@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any
+
+from models.game_state import PlayerState
 
 _DEFAULT_APPEARANCE = "unremarkable"
 _DEFAULT_INVENTORY = "nothing of note"
@@ -21,17 +22,14 @@ _VERB_BY_ACTION_TYPE: MappingProxyType[str, str] = MappingProxyType(
         "EXPLORE": "looks around, doing",
         "LOOK": "looks around, doing",
         "MOVE": "moves, doing",
-        "IDLE": "does",
-        "PLAYER_INPUT": "does",
     },
 )
-_DEFAULT_VERB = "does"
 
 # Verbs whose ``text`` is quoted as direct speech.
-_SPEECH_VERBS: frozenset[str] = frozenset(("says", "snarls", "urges", "claims"))
+_SPEECH_VERBS = ("says", "snarls", "urges", "claims")
 
 
-def format_player_appearance(player: Any) -> str:
+def format_player_appearance(player: PlayerState) -> str:
     """Return appearance or a fallback; never ``None`` (scene-log rendering relies on it)."""
     return player.appearance or _DEFAULT_APPEARANCE
 
@@ -41,7 +39,7 @@ def is_default_appearance(appearance: str) -> bool:
     return appearance == _DEFAULT_APPEARANCE
 
 
-def format_player_inventory(player: Any) -> str:
+def format_player_inventory(player: PlayerState) -> str:
     """Return inventory comma-joined or a fallback so the PromptSection always renders."""
     if not player.inventory:
         return _DEFAULT_INVENTORY
@@ -62,13 +60,8 @@ class PlayerUtterance:
 
     def render(self) -> str:
         """Return the literary sentence for this utterance."""
-        verb = _VERB_BY_ACTION_TYPE.get(self.action_type.upper(), _DEFAULT_VERB)
-        body = '"{0}"'.format(self.text) if verb in _SPEECH_VERBS else self.text
+        verb = _VERB_BY_ACTION_TYPE.get(self.action_type.upper(), "does")
+        body = f'"{self.text}"' if verb in _SPEECH_VERBS else self.text
         if self.appearance and self.appearance != _DEFAULT_APPEARANCE:
-            return "The {0} {1}: {2}".format(self.appearance, verb, body)
-        return "Player {0}: {1}".format(verb, body)
-
-
-def render_player_entry(action_type: str, description: str, appearance: str) -> str:
-    """Render a player scene-log entry through :class:`PlayerUtterance`."""
-    return PlayerUtterance(appearance=appearance, action_type=action_type, text=description).render()
+            return f"The {self.appearance} {verb}: {body}"
+        return f"Player {verb}: {body}"

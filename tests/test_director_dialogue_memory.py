@@ -7,9 +7,13 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.npc import emotional_memory as em
 from cast.director.dialogue import DialogueHandler
-from knowledge import charge, memory as _km, query as _kq, salience as salience_presets
+from cast.npc import emotional_memory as em
+from cast.schemas.turn_outputs import DialogueEntry
+from knowledge import charge
+from knowledge import memory as _km
+from knowledge import query as _kq
+from knowledge import salience as salience_presets
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
 from tests._cast_helpers import seat_graph_actors
@@ -35,8 +39,8 @@ def _handler(gs, actors: dict, summary: str = _MEMORY_SUMMARY) -> tuple[Dialogue
     return DialogueHandler(gs, actors, MemoryManager(graph=gs.knowledge_graph, llm_client=memory_llm)), memory_llm
 
 
-def _lunge() -> dict:
-    return {"npc_uuid": _NPC_A, "npc_name": "Marcus", "response": "*lunges*"}
+def _lunge(response: str = "*lunges*") -> DialogueEntry:
+    return DialogueEntry(npc_uuid=_NPC_A, npc_name="Marcus", response=response)
 
 
 def _memories(gs, npc_uuid) -> list:
@@ -207,16 +211,8 @@ class TestDialogueHandlerLongTermMemory:
         """
         gs, _ = seat_graph_actors(_MARCUS, seated=False)
         handler, memory_llm = _handler(gs, {}, _RETALIATION_SUMMARY)
-        retaliation_entries = [
-            {
-                "npc_uuid": _NPC_A,
-                "npc_name": "Marcus",
-                "response": "*lunges at you, sword drawn*",
-                "is_retaliation": "true",
-            },
-        ]
 
-        await handler.summarize_retaliations(retaliation_entries, "shout insults at the legionary")
+        await handler.summarize_retaliations([_lunge("*lunges at you, sword drawn*")], "shout insults at the legionary")
 
         memories = _memories(gs, _NPC_A)
         assert len(memories) == 1
@@ -284,7 +280,7 @@ class TestDialogueHandlerLongTermMemory:
         handler = DialogueHandler(make_game_state(), {}, memory_manager)
 
         await handler.summarize_retaliations([], "shout")
-        await handler.summarize_retaliations([{"npc_name": "Ghost", "response": "..."}], "shout")
+        await handler.summarize_retaliations([DialogueEntry(npc_name="Ghost", response="...")], "shout")
 
         memory_manager.summarize_interactions_batch.assert_awaited()
         # Both calls must feed an empty pair list — there are no retaliators with a uuid.
@@ -311,8 +307,8 @@ class TestDialogueHandlerEntryProduction:
         entries, _ = await handler.handle_dialogue("greetings", ["Marcus"])
 
         assert len(entries) == 1
-        assert entries[0]["npc_name"] == "Marcus"
-        assert entries[0]["npc_uuid"] == _NPC_A
+        assert entries[0].npc_name == "Marcus"
+        assert entries[0].npc_uuid == _NPC_A
 
 
 @allure.epic("Memory & Persistence")
@@ -387,36 +383,32 @@ class TestDirectorRegistersNpcGraphNode:
         gs = make_game_state()
         director = make_director(game_state=gs)
         npc = NPCCard(name="Blacksmith", occupation="smith")
-        npc.uuid = "smith-1"
+        npc.uuid = make_uuid("smith-1")
 
         director._register_new_npc(npc)
 
-        assert "smith-1" in gs.knowledge_graph.digraph.nodes
+        assert npc.uuid in gs.knowledge_graph.digraph.nodes
         # Actor is registered and can be looked up.
-        assert "smith-1" in director._actors
+        assert npc.uuid in director._actors
 
 
 @allure.epic("NPC short-term memory")
 @allure.feature("Scene-log producer wiring")
 class TestHandleDialogueSceneLogWiring:
-    """G3 — handle_dialogue must invoke the scene-log recorder.
-
-    ``_record_dialogue_in_scene_log`` is unit-tested in isolation, but
-    no test proved ``handle_dialogue`` actually calls it. Without this,
-    a refactor dropping the call leaves the helper test green while NPC
-    dialogue silently stops reaching scene-end consolidation.
-    """
+    """handle_dialogue must record NPC replies, or dialogue silently stops reaching scene-end consolidation."""
 
     @allure.story("Scene-log wiring")
-    @allure.title("handle_dialogue appends the NPC's reply to scene_action_log, attributed to that NPC")
+    @allure.title("handle_dialogue appends one TALK entry per reply to scene_action_log, attributed to its NPC")
     @pytest.mark.asyncio
     async def test_handle_dialogue_records_reply_in_scene_log(self):
-        gs, _ = seat_graph_actors(_MARCUS)
-        handler, _ = _handler(gs, {_NPC_A: make_mock_actor("Well met, traveller.")})
+        gs, _ = seat_graph_actors(_MARCUS, _CASSIA)
+        actors = {_NPC_A: make_mock_actor("Well met, traveller."), _NPC_B: make_mock_actor("Move along.")}
+        handler, _ = _handler(gs, actors)
 
-        await handler.handle_dialogue("greetings", ["Marcus"])
+        await handler.handle_dialogue("greetings", ["Marcus", "Cassia"])
 
-        npc_entries = [entry for entry in gs.scene_action_log if entry.actor_uuid == _NPC_A]
-        assert len(npc_entries) == 1
-        assert npc_entries[0].action_type == "TALK"
-        assert npc_entries[0].description == "Well met, traveller."
+        assert len(gs.scene_action_log) == 2
+        assert {(entry.actor_uuid, entry.action_type, entry.description) for entry in gs.scene_action_log} == {
+            (_NPC_A, "TALK", "Well met, traveller."),
+            (_NPC_B, "TALK", "Move along."),
+        }

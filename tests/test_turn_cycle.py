@@ -8,16 +8,22 @@ performer ran, in what order, and whether the parallel steps overlapped.
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import allure
 import pytest
 
 from cast.director import decide as decide_mod
+from cast.director.stage import Turn
 from cast.scene import log as scene_log
 from cast.schemas import action_plan, chronicler_response, responses, world_effect
-from models import goal as goal_mod, location as location_mod, npc_card as npc_card_mod, scene as scene_mod
-from safety import moderator as moderator_mod, result as result_mod
+from models import goal as goal_mod
+from models import location as location_mod
+from models import npc_card as npc_card_mod
+from models import scene as scene_mod
+from safety import moderator as moderator_mod
+from safety import result as result_mod
 from tests import _cast_helpers, _factories, director_helpers
 
 pytestmark = [allure.epic("AI Agent Orchestration"), allure.feature("Theater turn cycle"), pytest.mark.asyncio]
@@ -70,7 +76,7 @@ class _Step:
         self.rendezvous = rendezvous
         self.calls: list[tuple] = []
 
-    async def __call__(self, *args, **kwargs) -> object:
+    async def __call__(self, *args, **kwargs) -> Any:
         self.order.append(self.name)
         self.calls.append(args)
         if self.rendezvous is not None:
@@ -98,17 +104,25 @@ def _director_with_classifier(route_response, *, origin_era: str = "21st century
     return director, gs, classifier
 
 
+async def _decide(*args: Any, **kwargs: Any) -> Turn:
+    """Run Decide for a turn that needs no clarification."""
+    turn = await decide_mod.decide(*args, **kwargs)
+    assert isinstance(turn, Turn)
+    return turn
+
+
 @allure.story("Phase 1 · Decide")
 class TestDecide:
     @allure.title("Moderation, routing and the anachronism classifier run concurrently in one round trip")
     async def test_decide_runs_three_calls_concurrently(self):
         director, _, classifier = _director_with_classifier(None)
         rendezvous = _Rendezvous(expected=3)
-        director._router.route_action = _Step("router", route_plan("EXPLORE"), rendezvous=rendezvous)
+        router: Any = director._router
+        router.route_action = _Step("router", route_plan("EXPLORE"), rendezvous=rendezvous)
         classifier.act = _Step("classifier", _STRANGE, rendezvous=rendezvous)
         moderate = _Step("moderation", rendezvous=rendezvous)
 
-        turn = await decide_mod.decide(director._stage, "I take a selfie", moderate=moderate)
+        turn = await _decide(director._stage, "I take a selfie", moderate=moderate)
 
         assert turn.plan.action_type == "EXPLORE"
         assert turn.anachronism is _STRANGE
@@ -118,7 +132,7 @@ class TestDecide:
     async def test_classifier_skipped_without_origin_era(self):
         director, _, classifier = _director_with_classifier("EXPLORE", origin_era="  ")
 
-        turn = await decide_mod.decide(director._stage, "look around")
+        turn = await _decide(director._stage, "look around")
 
         classifier.act.assert_not_awaited()
         assert turn.anachronism is None
@@ -128,7 +142,7 @@ class TestDecide:
         director, _, classifier = _director_with_classifier("EXPLORE")
         classifier.act = AsyncMock(side_effect=RuntimeError("boom"))
 
-        turn = await decide_mod.decide(director._stage, "look around")
+        turn = await _decide(director._stage, "look around")
 
         assert turn.anachronism is None
 
@@ -144,7 +158,7 @@ class TestDecide:
 
         assert gs.model_dump(mode="json", exclude={"knowledge_graph"}) == before
         assert gs.pending_clarification is None
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.narrator.execute.assert_not_awaited()
 
     @allure.title("A forced WAIT still moderates the input but never calls the router")
@@ -152,10 +166,11 @@ class TestDecide:
         director, _, classifier = _director_with_classifier("TALK")
         moderate = AsyncMock()
 
-        turn = await decide_mod.decide(director._stage, "wait", moderate=moderate)
+        turn = await _decide(director._stage, "wait", moderate=moderate)
 
         moderate.assert_awaited_once_with("wait")
-        director._router.route_action.assert_not_awaited()
+        router: Any = director._router
+        router.route_action.assert_not_awaited()
         classifier.act.assert_not_awaited()
         assert turn.plan.action_type == "WAIT"
 
@@ -164,10 +179,11 @@ class TestDecide:
         director, _, classifier = _director_with_classifier("TALK")
         moderate = AsyncMock()
 
-        turn = await decide_mod.decide(director._stage, "Look around.", is_opening=True, moderate=moderate)
+        turn = await _decide(director._stage, "Look around.", is_opening=True, moderate=moderate)
 
         moderate.assert_not_awaited()
-        director._router.route_action.assert_not_awaited()
+        router: Any = director._router
+        router.route_action.assert_not_awaited()
         classifier.act.assert_not_awaited()
         assert turn.is_scene_entry
 
@@ -190,7 +206,7 @@ class TestDecide:
 
         await director.execute("I show the guard my phone")
 
-        awaited = director._dialogue.handle_dialogue.await_args
+        awaited = director._dialogue.handle_dialogue.await_args_list[-1]
         assert awaited.kwargs["anachronism_assessment"] is _STRANGE
 
     @allure.title("{scenario}")
@@ -230,7 +246,7 @@ def _resident_state() -> tuple:
 
 
 def _scene_entry_stage(gs, scene):
-    stage = _cast_helpers.build_stage(gs, memory_manager=AsyncMock(), world_reactor=make_mock_agent())
+    stage: Any = _cast_helpers.build_stage(gs, memory_manager=AsyncMock(), world_reactor=make_mock_agent())
     stage.cast.scene_builder.execute = AsyncMock(return_value=scene)
     stage.cast.npc_generator.execute = AsyncMock(return_value=[npc_card_mod.NPCCard(name="Tito", occupation="porter")])
     stage.npc_turns.resolve_npc_turns = AsyncMock(return_value=[])
@@ -275,7 +291,7 @@ class TestSceneEntry:
 def _in_scene_stage():
     gs = director_helpers.make_game_state()
     director_helpers.setup_npc(gs, _GUARD, name="Marcus", occupation="guard")
-    stage = _cast_helpers.build_stage(
+    stage: Any = _cast_helpers.build_stage(
         gs,
         memory_manager=MagicMock(),
         item_generator=make_mock_agent("A bronze statue."),
@@ -357,6 +373,7 @@ class TestInSceneTurn:
 
         await _cast_helpers.run_turn(stage, route_plan("WAIT"), "wait", time_of_day_before="afternoon")
 
+        assert gs.current_scene is not None
         assert _BARTENDER in {snpc.uuid for snpc in gs.current_scene.npcs_present}
         awaited = stage.cast.narrator.execute.await_args
         assert awaited.kwargs["input_data"].new_npcs == ["bartender"]
@@ -370,12 +387,14 @@ class TestInSceneTurn:
 
         await _cast_helpers.run_turn(stage, route_plan("WAIT"), "wait", time_of_day_before="evening")
 
+        assert gs.current_scene is not None
         assert _BARTENDER not in {snpc.uuid for snpc in gs.current_scene.npcs_present}
 
     @allure.title("An active KILL life goal whose target is in the scene promotes before Mode B NPC turns")
     async def test_in_scene_promotes_life_goal_before_npc_turns(self):
         stage, gs = _in_scene_stage()
         director_helpers.setup_npc(gs, _BARTENDER, name="Marco", occupation="bartender")
+        assert gs.current_scene is not None
         gs.current_scene.npcs_present.append(SceneNPC(role="bartender", uuid=_BARTENDER))
         guard = gs.npcs[_GUARD]
         guard.life_goal = goal_mod.Goal(
@@ -415,7 +434,7 @@ class TestReflect:
             rendezvous=rendezvous,
         )
         monkeypatch.setattr("knowledge.scene_consolidation.consolidate_scene", consolidate)
-        stage = _cast_helpers.build_stage(
+        stage: Any = _cast_helpers.build_stage(
             gs,
             memory_manager=AsyncMock(),
             world_chronicler=make_mock_agent(),
@@ -437,7 +456,7 @@ class TestReflect:
     @allure.title("A failing Chronicler after narration never loses the turn")
     async def test_chronicler_failure_is_best_effort(self):
         gs = _factories.make_game_state()
-        stage = _cast_helpers.build_stage(gs, world_chronicler=make_mock_agent())
+        stage: Any = _cast_helpers.build_stage(gs, world_chronicler=make_mock_agent())
         stage.cast.world_chronicler.execute = AsyncMock(side_effect=RuntimeError("LLM down"))
 
         assert await _cast_helpers.run_turn(stage, route_plan("MOVE"), "I walk.") == "Narrated."

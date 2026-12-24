@@ -15,8 +15,8 @@ import pytest
 from sqlalchemy.dialects import postgresql
 
 from db.repo_admin import fetch_session_models
-from db.repo_ai_logs import AILogStore, _usage_by_model_stmt
-from db.repo_saver import StateSaver
+from db.repo_ai_logs import AILogStore
+from db.repo_saver import save_state
 from db.repo_settings import AdminSettingsStore
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
@@ -35,10 +35,8 @@ _INVALID_PAYLOADS = (
 def _session_with_rows(rows: list[dict]) -> AsyncMock:
     """Build an AsyncSession mock whose ``execute()`` returns the given result mappings."""
     session = AsyncMock()
-    mapping_result = MagicMock()
-    mapping_result.all.return_value = rows
     query_result = MagicMock()
-    query_result.mappings.return_value = mapping_result
+    query_result.mappings.return_value = rows
     session.execute.return_value = query_result
     return session
 
@@ -66,7 +64,7 @@ class TestFetchSessionModels:
 @allure.feature("State saver")
 @allure.story("Replace game")
 @pytest.mark.asyncio
-class TestStateSaverUuid:
+class TestSaveStateUuid:
     """Guards the ``snapshot_from_engine`` / ``restore_engine`` id mismatch.
 
     It surfaced when a player started a second game on the same web session:
@@ -77,7 +75,7 @@ class TestStateSaverUuid:
     "Game not found".
     """
 
-    @allure.title("save() aligns game_state.uuid with the id the DB kept on ON CONFLICT (session_id)")
+    @allure.title("save_state aligns game_state.uuid with the id the DB kept on ON CONFLICT (session_id)")
     async def test_save_aligns_uuid_with_db_returned_id(self) -> None:
         existing_id = "00000000-0000-0000-0000-000000000001"
         session = AsyncMock()
@@ -89,8 +87,7 @@ class TestStateSaverUuid:
         game_state = GameState(setting=setting, knowledge_graph=KnowledgeGraph())
         assert game_state.uuid != existing_id  # new engine uuid, never seen by DB
 
-        saver = StateSaver(session)
-        await saver.save("session-xyz", game_state, game_state.knowledge_graph, [])
+        await save_state(session, "session-xyz", game_state, game_state.knowledge_graph, [])
 
         assert game_state.uuid == existing_id
 
@@ -157,20 +154,13 @@ class TestAdminSettingsStore:
 class TestUsageByModel:
     """Budget guard reads one aggregate row per model, not the per-session/day breakdown."""
 
-    @allure.title("usage_by_model statement groups by model only and sums tokens in SQL")
-    def test_usage_by_model_stmt_groups_by_model_only(self) -> None:
-        sql = str(_usage_by_model_stmt().compile(dialect=postgresql.dialect())).lower()
-
-        group_by = sql.split("group by", 1)[1]
-        assert group_by.strip() == "ai_call_logs.model"
-        assert "sum(ai_call_logs.prompt_tokens)" in sql
-
-    @allure.title("usage_by_model returns plain dict rows")
+    @allure.title("usage_by_model groups by model only, sums tokens in SQL, and returns plain dict rows")
     @pytest.mark.asyncio
-    async def test_usage_by_model_returns_dicts(self) -> None:
-        session = MagicMock()
-        result = MagicMock()
-        result.mappings.return_value = [{"model": "gpt-x", "prompt_tokens": 3}]
-        session.execute = AsyncMock(return_value=result)
+    async def test_usage_by_model(self) -> None:
+        session = _session_with_rows([{"model": "gpt-x", "prompt_tokens": 3}])
 
         assert await AILogStore(session).usage_by_model() == [{"model": "gpt-x", "prompt_tokens": 3}]
+
+        sql = str(session.execute.await_args.args[0].compile(dialect=postgresql.dialect())).lower()
+        assert sql.split("group by", 1)[1].strip() == "ai_call_logs.model"
+        assert "sum(ai_call_logs.prompt_tokens)" in sql

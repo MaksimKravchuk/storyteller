@@ -10,7 +10,9 @@ from pydantic import ValidationError
 
 from cast.performers.narrator import _build_narrator_context_kwargs, dedup_dialogue, dedup_npc_turns
 from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
-from models import game_state as gs_mod, scene as scene_mod, world_state
+from models import game_state as gs_mod
+from models import scene as scene_mod
+from models import world_state
 from prompts import narrator_prompts
 from tests import _cast_helpers, _factories
 from tests._uuid_helpers import make_uuid
@@ -95,14 +97,14 @@ _BODY_CASES = (
     ),
     *(
         pytest.param(
-            "Narrator describes a voluntary wait (outputs {0}) as the player observing the surroundings".format(fields),
-            TurnOutputs(**fields),
+            f"Narrator describes a voluntary wait (reason {reason}) as the player observing the surroundings",
+            TurnOutputs(wait=True, wait_reason=reason),
             None,
             (("waits and observes",), ()),
             marks=allure.story("Wait action"),
-            id="wait-voluntary-{0}".format(len(fields)),
+            id=f"wait-voluntary-{reason}",
         )
-        for fields in ({"wait": True}, {"wait": True, "wait_reason": "voluntary"})
+        for reason in (None, "voluntary")
     ),
     pytest.param(
         "Narrator surfaces the wait reason when the player is incapacitated and cannot act",
@@ -205,7 +207,7 @@ _BODY_CASES = (
         "Dialogue from an introduced NPC renders the proper name plus the aka aliases",
         _halt(),
         (True, True),
-        (("{0} says: Halt!".format(_AKA),), ()),
+        ((f"{_AKA} says: Halt!",), ()),
         marks=allure.story("Name gating"),
         id="gate-dialogue-known",
     ),
@@ -213,7 +215,7 @@ _BODY_CASES = (
         "NPC-turn 'Meanwhile' line for an introduced NPC renders the proper name plus aka aliases",
         _marcus_turn(),
         (True, True),
-        (("Meanwhile, {0}: watches the player closely".format(_AKA),), ()),
+        ((f"Meanwhile, {_AKA}: watches the player closely",), ()),
         marks=allure.story("Name gating"),
         id="gate-turn-known",
     ),
@@ -405,11 +407,11 @@ class TestNarratorPromptBody:
         [
             *(
                 pytest.param(
-                    "Narrator system prompt omits world_mood on non-scene turns when it is {0!r}".format(mood),
+                    f"Narrator system prompt omits world_mood on non-scene turns when it is {mood!r}",
                     mood,
                     False,
                     ((), ("Current world mood",)),
-                    id="omitted-{0}".format(mood),
+                    id=f"omitted-{mood}",
                 )
                 for mood in (None, "tense and restless")
             ),
@@ -432,6 +434,23 @@ class TestNarratorPromptBody:
         _, send_kwargs = await _narrate(TurnOutputs(scene=scene), gs)
 
         assert_markers(send_kwargs["system_prompt"], *expected)
+
+    @allure.story("World mood")
+    @allure.title("The mood of a scene entry does not leak into the continuation turns that follow it")
+    async def test_world_mood_does_not_outlive_the_scene_entry(self):
+        gs = make_game_state()
+        gs.world_state = world_state.WorldState(world_mood="tense and restless")
+        narrator = make_narrator()
+        scene = scene_mod.Scene(location_id=make_uuid(_FORUM), description="The Forum.")
+        context = {_PLAYER_ACTION: "look", "game_state": gs}
+
+        await narrator.act(TurnOutputs(scene=scene), context)
+        await narrator.act(TurnOutputs(), context)
+
+        send_message: Any = narrator.llm_client.send_message
+        entry, continuation = (call.kwargs["system_prompt"] for call in send_message.await_args_list)
+        assert "Current world mood: tense and restless" in entry
+        assert "Current world mood" not in continuation
 
     @allure.story("Scene history")
     @allure.title("{scenario}")
@@ -497,7 +516,7 @@ class TestNarratorSystemPrompt:
     )
     def test_system_prompt(self, scenario, player_vars, expected):
         appearance, inventory = player_vars
-        rendered = narrator_prompts.NARRATOR_SYSTEM.render(
+        rendered = narrator_prompts.get_narrator_prompts("English").system.render(
             setting_name="Test",
             time_period="Now",
             time_of_day="morning",
@@ -719,7 +738,7 @@ class TestDedupHelpers:
         """Guard against EN/RU drift: the Russian role section must carry the
         same faithful-compression constraints as the English one.
         """
-        rendered = narrator_prompts.NARRATOR_SYSTEM_RU.render(
+        rendered = narrator_prompts.get_narrator_prompts("Russian").system.render(
             setting_name="Тест",
             time_period="сейчас",
             time_of_day="утро",

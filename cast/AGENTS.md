@@ -40,14 +40,14 @@ this list (`schemas → scene → npc → performers → director`).
   goal drafts), `combat.py` (contest outcome + combat memory), and
   `social_events.py` (social consequences + memory).
 - `performers/` (layer 3) — `base.py` (`BasePerformer`: `set_context`,
-  `_send`, `_send_json` (strict schema first, prompt fallback), `_send_tool`,
-  plus the JSON retry helpers), `actor.py`, `actor_config.py`,
+  `_send`, `_send_json` (strict schema first, prompt fallback), `_send_tool`),
+  `actor.py`, `actor_config.py`,
   `actor_memory.py`, `narrator.py` (also per-NPC dialogue dedup),
   `scene_builder.py`, `npc_generator.py` (also goal emission),
   `data_miner.py`, `world_chronicler.py`, `item_generator.py` (`batch` and
   `examine` only), `world_reactor.py` (`WorldReactor`: physical outcome of an
   INTERACT on a scene object), `anachronism.py` (Director-side assess); locale
-  table `narrator_labels.py` (also WAIT and alias raw-material lines).
+  table `narrator_labels.py` (also name-gated NPC labels).
 - `director/` (layer 4) — `director.py` (`Director`, `perform_turn`) runs the
   turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect`:
   `stage.py` (`Stage` deps bundle, `Performers`, `Turn`), `decide.py`
@@ -56,16 +56,16 @@ this list (`schemas → scene → npc → performers → director`).
   scene, retire the outgoing one, materialise only new NPCs; no Actor, NPC
   turn or World Reactor), `in_scene.py` (World Reactor, examination, addressed
   Actors, bystander NPC turns, ticker; never Scene Builder or NPC Generator),
-  `wait_context.py`, `reflect.py` (after narration: outgoing-scene
+  `reflect.py` (after narration: outgoing-scene
   consolidation + World Chronicler, concurrently, best-effort),
   `world_effects.py` (`apply_world_effects`), plus `routing.py` (also the
-  verb tool definitions), `dialogue.py`, `dialogue_helpers.py`, `events.py`,
-  `context.py`, `retaliation.py`. `witness.py` owns witnessed-aggression
+  verb tool definitions), `dialogue.py`, `events.py` (scheduling drafts,
+  remote events as memories), `context.py` (Director prompt vars + turn logs),
+  `retaliation.py`. `witness.py` owns witnessed-aggression
   records (`publish_witnesses`), the anachronism encounter memory
   (`record_anachronism_encounter`) and every LOCAL memory about the player
   (`write_player_memory`: co-witness overhearing, object-interaction
   witnesses).
-- `_reliability_metrics.py` — `record_fallback`, shared by all layers.
 
 # Local Rules
 
@@ -81,17 +81,18 @@ this list (`schemas → scene → npc → performers → director`).
 
 - New performer: subclass `BasePerformer`, pick the locale bundle in
   `__init__` (`get_narrator_prompts(language)` in `performers/narrator.py`), feed vars via
-  `set_context(...)`, implement async `act()`.
+  `set_context(...)`, implement async `act()`. Vars persist between turns: drop
+  optional ones with `clear_context(...)` first, as `performers/narrator.py` does.
 - Structured output: `_send_json(prompt, response_model=SceneResponse)` as in
   `performers/scene_builder.py`; the strict path degrades on `NotImplementedError`.
 - Player-visible NPC names go through `NPCCard.label_for_player`, as in
   `npc/ticker.py`'s `_departure_line` (ADR-0007 departure-names).
 - Cold fallbacks call `record_fallback(agent, reason)` from
-  `_reliability_metrics.py` (see `performers/narrator.py`, `performers/data_miner.py`).
+  `llm/reliability_metrics.py` (see `performers/narrator.py`).
 - Locale-dependent phrases live in `make_locale_lookup` tables
   (`performers/narrator_labels.py`, `scene/player_gesture_phrases.py`), never inline strings.
-- Keep a feature in one cohesive module up to the 15-member budget; split
-  only past it, into underscore-private helper modules.
+- Keep a feature in one cohesive module; never split one flow across files to
+  meet a size limit (ADR-0027).
 - Graph memory writes and per-NPC state mutations are synchronous: apply them
   in a plain `for` loop, never via `async`/`asyncio.gather`.
 

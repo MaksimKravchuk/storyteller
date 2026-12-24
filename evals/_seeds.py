@@ -29,7 +29,7 @@ def in_scene(
         npc.location_id = location.uuid
         location.add_npc(npc.uuid)
         scene.npcs_present.append(SceneNPC(role=npc.occupation, uuid=npc.uuid))
-        graph.register_actor_node(npc.uuid, label="{0} ({1})".format(npc.name, npc.occupation))
+        graph.register_actor_node(npc.uuid, label=f"{npc.name} ({npc.occupation})")
     return GameState(
         setting=setting,
         knowledge_graph=graph,

@@ -18,9 +18,7 @@ from cast.schemas.responses import SearchTermsResponse, SettingResponse
 from config import Config
 from engine.factory import create_engine
 from engine.game_engine import GameEngine
-from knowledge import graph as graph_mod, node as node_mod
-from research.search import BaseSearchClient, SearchResult
-from research.search import TavilySearchClient
+from research.search import BaseSearchClient, SearchResult, TavilySearchClient
 
 pytestmark = [
     allure.epic("World Setup"),
@@ -40,10 +38,6 @@ class _FakeSearchClient(BaseSearchClient):
     async def search(self, query: str, *, max_results: int = 5) -> list[SearchResult]:
         self.queries.append(query)
         return self._results
-
-
-def _hits(count: int) -> list[SearchResult]:
-    return [SearchResult(title=f"T{idx}", url=f"u{idx}", snippet=f"snippet-{idx}") for idx in range(count)]
 
 
 @allure.story("Producer→consumer: raw_research")
@@ -79,31 +73,6 @@ async def test_raw_research_is_isolated_with_guard() -> None:
     assert hostile in research_prompt
 
 
-@allure.story("Producer→consumer: fact node")
-@allure.title("ensure_fact concatenates the top-3 snippets into a WORLD/FACT node for a multi-result backend")
-@pytest.mark.asyncio
-async def test_ensure_fact_concats_top3_for_multi_result_backend() -> None:
-    fake = _FakeSearchClient(_hits(4))
-    miner = DataMiner(llm_client=MagicMock(), search_client=fake)
-    graph = graph_mod.KnowledgeGraph()
-    node = await miner.ensure_fact("Rome", kind="city", graph=graph)
-    assert node is not None
-    assert node.text == "snippet-0\n\nsnippet-1\n\nsnippet-2"
-    assert node.scope == node_mod.KnowledgeScope.WORLD
-    assert node.source == node_mod.KnowledgeSource.FACT
-    assert "historical_fact" in node.tags and "city" in node.tags
-
-
-@allure.story("Producer→consumer: fact node")
-@allure.title("ensure_fact returns None and writes nothing when the backend yields no results")
-@pytest.mark.asyncio
-async def test_ensure_fact_returns_none_on_zero_results() -> None:
-    miner = DataMiner(llm_client=MagicMock(), search_client=_FakeSearchClient([]))
-    graph = graph_mod.KnowledgeGraph()
-    assert await miner.ensure_fact("Nowhere", graph=graph) is None
-    assert graph.all_nodes() == []
-
-
 @allure.story("Provider threading")
 @allure.title("create_engine threads the configured provider all the way to the engine's search client")
 def test_create_engine_selects_configured_provider() -> None:
@@ -130,18 +99,3 @@ async def test_start_game_passes_search_client_to_data_miner(simple_setting) -> 
     ):
         await engine.start_game("Renaissance Florence")
     assert data_miner_cls.call_args.kwargs["search_client"] is sentinel
-
-
-@allure.story("Provider threading")
-@allure.title("restore_session hands wire_director a DataMiner bound to the engine's configured search client")
-@pytest.mark.asyncio
-async def test_restore_session_passes_search_client_to_data_miner(game_state) -> None:
-    sentinel = _FakeSearchClient([])
-    engine = GameEngine(search_client=sentinel)
-    with (
-        patch("engine.game_engine.create_llm_clients", return_value=MagicMock()),
-        patch("engine.game_engine.wire_director", return_value=MagicMock()) as wire_mock,
-        patch("engine.game_engine.restore_actors"),
-    ):
-        await engine.restore_session(game_state, game_state.knowledge_graph, [])
-    assert wire_mock.call_args.args[4]._search is sentinel

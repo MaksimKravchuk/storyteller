@@ -9,7 +9,11 @@ import allure
 from cast.npc.ticker import NPCTicker
 from cast.scene.schedule import _ALWAYS_PRESENT, _DAY_SHIFT_SCHEDULE, _TAVERN_SCHEDULE, get_schedule_for
 from cast.schemas.turn_outputs import TurnOutputs
-from models import game_state as _gs, goal as _goal, npc_card as _npc, scene as _scene, setting as _setting
+from models import game_state as _gs
+from models import goal as _goal
+from models import npc_card as _npc
+from models import scene as _scene
+from models import setting as _setting
 from tests._factories import make_game_state, make_npc
 from tests._uuid_helpers import make_uuid
 

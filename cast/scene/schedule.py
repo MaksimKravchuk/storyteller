@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-import types
 from collections.abc import Mapping
 from dataclasses import dataclass
-
-_MORNING = "morning"
-_AFTERNOON = "afternoon"
-_EVENING = "evening"
-_NIGHT = "night"
+from types import MappingProxyType
 
 
 @dataclass(frozen=True)
@@ -23,16 +18,15 @@ class NPCScheduleSlot:
 # Keys match ``game_state.game_time``.
 DailySchedule = Mapping[str, NPCScheduleSlot]
 
-_PRESENT = NPCScheduleSlot(present=True)
-_TIMES_OF_DAY = (_MORNING, _AFTERNOON, _EVENING, _NIGHT)
-
 
 def _schedule(**absent: str) -> DailySchedule:
     """Build a read-only schedule: present all day except the ``time_of_day=activity`` slots given."""
-    slots = {time: _PRESENT for time in _TIMES_OF_DAY}
-    for time, activity in absent.items():
-        slots[time] = NPCScheduleSlot(present=False, activity=activity)
-    return types.MappingProxyType(slots)
+    return MappingProxyType(
+        {
+            time: NPCScheduleSlot(present=time not in absent, activity=absent.get(time, ""))
+            for time in ("morning", "afternoon", "evening", "night")
+        }
+    )
 
 
 _MARKET_CLOSED = "packs up the stall and walks home for supper"
@@ -51,7 +45,7 @@ _BAKERY_SCHEDULE = _schedule(
     night=_BAKER_NIGHT,
 )
 
-_DEFAULT_SCHEDULES: types.MappingProxyType[str, DailySchedule] = types.MappingProxyType(
+_DEFAULT_SCHEDULES: MappingProxyType[str, DailySchedule] = MappingProxyType(
     {
         "bartender": _TAVERN_SCHEDULE,
         "barmaid": _TAVERN_SCHEDULE,

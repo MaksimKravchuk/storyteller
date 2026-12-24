@@ -9,7 +9,9 @@ import pytest
 from evals import _seeds
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from evals.runner import Turn, render_turn, run_turns
-from models import location as location_mod, npc_card as npc_mod, setting as setting_mod
+from models import location as location_mod
+from models import npc_card as npc_mod
+from models import setting as setting_mod
 from models.game_state import GameState, PlayerState
 from models.scene import PointOfInterest, Scene
 
@@ -142,12 +144,12 @@ def single_eira(state: GameState) -> bool:
 
 def _assert_departed(intro_turn: Turn, state: GameState) -> None:
     assert intro_turn.answered_by(EIRA_UUID), render_turn(intro_turn)
-    assert player_left_landing(state), "Player did not leave landing (loc={0})".format(state.player.location_id)
+    assert player_left_landing(state), f"Player did not leave landing (loc={state.player.location_id})"
     assert state.knowledge_graph.personal_memories_for(EIRA_UUID), "No graph memory written for Eira"
 
 
 def _assert_returned(recall_turn: Turn, state: GameState) -> None:
-    assert player_at_landing(state), "Player did not return to landing (loc={0})".format(state.player.location_id)
+    assert player_at_landing(state), f"Player did not return to landing (loc={state.player.location_id})"
     assert eira_in_scene(state), "Original Eira missing from returned landing scene"
     assert single_eira(state), "Duplicate or missing Eira in state.npcs"
     assert recall_turn.answered_by(EIRA_UUID), render_turn(recall_turn)

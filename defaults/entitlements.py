@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Mapping, cast
+from typing import Literal
 
 from config import Config
 
@@ -30,27 +30,15 @@ class PlanQuotaSettings:
 
 def normalize_user_plan(plan: object) -> UserPlan:
     """Return a supported plan value, defaulting safely for missing or invalid rows."""
-    if plan in ALLOWED_USER_PLANS:
-        return cast("UserPlan", plan)
-    return DEFAULT_USER_PLAN
+    return plan if plan in ALLOWED_USER_PLANS else DEFAULT_USER_PLAN
 
 
 def quota_settings_for_plan(cfg: Config, plan: object) -> PlanQuotaSettings:
-    """Return centralized quota settings for a user plan."""
-    return _quota_settings_by_plan(cfg)[normalize_user_plan(plan)]
-
-
-def _quota_settings_by_plan(cfg: Config) -> Mapping[UserPlan, PlanQuotaSettings]:
-    """Build the dynamic quota table from runtime config values."""
-    return {
-        USER_PLAN_FRIEND_BETA: PlanQuotaSettings(
-            daily_turn_quota=cfg.beta_daily_turn_quota,
-            weekly_turn_quota=cfg.beta_weekly_turn_quota,
-            max_active_games=cfg.beta_max_active_games,
-        ),
-        USER_PLAN_ADMIN: PlanQuotaSettings(
-            daily_turn_quota=None,
-            weekly_turn_quota=None,
-            max_active_games=None,
-        ),
-    }
+    """Return the quota settings of a user plan; admins are uncapped."""
+    if normalize_user_plan(plan) == USER_PLAN_ADMIN:
+        return PlanQuotaSettings(daily_turn_quota=None, weekly_turn_quota=None, max_active_games=None)
+    return PlanQuotaSettings(
+        daily_turn_quota=cfg.beta_daily_turn_quota,
+        weekly_turn_quota=cfg.beta_weekly_turn_quota,
+        max_active_games=cfg.beta_max_active_games,
+    )

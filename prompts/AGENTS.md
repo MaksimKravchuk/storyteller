@@ -29,14 +29,14 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
   `director`, `item_generator`, `narrator`, `npc_generator`,
   `scene_builder`, `world_reactor`). No prompt prose lives in `.py` files.
 - `loader.py` — `load_prompts(agent, lang)` parses one `.md` file into a
-  `PromptFile` with `template(*blocks)`, `text(block)` and `texts(block)`.
+  `PromptFile` with `template(*blocks)`, `text(block)` and `texts(block)`;
+  `make_bundle_lookup(agent, build)` builds one bundle per locale.
 - One facade module per agent (`actor_prompts.py`, `anachronism_classifier.py`,
   `chronicler_prompts.py`, `data_miner_prompts.py`, `director_prompts.py`,
   `item_generator_prompts.py`, `narrator_prompts.py`,
   `npc_generator_prompts.py`, `scene_builder_prompts.py`,
-  `world_reactor_prompts.py`) that loads both
-  locales and exports the `*` / `*_RU` constants and the `get_*_prompts`
-  bundle lookup.
+  `world_reactor_prompts.py`): a frozen bundle dataclass and its
+  `get_*_prompts(language)` lookup.
 
 # Local Rules
 
@@ -63,15 +63,13 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
   `## task [player_action, raw_material, scene_type]` in `en/narrator.md`.
 - Actor templates are composed from blocks: `template("shared",
   "system_dialogue")` in `actor_prompts.py`.
-- The facade exposes a frozen bundle dataclass via `make_locale_lookup`
-  (`get_narrator_prompts` in `narrator_prompts.py`). New locales add a
-  `<lang>/` directory and plug in there.
+- New locales add a `<lang>/` directory and plug in at `make_bundle_lookup`.
 - The Russian file keeps identical block and section names, order and
   `required_vars`; only the text changes (`ru/narrator.md`).
 - Optional context is its own section whose `required_vars` gate it, e.g.
-  `wait_context` and `turn_intent` in `NARRATOR_NARRATE`.
+  `wait_context` and `turn_intent` in the `narrate` block of `en/narrator.md`.
 - JSON examples inside templates escape braces as `{{ }}` because rendering
-  is `str.format` (`SCENE_BUILDER_GENERATE`).
+  is `str.format` (the `generate` block of `en/scene_builder.md`).
 - RU text keeps enum literals and JSON keys in English so schemas still
   parse (`tests/test_prompt_localization.py`, NPCGenerator catalog test).
 

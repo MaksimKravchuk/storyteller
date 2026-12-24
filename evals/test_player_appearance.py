@@ -9,7 +9,8 @@ import pytest
 from evals import _seeds
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from evals.runner import render_turn, run_turns
-from models import location as location_mod, npc_card as npc_mod
+from models import location as location_mod
+from models import npc_card as npc_mod
 from models.game_state import GameState, PlayerState
 from models.scene import PointOfInterest, Scene
 

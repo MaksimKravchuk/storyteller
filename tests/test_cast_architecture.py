@@ -19,8 +19,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 _CAST_DIR = _REPO_ROOT / "cast"
 _ADMIN_DIR = _REPO_ROOT / "interfaces" / "admin"
 _LAYERS = MappingProxyType({"schemas": 0, "scene": 1, "npc": 2, "performers": 3, "director": 4})
-_LEAF_MODULE = "cast._reliability_metrics"
-_ROOT_FILES = frozenset(("__init__.py", "_reliability_metrics.py"))
 _ADMIN_FORBIDDEN_PREFIXES = ("interfaces.web.routes", "cast.performers", "cast.director")
 
 
@@ -52,7 +50,7 @@ def _imported_names(source: str, package: str) -> set[str]:
         elif isinstance(node, ast.ImportFrom):
             base = _from_base(package, node)
             found.add(base)
-            found.update("{0}.{1}".format(base, alias.name) for alias in node.names)
+            found.update(f"{base}.{alias.name}" for alias in node.names)
     return found
 
 
@@ -94,39 +92,36 @@ class TestImportParser:
 
 @allure.story("Cast layer DAG")
 class TestCastLayers:
-    @allure.title("cast/ root holds only __init__.py, _reliability_metrics.py and the five layer packages")
+    @allure.title("cast/ root holds only __init__.py and the five layer packages")
     def test_cast_root_has_no_flat_modules(self) -> None:
         root_files = {path.name for path in _CAST_DIR.glob("*.py")}
         packages = {path.parent.name for path in _CAST_DIR.glob("*/__init__.py")}
 
-        assert root_files == _ROOT_FILES
+        assert root_files == {"__init__.py"}
         assert packages == set(_LAYERS)
 
-    @allure.title("cast root modules (_reliability_metrics, the package __init__) import nothing from cast")
-    def test_root_modules_import_nothing_from_cast(self) -> None:
-        graph = _cast_graph()
-
-        assert graph[_LEAF_MODULE] == set()
-        assert graph["cast"] == set()
+    @allure.title("the cast package __init__ imports nothing from cast")
+    def test_package_init_imports_nothing_from_cast(self) -> None:
+        assert _cast_graph()["cast"] == set()
 
     @allure.title("Every intra-cast import points to the same or a lower layer")
     def test_imports_only_go_down_the_layers(self) -> None:
         upward = [
-            "{0} -> {1}".format(src, dst)
+            f"{src} -> {dst}"
             for src, targets in _cast_graph().items()
-            if src not in {"cast", _LEAF_MODULE}
+            if src != "cast"
             for dst in targets
-            if dst != _LEAF_MODULE and _layer(dst) > _layer(src)
+            if _layer(dst) > _layer(src)
         ]
 
-        assert not upward, "upward cast imports (order {0}):\n{1}".format(dict(_LAYERS), "\n".join(sorted(upward)))
+        assert not upward, "upward cast imports (order {}):\n{}".format(dict(_LAYERS), "\n".join(sorted(upward)))
 
     @allure.title("cast modules import each other without any cycle")
     def test_no_import_cycles(self) -> None:
         try:
             TopologicalSorter(_cast_graph()).prepare()
         except CycleError as exc:
-            raise AssertionError("cast import cycle: {0}".format(" -> ".join(exc.args[1]))) from exc
+            raise AssertionError("cast import cycle: {}".format(" -> ".join(exc.args[1]))) from exc
 
 
 @allure.story("Admin interface boundary")
@@ -134,10 +129,10 @@ class TestAdminBoundary:
     @allure.title("interfaces/admin does not import web routes, performers or the Director")
     def test_admin_imports_stay_in_bounds(self) -> None:
         leaks = [
-            "{0}: {1}".format(path.name, name)
+            f"{path.name}: {name}"
             for path in sorted(_ADMIN_DIR.glob("*.py"))
             for name in _file_imports(path)
             if name.startswith(_ADMIN_FORBIDDEN_PREFIXES)
         ]
 
-        assert not leaks, "interfaces/admin boundary leaks:\n{0}".format("\n".join(sorted(leaks)))
+        assert not leaks, "interfaces/admin boundary leaks:\n{}".format("\n".join(sorted(leaks)))

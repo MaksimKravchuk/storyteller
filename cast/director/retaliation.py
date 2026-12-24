@@ -1,53 +1,34 @@
-"""NPC retaliation helpers for Director."""
+"""Retaliation: NPCs whose mood turned hostile during the exchange may strike the player first."""
 
 from __future__ import annotations
 
 import asyncio
-from typing import Any, NamedTuple
+from collections.abc import Set as AbstractSet
 from uuid import UUID
 
-from cast.npc.dice import (
-    ContestRoll,
-    ContestType,
-    aggression_roll_to_dict,
-    contest_roll_to_dict,
-    roll_aggression,
-)
+from cast.director.dialogue import actor_reply_entry, combat_status_hint
 from cast.npc import common as npc_common
-from cast.director.dialogue_helpers import actor_reply_entry, combat_status_hint
+from cast.npc.dice import ContestType, aggression_roll_to_dict, contest_roll_to_dict, roll_aggression
+from cast.performers.actor import Actor
+from cast.schemas.turn_outputs import DialogueEntry
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
-
-
-class RetaliationWork(NamedTuple):
-    """Pre-computed data for a single NPC retaliation."""
-
-    npc: Any
-    actor: Any
-    retaliation_input: str
-
-
-class _RetaliationGates(NamedTuple):
-    """Per-turn filters shared across every NPC the retaliation phase examines."""
-
-    mood_snapshot: dict[UUID, str]
-    retaliated_names: set[str]
-    force_uuids: set[UUID]
+from models.npc_card import NPCCard
 
 
 class RetaliationHandler:
     """Checks for and executes NPC retaliations after dialogue."""
 
-    def __init__(self, game_state: GameState, actors: dict[UUID, Any]) -> None:
+    def __init__(self, game_state: GameState, actors: dict[UUID, Actor]) -> None:
         self._gs = game_state
         self._actors = actors
 
     async def check_retaliation(
         self,
         mood_snapshot: dict[UUID, str],
-        skip_uuids: set[UUID] | None = None,
-        force_uuids: set[UUID] | None = None,
-    ) -> list[dict[str, Any]]:
+        skip_uuids: AbstractSet[UUID] = frozenset(),
+        force_uuids: AbstractSet[UUID] = frozenset(),
+    ) -> list[DialogueEntry]:
         """Roll aggression for NPCs whose mood changed and return their Actor retaliation entries.
 
         ``skip_uuids``: NPCs whose dialogue already resolved a combat contest (a
@@ -55,94 +36,41 @@ class RetaliationHandler:
         past the threshold, rolled even with no mood delta — otherwise a repeat
         assault on an already-"threatened" guard never gets a counter-attack.
         """
-        skip = skip_uuids or set()
-        gates = _RetaliationGates(
-            mood_snapshot=mood_snapshot,
-            retaliated_names=self._seed_retaliated_names(skip),
-            force_uuids=force_uuids or set(),
-        )
-        work_items = self._collect_work(skip, gates)
-        return list(
-            await asyncio.gather(
-                # npc_uuid on each entry pins summarize_retaliations' memory to the retaliator
-                *(actor_reply_entry(wi.actor, wi.npc, wi.retaliation_input, self._gs) for wi in work_items),
-            )
-        )
-
-    def _seed_retaliated_names(self, skip: set[UUID]) -> set[str]:
-        """Pre-seed the dedup set with skipped NPCs' names so same-name twins also skip."""
-        retaliated_names: set[str] = set()
-        for skipped_uuid in skip:
-            skipped_npc = self._gs.npcs.get(skipped_uuid)
-            if skipped_npc:
-                retaliated_names.add(skipped_npc.name.lower())
-        return retaliated_names
-
-    def _collect_work(
-        self,
-        skip: set[UUID],
-        gates: _RetaliationGates,
-    ) -> list[RetaliationWork]:
-        """Build retaliation work items for every NPC that still qualifies."""
-        work_items: list[RetaliationWork] = []
+        npcs = self._gs.npcs
+        # One strike per name: twins of an NPC that already fought stay out of it.
+        spent_names = {npcs[uid].name.lower() for uid in skip_uuids if uid in npcs}
+        strikes: list[tuple[Actor, NPCCard, str]] = []
         for npc_uuid, actor in self._actors.items():
-            if npc_uuid in skip:
+            npc = npcs.get(npc_uuid)
+            if npc is None or npc_uuid in skip_uuids or npc.name.lower() in spent_names:
                 continue
-            work = _build_retaliation_work(npc_uuid, actor, self._gs, gates)
-            if work is not None:
-                work_items.append(work)
-        return work_items
+            if npc_uuid not in force_uuids and npc.current_mood == mood_snapshot.get(npc_uuid, "neutral"):
+                continue
+            prompt = _roll_strike(npc)
+            if prompt is not None:
+                spent_names.add(npc.name.lower())
+                strikes.append((actor, npc, prompt))
+        return await asyncio.gather(*(actor_reply_entry(*strike, self._gs) for strike in strikes))
 
 
-def _build_retaliation_work(
-    npc_uuid: UUID,
-    actor: Any,
-    game_state: GameState,
-    gates: _RetaliationGates,
-) -> RetaliationWork | None:
-    """Check if an NPC should retaliate and build work item if so."""
-    npc = game_state.npcs.get(npc_uuid)
-    if not npc or npc.name.lower() in gates.retaliated_names:
-        return None
-    force_roll = npc_uuid in gates.force_uuids
-    if not force_roll and npc.current_mood == gates.mood_snapshot.get(npc_uuid, "neutral"):
-        return None
-
+def _roll_strike(npc: NPCCard) -> str | None:
+    """Roll whether *npc* attacks and how it lands; return the Actor prompt, or ``None`` when it holds back."""
     aggression = roll_aggression(npc.current_mood)
     if aggression is None:
         return None
     record_turn_event(
         "dice_aggression",
         {**aggression_roll_to_dict(aggression), "npc_name": npc.name},
-        npc_id=npc_uuid,
+        npc_id=npc.uuid,
     )
     if not aggression.will_attack:
         return None
-    gates.retaliated_names.add(npc.name.lower())
-
-    contest_roll = npc_common.roll_skill_contest(ContestType.COMBAT, (None, npc), default_skill=3)
-    record_turn_event(
-        "dice_combat",
-        {**contest_roll_to_dict(contest_roll), "npc_name": npc.name},
-        npc_id=npc_uuid,
-    )
-    return RetaliationWork(npc, actor, _format_retaliation_input(npc.name, contest_roll))
-
-
-def _format_retaliation_input(npc_name: str, contest_roll: ContestRoll) -> str:
-    """Build the Actor prompt text for an NPC retaliation."""
+    roll = npc_common.roll_skill_contest(ContestType.COMBAT, (None, npc), default_skill=3)
+    record_turn_event("dice_combat", {**contest_roll_to_dict(roll), "npc_name": npc.name}, npc_id=npc.uuid)
     return (
-        "{0} retaliates against the player!\n\n"
-        "[DICE ROLL: player {1} vs "
-        "NPC {2}+{3}]\n"
-        "OUTCOME: {4}\n"
+        f"{npc.name} retaliates against the player!\n\n"
+        f"[DICE ROLL: player {roll.actor_roll} vs NPC {roll.target_roll}+{roll.target_bonus}]\n"
+        f"OUTCOME: {roll.description}\n"
         "You MUST narrate this outcome. The NPC attacks FIRST — "
-        "they are the aggressor now. Do NOT override the dice result.{5}"
-    ).format(
-        npc_name,
-        contest_roll.actor_roll,
-        contest_roll.target_roll,
-        contest_roll.target_bonus,
-        contest_roll.description,
-        combat_status_hint(contest_roll.outcome),
+        f"they are the aggressor now. Do NOT override the dice result.{combat_status_hint(roll.outcome)}"
     )

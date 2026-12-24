@@ -6,20 +6,23 @@ from collections.abc import Iterable
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from cast.director import (
-    decide as director_decide,
-    dialogue as director_dialogue,
-    director as director_mod,
-    events as director_events,
-    retaliation as director_retaliation,
-    routing as director_routing,
-    stage as stage_mod,
-)
-from cast.npc import background_tick, dice as npc_dice, ticker as npc_ticker, turn as npc_turn
-from cast.performers import narrator as narrator_mod, world_reactor as wr_mod
+from cast.director import decide as director_decide
+from cast.director import dialogue as director_dialogue
+from cast.director import director as director_mod
+from cast.director import retaliation as director_retaliation
+from cast.director import routing as director_routing
+from cast.director import stage as stage_mod
+from cast.npc import background_tick
+from cast.npc import dice as npc_dice
+from cast.npc import ticker as npc_ticker
+from cast.npc import turn as npc_turn
+from cast.performers import narrator as narrator_mod
+from cast.performers import world_reactor as wr_mod
 from cast.schemas import turn_outputs
 from knowledge import memory as memory_mod
-from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scene_mod
+from models import game_state as gs_mod
+from models import npc_card as npc_card_mod
+from models import scene as scene_mod
 from tests import _factories, director_helpers
 from timeline.event_manager import EventManager
 
@@ -27,16 +30,6 @@ MemoryManager = memory_mod.MemoryManager
 Narrator = narrator_mod.Narrator
 Scene = scene_mod.Scene
 make_uuid = director_helpers.make_uuid
-
-
-class CapturingPerformer:
-    """Minimal performer stub that records ``set_context`` kwargs for assertions."""
-
-    def __init__(self) -> None:
-        self.kwargs: dict[str, str] = {}
-
-    def set_context(self, **kwargs: str) -> None:
-        self.kwargs.update(kwargs)
 
 
 def make_narrator(body: str = "Narrated text.") -> Narrator:
@@ -137,7 +130,6 @@ _PERFORMER_FIELDS = frozenset(
         "narrator",
         "npc_generator",
         "item_generator",
-        "data_miner",
         "world_reactor",
         "world_chronicler",
         "anachronism_classifier",
@@ -168,7 +160,6 @@ def build_stage(
             Scene(location_id=make_uuid("forum"), description="The bustling Forum."),
         ),
         "npc_generator": director_helpers.make_mock_agent([]),
-        "data_miner": AsyncMock(),
         "item_generator": None,
         **agents,
     }
@@ -176,7 +167,6 @@ def build_stage(
     return stage_mod.Stage(
         game_state=gs,
         cast=stage_mod.Performers(**performers),
-        events=director_events.EventProcessor(gs, event_mgr, mem_mgr),
         event_manager=event_mgr,
         memory_manager=mem_mgr,
         router=director_routing.ActionRouter(gs, AsyncMock(), "{player_action}"),
@@ -198,7 +188,6 @@ def make_turn(stage: stage_mod.Stage, plan: Any, player_action: str, **fields: A
         player_action=player_action,
         is_scene_entry=director_decide.is_scene_entry_turn(plan, gs, is_opening=is_opening),
         raw_outputs=turn_outputs.TurnOutputs(intent=getattr(plan, "intent", None)),
-        is_opening=is_opening,
         time_of_day_before=fields.pop("time_of_day_before", gs.game_time),
         **fields,
     )

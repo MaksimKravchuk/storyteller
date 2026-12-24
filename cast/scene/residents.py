@@ -6,17 +6,12 @@ import re
 from uuid import UUID
 
 from cast.scene.schedule import is_on_shift
+from cast.scene.wait_detection import is_dead
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 
 _MAX_RESIDENTS_SEATED = 5
-_STATUS_DEAD = "dead"
-
-
-def _is_dead(npc: NPCCard) -> bool:
-    """Return True for a dead NPC; a local copy so ``cast.scene`` never imports ``cast.npc``."""
-    return (npc.physical_status or "").lower() == _STATUS_DEAD
 
 
 def present_residents(game_state: GameState, location_id: UUID | None) -> list[NPCCard]:
@@ -25,8 +20,11 @@ def present_residents(game_state: GameState, location_id: UUID | None) -> list[N
     People the player has met come first; the list is capped so a place
     that accumulated many background NPCs does not flood every scene.
     """
-    time_of_day = game_state.game_time
-    residents = [npc for npc in _residents(game_state, location_id) if _is_there_now(npc, time_of_day)]
+    residents = [
+        npc
+        for npc in _residents(game_state, location_id)
+        if not is_dead(npc) and is_on_shift(npc.occupation, game_state.game_time)
+    ]
     residents.sort(key=lambda npc: not _player_has_met(game_state, npc))
     return residents[:_MAX_RESIDENTS_SEATED]
 
@@ -34,33 +32,21 @@ def present_residents(game_state: GameState, location_id: UUID | None) -> list[N
 def resident_named(game_state: GameState, location_id: UUID | None, name: str) -> NPCCard | None:
     """Return the living resident of *location_id* called *name*, schedule regardless."""
     wanted = name.strip().lower()
-    for npc in _residents(game_state, location_id):
-        if npc.name.lower() == wanted and not _is_dead(npc):
-            return npc
-    return None
+    residents = _residents(game_state, location_id)
+    return next((npc for npc in residents if npc.name.lower() == wanted and not is_dead(npc)), None)
 
 
 def is_known_name(game_state: GameState, name: str) -> bool:
     """Return True when some NPC anywhere in the story is called *name*."""
     wanted = name.strip().lower()
-    names = {npc.name.lower() for npc in game_state.npcs.values()}
-    return wanted in names
+    return any(npc.name.lower() == wanted for npc in game_state.npcs.values())
 
 
 def _residents(game_state: GameState, location_id: UUID | None) -> list[NPCCard]:
     location = game_state.locations.get(location_id) if location_id else None
     if location is None:
         return []
-    residents: list[NPCCard] = []
-    for npc_id in location.npcs_present:
-        npc = game_state.npcs.get(npc_id)
-        if npc is not None:
-            residents.append(npc)
-    return residents
-
-
-def _is_there_now(npc: NPCCard, time_of_day: str) -> bool:
-    return not _is_dead(npc) and is_on_shift(npc.occupation, time_of_day)
+    return [game_state.npcs[npc_id] for npc_id in location.npcs_present if npc_id in game_state.npcs]
 
 
 def _player_has_met(game_state: GameState, npc: NPCCard) -> bool:
@@ -68,30 +54,24 @@ def _player_has_met(game_state: GameState, npc: NPCCard) -> bool:
 
 
 _ROLE_WORD_MIN = 4
-_WORD_RE = re.compile(r"\w+")
 
 
 def seat_residents(game_state: GameState, scene: Scene) -> None:
     """Put the residents who are there now at the head of ``scene.npcs_present``."""
-    seated = {snpc.uuid for snpc in scene.npcs_present if snpc.uuid}
-    present = present_residents(game_state, scene.location_id)
-    arriving = [npc for npc in present if npc.uuid not in seated]
+    seated = {snpc.uuid for snpc in scene.npcs_present}
+    arriving = [npc for npc in present_residents(game_state, scene.location_id) if npc.uuid not in seated]
     if not arriving:
         return
-    newcomers = [snpc for snpc in scene.npcs_present if _is_newcomer(snpc, arriving)]
-    scene.npcs_present = [_seat_for(npc) for npc in arriving] + newcomers
+    # The Scene Builder often lists a resident again as a role ("net-mender
+    # woman"); generating a card for it would duplicate them, so it is dropped.
+    newcomers = [
+        snpc for snpc in scene.npcs_present if snpc.uuid is not None or not _describes_any(snpc.role, arriving)
+    ]
+    scene.npcs_present = [seat_for(npc) for npc in arriving] + newcomers
 
 
-def _is_newcomer(snpc: SceneNPC, arriving: list[NPCCard]) -> bool:
-    """Keep a Scene Builder role unless it re-describes an arriving resident.
-
-    The Scene Builder often lists a resident again as a role ("net-mender
-    woman"); generating a card for it would duplicate them.
-    """
-    return snpc.uuid is not None or not _describes_any(snpc.role, arriving)
-
-
-def _seat_for(npc: NPCCard) -> SceneNPC:
+def seat_for(npc: NPCCard) -> SceneNPC:
+    """Build the scene entry for a generated NPC."""
     return SceneNPC(role=npc.occupation or npc.name, uuid=npc.uuid)
 
 
@@ -109,5 +89,4 @@ def _describes_any(role: str, npcs: list[NPCCard]) -> bool:
 
 
 def _significant_words(text: str) -> set[str]:
-    words = _WORD_RE.findall(text)
-    return {word for word in words if len(word) >= _ROLE_WORD_MIN}
+    return set(re.findall(rf"\w{{{_ROLE_WORD_MIN},}}", text))

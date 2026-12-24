@@ -11,33 +11,14 @@ from __future__ import annotations
 import allure
 import pytest
 
-from knowledge import (
-    graph as graph_mod,
-    node as node_mod,
-    scene_consolidation as scene_consolidation_mod,
-    scene_state as scene_state_mod,
-)
-from models import game_state as game_state_mod, scene as scene_mod, scene_action_log as scene_action_log_mod
-from tests import _uuid_helpers as _uuid_helpers_mod, director_helpers as director_helpers_mod
-
-KnowledgeGraph = graph_mod.KnowledgeGraph
-CanonSource = node_mod.CanonSource
-KnowledgeNode = node_mod.KnowledgeNode
-KnowledgeScope = node_mod.KnowledgeScope
-KnowledgeSource = node_mod.KnowledgeSource
-_first_appearance_index = scene_consolidation_mod._first_appearance_index
-_presence_start_index = scene_consolidation_mod._presence_start_index
-SCENE_STATE_TAG = scene_state_mod.SCENE_STATE_TAG
-all_scene_deltas = scene_state_mod.all_scene_deltas
-record_scene_delta = scene_state_mod.record_scene_delta
-INITIAL_GAME_CLOCK = game_state_mod.INITIAL_GAME_CLOCK
-Scene = scene_mod.Scene
-SceneNPC = scene_mod.SceneNPC
-ActorKind = scene_action_log_mod.ActorKind
-SceneActionEntry = scene_action_log_mod.SceneActionEntry
-make_uuid = _uuid_helpers_mod.make_uuid
-make_director = director_helpers_mod.make_director
-make_game_state = director_helpers_mod.make_game_state
+from knowledge.graph import KnowledgeGraph
+from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from knowledge.scene_consolidation import _presence_start_index
+from knowledge.scene_state import SCENE_STATE_TAG, all_scene_deltas, record_scene_delta
+from models.game_state import INITIAL_GAME_CLOCK
+from models.scene_action_log import ActorKind, SceneActionEntry
+from tests._uuid_helpers import make_uuid
+from tests.director_helpers import make_director, make_game_state
 
 _TAVERN = make_uuid("tavern")
 _FORUM = make_uuid("forum")
@@ -178,7 +159,6 @@ def test_witness_only_first_appearance() -> None:
         _player(2.0, "I leave."),
     ]
 
-    assert _first_appearance_index(entries, _WITNESS) == 1
     # The whole first turn (clock 1.0) is in-scope: the start walks
     # back to the player utterance the NPC witnessed, not the event.
     assert _presence_start_index(entries, _WITNESS) == 0
@@ -200,9 +180,7 @@ def test_actor_branch_and_absent() -> None:
     )
     entries = [_player(3.0, "I draw steel."), acting]
 
-    assert _first_appearance_index(entries, _ACTOR) == 1
     assert _presence_start_index(entries, _ACTOR) == 0
-    assert _first_appearance_index(entries, make_uuid("never-here")) is None
     assert _presence_start_index(entries, make_uuid("never-here")) is None
 
 

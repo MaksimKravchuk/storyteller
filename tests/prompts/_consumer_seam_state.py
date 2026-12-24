@@ -3,8 +3,7 @@
 Holds only the game-state assembly + knowledge-graph seeding. The
 per-performer section-kwargs builders live in
 ``_consumer_seam_kwargs.py``; the parametrize cases live in
-``_consumer_seam_cases.py``. This split keeps each module under the
-WPS import-count budget.
+``_consumer_seam_cases.py``.
 """
 
 from __future__ import annotations

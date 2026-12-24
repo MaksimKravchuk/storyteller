@@ -67,7 +67,7 @@ def test_cassia_seed_has_no_leaks() -> None:
     for text in neutral_texts:
         lowered = text.lower()
         for token in _SPOILER_TOKENS:
-            assert token not in lowered, "unexpected token {0!r} in {1!r}".format(token, text)
+            assert token not in lowered, f"unexpected token {token!r} in {text!r}"
 
 
 @allure.story("Player appearance eval")

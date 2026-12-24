@@ -15,14 +15,16 @@ from uuid import uuid4
 import allure
 import pytest
 
-from cast.director import dialogue as director_dialogue
+from cast.director.dialogue import DialogueHandler
 from cast.npc import emotional_memory as em
-from cast.performers import actor as actor_mod
 from cast.npc.hostility import _MOOD_INTENSITY
+from cast.performers import actor as actor_mod
 from knowledge import charge
+from knowledge.memory import MemoryManager
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine
-from tests.prompts import _consumer_seam_kwargs as kwargs_mod, _consumer_seam_state as state_mod
+from tests.prompts import _consumer_seam_kwargs as kwargs_mod
+from tests.prompts import _consumer_seam_state as state_mod
 
 pytestmark = [
     allure.epic("NPC Interaction"),
@@ -76,9 +78,8 @@ async def test_derived_mood_reaches_rendered_prompt(language: str) -> None:
         language=language,
     )
 
-    # Drive the real dialogue-orchestration seam: it derives the mood, writes
-    # it onto the NPC, then renders the Actor prompt.
-    await director_dialogue._execute_npc_dialogue(guard, actor, "What are you doing here?", None, game_state)
+    handler = DialogueHandler(game_state, {guard.uuid: actor}, AsyncMock(spec=MemoryManager))
+    await handler.handle_dialogue("What are you doing here?", [guard.name])
 
     system_prompt = client.send_message.call_args.kwargs["system_prompt"]
     assert expected_mood in system_prompt  # the derived mood reached the prompt body

@@ -25,7 +25,7 @@ Related:
 
 ADR-0011 shipped the deterministic emotional-memory subsystem but a Codex review of PR #309 surfaced four gaps where derived emotion did not actually reach the mechanic/prose it was built to drive:
 
-1. **Autonomous turns ran on stale mood.** `apply_emotional_state` was invoked from exactly one production site — `DialogueHandler._execute_npc_dialogue` — so derivation only refreshed when the player *addressed* an NPC. On ordinary EXPLORE/WAIT/TALK-to-someone-else turns, `NPCTurnResolver` still fed the NPC's stale `current_mood` into the autonomous Actor prompt, so an NPC with fresh charged memories acted from a neutral mood until spoken to. ADR-0011 flagged this as an ADR-touching follow-up.
+1. **Autonomous turns ran on stale mood.** `apply_emotional_state` was invoked from exactly one production site — `DialogueHandler._converse` — so derivation only refreshed when the player *addressed* an NPC. On ordinary EXPLORE/WAIT/TALK-to-someone-else turns, `NPCTurnResolver` still fed the NPC's stale `current_mood` into the autonomous Actor prompt, so an NPC with fresh charged memories acted from a neutral mood until spoken to. ADR-0011 flagged this as an ADR-touching follow-up.
 
 2. **The derived mood was erased mid-turn.** When an NPC had charged memories but `hostility_level == 0`, the derived mood was the *only* guard on `current_mood`. The subsequent `Actor.act` call could accept any lower `[MOOD:]` via `apply_llm_mood_update`, whose floor check considered only the mechanical hostility floor. An LLM emitting `[MOOD: calm]` overwrote the deterministic hostile mood before `RetaliationHandler` read it — so a memory-only grudge never fed retaliation.
 

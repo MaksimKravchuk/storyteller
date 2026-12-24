@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import asyncio
 import re
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 from llm import turn_stream
-from safety.moderator import Moderator, SafetyRejectedError
+from safety.moderator import FALLBACK_NARRATION, Moderator, SafetyRejectedError
 from safety.result import ModerationDirection, ModerationResult
 
 # A sentence ends at terminal punctuation (plus closing quotes/brackets) followed by whitespace, or at a line break.
@@ -32,7 +32,7 @@ async def moderate_output(moderator: Moderator | None, narration: str) -> str:
         return narration
     moderation = await moderator.check(narration, direction=ModerationDirection.OUTPUT)
     if moderation.flagged:
-        return moderator.fallback_narration(moderation)
+        return FALLBACK_NARRATION
     return narration
 
 
@@ -118,6 +118,6 @@ async def moderate_narration(moderator: Moderator | None, narrate: Callable[[], 
         gate.cancel()
         raise
     await gate.flush()
-    if gate.blocked is not None and moderator is not None:
-        return moderator.fallback_narration(gate.blocked)
+    if gate.blocked is not None:
+        return FALLBACK_NARRATION
     return await moderate_output(moderator, narration)

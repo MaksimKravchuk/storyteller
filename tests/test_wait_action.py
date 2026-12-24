@@ -13,6 +13,7 @@ The ambient-context coverage (KER-20 / Fix 5) runs at two levels:
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
@@ -20,9 +21,11 @@ import pytest
 
 from cast.scene import wait_detection
 from cast.schemas import chronicler_response, turn_outputs
-from models import location as location_mod, world_state
+from models import location as location_mod
+from models import world_state
 from tests import _cast_helpers, director_helpers
-from timeline import event as event_mod, time_costs
+from timeline import event as event_mod
+from timeline import time_costs
 
 make_director = director_helpers.make_director
 make_game_state = director_helpers.make_game_state
@@ -207,7 +210,7 @@ class TestDirectorWaitFlow:
 
         await director.act("wait")
 
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.scene_builder.execute.assert_not_called()
         assert gs.current_scene is scene_before
 
@@ -259,7 +262,7 @@ class TestDirectorWaitFlow:
         await director.act(player_action)
 
         # The LLM router is short-circuited and the narrator is still called with wait content.
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         assert performers.narrator.execute.call_args is not None
 
     @allure.story("Forced wait")
@@ -295,11 +298,11 @@ class TestDirectorWaitFlow:
         await director.act("/wait")
 
         # Narrator was called (game produced output)
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         performers.narrator.execute.assert_called_once()
 
 
-def _thread(description: str, location_id, category="economic") -> WorldThread:
+def _thread(description: str, location_id, category: world_state.ThreadCategory = "economic") -> WorldThread:
     return WorldThread(
         description=description,
         category=category,

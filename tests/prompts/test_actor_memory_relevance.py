@@ -46,7 +46,7 @@ def _build_actor_state() -> tuple[GameState, NPCCard]:
         attach_memory(
             graph,
             _ACTOR_ID,
-            "{0} {1}".format(_IRRELEVANT_TEXT, idx),
+            f"{_IRRELEVANT_TEXT} {idx}",
             timestamp=10.0 + idx,
             salience=1.0,
             subject_id=_OTHER_ID,
@@ -234,8 +234,7 @@ class TestActorPromptMemoryRelevance:
         )
         assert _RELEVANT_TEXT in kwargs_mod.capture_system_prompt(client)
 
-        memory_id = next(node.uuid for node in state.knowledge_graph.all_nodes() if node.text == _RELEVANT_TEXT)
-        state.knowledge_graph.remove_node(memory_id)
+        state.knowledge_graph._witness_memory_index.clear()
         await actor.act(
             input_data="What else do you remember?",
             context={"game_state": state, "location_name": "the gate"},

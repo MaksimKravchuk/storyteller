@@ -26,8 +26,7 @@ docker compose up -d            # postgres + storyteller (web + admin)
 # Lint / type-check (run individually while iterating)
 uv run ruff check .
 uv run ruff format --check .
-uv run flake8 .
-uv run mypy .
+uv run basedpyright
 
 # Unit tests (excludes e2e)
 uv run pytest tests/ --ignore=tests/e2e -v
@@ -48,13 +47,13 @@ uv run pytest tests/test_web_api.py::test_function_name -v
 
 ### Theater Model
 
-All agents inherit from `BasePerformer` (`cast/performers/base.py`) which provides LLM abstraction, call-chain tracking, and `_send()`/`_send_json()` methods. The **Director** (`cast/director/director.py`) is the central orchestrator — it classifies player actions (EXPLORE, MOVE, TALK, etc.), advances the game clock via EventManager, then delegates to specialized agents. `cast/` is a strict five-layer DAG — `schemas → scene → npc → performers → director`, plus the leaf `cast/_reliability_metrics.py` — enforced by `tests/test_cast_architecture.py` (ADR-0026).
+All agents inherit from `BasePerformer` (`cast/performers/base.py`) which provides LLM abstraction, call-chain tracking, and `_send()`/`_send_json()` methods. The **Director** (`cast/director/director.py`) is the central orchestrator — it classifies player actions (EXPLORE, MOVE, TALK, etc.), advances the game clock via EventManager, then delegates to specialized agents. `cast/` is a strict five-layer DAG — `schemas → scene → npc → performers → director` — enforced by `tests/test_cast_architecture.py` (ADR-0026).
 
 ### Turn Flow
 
 Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (`cast/director/director.py` `perform_turn`, ADR-0026):
 
-1. **Decide** (`cast/director/decide.py`) — moderation, `Director.route_action` and the anachronism classifier run in one `asyncio.gather`; then a synchronous, LLM-free time tick (`EventManager.advance_time` via `EventProcessor.advance_and_resolve`, plus `NPCBackgroundTicker`).
+1. **Decide** (`cast/director/decide.py`) — moderation, `Director.route_action` and the anachronism classifier run in one `asyncio.gather`; then a synchronous, LLM-free time tick (`EventManager.advance_time`, plus `NPCBackgroundTicker`).
 2. **SceneEntry** (`cast/director/scene_entry.py`) for the opening turn, `MOVE` to a new place, `SLEEP` or no scene — SceneBuilder + new NPCs only (on-shift residents are seated by `cast/scene/residents.py`). **InSceneTurn** (`cast/director/in_scene.py`) for everything else — WorldReactor, addressed Actors, on-sight life-goal promotion, bystander NPC turns, and `NPCTicker` shift changes; never SceneBuilder/NPCGenerator.
 3. **Narrator** streams prose live over SSE; `turn_stream.flush()` releases the last sentence.
 4. **Reflect** (`cast/director/reflect.py`) — retired-scene consolidation + `WorldChronicler` (on `SceneEntry` turns; `WAIT` chronicles pre-narration) concurrently, then GameState is persisted and the response returned.
@@ -80,9 +79,9 @@ Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (
 ## Code Conventions
 
 - Python 3.11+, async-first throughout
-- Line length: 120 (ruff and flake8)
-- Full type hints; mypy with `ignore_missing_imports = true`
-- Linting: ruff + flake8 with wemake-python-styleguide (many WPS rules suppressed in setup.cfg)
+- Line length: 120 (ruff)
+- Full type hints; basedpyright is `strict` for production packages and `standard` for `tests/` and `evals/`
+- Linting and formatting: ruff only; the rule set lives in `pyproject.toml` (ADR-0027)
 - All agents use the `BasePerformer` pattern: `__init__` takes `llm_client` + system prompt template, `act()` is the async entry point
 - Domain models are separate from ORM; `db/converters.py` bridges them
 - Tests use pytest-asyncio; fixtures in `tests/conftest.py`
@@ -99,18 +98,17 @@ Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (
 - When making a new significant decision in any of those areas, use the `decision-records` skill and create or update a record covering context, decision, rationale, alternatives, consequences, verification, and future-agent guardrails.
 - Before every commit, run the full gauntlet and only commit if everything passes:
   ```bash
-  uv run ruff check . && uv run ruff format --check . && uv run flake8 . && uv run mypy . && uv run pytest tests/ --ignore=tests/e2e
+  uv run ruff check . && uv run ruff format --check . && uv run basedpyright && uv run pytest tests/ --ignore=tests/e2e
   ```
 - If lint or type checks fail, REFACTOR the code — do not commit with failures and do not bypass hooks with `--no-verify`.
 
 ## Linting Rules
 
-- NEVER suppress WPS / flake8 / mypy violations by:
-  - raising limits in `setup.cfg`
-  - adding entries to `per-file-ignores`
-  - inserting `# noqa`, `# type: ignore`, or `# pragma: no cover` comments
-- Always refactor properly: extract helper functions, split modules, use package re-exports, introduce dataclasses, etc. The `fix-wps` skill in `.claude/skills/fix-wps/` has the playbook.
-- If a rule genuinely feels wrong for the codebase, present 2–3 refactor options and ask before modifying project config. Suppressions require explicit approval.
+- NEVER suppress ruff / basedpyright violations by adding `ignore` or `per-file-ignores` entries, lowering the
+  type-checking mode, or inserting `# noqa`, `# type: ignore`, `# pyright: ignore` or `# pragma: no cover`. Fix the code.
+- Do not split a function, extract a constant or add an alias only to satisfy a tool. A private helper earns its place
+  by having two callers or by naming a step that is hard to read inline.
+- If a rule genuinely feels wrong for the codebase, present 2–3 options and ask before changing the config.
 
 ## Default workflow: stakeholder mode
 
@@ -139,7 +137,7 @@ Rules:
 - Do not run paid/e2e/eval checks unless Max explicitly approved them.
 - After editing, report changed files and commands run.
 " \
-  --allowedTools "Read,Edit,Write,Bash(git diff*),Bash(uv run pytest*),Bash(uv run ruff*),Bash(uv run mypy*),Bash(uv run flake8*)" \
+  --allowedTools "Read,Edit,Write,Bash(git diff*),Bash(uv run pytest*),Bash(uv run ruff*),Bash(uv run basedpyright*)" \
   --max-turns 25 \
   --output-format json
 ```
@@ -174,7 +172,7 @@ The assistant picks the demo form based on what the change touches (multiple may
 
 | Change touches                                                   | Demo                                                                                  |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Backend / engine / db / knowledge / timeline / models            | PR link + green CI gauntlet (ruff, format, flake8, mypy, pytest).                     |
+| Backend / engine / db / knowledge / timeline / models            | PR link + green CI gauntlet (ruff, format, basedpyright, pytest).                     |
 | `interfaces/web/`, admin dashboard                               | Boot the app, exercise the feature, paste screenshots in the PR.                      |
 | `cast/`, `prompts/`, narrative-affecting engine paths            | Name the affected `evals/` modules; run them once Max approves the cost, post results. |
 | `db/migrations/` (alembic)                                       | Run `alembic upgrade head` against a scratch DB; paste the affected table schema.     |

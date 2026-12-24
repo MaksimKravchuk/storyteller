@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 import allure
+import pytest
 
 from config import Config
 from costs.model_pricing import ModelPrice, calculate_call_cost_usd, price_for_model
@@ -83,6 +84,13 @@ def test_pricing_json_override_replaces_default() -> None:
     assert price is not None
     assert price.input_per_million_usd == Decimal("1.00")
     assert price.output_per_million_usd == Decimal("3.00")
+
+
+@allure.title("Malformed model pricing JSON is rejected instead of silently leaving models unpriced")
+@pytest.mark.parametrize("raw", ["not json", "[]", '{"m": 1}', '{"m": {"input_per_million_usd": "1"}}'])
+def test_malformed_pricing_json_is_rejected(raw: str) -> None:
+    with pytest.raises(ValueError):
+        price_for_model("m", Config(model_pricing_json=raw))
 
 
 @allure.title("Cost summary redacts prompts and flags missing token usage")

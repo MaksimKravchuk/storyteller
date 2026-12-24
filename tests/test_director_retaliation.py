@@ -10,7 +10,8 @@ import allure
 import pytest
 
 from cast.director import retaliation as ret_module
-from cast.npc import common as npc_common, dice as npc_dice
+from cast.npc import common as npc_common
+from cast.npc import dice as npc_dice
 from models.npc_card import NPCCard
 from tests._cast_helpers import aggressive_route
 from tests.director_helpers import (
@@ -88,18 +89,14 @@ class _SideEffect:
 
     def __init__(self, npc, *, tracking=False):
         self._npc = npc
-        self._call_count = [0] if tracking else None
+        self._call_count = 0 if tracking else None
 
     def __call__(self, input_data, context):
-        if self._call_count is not None:
-            return self._mood_change()
         self._npc.current_mood = _HOSTILE
-        return actor_reply(text="*shoves you back*")
-
-    def _mood_change(self):
-        self._call_count[0] += 1
-        self._npc.current_mood = _HOSTILE
-        if self._call_count[0] == 1:
+        if self._call_count is None:
+            return actor_reply(text="*shoves you back*")
+        self._call_count += 1
+        if self._call_count == 1:
             return actor_reply(text="*blocks the strike*")
         return actor_reply(text="*retaliates fiercely*")
 
@@ -119,7 +116,7 @@ class TestNPCRetaliation:
 
         await _run_patched(_make_aggression_stub(True), director.act("attack the guard"))
 
-        actor_ref = director._actors[_NPC_A]
+        actor_ref: Any = director._actors[_NPC_A]
         # 2 calls: dialogue (combat dice resolves the aggression) + NPC turn.
         # No separate retaliation call — the dialogue response already handled it.
         assert actor_ref.execute.call_count == 2
@@ -190,7 +187,7 @@ class TestNPCRetaliation:
 
         await _run_patched(_make_aggression_stub(False), director.act("punch the guard"))
         # 2 calls: dialogue + NPC turn (no retaliation since dice failed)
-        assert director._actors[_NPC_A].execute.call_count == 2
+        assert actor_a.execute.call_count == 2
 
     @allure.story("Retaliation on mood change")
     @allure.title("Two NPCs sharing the same display name collapse into a single retaliation entry")

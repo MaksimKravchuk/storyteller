@@ -19,7 +19,9 @@ import allure
 import pytest
 
 from cast.director import retaliation as director_retaliation
-from cast.npc import common as npc_common, dice as npc_dice, hostility
+from cast.npc import common as npc_common
+from cast.npc import dice as npc_dice
+from cast.npc import hostility
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
 from tests._cast_helpers import aggressive_route
@@ -138,7 +140,7 @@ class TestForcedRetaliation:
 
         await director.act("punch the guard")
 
-        actor = director._actors[_NPC_A]
+        actor: Any = director._actors[_NPC_A]
         # Three calls: dialogue (defensive) + retaliation (offensive) + NPC turn.
         assert actor.execute.call_count == 3
         assert "retaliates against the player" in _retaliation_input_of(actor, 1)
@@ -163,7 +165,7 @@ class TestForcedRetaliation:
 
         await director.act("punch the guard")
 
-        actor = director._actors[_NPC_A]
+        actor: Any = director._actors[_NPC_A]
         assert actor.execute.call_count == 3, "retaliation must still fire despite [MOOD: calm]"
         # Director bumps level 3→5 before dialogue, so the floor climbs to "angry";
         # the LLM's [MOOD: calm] is below that floor and is rejected.
@@ -177,6 +179,7 @@ class TestMultiTargetAndRoleResolution:
         gs = make_game_state()
         guard_a = setup_npc(gs, make_uuid("uuid-a"), name="Aulus", occupation="city guard")
         guard_b = setup_npc(gs, make_uuid("uuid-b"), name="Bassus", occupation="city guard")
+        assert gs.current_scene is not None
         gs.current_scene.npcs_present.append(SceneNPC(role="city guard", uuid=make_uuid("uuid-b")))
 
         force_uuids = hostility.apply_aggressive_turn(
@@ -196,8 +199,8 @@ class TestMultiTargetAndRoleResolution:
     async def test_role_only_target_is_bumped(self):
         gs = make_game_state()
         # NPC with distinct name vs. scene role — e.g. "Quintus" occupying a "sentry" post.
-        gs.current_scene.npcs_present.clear()
-        gs.current_scene.npcs_present.append(SceneNPC(role="sentry", uuid=make_uuid("uuid-q")))
+        assert gs.current_scene is not None
+        gs.current_scene.npcs_present = [SceneNPC(role="sentry", uuid=make_uuid("uuid-q"))]
         quintus = setup_npc(gs, make_uuid("uuid-q"), name="Quintus", occupation="sentry")
 
         hostility.apply_aggressive_turn(gs, ["sentry"], "punch the sentry")

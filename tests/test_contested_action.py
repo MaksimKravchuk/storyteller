@@ -7,10 +7,10 @@ import random
 import allure
 import pytest
 
+from cast.director.dialogue import build_contested_action
 from cast.npc.dice import ContestOutcome, ContestType
-from cast.director.dialogue_helpers import build_contested_action
+from cast.schemas.action_plan import Contest
 from models.npc_card import NPCCard
-
 
 pytestmark = [allure.epic("Combat & Action Resolution"), allure.feature("Contested actions")]
 
@@ -82,11 +82,11 @@ class TestBuildContestedActionSocial:
     @allure.title("A persuasion contest uses the NPC's persuasion_skill as the target bonus in the roll")
     def test_persuasion_contest(self):
         npc = _make_npc(name=_MERCHANT, attributes={_PERSUASION_SKILL: 6})
-        contest_info = {"type": "persuasion", "target": _MERCHANT}
+        contest = Contest(type="persuasion", target=_MERCHANT)
         text, roll = build_contested_action(
             "convince the merchant to lower prices",
             npc,
-            contest_info=contest_info,
+            contest=contest,
             _rng=random.Random(_RNG_SEED),
         )
         assert roll is not None
@@ -98,11 +98,11 @@ class TestBuildContestedActionSocial:
     @allure.title("A deception contest produces a DECEPTION contest roll classification")
     def test_deception_contest(self):
         npc = _make_npc(attributes={_DECEPTION_SKILL: 4})
-        contest_info = {"type": "deception", "target": _GUARD}
-        text, roll = build_contested_action(
+        contest = Contest(type="deception", target=_GUARD)
+        _text, roll = build_contested_action(
             "lie about my identity",
             npc,
-            contest_info=contest_info,
+            contest=contest,
             _rng=random.Random(42),
         )
         assert roll is not None
@@ -111,11 +111,11 @@ class TestBuildContestedActionSocial:
     @allure.title("An intimidation contest produces an INTIMIDATION contest roll classification")
     def test_intimidation_contest(self):
         npc = _make_npc(attributes={_INTIMIDATION_SKILL: 3})
-        contest_info = {"type": "intimidation", "target": _GUARD}
-        text, roll = build_contested_action(
+        contest = Contest(type="intimidation", target=_GUARD)
+        _text, roll = build_contested_action(
             "threaten the guard",
             npc,
-            contest_info=contest_info,
+            contest=contest,
             _rng=random.Random(42),
         )
         assert roll is not None
@@ -124,11 +124,11 @@ class TestBuildContestedActionSocial:
     @allure.title("A stealth contest uses the NPC's perception_skill as the opposing bonus")
     def test_stealth_contest(self):
         npc = _make_npc(attributes={_PERCEPTION_SKILL: 7})
-        contest_info = {"type": "stealth", "target": _GUARD}
-        text, roll = build_contested_action(
+        contest = Contest(type="stealth", target=_GUARD)
+        _text, roll = build_contested_action(
             "sneak past the guard",
             npc,
-            contest_info=contest_info,
+            contest=contest,
             _rng=random.Random(42),
         )
         assert roll is not None
@@ -138,7 +138,7 @@ class TestBuildContestedActionSocial:
     @allure.title("No contest info and no aggression means the input text passes through untouched")
     def test_no_contest_info_no_roll(self):
         npc = _make_npc()
-        text, roll = build_contested_action("talk to guard", npc, contest_info=None)
+        text, roll = build_contested_action("talk to guard", npc, contest=None)
         assert roll is None
         assert text == "talk to guard"
 
@@ -146,12 +146,12 @@ class TestBuildContestedActionSocial:
     def test_contest_info_overrides_non_aggressive(self):
         """Contest info triggers a roll even when is_aggressive is False."""
         npc = _make_npc(attributes={_PERSUASION_SKILL: 5})
-        contest_info = {"type": "persuasion", "target": _GUARD}
-        text, roll = build_contested_action(
+        contest = Contest(type="persuasion", target=_GUARD)
+        _text, roll = build_contested_action(
             "convince the guard",
             npc,
             is_aggressive=False,
-            contest_info=contest_info,
+            contest=contest,
             _rng=random.Random(42),
         )
         assert roll is not None
@@ -159,14 +159,14 @@ class TestBuildContestedActionSocial:
 
     @allure.title("When both aggression and persuasion info are set, combat takes priority over the social contest")
     def test_aggressive_takes_priority_over_contest_info(self):
-        """When both is_aggressive and contest_info set, combat wins."""
+        """When both is_aggressive and contest are set, combat wins."""
         npc = _make_npc(attributes={_COMBAT_SKILL: 5, _PERSUASION_SKILL: 8})
-        contest_info = {"type": "persuasion", "target": _GUARD}
-        text, roll = build_contested_action(
+        contest = Contest(type="persuasion", target=_GUARD)
+        _text, roll = build_contested_action(
             "attack while talking",
             npc,
             is_aggressive=True,
-            contest_info=contest_info,
+            contest=contest,
             _rng=random.Random(42),
         )
         assert roll is not None
@@ -180,11 +180,11 @@ class TestBuildContestedActionDefaultSkill:
     @allure.title("An NPC missing the relevant skill attribute falls back to a target bonus of zero")
     def test_missing_skill_defaults_to_zero(self):
         npc = _make_npc(attributes={})
-        contest_info = {"type": "persuasion", "target": _GUARD}
+        contest = Contest(type="persuasion", target=_GUARD)
         _, roll = build_contested_action(
             "persuade",
             npc,
-            contest_info=contest_info,
+            contest=contest,
             _rng=random.Random(42),
         )
         assert roll is not None

@@ -17,18 +17,25 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast import schemas as _cast_schemas
 from cast.director import reflect as director_reflect
+from cast.schemas import chronicler_response as chronicler_schema
 from models import (
     game_state as gs_mod,
+)
+from models import (
     location as location_mod,
+)
+from models import (
     npc_card as npc_card_mod,
+)
+from models import (
     scene as scene_mod,
+)
+from models import (
     world_state as world_state_mod,
 )
 from tests import _cast_helpers, _factories, director_helpers
 
-chronicler_schema = _cast_schemas.chronicler_response
 make_uuid = director_helpers.make_uuid
 route_plan = director_helpers.route_plan
 make_mock_agent = director_helpers.make_mock_agent

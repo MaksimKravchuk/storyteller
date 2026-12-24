@@ -2,22 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import Request
 
 from db.repo_admin import fetch_events, fetch_scenes, fetch_session_models
 from interfaces.admin import route_helpers as helpers
-
-_HTTP_NOT_FOUND = 404
-_SessionFetch = Callable[[Any, str], Awaitable[Any]]
-
-
-async def _fetch(request: Request, fetch: _SessionFetch) -> Any:
-    """Run ``fetch(admin_repo, session_id)`` for the request's ``{id}`` path param on a fresh repo."""
-    async with helpers.session_scope(request) as (session_id, repo):
-        return await fetch(repo.admin, session_id)
 
 
 async def list_sessions(request: Request) -> dict[str, Any]:
@@ -45,61 +35,63 @@ async def user_detail(request: Request) -> Any:
     """Return account metadata, usage totals, and sessions for one user."""
     async with helpers.open_repo(request) as repo:
         detail = await repo.admin.get_user_detail(request.path_params["id"])
-    return detail or helpers.error_response("User not found", _HTTP_NOT_FOUND)
+    return detail or helpers.error_response("User not found", 404)
 
 
 async def session_detail(request: Request) -> Any:
     """Return details for a single session."""
-    detail = await _fetch(request, lambda admin, session_id: admin.get_session_detail(session_id))
-    return detail or helpers.error_response("Session not found", _HTTP_NOT_FOUND)
+    async with helpers.session_scope(request) as (session_id, repo):
+        detail = await repo.admin.get_session_detail(session_id)
+    return detail or helpers.error_response("Session not found", 404)
 
 
 async def conversation(request: Request) -> dict[str, Any]:
     """Return the conversation log for a session."""
-    log = await _fetch(request, lambda admin, session_id: admin.get_conversation_log(session_id))
-    return {"log": log}
+    async with helpers.session_scope(request) as (session_id, repo):
+        return {"log": await repo.admin.get_conversation_log(session_id)}
 
 
 async def knowledge(request: Request) -> Any:
     """Return the knowledge graph for a session."""
-    return await _fetch(request, lambda admin, session_id: admin.get_knowledge_graph(session_id))
+    async with helpers.session_scope(request) as (session_id, repo):
+        return await repo.admin.get_knowledge_graph(session_id)
 
 
 async def events(request: Request) -> dict[str, Any]:
     """Return events for a session."""
-    fetched = await _fetch(request, lambda admin, session_id: fetch_events(admin.session, session_id))
-    return {"events": fetched}
+    async with helpers.session_scope(request) as (session_id, repo):
+        return {"events": await fetch_events(repo.admin.session, session_id)}
 
 
 async def npcs(request: Request) -> dict[str, Any]:
     """Return NPCs for a session."""
-    fetched = await _fetch(request, lambda admin, session_id: admin.get_npcs(session_id))
-    return {"npcs": fetched}
+    async with helpers.session_scope(request) as (session_id, repo):
+        return {"npcs": await repo.admin.get_npcs(session_id)}
 
 
 async def npc_detail(request: Request) -> Any:
     """Return one NPC's full row plus its memory graph subset."""
-    npc_id = request.path_params["npc_id"]
-    detail = await _fetch(request, lambda admin, session_id: admin.get_npc_detail(session_id, npc_id))
-    return helpers.error_response("NPC not found", _HTTP_NOT_FOUND) if detail is None else detail
+    async with helpers.session_scope(request) as (session_id, repo):
+        detail = await repo.admin.get_npc_detail(session_id, request.path_params["npc_id"])
+    return helpers.error_response("NPC not found", 404) if detail is None else detail
 
 
 async def locations(request: Request) -> dict[str, Any]:
     """Return locations for a session."""
-    fetched = await _fetch(request, lambda admin, session_id: admin.get_locations(session_id))
-    return {"locations": fetched}
+    async with helpers.session_scope(request) as (session_id, repo):
+        return {"locations": await repo.admin.get_locations(session_id)}
 
 
 async def scenes(request: Request) -> dict[str, Any]:
     """Return all scenes (including historical) for a session."""
-    fetched = await _fetch(request, lambda admin, session_id: fetch_scenes(admin.session, session_id))
-    return {"scenes": fetched}
+    async with helpers.session_scope(request) as (session_id, repo):
+        return {"scenes": await fetch_scenes(repo.admin.session, session_id)}
 
 
 async def session_models(request: Request) -> dict[str, Any]:
     """Return distinct (agent_name, model, calls) used in this session."""
-    fetched = await _fetch(request, lambda admin, session_id: fetch_session_models(admin.session, session_id))
-    return {"models": fetched}
+    async with helpers.session_scope(request) as (session_id, repo):
+        return {"models": await fetch_session_models(repo.admin.session, session_id)}
 
 
 async def ai_calls(request: Request) -> dict[str, Any]:

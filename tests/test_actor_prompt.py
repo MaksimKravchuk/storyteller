@@ -14,20 +14,15 @@ from cast.performers.actor_config import (
 )
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.npc_card import NPCCard
-from prompts.actor_prompts import (
-    ACTOR_SYSTEM_DIALOGUE,
-    ACTOR_SYSTEM_DIALOGUE_RU,
-    GOAL_COACHING_AVOID,
-    GOAL_COACHING_HOSTILE,
-    GOAL_COACHING_RECOVERY,
-    GOAL_COACHING_SOCIAL,
-    get_actor_prompts,
-)
+from prompts.actor_prompts import get_actor_prompts
 from tests._cast_helpers import assert_markers
 from tests._uuid_helpers import make_uuid
 from tests.actor_helpers import BASE_ACTOR_PROMPT_VARS, render_actor_system
 
 pytestmark = [allure.epic("NPC Interaction")]
+
+_EN = get_actor_prompts("English")
+_RU = get_actor_prompts("Russian")
 
 
 def _section_template(template, name: str) -> str:
@@ -168,19 +163,19 @@ class TestActorPromptRendering:
     @allure.story("Physical status tag")
     @allure.title("Actor prompt template declares physical_status as a required variable")
     def test_physical_status_in_required_vars(self):
-        assert "physical_status" in ACTOR_SYSTEM_DIALOGUE.required_vars
+        assert "physical_status" in _EN.system_dialogue.required_vars
 
     @allure.story("Memory section")
     @allure.title("Actor memory section keeps the same required var in English and Russian")
     def test_memory_section_required_vars_remain_past_memories(self):
-        assert _section_required_vars(ACTOR_SYSTEM_DIALOGUE, "memory") == ["past_memories"]
-        assert _section_required_vars(ACTOR_SYSTEM_DIALOGUE_RU, "memory") == ["past_memories"]
+        assert _section_required_vars(_EN.system_dialogue, "memory") == ["past_memories"]
+        assert _section_required_vars(_RU.system_dialogue, "memory") == ["past_memories"]
 
     @allure.story("Memory section")
     @allure.title("Actor memory section describes memories as relevant recall, not only past interaction")
     def test_memory_section_wording_mentions_relevant_memories(self):
-        english = _section_template(ACTOR_SYSTEM_DIALOGUE, "memory")
-        russian = _section_template(ACTOR_SYSTEM_DIALOGUE_RU, "memory")
+        english = _section_template(_EN.system_dialogue, "memory")
+        russian = _section_template(_RU.system_dialogue, "memory")
 
         assert "relevant memories you may draw on" in english
         assert "past interactions with this person" not in english
@@ -190,7 +185,7 @@ class TestActorPromptRendering:
     @allure.story("Output mode gating")
     @allure.title("Russian catalog mirrors the output-mode split")
     def test_russian_catalog_action_mode(self):
-        rendered = ACTOR_SYSTEM_DIALOGUE_RU.render(**BASE_ACTOR_PROMPT_VARS)
+        rendered = _RU.system_dialogue.render(**BASE_ACTOR_PROMPT_VARS)
         assert '"narration"' in rendered
         assert "ATTACK|TALK|MOVE|IDLE|STEALTH|PERSUADE|DECEIVE|INTIMIDATE" not in rendered
 
@@ -206,8 +201,8 @@ class TestActorPromptRendering:
             "goal_progress_notes",
             "goal_last_outcome",
         }
-        assert goal_vars.issubset(set(ACTOR_SYSTEM_DIALOGUE.required_vars))
-        assert goal_vars.issubset(set(ACTOR_SYSTEM_DIALOGUE_RU.required_vars))
+        assert goal_vars.issubset(set(_EN.system_dialogue.required_vars))
+        assert goal_vars.issubset(set(_RU.system_dialogue.required_vars))
 
 
 def _cassia(description: str, *, completed: bool = False) -> NPCCard:
@@ -266,8 +261,8 @@ class TestActorPromptOffSceneOutcome:
         assert_markers(self._render_with_goal(npc, language), *markers)
 
     def _render_with_goal(self, npc: NPCCard, language: str) -> str:
-        template = ACTOR_SYSTEM_DIALOGUE_RU if language == "Russian" else ACTOR_SYSTEM_DIALOGUE
-        goal_vars = goal_prompt_vars(npc, "Marcus", language) or {}
+        template = get_actor_prompts(language).system_dialogue
+        goal_vars = goal_prompt_vars(npc, "Marcus", language)
         outcome_text = goal_outcome_var(npc, language)
         extra = {} if outcome_text is None else {"goal_last_outcome": outcome_text}
         return template.render(**{**BASE_ACTOR_PROMPT_VARS, **goal_vars, **extra})
@@ -310,24 +305,24 @@ class TestGoalCoachingSelection:
         [
             *(
                 pytest.param(
-                    "Hostile kinds get the combat escalation bank", kind, GOAL_COACHING_HOSTILE, _HOSTILE_GOAL_KINDS
+                    "Hostile kinds get the combat escalation bank", kind, _EN.goal_coaching_hostile, _HOSTILE_GOAL_KINDS
                 )
                 for kind in (GoalKind.KILL, GoalKind.PURSUE, GoalKind.DEFEND, GoalKind.FLEE, GoalKind.FLEE_SCENE)
             ),
             *(
-                pytest.param("Social and neutral kinds get the social bank", kind, GOAL_COACHING_SOCIAL, None)
+                pytest.param("Social and neutral kinds get the social bank", kind, _EN.goal_coaching_social, None)
                 for kind in _SOCIAL_KINDS
             ),
             *(
                 pytest.param(
                     "Recovery kinds (REST/EAT) get the conserve-yourself bank",
                     kind,
-                    GOAL_COACHING_RECOVERY,
+                    _EN.goal_coaching_recovery,
                     _RECOVERY_GOAL_KINDS,
                 )
                 for kind in (GoalKind.REST, GoalKind.EAT)
             ),
-            pytest.param("AVOID gets its own disengage bank", GoalKind.AVOID, GOAL_COACHING_AVOID, None),
+            pytest.param("AVOID gets its own disengage bank", GoalKind.AVOID, _EN.goal_coaching_avoid, None),
         ],
     )
     def test_kind_gets_bank(self, scenario, kind: GoalKind, bank: str, group) -> None:
@@ -338,7 +333,12 @@ class TestGoalCoachingSelection:
     @allure.story("Exhaustiveness")
     @allure.title("Every GoalKind maps to exactly one non-empty coaching bank")
     def test_every_kind_maps_to_one_bank(self) -> None:
-        banks = {GOAL_COACHING_HOSTILE, GOAL_COACHING_SOCIAL, GOAL_COACHING_AVOID, GOAL_COACHING_RECOVERY}
+        banks = {
+            _EN.goal_coaching_hostile,
+            _EN.goal_coaching_social,
+            _EN.goal_coaching_avoid,
+            _EN.goal_coaching_recovery,
+        }
         assert len(banks) == 4  # the four banks are distinct
         for kind in GoalKind:
             coaching = _goal_coaching(kind, "English")
@@ -348,8 +348,8 @@ class TestGoalCoachingSelection:
     @allure.story("Combat preservation")
     @allure.title("Hostile bank keeps the verbatim STEALTH→ATTACK escalation")
     def test_hostile_bank_is_verbatim_escalation(self) -> None:
-        assert _HOSTILE_DISTINCTIVE in GOAL_COACHING_HOSTILE
-        assert "STEALTH" in GOAL_COACHING_HOSTILE
+        assert _HOSTILE_DISTINCTIVE in _EN.goal_coaching_hostile
+        assert "STEALTH" in _EN.goal_coaching_hostile
 
 
 @allure.feature("Actor goal coaching")
@@ -390,7 +390,6 @@ class TestGoalCoachingReachesPromptBody:
     def test_first_contact(self, language: str, opening: str, boundary: str) -> None:
         npc = _npc_with_goal(GoalKind.BEFRIEND)
         goal_vars = goal_prompt_vars(npc, "Livia", language)
-        assert goal_vars is not None
         rendered = get_actor_prompts(language).system_action.render(**goal_vars)
         assert_markers(rendered, ("Livia", opening, boundary, "TALK"))
 
@@ -398,7 +397,6 @@ class TestGoalCoachingReachesPromptBody:
     def test_social_goal_renders_social_coaching(self) -> None:
         npc = _npc_with_goal(GoalKind.BEFRIEND)
         goal_vars = goal_prompt_vars(npc, "Livia", "English")
-        assert goal_vars is not None
 
         rendered = get_actor_prompts("English").system_action.render(**goal_vars)
 
@@ -409,7 +407,6 @@ class TestGoalCoachingReachesPromptBody:
     def test_combat_goal_renders_combat_coaching(self) -> None:
         npc = _npc_with_goal(GoalKind.KILL)
         goal_vars = goal_prompt_vars(npc, "Marcus", "English")
-        assert goal_vars is not None
 
         rendered = get_actor_prompts("English").system_action.render(**goal_vars)
 
@@ -434,18 +431,18 @@ class TestGoalPromptVars:
     """``goal_prompt_vars`` gates the optional Actor goal section by NPC state."""
 
     @allure.story("Section gating")
-    @allure.title("Returns None when the NPC has no goal at all")
-    def test_no_goal_returns_none(self) -> None:
+    @allure.title("Returns no vars when the NPC has no goal at all")
+    def test_no_goal_returns_no_vars(self) -> None:
         npc = NPCCard(name="Anon", occupation="merchant")
-        assert goal_prompt_vars(npc, "Marcus", "English") is None
+        assert goal_prompt_vars(npc, "Marcus", "English") == {}
 
     @allure.story("Section gating")
-    @allure.title("Returns None when the goal exists but is no longer ACTIVE")
-    def test_completed_goal_returns_none(self) -> None:
+    @allure.title("Returns no vars when the goal exists but is no longer ACTIVE")
+    def test_completed_goal_returns_no_vars(self) -> None:
         npc = _kill_marcus()
         assert npc.life_goal is not None
         npc.life_goal.status = GoalStatus.COMPLETED
-        assert goal_prompt_vars(npc, "Marcus", "English") is None
+        assert goal_prompt_vars(npc, "Marcus", "English") == {}
 
     @allure.story("Active goal rendering")
     @allure.title("Active goal returns the full var bundle the prompt section expects")
@@ -457,7 +454,6 @@ class TestGoalPromptVars:
 
         rendered = goal_prompt_vars(npc, "Marcus", "English")
 
-        assert rendered is not None
         assert rendered["goal_kind"] == "kill"
         assert rendered["goal_target"] == "Marcus"
         assert rendered["goal_description"] == "Avenge brother by killing Marcus"
@@ -472,7 +468,6 @@ class TestGoalPromptVars:
         npc = _kill_marcus()
         rendered = goal_prompt_vars(npc, None, "English")
 
-        assert rendered is not None
         assert rendered["goal_target"] == "(unspecified)"
         assert rendered["goal_last_action"] == "(none yet)"
         assert "no notes yet" in rendered["goal_progress_notes"]
@@ -483,5 +478,5 @@ class TestGoalPromptVars:
         npc = _cassia("a relic", completed=True)
 
         # select_active_goal would drop a COMPLETED goal, but the outcome must still surface.
-        assert goal_prompt_vars(npc, None, "English") is None
+        assert goal_prompt_vars(npc, None, "English") == {}
         assert goal_outcome_var(npc, "English") == "secured a relic"

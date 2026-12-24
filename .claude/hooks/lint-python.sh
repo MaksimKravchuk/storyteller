@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PostToolUse hook: delegate to pre-commit for lint/type checks on edited files.
-# Single source of truth = .pre-commit-config.yaml — tool versions, excludes,
-# and additional_dependencies (wemake-python-styleguide) all live there.
+# Single source of truth = .pre-commit-config.yaml — tool versions and
+# excludes all live there.
 # This runs the exact same checks that would run at commit time, but only on
 # the files Claude just edited, so violations surface in-turn instead of later.
 

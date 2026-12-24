@@ -7,7 +7,7 @@ KER-49 acceptance criterion for ``harmful input rejected with 4xx + logged``.
 
 from __future__ import annotations
 
-from typing import Iterator
+from collections.abc import Iterator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure

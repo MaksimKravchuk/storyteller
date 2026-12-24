@@ -1,27 +1,35 @@
 """NPC autonomous turn resolution: each active scene NPC's Actor picks an ``NPCAction``."""
 
+from __future__ import annotations
+
 import asyncio
-import json as _json
+from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID
 
 from loguru import logger
+from pydantic import TypeAdapter
 
-from cast.npc.dice import (
-    ContestRoll,
-    ContestType,
-    NPCAction,
-    record_npc_contest_event,
-    seed_task_dice,
+from cast.npc import emotional_memory
+from cast.npc.common import (
+    can_act,
+    find_npc_by_name,
+    initialised_scene_witnesses,
+    is_guard_occupation,
+    roll_skill_contest,
 )
-from cast.npc import common as npc_common, emotional_memory as _em, goal_resolution as _ngr, opportunity as _npo
-from cast.scene import log as scene_log, player_context
+from cast.npc.dice import ContestRoll, ContestType, NPCAction, contest_roll_to_dict, seed_task_dice
+from cast.npc.goal_resolution import resolve_goal_target_name
+from cast.npc.opportunity import TACTICAL_HOSTILE_CLAUSE, get_opportunity_clause, has_own_reason_to_act
+from cast.scene import log as scene_log
+from cast.scene.player_context import PlayerUtterance, format_player_appearance
+from cast.schemas.actor_reply import ActorReply
 from cast.schemas.witness import WitnessedAggression
-from models import game_state as gs_mod, scene_action_log as scene_action_log_mod
-
-GameState = gs_mod.GameState
-PlayerUtterance = player_context.PlayerUtterance
+from llm.turn_event_logger import record_turn_event
+from models.game_state import GameState
+from models.npc_card import NPCCard
+from models.scene_action_log import this_turn_npc_replies
 
 # Contestable NPC action types → ContestType for dice rolls.
 _ACTION_TO_CONTEST: MappingProxyType[str, ContestType] = MappingProxyType(
@@ -35,25 +43,34 @@ _ACTION_TO_CONTEST: MappingProxyType[str, ContestType] = MappingProxyType(
 )
 
 _MAX_RAW_PREVIEW = 200
+_JSON_OBJECT = TypeAdapter(dict[str, object])
 
 # Tail of the scene action log shown to NPCs; the full log stays in GameState.
 _MAX_SCENE_LOG_ENTRIES = 25
 _MAX_SCENE_LOG_DESC_CHARS = 200
 
 
-def _build_npc_action(npc: Any, raw_response: str, game_state: GameState) -> NPCAction:
+class TurnActor(Protocol):
+    """The part of ``Actor`` used here; ``cast.npc`` may not import the ``performers`` layer above it."""
+
+    async def execute(self, input_data: str, context: dict[str, Any]) -> ActorReply: ...
+
+
+def _build_npc_action(npc: NPCCard, raw_response: str, game_state: GameState) -> NPCAction:
     """Parse raw Actor response and build an NPCAction with optional contest roll."""
     try:
-        parsed = _json.loads(raw_response)
-    except (ValueError, TypeError):
-        logger.warning("NPC turn response was not valid JSON: {}", raw_response[:_MAX_RAW_PREVIEW])
-        parsed = {"action": raw_response, "type": "IDLE", "target": None}
-    action_type = parsed.get("type", "IDLE").upper()
-    target = parsed.get("target")
+        parsed = _JSON_OBJECT.validate_json(raw_response)
+    except ValueError:
+        logger.warning("NPC turn response was not a JSON object: {}", raw_response[:_MAX_RAW_PREVIEW])
+        parsed = {}
+    # The LLM may send null or a non-string for any field; treat those as missing.
+    reply = {key: field for key, field in parsed.items() if isinstance(field, str)}
+    action_type = reply.get("type", "IDLE").upper()
+    target = reply.get("target")
     return NPCAction(
         npc_uuid=npc.uuid,
         npc_name=npc.name,
-        action_description=parsed.get("action", raw_response),
+        action_description=reply.get("action", raw_response),
         action_type=action_type,
         target=target,
         contest_roll=_roll_npc_contest(npc, action_type, target, game_state),
@@ -61,16 +78,15 @@ def _build_npc_action(npc: Any, raw_response: str, game_state: GameState) -> NPC
 
 
 def _roll_npc_contest(
-    npc: Any,
+    npc: NPCCard,
     action_type: str,
     target_name: str | None,
     game_state: GameState,
 ) -> ContestRoll | None:
     """Roll a contest if the NPC action is contestable and has a target."""
-    if action_type not in _ACTION_TO_CONTEST or not target_name:
+    contest_type = _ACTION_TO_CONTEST.get(action_type)
+    if contest_type is None or not target_name:
         return None
-
-    contest_type = _ACTION_TO_CONTEST[action_type]
 
     # NPC turns roll concurrently under asyncio.gather; give this task its own
     # base-derived RNG (no-op outside seeded evals) so the contest outcome is
@@ -78,20 +94,29 @@ def _roll_npc_contest(
     seed_task_dice(str(npc.uuid))
     target_npc = None
     if target_name.lower() != "player":
-        target_npc = npc_common.find_npc_by_name(target_name, game_state)
+        target_npc = find_npc_by_name(target_name, game_state)
         if target_npc is None:
             logger.warning("NPC {} attempted {} against unknown target {!r}", npc.name, action_type, target_name)
             return None
-    contest_roll = npc_common.roll_skill_contest(contest_type, (npc, target_npc))
-
-    record_npc_contest_event(contest_roll, npc, action_type, target_name)
+    contest_roll = roll_skill_contest(contest_type, (npc, target_npc))
+    record_turn_event(
+        "dice_contest",
+        {
+            **contest_roll_to_dict(contest_roll),
+            "actor_npc_name": npc.name,
+            "action_type": action_type,
+            "target_name": target_name,
+        },
+        npc_id=npc.uuid,
+    )
     return contest_roll
 
 
 def _record_resolved_actions(game_state: GameState, actions: list[NPCAction]) -> None:
     """Apply scene mutations and append each NPC action to ``GameState.scene_action_log``."""
     for action in actions:
-        _apply_scene_mutation(action.npc_uuid, action.action_type, action.target, game_state)
+        if action.action_type == "MOVE":
+            _leave_scene(action, game_state)
         npc = game_state.npcs.get(action.npc_uuid)
         if npc is None:
             # Actor-registry desync (de-registration / swap race): ERROR, as in
@@ -102,70 +127,35 @@ def _record_resolved_actions(game_state: GameState, actions: list[NPCAction]) ->
                 action.action_type,
             )
             continue
-        scene_log.append_npc_action(game_state, npc, action)
+        scene_log.append_npc_action(
+            game_state,
+            npc,
+            action.action_type,
+            action.action_description,
+            target_name=action.target,
+            contest_outcome=action.contest_roll.outcome.value if action.contest_roll else None,
+        )
 
 
-def _apply_scene_mutation(
-    npc_uuid: UUID,
-    action_type: str,
-    action_target: str | None,
-    game_state: GameState,
-) -> None:
-    """Take an NPC who walks away out of the current scene.
+def _leave_scene(move: NPCAction, game_state: GameState) -> None:
+    """Take an NPC who walks away out of the scene; walking up to the player or a peer is not leaving.
 
     Their home place is kept: they stepped out, not moved house (ADR-0023).
     """
-    if action_type != "MOVE":
-        return
     scene = game_state.current_scene
-    if not scene:
+    if scene is None:
         return
-    if _is_targeting_scene_npc(action_target, npc_uuid, game_state):
-        return
-    scene.npcs_present = [snpc for snpc in scene.npcs_present if snpc.uuid != npc_uuid]
-
-
-def _is_targeting_scene_npc(
-    target: str | None,
-    self_uuid: UUID,
-    game_state: GameState,
-) -> bool:
-    """Return True when *target* names a co-located NPC (repositioning, not departure)."""
-    if not target:
-        return False
-    lower_target = target.lower()
-    if lower_target == "player":
-        return True
-    peers = [peer for peer in npc_common.initialised_scene_witnesses(game_state) if peer != self_uuid]
-    peer_names = {game_state.npcs[peer].name.lower() for peer in peers}
-    return lower_target in peer_names
-
-
-def _filter_successful(
-    gathered: list[NPCAction | BaseException],
-    eligible: list[tuple[str, Any, Any]],
-) -> list[NPCAction]:
-    """Keep successful NPC actions and log failures; ``CancelledError`` is re-raised."""
-    actions: list[NPCAction] = []
-    for idx, outcome in enumerate(gathered):
-        if isinstance(outcome, asyncio.CancelledError):
-            raise outcome
-        if isinstance(outcome, BaseException):
-            npc_uuid, npc, _ = eligible[idx]
-            logger.error("NPC turn failed for {} ({}): {}", npc.name, npc_uuid, outcome)
-        else:
-            actions.append(outcome)
-    return actions
+    if move.target:
+        peers = [uuid for uuid in initialised_scene_witnesses(game_state) if uuid != move.npc_uuid]
+        if move.target.lower() in {"player", *(game_state.npcs[peer].name.lower() for peer in peers)}:
+            return
+    scene.npcs_present = [snpc for snpc in scene.npcs_present if snpc.uuid != move.npc_uuid]
 
 
 class NPCTurnResolver:
     """Resolves NPC autonomous actions during their turn in a round."""
 
-    def __init__(
-        self,
-        game_state: GameState,
-        actors: dict[UUID, Any],
-    ) -> None:
+    def __init__(self, game_state: GameState, actors: Mapping[UUID, TurnActor]) -> None:
         self._gs = game_state
         self._actors = actors
 
@@ -176,86 +166,74 @@ class NPCTurnResolver:
         is_aggressive: bool = False,
         player_action_type: str = "",
     ) -> list[NPCAction]:
-        """Resolve all NPC turns concurrently after the player's action.
+        """Resolve all NPC turns concurrently after the player's action; one NPC's failure is logged, not fatal.
 
         ``witnessed_events`` gives co-located guards an INCIDENT clause. ``is_aggressive``
         only decides whether routine NPCs may sit the turn out.
         """
+        witnessed = witnessed_events or []
         eligible = self._eligible_npcs()
-        if not is_aggressive and scene_action_log_mod.this_turn_npc_replies(self._gs.scene_action_log):
-            eligible = _drop_routine_npcs(eligible, self._gs, witnessed_events or [])
+        if not is_aggressive and this_turn_npc_replies(self._gs.scene_action_log):
+            # The player addressed someone else: only NPCs with their own reason act. The others
+            # still get their emotional state derived (ADR-0012), so it is fresh for their next turn.
+            for npc, _ in eligible:
+                self._derive_emotional_state(npc)
+            eligible = [
+                (npc, actor)
+                for npc, actor in eligible
+                if _pick_incident_for_npc(npc, self._gs, witnessed) or has_own_reason_to_act(npc, self._gs)
+            ]
         if not eligible:
             return []
         utterance = PlayerUtterance(
-            appearance=player_context.format_player_appearance(self._gs.player),
+            appearance=format_player_appearance(self._gs.player),
             action_type=player_action_type,
             text=player_action_summary,
         )
-        actions = await self._gather_actions(eligible, utterance, witnessed_events or [])
+        gathered = await asyncio.gather(
+            *(self._resolve_single_npc(npc, actor, utterance, witnessed) for npc, actor in eligible),
+            return_exceptions=True,
+        )
+        actions: list[NPCAction] = []
+        for (npc, _), outcome in zip(eligible, gathered, strict=True):
+            if isinstance(outcome, asyncio.CancelledError):
+                raise outcome
+            if isinstance(outcome, BaseException):
+                logger.error("NPC turn failed for {} ({}): {}", npc.name, npc.uuid, outcome)
+            else:
+                actions.append(outcome)
         _record_resolved_actions(self._gs, actions)
         return actions
 
-    async def _gather_actions(
-        self,
-        eligible: list[tuple[str, Any, Any]],
-        utterance: PlayerUtterance,
-        witnessed_events: list[WitnessedAggression],
-    ) -> list[NPCAction]:
-        """Resolve every eligible NPC concurrently; one NPC's failure is logged, not fatal."""
-        gathered = await asyncio.gather(
-            *(self._resolve_single_npc(npc, actor, utterance, witnessed_events) for _, npc, actor in eligible),
-            return_exceptions=True,
+    def _eligible_npcs(self) -> list[tuple[NPCCard, TurnActor]]:
+        """Return the scene NPCs who can act this turn, with their Actors."""
+        present = (self._gs.npcs[uuid] for uuid in initialised_scene_witnesses(self._gs))
+        return [(npc, self._actors[npc.uuid]) for npc in present if can_act(npc) and npc.uuid in self._actors]
+
+    def _derive_emotional_state(self, npc: NPCCard) -> None:
+        """Refresh mood and relationships from charged memories (idempotent per turn)."""
+        emotional_memory.apply_emotional_state(
+            npc, self._gs.knowledge_graph, self._gs.game_clock, turn=self._gs.turn_count
         )
-        return _filter_successful(gathered, eligible)
-
-    def _eligible_npcs(self) -> list[tuple[str, Any, Any]]:
-        """Return (uuid, npc, actor) for NPCs that can act this turn."""
-        scene = self._gs.current_scene
-        if not scene:
-            return []
-        entries: list[tuple[str, Any, Any]] = []
-        for snpc in scene.npcs_present:
-            entry = self._try_npc(snpc)
-            if entry is not None:
-                entries.append(entry)
-        return entries
-
-    def _try_npc(self, snpc: Any) -> tuple[str, Any, Any] | None:
-        """Return (uuid, npc, actor) if the scene-NPC can act, else None."""
-        if snpc.uuid is None or snpc.uuid not in self._gs.npcs:
-            return None
-        npc = self._gs.npcs[snpc.uuid]
-        if not npc_common.can_act(npc):
-            return None
-        actor = self._actors.get(snpc.uuid)
-        if actor is None:
-            return None
-        return (snpc.uuid, npc, actor)
 
     async def _resolve_single_npc(
         self,
-        npc: Any,
-        actor: Any,
-        player_utterance: PlayerUtterance,
+        npc: NPCCard,
+        actor: TurnActor,
+        utterance: PlayerUtterance,
         witnessed_events: list[WitnessedAggression],
     ) -> NPCAction:
         """Ask one NPC's Actor what they do, parse response, roll if needed."""
-        # Refresh mood from charged memories before the prompt reads ``current_mood`` (idempotent per turn).
-        _em.apply_emotional_state(
-            npc,
-            self._gs.knowledge_graph,
-            self._gs.game_clock,
-            turn=self._gs.turn_count,
-        )
-        prompt = _build_turn_prompt(npc, player_utterance, self._gs, witnessed_events)
+        # Before the prompt reads ``current_mood``.
+        self._derive_emotional_state(npc)
+        prompt = _build_turn_prompt(npc, utterance, self._gs, witnessed_events)
         try:
             reply = await actor.execute(
                 input_data=prompt,
                 context={
-                    "npc": npc,
                     "game_state": self._gs,
                     "is_npc_turn": True,
-                    "goal_target_name": _ngr.resolve_goal_target_name(npc, self._gs),
+                    "goal_target_name": resolve_goal_target_name(npc, self._gs),
                 },
             )
         except Exception:
@@ -265,137 +243,54 @@ class NPCTurnResolver:
 
 
 def _pick_incident_for_npc(
-    npc: Any,
-    game_state: GameState,
-    witnessed_events: list[WitnessedAggression] | None,
-) -> WitnessedAggression | None:
-    """Return the first witnessed event in this scene's location, for guard-occupation NPCs only."""
-    if not witnessed_events or not npc_common.is_guard_occupation(npc.occupation):
-        return None
-    scene = game_state.current_scene
-    if scene is None:
-        return None
-    for event in witnessed_events:
-        if event.location_id == scene.location_id:
-            return event
-    return None
-
-
-def _drop_routine_npcs(
-    eligible: list[tuple[str, Any, Any]],
+    npc: NPCCard,
     game_state: GameState,
     witnessed_events: list[WitnessedAggression],
-) -> list[tuple[str, Any, Any]]:
-    """Keep only NPCs with their own reason to act; the player addressed someone else.
-
-    Every NPC still gets its emotional state derived (ADR-0012) so a
-    skipped NPC's mood and relationships stay fresh for its next turn.
-    """
-    kept: list[tuple[str, Any, Any]] = []
-    for entry in eligible:
-        npc = entry[1]
-        _em.apply_emotional_state(npc, game_state.knowledge_graph, game_state.game_clock, turn=game_state.turn_count)
-        witnessed = _pick_incident_for_npc(npc, game_state, witnessed_events) is not None
-        if witnessed or _npo.has_own_reason_to_act(npc, game_state):
-            kept.append(entry)
-    return kept
-
-
-def _coerce_player_utterance(player_input: PlayerUtterance | str) -> PlayerUtterance:
-    """Wrap a bare string (test convenience) in a placeholder :class:`PlayerUtterance`."""
-    if isinstance(player_input, PlayerUtterance):
-        return player_input
-    return PlayerUtterance(appearance="", action_type="", text=player_input)
+) -> WitnessedAggression | None:
+    """Return the first witnessed event in this scene's location, for guard-occupation NPCs only."""
+    scene = game_state.current_scene
+    if scene is None or not is_guard_occupation(npc.occupation):
+        return None
+    return next((event for event in witnessed_events if event.location_id == scene.location_id), None)
 
 
 def _build_turn_prompt(
-    npc: Any,
-    player_utterance: PlayerUtterance | str,
+    npc: NPCCard,
+    utterance: PlayerUtterance,
     game_state: GameState,
-    witnessed_events: list[WitnessedAggression] | None = None,
+    witnessed_events: list[WitnessedAggression],
 ) -> str:
     """Build the prompt for an NPC's autonomous turn: base cue plus scene-log/INCIDENT/OPPORTUNITY clauses."""
-    utterance = _coerce_player_utterance(player_utterance)
-    opportunity = _npo.get_opportunity_clause(npc, game_state)
-    base_prompt = _format_base_turn_prompt(
-        npc=npc,
-        player_utterance=utterance,
-        game_state=game_state,
-        include_routine_nudge=opportunity is None,
+    opportunity = get_opportunity_clause(npc, game_state)
+    scene = game_state.current_scene
+    tail = (
+        "Stay in character. Most turns are routine. Only take dramatic action when justified by mood and situation."
+        if opportunity is None
+        else "Stay in character."
     )
-    optional = _optional_turn_clauses(npc, game_state, witnessed_events, opportunity)
-    return "\n\n".join([base_prompt, *optional])
-
-
-def _optional_turn_clauses(
-    npc: Any,
-    game_state: GameState,
-    witnessed_events: list[WitnessedAggression] | None,
-    opportunity: _npo.OpportunityClause | None,
-) -> list[str]:
-    """Collect the optional clauses appended after the base turn prompt."""
-    clauses: list[str] = []
-    scene_history = _format_scene_log_clause(game_state.scene_action_log, game_state.player)
-    if scene_history:
-        clauses.append(scene_history)
+    clauses = [
+        f"It is {npc.name}'s turn.\nRecent events: {utterance.render()}\n"
+        f"Scene: {scene.description if scene else 'unknown location'}\n"
+        f"Your mood: {npc.current_mood}, Status: {npc.physical_status}\n\n{tail}"
+    ]
+    if game_state.scene_action_log:
+        appearance = format_player_appearance(game_state.player)
+        history = "\n".join(
+            f"- [t={entry.game_clock:.1f}] "
+            + scene_log.render_scene_log_entry_body(entry, appearance, max_desc_chars=_MAX_SCENE_LOG_DESC_CHARS)
+            for entry in game_state.scene_action_log[-_MAX_SCENE_LOG_ENTRIES:]
+        )
+        clauses.append(f"THIS SCENE SO FAR:\n{history}")
     incident = _pick_incident_for_npc(npc, game_state, witnessed_events)
     if incident is not None:
-        clauses.append(_format_incident_clause(npc, incident))
+        clauses.append(
+            f"INCIDENT: You have just witnessed: {incident.description}\n"
+            f"You are a {npc.occupation} standing in this location. Decide in "
+            "character whether to intervene, raise the alarm, confront the "
+            "player, or flee. Act decisively — this is not a routine moment."
+        )
     if opportunity is not None:
         clauses.append(opportunity.text)
         if opportunity.is_hostile:
-            clauses.append(_npo.TACTICAL_HOSTILE_CLAUSE)
-    return clauses
-
-
-def _format_base_turn_prompt(
-    npc: Any,
-    player_utterance: PlayerUtterance,
-    game_state: GameState,
-    include_routine_nudge: bool,
-) -> str:
-    scene = game_state.current_scene
-    scene_desc = scene.description if scene else "unknown location"
-    tail = (
-        "Stay in character. Most turns are routine. Only take dramatic action when justified by mood and situation."
-        if include_routine_nudge
-        else "Stay in character."
-    )
-    return (
-        "It is {name}'s turn.\nRecent events: {summary}\nScene: {scene}\nYour mood: {mood}, Status: {status}\n\n{tail}"
-    ).format(
-        name=npc.name,
-        summary=player_utterance.render(),
-        scene=scene_desc,
-        mood=npc.current_mood,
-        status=npc.physical_status,
-        tail=tail,
-    )
-
-
-def _format_scene_log_clause(scene_action_log: list[Any], player: Any) -> str | None:
-    """Render the tail of the scene action log as a prompt clause, or ``None`` when empty."""
-    if not scene_action_log:
-        return None
-    appearance = player_context.format_player_appearance(player)
-    lines = [
-        "- [t={clock:.1f}] {body}".format(
-            clock=entry.game_clock,
-            body=scene_log.render_scene_log_entry_body(entry, appearance, max_desc_chars=_MAX_SCENE_LOG_DESC_CHARS),
-        )
-        for entry in scene_action_log[-_MAX_SCENE_LOG_ENTRIES:]
-    ]
-    return "THIS SCENE SO FAR:\n{0}".format("\n".join(lines))
-
-
-def _format_incident_clause(npc: Any, incident: WitnessedAggression) -> str:
-    """Render the guard-witness incident clause for a prompt."""
-    return (
-        "INCIDENT: You have just witnessed: {description}\n"
-        "You are a {occupation} standing in this location. Decide in "
-        "character whether to intervene, raise the alarm, confront the "
-        "player, or flee. Act decisively — this is not a routine moment."
-    ).format(
-        description=incident.description,
-        occupation=npc.occupation or "watcher",
-    )
+            clauses.append(TACTICAL_HOSTILE_CLAUSE)
+    return "\n\n".join(clauses)

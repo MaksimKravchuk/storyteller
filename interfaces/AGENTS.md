@@ -40,7 +40,7 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - Do not reach into performer internals from route code.
 - `admin/` must not import `web/routes*` or `cast.performers` /
   `cast.director` (enforced by `tests/test_cast_architecture.py`).
-- WPS412/WPS410 forbid re-export facades, so `admin/__init__.py` and
+- No re-export facades: `admin/__init__.py` and
   `web/__init__.py` hold only a docstring; import from the submodule.
 - Web or admin UI changes need a local app demo and screenshot or notes in the
   PR.
@@ -62,7 +62,6 @@ Telegram and CLI clients were retired (ADR-0004); do not add new clients.
 - Register a new route as one row in the `_ROUTES` table in `admin/router.py`.
 - Keep a feature's helpers in its route module; split out only genuinely
   shared code (`admin/route_helpers.py`).
-  `max-module-members` is 15, so do not split just to fit the lint limit.
 - Allowed admin values come from their owner, e.g.
   `db.repo_settings.ALLOWED_SEARCH_PROVIDERS`.
 

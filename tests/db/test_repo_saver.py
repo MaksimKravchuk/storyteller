@@ -1,4 +1,4 @@
-"""Tests for ``db.repo_saver.StateSaver`` against a real Postgres."""
+"""Tests for ``db.repo_saver`` against a real Postgres."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ import pytest
 import sqlalchemy
 
 from db import tables as tbl
+from db.repository import GameRepository
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode
 from models import scene as _scene
 from tests._memory_helpers import attach_memory
-from tests.db.conftest import GameRepository
 
 pytestmark = [
     pytest.mark.db,
@@ -99,7 +99,7 @@ class TestGameReplacement:
 
 @allure.story("Replace rows")
 class TestReplaceRows:
-    @allure.title("replace_rows deletes stale children when saves shrink the collection")
+    @allure.title("save deletes stale children when saves shrink the collection")
     async def test_shrinking_locations(
         self,
         repo: GameRepository,
@@ -168,7 +168,7 @@ class TestEdgeTypeRoundTrip:
         kg.add_node(root)
         edge_targets: dict[UUID, EdgeType] = {}
         for edge_type in EdgeType:
-            leaf = KnowledgeNode(text="leaf-{0}".format(edge_type.value))
+            leaf = KnowledgeNode(text=f"leaf-{edge_type.value}")
             kg.add_node(leaf)
             kg.add_edge(root.uuid, leaf.uuid, edge_type)
             edge_targets[leaf.uuid] = edge_type

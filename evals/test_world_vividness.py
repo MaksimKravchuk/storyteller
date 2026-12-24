@@ -9,7 +9,9 @@ import pytest
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
 from evals.runner import run_turns
 from knowledge.graph import KnowledgeGraph
-from models import game_state as gs_mod, location as location_mod, setting as setting_mod
+from models import game_state as gs_mod
+from models import location as location_mod
+from models import setting as setting_mod
 from models.scene import PointOfInterest
 
 STREET_UUID = UUID("51111111-1111-4111-8111-111111111111")

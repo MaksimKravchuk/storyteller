@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Any, Self
 from uuid import UUID
-
-from typing import Any
 
 from pydantic import model_validator
 
@@ -16,7 +15,7 @@ from models.base_model import StorytellerBase
 class EventStatus(Enum):
     PENDING = "pending"
     COMPLETED = "completed"
-    CANCELLED = "cancelled"
+    CANCELLED = "cancelled"  # never set by current code; kept so stored rows with it still load
 
 
 @dataclass
@@ -41,16 +40,11 @@ class EventEffect:
 
     effect_type: str
     target_id: str
-    effect_data: dict = field(default_factory=dict)
+    effect_data: dict[str, Any] = field(default_factory=dict)
 
 
 class GameEvent(StorytellerBase):
-    """A scheduled event on the game timeline.
-
-    Events are created by the Director / NPC Generator / Scene Builder
-    and resolved by the EventManager when the game clock advances past
-    their ``completes_at`` time.
-    """
+    """A scheduled event, resolved by EventManager once the game clock reaches ``completes_at``."""
 
     name: str
     scheduled_at: float
@@ -60,21 +54,12 @@ class GameEvent(StorytellerBase):
     scope: str = "local"
     effects: list[EventEffect] = []
     on_complete_description: str = ""
-    completes_at: float = float(0)
+    completes_at: float = 0.0
     status: EventStatus = EventStatus.PENDING
 
-    @model_validator(mode="before")
-    @classmethod
-    def _derive_completes_at(cls, raw_values: Any) -> Any:
-        """Populate ``completes_at`` from ``scheduled_at + duration`` when unset.
-
-        Callers (Director, NPC generator, ...) don't pass ``completes_at``;
-        converters rehydrating from a DB row pass it explicitly, so only
-        compute it when the key is missing.
-        """
-        if isinstance(raw_values, dict) and "completes_at" not in raw_values:
-            scheduled_at = raw_values.get("scheduled_at")
-            duration = raw_values.get("duration")
-            if scheduled_at is not None and duration is not None:
-                raw_values["completes_at"] = scheduled_at + duration
-        return raw_values
+    @model_validator(mode="after")
+    def _derive_completes_at(self) -> Self:
+        """Compute ``completes_at`` unless it was given (rows loaded from the DB pass it explicitly)."""
+        if "completes_at" not in self.model_fields_set:
+            self.completes_at = self.scheduled_at + self.duration
+        return self

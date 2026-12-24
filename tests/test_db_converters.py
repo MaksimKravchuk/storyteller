@@ -10,15 +10,17 @@ from __future__ import annotations
 import allure
 import pytest
 
-from db.converters import knowledge as kn_conv, npc as npc_conv, world as world_conv
-from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from db.converters import knowledge as kn_conv
+from db.converters import npc as npc_conv
+from db.converters import world as world_conv
+from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models import game_state, location, npc_card, scene, setting
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.relationship import Relationship, RelationshipKind
+from models.scene import PointOfInterest
 from models.values_vector import ValuesVector
 from tests._uuid_helpers import make_uuid
 from timeline import event as timeline_event
-
 
 pytestmark = [allure.epic("Persistence"), allure.feature("Domain↔row converters")]
 
@@ -71,7 +73,7 @@ class TestLocationConverter:
             connected_locations=[make_uuid("loc-a"), make_uuid("loc-b")],
         )
         loc.npcs_present = [make_uuid("npc-1"), make_uuid("npc-2")]
-        loc.points_of_interest = ["fountain", "statue"]
+        loc.points_of_interest = [PointOfInterest(names=["fountain"]), PointOfInterest(names=["statue"])]
         loc.object_states = {"shutter": "splintered; frame torn loose"}
 
         row = world_conv.location_to_row(loc, GAME_STATE_ID)
@@ -309,7 +311,7 @@ class TestSceneConverter:
             location_id=make_uuid("loc-1"),
             description="A quiet square",
             npcs_present=[scene.SceneNPC(role="guard", uuid=make_uuid("npc-1"))],
-            points_of_interest=["well"],
+            points_of_interest=[PointOfInterest(names=["well"])],
             ambient_description="Birds chirp",
             time_of_day="dawn",
         )
@@ -386,6 +388,23 @@ class TestKnowledgeConverter:
         assert restored.location_id == make_uuid("loc-court")
         assert restored.timestamp == pytest.approx(12.5)
         assert restored.salience == pytest.approx(0.85)
+
+    @allure.story("Edge metadata")
+    @allure.title("knowledge_edge_to_row makes nested edge metadata JSON-safe: UUID to str, Enum to value")
+    def test_edge_row(self):
+        from_id, to_id, recipient = (make_uuid(name) for name in ("from", "to", "npc"))
+        metadata = {"recipient_id": recipient, "propagated": True, "seen": ({"by": [recipient]}, CanonSource.SESSION)}
+        assert kn_conv.knowledge_edge_to_row(GAME_STATE_ID, from_id, to_id, EdgeType.TOLD_BY, metadata) == {
+            "game_state_id": GAME_STATE_ID,
+            "from_node_id": from_id,
+            "to_node_id": to_id,
+            "edge_type": "told_by",
+            "metadata_": {
+                "recipient_id": str(recipient),
+                "propagated": True,
+                "seen": [{"by": [str(recipient)]}, "session"],
+            },
+        }
 
     @allure.story("Backwards compatibility")
     @allure.title("row_to_knowledge_node defaults canon, salience, and emotional charge on legacy rows missing them")

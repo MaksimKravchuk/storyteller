@@ -7,8 +7,8 @@ and route wiring — engine behavior is covered by existing engine tests.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
-from typing import Any, Iterator
+from collections.abc import Awaitable, Iterator
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
@@ -17,21 +17,21 @@ from fastapi.testclient import TestClient
 
 from interfaces.web import auth, deps, player_gestures, runtime, service
 from interfaces.web.app import app
-from interfaces.web.view_schemas import CharacterInfo
 from interfaces.web.schemas import (
     ActionRequest,
     ActionResponse,
+    FeedbackRequest,
     GameSnapshot,
     PlayerGesture,
     TurnEntry,
     WorldView,
 )
-
 from interfaces.web.transcript import (
     build_transcript,
     render_narrator_html,
     render_player_html,
 )
+from interfaces.web.view_schemas import CharacterInfo
 
 _HTTP_OK = 200
 _HTTP_CREATED = 201
@@ -314,36 +314,26 @@ def test_get_index_contains(client: TestClient, title: str, present: tuple, abse
 
 @allure.story("Beta feedback")
 @allure.title("POST /api/games/{game_id}/feedback submits owned game feedback with user context")
-def test_post_feedback_submits_user_and_game_context(
-    client: TestClient,
-    mock_repo: AsyncMock,
-    mock_cfg: MagicMock,
-) -> None:
+def test_post_feedback_submits_user_and_game_context(client: TestClient, mock_repo: AsyncMock) -> None:
     app.dependency_overrides[deps.get_beta_player_context] = lambda: auth.PlayerFeedbackContext(
         player_id=_FIXED_PLAYER_ID,
         email="friend@example.com",
     )
-    submit_mock = AsyncMock(return_value="feedback-123")
+    mock_repo.web_games.get_by_game.return_value = {"id": "sess-1", "language": "English"}
+    mock_repo.feedback.create.return_value = "feedback-123"
 
-    with patch.object(service, "submit_beta_feedback", new=submit_mock):
-        response = client.post(
-            "/api/games/game-abc/feedback",
-            json={"category": "bug", "message": "The scene repeated after I acted."},
-        )
+    response = client.post(
+        "/api/games/game-abc/feedback",
+        json={"category": "bug", "message": "The scene repeated after I acted."},
+    )
 
     assert response.status_code == _HTTP_ACCEPTED
     assert response.json() == {"feedback_id": "feedback-123"}
-    submit_mock.assert_awaited_once_with(
-        mock_repo,
-        mock_cfg,
-        service.FeedbackSubmission(
-            player_id=_FIXED_PLAYER_ID,
-            email="friend@example.com",
-            game_id="game-abc",
-            category="bug",
-            message="The scene repeated after I acted.",
-        ),
+    mock_repo.web_games.get_by_game.assert_awaited_once_with(_FIXED_PLAYER_ID, "game-abc")
+    mock_repo.feedback.create.assert_awaited_once_with(
+        _FIXED_PLAYER_ID, "friend@example.com", "game-abc", "bug", "The scene repeated after I acted."
     )
+    mock_repo.commit.assert_awaited_once_with()
 
 
 @allure.story("Beta feedback")
@@ -372,13 +362,9 @@ async def test_submit_beta_feedback_requires_owned_game(mock_repo: AsyncMock, mo
         await service.submit_beta_feedback(
             mock_repo,
             mock_cfg,
-            service.FeedbackSubmission(
-                player_id=_FIXED_PLAYER_ID,
-                email="friend@example.com",
-                game_id="foreign-game",
-                category="bug",
-                message="This should not attach.",
-            ),
+            auth.PlayerFeedbackContext(player_id=_FIXED_PLAYER_ID, email="friend@example.com"),
+            "foreign-game",
+            FeedbackRequest(category="bug", message="This should not attach."),
         )
 
     mock_repo.web_games.get_by_game.assert_awaited_once_with(_FIXED_PLAYER_ID, "foreign-game")
@@ -584,7 +570,7 @@ class _OwnedWebGames:
 
 
 class _OwnedLibraryRepo:
-    """Repository double that lets route tests exercise service_library."""
+    """Repository double that lets route tests exercise the library routes."""
 
     def __init__(self) -> None:
         self.web_games = _OwnedWebGames()
@@ -650,30 +636,26 @@ def test_archive_game_commits_owned_story(
 
 @allure.story("My Stories")
 @allure.title("GET /api/games/{id} returns one owned game snapshot")
-def test_get_game_happy_path(client: TestClient) -> None:
+def test_get_game_happy_path(client: TestClient, mock_repo: AsyncMock) -> None:
     snapshot = _sample_snapshot(game_id="game-1")
-    get_mock = AsyncMock(return_value=snapshot)
-    with patch("interfaces.web.routes_library.service_library.get_snapshot_for_player_game", new=get_mock):
+    with patch.object(service, "snapshot_for_session", new=AsyncMock(return_value=snapshot)):
         response = client.get("/api/games/game-1")
     assert response.status_code == _HTTP_OK
     body = response.json()
     assert body["game_id"] == "game-1"
     # Consumer seam: continuing a story serves the WorldView through the route.
     assert body["world"]["map"]["current"]["name"] == "Forum Romanum"
-    assert get_mock.await_args is not None
-    assert get_mock.await_args.args[2:] == (_FIXED_PLAYER_ID, "game-1")
+    mock_repo.web_games.get_by_game.assert_awaited_once_with(_FIXED_PLAYER_ID, "game-1")
 
 
 @allure.story("My Stories")
 @allure.title("GET /api/games/{id} returns 404 for absent or foreign games")
-def test_get_game_hides_ownership_violations(client: TestClient) -> None:
-    get_mock = AsyncMock(return_value=None)
-    with patch("interfaces.web.routes_library.service_library.get_snapshot_for_player_game", new=get_mock):
-        response = client.get("/api/games/foreign-game")
+def test_get_game_hides_ownership_violations(client: TestClient, mock_repo: AsyncMock) -> None:
+    mock_repo.web_games.get_by_game.return_value = None
+    response = client.get("/api/games/foreign-game")
     assert response.status_code == _HTTP_NOT_FOUND
     assert response.json()["detail"] == "No active game"
-    assert get_mock.await_args is not None
-    assert get_mock.await_args.args[2:] == (_FIXED_PLAYER_ID, "foreign-game")
+    mock_repo.web_games.get_by_game.assert_awaited_once_with(_FIXED_PLAYER_ID, "foreign-game")
 
 
 # ---------------------------------------------------------------------------
@@ -1153,7 +1135,7 @@ async def test_process_turn_raises_game_not_found(
         await service.process_turn_for_player(
             repo=repo,
             cfg=MagicMock(),
-            player_id=player_id,
+            player=auth.PlayerFeedbackContext(player_id=player_id, email=None),
             game_id=game_id,
             request=ActionRequest(action="look"),
         )
@@ -1183,16 +1165,14 @@ def _mock_game_state(game_id: str) -> MagicMock:
 
 
 def _run_action(repo: AsyncMock, engine: Any, action: str) -> Awaitable[ActionResponse]:
-    """Run one turn through the live ``ActionPersistence`` seam with fixed session/language."""
-    return runtime.ActionPersistence(
-        repo=repo, session_id="sess-1", engine=engine, action=action, language="English"
-    ).run()
+    """Run one turn through the live ``act_and_persist`` seam with fixed session/language."""
+    return runtime.act_and_persist(repo, "sess-1", _FIXED_PLAYER_ID, engine, action, "English")
 
 
 @pytest.mark.asyncio
 @allure.story("Ownership enforcement")
-@allure.title("ActionPersistence raises RuntimeError when the engine is not started")
-async def test_action_persistence_raises_when_engine_has_no_game_state() -> None:
+@allure.title("act_and_persist raises RuntimeError when the engine is not started")
+async def test_act_and_persist_raises_when_engine_has_no_game_state() -> None:
     """Guards the invariant: an un-started engine raises rather than silently returning 0."""
     repo = AsyncMock()
     engine = MagicMock()
@@ -1229,8 +1209,8 @@ class _NonMonotonicTurnEngine:
 
 @pytest.mark.asyncio
 @allure.story("Submit action")
-@allure.title("ActionPersistence returns monotonic player-visible turn counts")
-async def test_action_persistence_returns_monotonic_player_visible_turn_counts() -> None:
+@allure.title("act_and_persist returns monotonic player-visible turn counts")
+async def test_act_and_persist_returns_monotonic_player_visible_turn_counts() -> None:
     repo = AsyncMock()
     game_state = _mock_game_state("game-abc")
     game_state.setting.name = "Rome"
@@ -1364,7 +1344,7 @@ async def test_process_turn_commits_before_returning_response() -> None:
         response = await service.process_turn_for_player(
             repo=repo,
             cfg=MagicMock(),
-            player_id=_FIXED_PLAYER_ID,
+            player=auth.PlayerFeedbackContext(player_id=_FIXED_PLAYER_ID, email=None),
             game_id="game-abc",
             request=ActionRequest(action="look"),
         )
@@ -1396,9 +1376,9 @@ async def test_start_game_for_player_classifies_provider_auth_failure() -> None:
     with (
         patch("engine.session_ops.create_engine", return_value=engine),
         patch("engine.session_ops.load_role_overrides", new=AsyncMock(return_value={})),
+        pytest.raises(service.GameStartUnavailableError),
     ):
-        with pytest.raises(service.GameStartUnavailableError):
-            await service.start_game_for_player(repo=repo, cfg=MagicMock(), start_request=start_request)
+        await service.start_game_for_player(repo=repo, cfg=MagicMock(), start_request=start_request)
 
     repo.rollback.assert_awaited_once()
     repo.sessions.archive.assert_awaited_once_with("sess-1")

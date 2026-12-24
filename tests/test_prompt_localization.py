@@ -14,16 +14,19 @@ Covers:
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
-from cast import schemas as _cast_schemas
 from cast.director import routing as director_routing
 from cast.performers import narrator as narrator_mod
+from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from knowledge.graph import KnowledgeGraph
-from models import game_state as gs_mod, scene as scene_mod, setting as setting_mod
+from models import game_state as gs_mod
+from models import scene as scene_mod
+from models import setting as setting_mod
 from prompts import (
     actor_prompts,
     chronicler_prompts,
@@ -33,15 +36,14 @@ from prompts import (
     narrator_prompts,
     npc_generator_prompts,
     scene_builder_prompts,
+    world_reactor_prompts,
 )
-from prompts import locales as _locales, world_reactor_prompts
+from prompts import locales as _locales
+from tests._cast_helpers import last_user_message
 from tests._uuid_helpers import make_uuid
-
 
 pytestmark = [allure.epic("Narrative Delivery")]
 
-DialogueEntry = _cast_schemas.turn_outputs.DialogueEntry
-TurnOutputs = _cast_schemas.turn_outputs.TurnOutputs
 DEFAULT_LOCALE = _locales.DEFAULT_LOCALE
 Locale = _locales.Locale
 resolve_locale = _locales.resolve_locale
@@ -93,13 +95,8 @@ def _make_narrator(language: str) -> narrator_mod.Narrator:
 
 def _system_prompt(narrator: narrator_mod.Narrator) -> str:
     """Return the system prompt most recently sent through the mock LLM."""
-    call_kwargs = narrator.llm_client.send_message.call_args.kwargs  # type: ignore[attr-defined]
-    return call_kwargs["system_prompt"]
-
-
-def _last_user_message(narrator: narrator_mod.Narrator) -> str:
-    call_kwargs = narrator.llm_client.send_message.call_args.kwargs  # type: ignore[attr-defined]
-    return call_kwargs[_MESSAGES][-1].body
+    send_message: Any = narrator.llm_client.send_message
+    return send_message.call_args.kwargs["system_prompt"]
 
 
 @allure.feature("Prompt localization")
@@ -185,7 +182,7 @@ class TestNarratorEndToEndRussian:
             context={"player_action": "осмотреться", "game_state": gs},
         )
 
-        user_msg = _last_user_message(narrator)
+        user_msg = last_user_message(narrator)
         assert "Сцена: Туманная Нева на рассвете." in user_msg
         assert "Атмосфера: Сырой воздух и запах смолы." in user_msg
         # English labels must not leak through
@@ -202,7 +199,7 @@ class TestNarratorEndToEndRussian:
             context={"player_action": "подойти", "game_state": gs},
         )
 
-        user_msg = _last_user_message(narrator)
+        user_msg = last_user_message(narrator)
         assert "Часовой говорит: Стой!" in user_msg
         assert "says:" not in user_msg
 
@@ -232,7 +229,7 @@ def _assert_section_parity(english_bundle, russian_bundle, template_attrs) -> No
         english_sections = en._sections
         russian_sections = ru._sections
         assert len(english_sections) == len(russian_sections)
-        for english_section, russian_section in zip(english_sections, russian_sections):
+        for english_section, russian_section in zip(english_sections, russian_sections, strict=True):
             assert english_section.name == russian_section.name
             assert english_section.required_vars == russian_section.required_vars
 
@@ -325,8 +322,8 @@ class TestGoalVocabularyLocaleParity:
     def test_chronicler_kind_literals_match_across_locales(self) -> None:
         english = get_chronicler_prompts("English")
         russian = get_chronicler_prompts("Russian")
-        en_text = "{0}\n{1}".format(english.system.render(), english.advance)
-        ru_text = "{0}\n{1}".format(russian.system.render(), russian.advance)
+        en_text = f"{english.system.render()}\n{english.advance}"
+        ru_text = f"{russian.system.render()}\n{russian.advance}"
 
         for literal in (_CHRONICLER_PIPE_LITERAL, _CHRONICLER_SPACED_LITERAL, _CHRONICLER_COMMA_LITERAL):
             assert literal in en_text

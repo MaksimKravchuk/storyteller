@@ -1,5 +1,3 @@
-"""Typed relationship model replacing the old dict[str, str] encoding."""
-
 from __future__ import annotations
 
 import logging
@@ -26,10 +24,7 @@ class RelationshipKind(StrEnum):
 class Relationship(StorytellerBase):
     """A directed relationship from one character to another.
 
-    ``target_uuid`` references the NPC this relationship is about.
-    ``kind`` is the semantic category; ``intensity`` is a signed
-    -3..+3 modifier (negative = hostile, positive = warm).
-    ``note`` carries narrative colour and is never parsed programmatically.
+    ``intensity`` is negative for hostile, positive for warm. ``note`` is narrative colour, never parsed.
     """
 
     target_uuid: str
@@ -42,11 +37,10 @@ class Relationship(StorytellerBase):
     @field_validator("kind", mode="before")
     @classmethod
     def coerce_kind(cls, raw_kind: object) -> object:
-        if isinstance(raw_kind, str):
-            coerced = raw_kind.strip().lower()
-            try:
-                return RelationshipKind(coerced)
-            except ValueError:
-                _log.warning("Unknown relationship kind %r, defaulting to neutral", raw_kind)
-                return RelationshipKind.NEUTRAL
-        return raw_kind
+        if not isinstance(raw_kind, str):
+            return raw_kind
+        try:
+            return RelationshipKind(raw_kind.strip().lower())
+        except ValueError:
+            _log.warning("Unknown relationship kind %r, defaulting to neutral", raw_kind)
+            return RelationshipKind.NEUTRAL

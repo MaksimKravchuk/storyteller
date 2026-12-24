@@ -1,103 +1,78 @@
-"""Session lifecycle helpers for ``GameRepository``.
-
-Each started game gets its own ``sessions`` row, so the store exposes split
-``create_*`` / ``get_latest_*`` methods instead of the old ``get_or_create_*``
-accessors. Kept in its own module so session lifecycle stays cohesive and
-``GameRepository`` can remain a thin facade over per-concern helpers.
-"""
+"""Session lifecycle: each started game gets its own ``sessions`` row."""
 
 from __future__ import annotations
 
-import uuid as _uuid
+import uuid
 from typing import Any
 
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import tables as tbl
-
-
-async def _fetch_latest(db_session: AsyncSession, where_clause: Any) -> dict | None:
-    stmt = (
-        select(tbl.sessions)
-        .where(where_clause)
-        .order_by(tbl.sessions.c.created_at.desc(), tbl.sessions.c.id.desc())
-        .limit(1)
-    )
-    query_result = await db_session.execute(stmt)
-    row = query_result.mappings().first()
-    return dict(row) if row else None
-
-
-async def _insert_row(db_session: AsyncSession, **player_identity: Any) -> dict:
-    # ``now()`` is the transaction start, so rows inserted in one transaction would tie on
-    # ``created_at`` and break the ``ORDER BY created_at DESC`` tiebreak; use the wall clock.
-    new_row_values = {
-        "id": str(_uuid.uuid4()),
-        "created_at": func.clock_timestamp(),
-        "updated_at": func.clock_timestamp(),
-        **player_identity,
-    }
-    stmt = insert(tbl.sessions).values(**new_row_values).returning(tbl.sessions)
-    query_result = await db_session.execute(stmt)
-    return dict(query_result.mappings().one())
+from db._rows import fetch_first
+from db.tables import sessions
 
 
 class SessionStore:
-    """Async session lifecycle operations backed by the ``sessions`` table."""
+    """Async session lifecycle operations backed by the ``sessions`` table.
+
+    Timestamps use the wall clock: ``now()`` is the transaction start, so rows written in one
+    transaction would tie and break the newest-first ordering.
+    """
 
     def __init__(self, db_session: AsyncSession) -> None:
         self._session = db_session
 
-    async def get_latest_web(self, web_player_id: str) -> dict | None:
+    async def get_latest_web(self, web_player_id: str) -> dict[str, Any] | None:
         """Return the most recent non-archived session row for a web player, or None."""
-        where_clause = tbl.sessions.c.web_player_id == web_player_id
-        not_archived = tbl.sessions.c.archived_at.is_(None)
-        return await _fetch_latest(self._session, where_clause & not_archived)
+        stmt = (
+            select(sessions)
+            .where(sessions.c.web_player_id == web_player_id, sessions.c.archived_at.is_(None))
+            .order_by(sessions.c.created_at.desc(), sessions.c.id.desc())
+            .limit(1)
+        )
+        return await fetch_first(self._session, stmt)
 
-    async def create_web(self, web_player_id: str) -> dict:
+    async def create_web(self, web_player_id: str) -> dict[str, Any]:
         """Insert a fresh session row for a web player and return it."""
-        return await _insert_row(self._session, web_player_id=web_player_id)
+        stmt = insert(sessions).values(
+            id=str(uuid.uuid4()),
+            created_at=func.clock_timestamp(),
+            updated_at=func.clock_timestamp(),
+            web_player_id=web_player_id,
+        )
+        created = await self._session.execute(stmt.returning(sessions))
+        return dict(created.mappings().one())
 
     async def count_active_web(self, web_player_id: str) -> int:
         """Count active, non-archived web games for a player."""
         stmt = (
             select(func.count())
-            .select_from(tbl.sessions)
+            .select_from(sessions)
             .where(
-                tbl.sessions.c.web_player_id == web_player_id,
-                tbl.sessions.c.archived_at.is_(None),
-                tbl.sessions.c.state == "playing",
+                sessions.c.web_player_id == web_player_id,
+                sessions.c.archived_at.is_(None),
+                sessions.c.state == "playing",
             )
         )
-        query_result = await self._session.execute(stmt)
-        return int(query_result.scalar() or 0)
+        return (await self._session.execute(stmt)).scalar_one()
 
     async def archive(self, session_id: str) -> None:
         """Soft-delete a session row by id (e.g. a game start that failed)."""
         stmt = (
-            update(tbl.sessions)
-            .where(tbl.sessions.c.id == session_id)
+            update(sessions)
+            .where(sessions.c.id == session_id)
             .values(archived_at=func.clock_timestamp(), updated_at=func.clock_timestamp())
         )
         await self._session.execute(stmt)
 
-    async def update(
-        self,
-        session_id: str,
-        *,
-        state: str | None = None,
-        language: str | None = None,
-    ) -> None:
+    async def update(self, session_id: str, *, state: str | None = None, language: str | None = None) -> None:
         """Update session fields (state and/or language)."""
-        update_fields: dict[str, Any] = {}
+        changes: dict[str, Any] = {}
         if state is not None:
-            update_fields["state"] = state
+            changes["state"] = state
         if language is not None:
-            update_fields["language"] = language
-        if not update_fields:
+            changes["language"] = language
+        if not changes:
             return
-        update_fields["updated_at"] = func.clock_timestamp()
-        where_clause = tbl.sessions.c.id == session_id
-        stmt = update(tbl.sessions).where(where_clause).values(**update_fields)
-        await self._session.execute(stmt)
+        stmt = update(sessions).where(sessions.c.id == session_id)
+        await self._session.execute(stmt.values(updated_at=func.clock_timestamp(), **changes))

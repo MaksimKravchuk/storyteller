@@ -43,16 +43,16 @@ on models is small, pure, and deterministic.
 
 - Normalize LLM output at the model boundary with `mode="before"` validators:
   `Location._coerce_location_type`, `Relationship.coerce_kind`,
-  `_coerce_points_of_interest` in `scene.py`.
+  the `PointsOfInterest` type in `scene.py`.
 - Player-visible NPC names come only from `NPCCard.known_names_for_player` /
   `label_for_player`.
 - Alias lists keep "first element is primary" and reject empties via
   `clean_names` (`PointOfInterest`, `VisibleEntity`).
-- Keep state-mutating helpers outside the class when WPS601 bites, as
-  `_store_clock` in `game_state.py` does.
 
 # Anti-patterns
 
+- Editing the `GoalKind` docstring as if it were a comment: it is the schema
+  description the World Chronicler and NPC Generator LLMs read.
 - Storing freeform `location_type` text: it overflows the DB column and
   misroutes city-scoped rumor walks (comment in `location.py`).
 - Reading a stranger's `name` directly for player-facing text; leaks

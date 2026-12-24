@@ -17,7 +17,7 @@ SceneBuilder), this module:
    memory/hostility/goal, Narrator's world_mood, etc.) has its
    preconditions satisfied by real data on the game state. Fixture
    helpers live in ``_consumer_seam_state.py`` / ``_consumer_seam_kwargs.py``
-   / ``_consumer_seam_cases.py`` (split for the WPS import-count budget).
+   / ``_consumer_seam_cases.py``.
 2. Drives the performer's ``act()`` through a mocked LLM.
 3. Captures the system prompt actually sent to the LLM via
    ``llm_client.send_message.call_args.kwargs["system_prompt"]`` —
@@ -58,14 +58,17 @@ import pytest
 
 from cast.performers import actor as actor_mod
 from knowledge.query import KnowledgeQueryEngine
-from prompts.actor_prompts import ACTOR_SYSTEM_DIALOGUE
+from prompts.actor_prompts import get_actor_prompts
 from prompts.base_template import PromptTemplate
 from tests.prompts import (
     _consumer_seam_cases as cases_mod,
+)
+from tests.prompts import (
     _consumer_seam_kwargs as kwargs_mod,
+)
+from tests.prompts import (
     _consumer_seam_state as state_mod,
 )
-
 
 pytestmark = [allure.epic("Narrative Delivery"), allure.feature("Prompt consumer-seam contract")]
 
@@ -113,10 +116,10 @@ def _assert_every_section_present(
         rendered = _render_section(section, section_kwargs)
         signature = _section_signature(rendered)
         assert signature in captured_prompt, (
-            "PromptSection '{0}' missing from rendered prompt — "
+            f"PromptSection '{section.name}' missing from rendered prompt — "
             "consumer-seam regression: a required var was not "
             "populated by the consumer agent."
-        ).format(section.name)
+        )
 
 
 class TestConsumerSeamContract:
@@ -223,7 +226,7 @@ class TestContrivedBugIsCaught:
         # in their required_vars; the assertion fails on the first one it
         # checks, so we match either name.
         with pytest.raises(AssertionError, match=r"(constraints|output_dialogue)"):
-            _assert_every_section_present(ACTOR_SYSTEM_DIALOGUE, captured, section_kwargs)
+            _assert_every_section_present(get_actor_prompts("English").system_dialogue, captured, section_kwargs)
 
 
 # Note: the Director's plain-string ``action_routing`` template has no

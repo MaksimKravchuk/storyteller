@@ -10,8 +10,10 @@ import pytest
 
 from cast.director import director as director_mod
 from knowledge import memory as memory_mod
-from models import npc_card as npc_mod, scene as scene_mod
-from tests import _uuid_helpers as uuid_helpers, actor_helpers, director_helpers
+from models import npc_card as npc_mod
+from models import scene as scene_mod
+from tests import _uuid_helpers as uuid_helpers
+from tests import actor_helpers, director_helpers
 from tests.e2e._real_llm import real_llm_for
 from timeline import event_manager as event_manager_mod
 
@@ -32,7 +34,6 @@ def _make_spy_director(game_state, cast):
         scene_builder=cast["scene_builder"],
         narrator=cast[_KEY_NARRATOR],
         npc_generator=cast[_KEY_NPC_GENERATOR],
-        data_miner=cast["data_miner"],
         item_generator=cast["item_generator"],
         language="English",
     )
@@ -47,7 +48,7 @@ def _npc_card(name: str, occupation: str, uuid=None) -> npc_mod.NPCCard:
     """Create a stable NPC card returned by mocked downstream agents."""
     npc = npc_mod.NPCCard(name=name, occupation=occupation)
     slug = name.lower().replace(" ", "-")
-    npc.uuid = uuid or uuid_helpers.make_uuid("agentic-{0}".format(slug))
+    npc.uuid = uuid or uuid_helpers.make_uuid(f"agentic-{slug}")
     npc.current_mood = "neutral"
     return npc
 
@@ -55,10 +56,7 @@ def _npc_card(name: str, occupation: str, uuid=None) -> npc_mod.NPCCard:
 def _mock_actor(*replies: str) -> mock.AsyncMock:
     """Create an actor spy that returns the supplied reply texts in order."""
     actor = mock.AsyncMock()
-    side_effect = []
-    for reply in replies:
-        side_effect.append(actor_helpers.actor_reply(text=reply))
-    actor.execute = mock.AsyncMock(side_effect=side_effect)
+    actor.execute = mock.AsyncMock(side_effect=[actor_helpers.actor_reply(text=reply) for reply in replies])
     return actor
 
 

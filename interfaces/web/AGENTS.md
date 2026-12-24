@@ -26,11 +26,10 @@ Moderation, turn logic and persistence rules stay in `safety/`,
   SSE turn stream (ADR-0022), beta feedback; `routes_library.py` — story
   library and posters; `auth_routes.py` — auth and public config.
 - `service.py` — business logic behind routes (start/turn, restore and
-  snapshots, feedback); `service_library.py` — library; `service_poster.py` —
-  poster illustration (ADR-0020); `runtime.py` runs start/turn with
-  persistence.
-- `deps.py` — cached `get_cfg`, session factory, `get_repo`, player cookie,
-  and the beta player-identity dependencies.
+  snapshots, feedback); `service_poster.py` — poster illustration (ADR-0020);
+  `runtime.py` runs start/turn with persistence.
+- `deps.py` — cached `get_cfg`, session factory, `get_repo`, their `CfgDep` /
+  `RepoDep` aliases, player cookie, and the beta player-identity dependencies.
 - `auth.py`, `beta_policy.py` — Supabase auth and auth DTOs; beta access,
   quotas, spend budget and `player_lock`.
 - `errors.py` — `PlayerFacingError` family (each carries its HTTP status and
@@ -40,8 +39,8 @@ Moderation, turn logic and persistence rules stay in `safety/`,
   `views.py` builds `CharacterInfo` / `WorldView` (ADR-0006).
 - `player_gestures.py` — server-side gesture → localized action phrase
   (ADR-0010).
-- `transcript.py`, `playbill.py`, `runner.py` — rendering, library playbills
-  and cards (ADR-0020), uvicorn server builder.
+- `transcript.py`, `playbill.py` — rendering, library playbills and cards
+  (ADR-0020).
 
 # Local Rules
 
@@ -61,8 +60,8 @@ Moderation, turn logic and persistence rules stay in `safety/`,
   not a new endpoint (ADR-0006).
 - NPC names shown to the player come only from
   `NPCCard.label_for_player` (ADR-0006, ADR-0010).
-- Restore engines through `service.restore_engine`, which calls
-  `engine.session_ops.restore_engine_with_admin_settings`.
+- Restore a library or current game through `service.snapshot_for_session`,
+  which calls `engine.session_ops.restore_engine_with_admin_settings`.
 - Spend-producing work runs under `beta_policy.player_lock(player_id)`.
 
 # Anti-patterns

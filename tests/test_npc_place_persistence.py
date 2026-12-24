@@ -17,15 +17,21 @@ from unittest.mock import AsyncMock
 import allure
 import pytest
 
-from cast.director import dialogue as director_dialogue, stage as stage_mod
+from cast.director import dialogue as director_dialogue
+from cast.director import stage as stage_mod
 from cast.npc import turn as npc_turn
+from cast.npc.dice import NPCAction
 from cast.performers import actor as actor_mod
 from cast.scene import place as scene_place
-from knowledge import graph as graph_mod, memory as memory_mod, query as query_mod
-from models import game_state as gs_mod, location as location_mod, npc_card as npc_card_mod, scene as scene_mod
+from knowledge import graph as graph_mod
+from knowledge import memory as memory_mod
+from knowledge import query as query_mod
+from models import game_state as gs_mod
+from models import location as location_mod
+from models import npc_card as npc_card_mod
+from models import scene as scene_mod
 from tests import _cast_helpers, director_helpers
 from tests.prompts import _consumer_seam_kwargs as kwargs_mod
-
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("NPC place persistence")]
 
@@ -87,7 +93,7 @@ def _generate_cards(world: _World, input_data: list[str]) -> list[NPCCard]:
     for role in input_data:
         name = "Eira" if "net-mender" in role else "Hilde"
         card = NPCCard(name=name, occupation=role, location_id=location_id)
-        card.uuid = director_helpers.make_uuid("generated-{0}".format(role))
+        card.uuid = director_helpers.make_uuid(f"generated-{role}")
         cards.append(card)
     return cards
 
@@ -243,7 +249,15 @@ class TestResidentWandersOff:
     def test_autonomous_move_keeps_residency(self) -> None:
         world = _World()
 
-        npc_turn._apply_scene_mutation(_EIRA, "MOVE", "up the path", world.gs)
+        walks_off = NPCAction(
+            npc_uuid=_EIRA,
+            npc_name="Eira",
+            action_description="Eira walks off.",
+            action_type="MOVE",
+            target="up the path",
+            contest_roll=None,
+        )
+        npc_turn._record_resolved_actions(world.gs, [walks_off])
 
         assert world.gs.current_scene is not None
         assert _EIRA not in {snpc.uuid for snpc in world.gs.current_scene.npcs_present}

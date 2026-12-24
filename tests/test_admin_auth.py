@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import allure
@@ -11,7 +12,8 @@ import pytest
 import run_server
 from config import Config
 from interfaces.web.auth import SupabaseClaims
-from tests.admin_app import admin_client, make_admin_app as _make_app, patched_admin_db
+from tests.admin_app import admin_client, patched_admin_db
+from tests.admin_app import make_admin_app as _make_app
 
 _API_SESSIONS = "/api/sessions"
 _HTTP_OK = 200

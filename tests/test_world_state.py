@@ -39,7 +39,7 @@ class TestWorldThreadDefaults:
     def test_involved_locations_independent_per_instance(self):
         thread_a = WorldThread(description="A", category="political", introduced_scene=1)
         thread_b = WorldThread(description="B", category="personal", introduced_scene=2)
-        thread_a.involved_locations.append("loc-1")
+        thread_a.involved_locations.append(make_uuid("loc-1"))
         assert thread_b.involved_locations == []
 
 

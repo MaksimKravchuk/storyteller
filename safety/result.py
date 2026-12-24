@@ -6,9 +6,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
 import functools
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol
 
@@ -63,10 +63,8 @@ class ModerationResult:
     def __post_init__(self) -> None:
         if self.flagged != bool(self.triggering_categories):
             raise ValueError(
-                "ModerationResult.flagged ({0}) inconsistent with triggering_categories ({1})".format(
-                    self.flagged,
-                    self.triggering_categories,
-                ),
+                f"ModerationResult.flagged ({self.flagged}) inconsistent with "
+                f"triggering_categories ({self.triggering_categories})",
             )
 
     def severity_for(self, category: ModerationCategory) -> ModerationSeverity:
@@ -87,7 +85,7 @@ class ModerationThresholds:
     illicit: ModerationSeverity = ModerationSeverity.HIGH
     prompt_injection: ModerationSeverity = ModerationSeverity.MEDIUM
     # Categories the player opted into (mature content); never a violation.
-    exempt: frozenset[ModerationCategory] = field(default_factory=frozenset)
+    exempt: frozenset[ModerationCategory] = frozenset()
 
     def threshold_for(self, category: ModerationCategory) -> ModerationSeverity:
         """Return the configured severity threshold for ``category``."""

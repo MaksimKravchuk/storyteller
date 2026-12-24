@@ -1,52 +1,63 @@
-"""What every turn phase works with: the stage (game state + cast) and the turn in flight.
-
-The turn cycle is ``Decide → SceneEntry | InSceneTurn → Narrator → Reflect``
-(:mod:`cast.director.decide`, :mod:`cast.director.scene_entry`,
-:mod:`cast.director.in_scene`, :mod:`cast.director.reflect`).
-"""
+"""What every turn phase works with: the stage (game state + cast) and the turn in flight."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
 
-from cast.director import dialogue as dialogue_mod, events as events_mod, retaliation as retaliation_mod, routing
-from cast.npc import background_tick, ticker
-from cast.schemas import responses, turn_outputs
-from models import game_state as game_state_mod, scene as scene_mod, scene_action_log
-from timeline import event as event_mod, event_manager as event_manager_mod
+from cast.director.dialogue import DialogueHandler
+from cast.director.retaliation import RetaliationHandler
+from cast.director.routing import ActionRouter
+from cast.npc.background_tick import NPCBackgroundTicker
+from cast.npc.ticker import NPCTicker
+from cast.npc.turn import NPCTurnResolver
+from cast.performers.anachronism import AnachronismClassifier
+from cast.performers.item_generator import ItemGenerator
+from cast.performers.narrator import Narrator
+from cast.performers.npc_generator import NPCGenerator
+from cast.performers.scene_builder import SceneBuilder
+from cast.performers.world_chronicler import WorldChronicler
+from cast.performers.world_reactor import WorldReactor
+from cast.schemas.action_plan import ActionPlan
+from cast.schemas.responses import AnachronismAssessment
+from cast.schemas.turn_outputs import TurnOutputs
+from knowledge.memory import MemoryManager
+from models.game_state import GameState
+from models.npc_card import NPCCard
+from models.scene import Scene
+from models.scene_action_log import SceneActionEntry
+from timeline.event import GameEvent
+from timeline.event_manager import EventManager
 
 
 @dataclass
 class Performers:
     """The LLM performers a turn may call; ``None`` marks an optional one that is not wired."""
 
-    scene_builder: Any
-    narrator: Any
-    npc_generator: Any
-    item_generator: Any
-    data_miner: Any
-    world_reactor: Any | None = None
-    world_chronicler: Any | None = None
-    anachronism_classifier: Any | None = None
+    scene_builder: SceneBuilder
+    narrator: Narrator
+    npc_generator: NPCGenerator
+    item_generator: ItemGenerator
+    world_reactor: WorldReactor | None = None
+    world_chronicler: WorldChronicler | None = None
+    anachronism_classifier: AnachronismClassifier | None = None
 
 
 @dataclass
 class Stage:
     """The game state plus every collaborator the turn phases share."""
 
-    game_state: game_state_mod.GameState
+    game_state: GameState
     cast: Performers
-    events: events_mod.EventProcessor
-    event_manager: event_manager_mod.EventManager
-    memory_manager: Any
-    router: routing.ActionRouter
-    dialogue: dialogue_mod.DialogueHandler
-    retaliation: retaliation_mod.RetaliationHandler
-    npc_turns: Any
-    npc_ticker: ticker.NPCTicker
-    background_ticker: background_tick.NPCBackgroundTicker
-    register_npc: Callable[[Any], None]
+    event_manager: EventManager
+    memory_manager: MemoryManager
+    router: ActionRouter
+    dialogue: DialogueHandler
+    retaliation: RetaliationHandler
+    npc_turns: NPCTurnResolver
+    npc_ticker: NPCTicker
+    background_ticker: NPCBackgroundTicker
+    register_npc: Callable[[NPCCard], None]
     language: str = "English"
 
 
@@ -54,15 +65,14 @@ class Stage:
 class Turn:
     """One player turn after Decide: the plan, its time tick results and what later phases record."""
 
-    plan: Any
+    plan: ActionPlan
     player_action: str
     is_scene_entry: bool
-    raw_outputs: turn_outputs.TurnOutputs
-    completed_events: list[event_mod.GameEvent] = field(default_factory=list)
-    anachronism: responses.AnachronismAssessment | None = None
-    is_opening: bool = False
+    raw_outputs: TurnOutputs
+    completed_events: list[GameEvent] = field(default_factory=list[GameEvent])
+    anachronism: AnachronismAssessment | None = None
     # Time-of-day before the clock advanced, so the ticker seats residents whose shift just began.
     time_of_day_before: str | None = None
-    outgoing_scene: scene_mod.Scene | None = None
-    outgoing_log: list[scene_action_log.SceneActionEntry] = field(default_factory=list)
+    outgoing_scene: Scene | None = None
+    outgoing_log: list[SceneActionEntry] = field(default_factory=list[SceneActionEntry])
     chronicled: bool = False

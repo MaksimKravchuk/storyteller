@@ -1,15 +1,16 @@
 """Production entry point — runs the web UI (which also serves the admin dashboard at /admin)."""
 
 import asyncio
+import inspect
 import logging
 import os
 import sys
 
+import uvicorn
 from loguru import logger
 
-from config import load_config
+from config import Config, load_config
 from interfaces.web.auth import is_auth_required
-from interfaces.web.runner import build_web_server
 from log_scrubbing import LOGURU_DIAGNOSE_ENABLED, scrub_log_record
 
 _LOG_FORMAT = (
@@ -29,13 +30,10 @@ class _InterceptHandler(logging.Handler):
             level: str | int = logger.level(record.levelname).name
         except ValueError:
             level = record.levelno
-        frame = sys._getframe(6)  # noqa: WPS437
-        depth = 6
-        while frame.f_code.co_filename == logging.__file__:
-            next_frame = frame.f_back
-            if next_frame is None:
-                break
-            frame = next_frame
+        # Attribute the message to the code that called stdlib logging, not to this handler.
+        frame, depth = inspect.currentframe(), 0
+        while frame and (depth == 0 or frame.f_code.co_filename == logging.__file__):
+            frame = frame.f_back
             depth += 1
         log_message = record.getMessage()
         try:
@@ -72,14 +70,7 @@ def _run_migrations() -> None:
     logger.info("Migrations complete.")
 
 
-async def _run_server(cfg) -> None:
-    """Run the web UI until shutdown."""
-    web_server = build_web_server(cfg.web_port)
-    logger.info("Booting web UI on :{}.", cfg.web_port)
-    await web_server.serve()
-
-
-def require_admin_auth_on_fly(cfg) -> None:
+def require_admin_auth_on_fly(cfg: Config) -> None:
     """Refuse to boot a Fly deploy without beta auth: the admin API is gated by the account admin role."""
     if os.getenv("FLY_APP_NAME") and not is_auth_required(cfg):
         sys.exit("BETA_AUTH_REQUIRED must be true on Fly: without it the admin API under /admin is open to anyone.")
@@ -89,7 +80,12 @@ async def main() -> None:
     cfg = load_config()
     require_admin_auth_on_fly(cfg)
     try:
-        await _run_server(cfg)
+        # ``log_config=None`` leaves uvicorn's logs to the loguru sink above.
+        server_config = uvicorn.Config(
+            "interfaces.web.app:app", host="0.0.0.0", port=cfg.web_port, log_config=None, access_log=False
+        )
+        logger.info("Booting web UI on :{}.", cfg.web_port)
+        await uvicorn.Server(server_config).serve()
     except Exception:
         logger.exception("Fatal error in main loop")
         raise

@@ -10,7 +10,6 @@ from config import Config, get_api_key_for_provider, list_api_key_status, resolv
 from db.repo_settings import ALLOWED_ROLES
 from defaults.models import AI_MODELS
 
-
 pytestmark = [allure.epic("Engine & LLM Infrastructure")]
 
 _OPENAI = "openai"
@@ -37,7 +36,7 @@ class TestDefaultsExports:
     def test_role_models_default_to_gpt6_luna(self):
         fields = Config.model_fields
         for role in ALLOWED_ROLES:
-            assert fields["{0}_model".format(role)].default == _GPT6_LUNA, role
+            assert fields[f"{role}_model"].default == _GPT6_LUNA, role
 
 
 @allure.feature("Defaults & model config")
@@ -52,8 +51,7 @@ class TestResolveModelConfig:
     @allure.title("resolve_model_config routes the claude model id {model_id} to the anthropic provider")
     @pytest.mark.parametrize("model_id", ["claude-sonnet-4-20250514", "claude3"])
     def test_claude_model_resolves_to_anthropic(self, model_id):
-        # "claude3" exercises the bare "claude" prefix element (not the "claude-" element):
-        # a dashless id must still detect anthropic, else it falls through to the openai default.
+        # A dashless id must still detect anthropic, else it falls through to the openai default.
         assert resolve_model_config(model_id).provider == "anthropic"
 
     @allure.title("resolve_model_config falls back to openai for unknown model id prefixes")
@@ -91,7 +89,7 @@ class TestOpenRouterDetection:
         ],
     )
     def test_list_api_key_status_reflects_config(self, keys):
-        cfg = Config(**{"{0}_api_key".format(provider): key for provider, key in keys.items()})
+        cfg = Config(**{f"{provider}_api_key": key for provider, key in keys.items()})
         assert list_api_key_status(cfg) == {provider: key is not None for provider, key in keys.items()}
 
     @allure.story("API-key status")

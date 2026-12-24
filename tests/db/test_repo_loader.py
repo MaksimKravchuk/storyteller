@@ -1,4 +1,4 @@
-"""Tests for ``db.repo_loader.StateLoader`` against a real Postgres."""
+"""Tests for ``db.repo_loader`` against a real Postgres."""
 
 from __future__ import annotations
 
@@ -8,12 +8,13 @@ import sqlalchemy
 
 from db import tables as tbl
 from db.repo_loader import load_knowledge_graph
+from db.repository import GameRepository
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from knowledge.query import KnowledgeQueryEngine
 from tests._memory_helpers import attach_memory
 from tests._uuid_helpers import make_uuid
-from tests.db.conftest import GameRepository, save_and_load
+from tests.db.conftest import save_and_load
 
 pytestmark = [
     pytest.mark.db,

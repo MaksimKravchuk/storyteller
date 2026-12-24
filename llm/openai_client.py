@@ -1,25 +1,16 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
-from typing import TYPE_CHECKING, Any
+from functools import partial
+from typing import Any
 
 from loguru import logger
 
-from llm._openai_tools import (
-    _StrictSchemaNormalizer,
-    _build_wire_tool_choice,
-    _build_wire_tools,
-    _parse_response_tool_calls,
-)
+from llm._openai_tools import parse_tool_calls, strict_response_format, wire_tool_choice, wire_tools
 from llm.base_client import BaseLLMClient, OutputFormat
 from llm.message import LLMResponse, Message
 from llm.retry import call_with_retry
 
-if TYPE_CHECKING:
-    from openai import APIStatusError
-
-
-_ALLOWED_CONTROL = frozenset("\t\n\r")
 _SYSTEM_PROMPT_LOG_CHARS = 200
 
 # SDK default is 600 s; retries live only in ``llm.retry.call_with_retry`` so they don't multiply.
@@ -31,30 +22,6 @@ _REASONING_NONE_MODEL_PREFIXES = ("gpt-6-luna",)
 _REASONING_LOW_MODEL_PREFIXES = ("gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol")
 
 
-async def _call_with_retry(create: Callable[[], Awaitable[Any]]) -> Any:
-    """Retry OpenAI 5xx, 429 and transient network errors (the SDK's own retries are off)."""
-    from openai import APIConnectionError, InternalServerError, RateLimitError
-
-    return await call_with_retry(create, (InternalServerError, APIConnectionError, RateLimitError), "openai_client")
-
-
-def _is_printable(ch: str) -> bool:
-    """Return True if the character is safe for JSON strings."""
-    return (ch >= "\x20" and ch != "\x7f") or ch in _ALLOWED_CONTROL
-
-
-def _build_response_format(output_format: OutputFormat | None) -> dict[str, Any] | None:
-    """Translate an ``OutputFormat`` into the OpenAI ``response_format`` payload (strict schema wins)."""
-    if output_format is None:
-        return None
-    if output_format.schema is not None:
-        return _StrictSchemaNormalizer.wrap(
-            output_format.schema,
-            output_format.schema_name or "Response",
-        )
-    return output_format.response_format
-
-
 def _usage_dict(usage: Any) -> dict[str, int]:
     """Token counts from an OpenAI ``usage`` object (zeros when the API omitted it)."""
     if not usage:
@@ -62,19 +29,14 @@ def _usage_dict(usage: Any) -> dict[str, int]:
     return {"prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens}
 
 
-def _extract_error_body(exc: Any) -> Any:
-    """Return the structured body from an OpenAI ``APIStatusError``, or str(exc)."""
-    return getattr(exc, "body", None) or str(exc)
-
-
 def _sanitize(text: str) -> str:
     """Replace lone surrogates and strip JSON-illegal control characters (keeping tab/newline/CR)."""
     cleaned = text.encode("utf-8", "surrogatepass").decode("utf-8", "replace")
-    return "".join(ch for ch in cleaned if _is_printable(ch))
+    return "".join(ch for ch in cleaned if (ch >= "\x20" and ch != "\x7f") or ch in "\t\n\r")
 
 
 class OpenAIClient(BaseLLMClient):
-    """OpenAI API provider (GPT-6 Luna, GPT-5.x family, GPT-4o, etc.)."""
+    """OpenAI Chat Completions; also serves OpenRouter and DeepSeek through ``base_url``."""
 
     def __init__(
         self,
@@ -85,7 +47,7 @@ class OpenAIClient(BaseLLMClient):
         **kwargs: Any,
     ):
         super().__init__(model=model, api_key=api_key, **kwargs)
-        from openai import APIStatusError, AsyncOpenAI
+        from openai import AsyncOpenAI
 
         client_kwargs: dict[str, Any] = {"api_key": self.api_key, "timeout": _REQUEST_TIMEOUT_S, "max_retries": 0}
         if base_url is not None:
@@ -93,8 +55,6 @@ class OpenAIClient(BaseLLMClient):
         if extra_headers:
             client_kwargs["default_headers"] = extra_headers
         self._client = AsyncOpenAI(**client_kwargs)
-        # Lets ``except self._api_status_error`` work without a top-level ``openai`` import.
-        self._api_status_error: type[APIStatusError] = APIStatusError
 
     async def send_message(
         self,
@@ -104,25 +64,14 @@ class OpenAIClient(BaseLLMClient):
         max_tokens: int | None = None,
         output_format: OutputFormat | None = None,
     ) -> LLMResponse:
-        kwargs = self._build_request_kwargs(
-            messages,
-            system_prompt,
-            temperature,
-            max_tokens,
-            output_format,
-        )
-        try:
-            response = await _call_with_retry(lambda: self._client.chat.completions.create(**kwargs))
-        except self._api_status_error as exc:
-            self._log_api_error(exc, kwargs, system_prompt)
-            raise
-        choice = response.choices[0]
-
+        kwargs = self._build_request_kwargs(messages, system_prompt, temperature, max_tokens, output_format)
+        response = await self._create(kwargs, system_prompt)
+        message = response.choices[0].message
         return LLMResponse(
-            body=choice.message.content or "",
+            body=message.content or "",
             usage=_usage_dict(response.usage),
             model=response.model,
-            tool_calls=_parse_response_tool_calls(choice),
+            tool_calls=parse_tool_calls(message),
         )
 
     async def stream_message(
@@ -135,30 +84,44 @@ class OpenAIClient(BaseLLMClient):
         """Stream a plain-text completion; only opening the stream is retried, never a half-sent body."""
         kwargs = self._build_request_kwargs(messages, system_prompt, None, max_tokens, None)
         kwargs.update(stream=True, stream_options={"include_usage": True})
-        try:
-            stream = await _call_with_retry(lambda: self._client.chat.completions.create(**kwargs))
-        except self._api_status_error as exc:
-            self._log_api_error(exc, kwargs, system_prompt)
-            raise
-        return await self._drain_stream(stream, on_delta)
-
-    async def _drain_stream(self, stream: Any, on_delta: Callable[[str], Awaitable[None]]) -> LLMResponse:
-        """Forward each text chunk to ``on_delta`` and assemble the final response."""
         parts: list[str] = []
         usage = None
         model = self.model
-        async for chunk in stream:
+        async for chunk in await self._create(kwargs, system_prompt):
             model = chunk.model or model
             usage = chunk.usage or usage
             text = chunk.choices[0].delta.content if chunk.choices else None
             if text:
                 parts.append(text)
                 await on_delta(text)
-        return LLMResponse(
-            body="".join(parts),
-            usage=_usage_dict(usage),
-            model=model,
-        )
+        return LLMResponse(body="".join(parts), usage=_usage_dict(usage), model=model)
+
+    async def _create(self, kwargs: dict[str, Any], system_prompt: str) -> Any:
+        """Call Chat Completions, retrying 5xx, 429 and network errors; log what the API rejected."""
+        from openai import APIConnectionError, APIStatusError, InternalServerError, RateLimitError
+
+        try:
+            return await call_with_retry(
+                partial(self._client.chat.completions.create, **kwargs),
+                (InternalServerError, APIConnectionError, RateLimitError),
+                "openai_client",
+            )
+        except APIStatusError as exc:
+            logger.error(
+                "OpenAI API error | model={} status={} "
+                "has_response_format={} num_messages={} temperature={} "
+                "max_completion_tokens={} system_prompt[:{}]={!r} body={!r}",
+                self.model,
+                exc.status_code,
+                "response_format" in kwargs,
+                len(kwargs["messages"]),
+                kwargs.get("temperature"),
+                kwargs["max_completion_tokens"],
+                _SYSTEM_PROMPT_LOG_CHARS,
+                system_prompt[:_SYSTEM_PROMPT_LOG_CHARS],
+                exc.body or str(exc),
+            )
+            raise
 
     def _build_request_kwargs(
         self,
@@ -180,47 +143,22 @@ class OpenAIClient(BaseLLMClient):
             kwargs["temperature"] = self.temperature if temperature is None else temperature
         if self.model.startswith(_REASONING_NONE_MODEL_PREFIXES):
             kwargs["reasoning_effort"] = "none"
-        wire_response_format = _build_response_format(output_format)
-        if wire_response_format is not None:
-            kwargs["response_format"] = wire_response_format
-        if output_format is not None and output_format.tools:
-            kwargs["tools"] = _build_wire_tools(output_format.tools)
-            wire_tool_choice = _build_wire_tool_choice(output_format.tool_choice)
-            if wire_tool_choice is not None:
-                kwargs["tool_choice"] = wire_tool_choice
+        if output_format is None:
+            return kwargs
+        if output_format.schema is not None:
+            kwargs["response_format"] = strict_response_format(
+                output_format.schema, output_format.schema_name or "Response"
+            )
+        elif output_format.response_format is not None:
+            kwargs["response_format"] = output_format.response_format
+        if output_format.tools:
+            kwargs["tools"] = wire_tools(output_format.tools)
+            if output_format.tool_choice is not None:
+                kwargs["tool_choice"] = wire_tool_choice(output_format.tool_choice)
         return kwargs
 
-    def _format_messages(
-        self,
-        messages: list[Message],
-        system_prompt: str = "",
-    ) -> list[dict[str, str]]:
-        formatted: list[dict[str, str]] = []
+    def _format_messages(self, messages: list[Message], system_prompt: str = "") -> list[dict[str, str]]:
+        formatted = [{"role": msg.role.value, "content": _sanitize(msg.body)} for msg in messages]
         if system_prompt:
-            formatted.append({"role": "system", "content": _sanitize(system_prompt)})
-        for msg in messages:
-            sanitized_body = _sanitize(msg.body)
-            formatted.append({"role": msg.role.value, "content": sanitized_body})
+            formatted.insert(0, {"role": "system", "content": _sanitize(system_prompt)})
         return formatted
-
-    def _log_api_error(
-        self,
-        exc: "APIStatusError",
-        kwargs: dict[str, Any],
-        system_prompt: str,
-    ) -> None:
-        """Log the OpenAI error body so the caller can see what the API rejected."""
-        logger.error(
-            "OpenAI API error | model={} status={} "
-            "has_response_format={} num_messages={} temperature={} "
-            "max_completion_tokens={} system_prompt[:{}]={!r} body={!r}",
-            self.model,
-            getattr(exc, "status_code", None),
-            "response_format" in kwargs,
-            len(kwargs.get("messages", [])),
-            kwargs.get("temperature"),
-            kwargs.get("max_completion_tokens"),
-            _SYSTEM_PROMPT_LOG_CHARS,
-            system_prompt[:_SYSTEM_PROMPT_LOG_CHARS],
-            _extract_error_body(exc),
-        )

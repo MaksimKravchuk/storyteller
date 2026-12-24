@@ -99,18 +99,6 @@ class TestGetMemoriesAboutConcept:
         engine = KnowledgeQueryEngine(graph)
         assert engine.get_memories_about_concept(_HOLDER_A, _FLAME_TAG) == []
 
-    @allure.title("Caller may tighten the fuzzy threshold to demand exact matches")
-    def test_threshold_is_caller_overridable(self):
-        graph = KnowledgeGraph()
-        graph.register_actor_node(_HOLDER_A, label="Marcus")
-        _attach_tagged_memory(graph, _HOLDER_A, "tablet glowed", [_FLAME_TAG], timestamp=1.0)
-
-        engine = KnowledgeQueryEngine(graph)
-        loose = engine.get_memories_about_concept(_HOLDER_A, _FIRE_TAG, fuzzy_threshold=0.85)
-        strict = engine.get_memories_about_concept(_HOLDER_A, _FIRE_TAG, fuzzy_threshold=0.99)
-        assert len(loose) == 1
-        assert strict == []
-
     @allure.title("Concept query is scoped to the holder, not the whole graph")
     def test_scoped_to_holder(self):
         graph = KnowledgeGraph()
@@ -121,7 +109,7 @@ class TestGetMemoriesAboutConcept:
         engine = KnowledgeQueryEngine(graph)
         assert engine.get_memories_about_concept(_HOLDER_A, _FLAME_TAG) == []
 
-    @allure.title("Concept results are ranked by salience+recency, with limit honouring the cap")
+    @allure.title("Concept results are ranked by salience+recency")
     def test_results_ranked_by_salience_and_recency(self):
         graph = KnowledgeGraph()
         graph.register_actor_node(_HOLDER_A, label="Marcus")
@@ -149,9 +137,6 @@ class TestGetMemoriesAboutConcept:
         engine = KnowledgeQueryEngine(graph)
         ranked = engine.get_memories_about_concept(_HOLDER_A, _FLAME_TAG)
         assert [memory.uuid for memory in ranked] == [pivotal.uuid, routine.uuid]
-
-        capped = engine.get_memories_about_concept(_HOLDER_A, _FLAME_TAG, limit=1)
-        assert [memory.uuid for memory in capped] == [pivotal.uuid]
 
     @allure.title("A memory with no tags is invisible to concept queries")
     def test_untagged_memory_does_not_match(self):

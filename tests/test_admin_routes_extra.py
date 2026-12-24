@@ -8,7 +8,8 @@ from unittest.mock import AsyncMock, patch
 import allure
 import pytest
 
-from tests.admin_app import admin_client, admin_request, make_admin_app as _make_app
+from tests.admin_app import admin_client, admin_request
+from tests.admin_app import make_admin_app as _make_app
 
 pytestmark = [
     allure.epic("Player Interfaces"),
@@ -19,8 +20,8 @@ pytestmark = [
 _HTTP_OK = 200
 _HTTP_NOT_FOUND = 404
 _SESSION_ID = "sess-123"
-_DETAIL_URL = "/api/sessions/{0}".format(_SESSION_ID)
-_CONVO_URL = "/api/sessions/{0}/conversation".format(_SESSION_ID)
+_DETAIL_URL = f"/api/sessions/{_SESSION_ID}"
+_CONVO_URL = f"/api/sessions/{_SESSION_ID}/conversation"
 
 
 def _case(story: str, title: str, request: tuple, outcome: tuple) -> Any:

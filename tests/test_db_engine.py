@@ -7,6 +7,7 @@ takes effect for subsequent test modules.
 
 from __future__ import annotations
 
+import importlib
 import os
 import ssl
 import sys
@@ -18,43 +19,24 @@ import pytest
 _stashed_stub = sys.modules.pop("db.engine", None)
 sys.modules.pop("db", None)
 
-from db import engine as _real_engine  # noqa: E402, WPS433
-
+_real_engine = importlib.import_module("db.engine")
 
 pytestmark = [allure.epic("Memory & Persistence"), allure.feature("Database engine")]
 
 # Guard: we must be exercising the real module, not a MagicMock left over
 # from tests/_db_stubs.py. If this assertion fails, conftest collection order
 # has changed and the stub is winning.
-assert hasattr(_real_engine, "_strip_sslmode"), (
+assert hasattr(_real_engine, "_adapt_url_for_asyncpg"), (
     "test_db_engine.py must import the real db.engine module; "
     "got a stub instead — check conftest.py / _db_stubs.py ordering"
 )
-assert callable(_real_engine._strip_sslmode)
+assert callable(_real_engine._adapt_url_for_asyncpg)
 
 # Restore stub so other test modules are not affected.
 if _stashed_stub is not None:
     sys.modules["db.engine"] = _stashed_stub
 
 _SSL_KEY = "ssl"
-
-
-@allure.story("URL sslmode strip")
-class TestStripSslmode:
-    @allure.title("_strip_sslmode leaves other query parameters like connect_timeout untouched")
-    def test_preserves_other_params(self):
-        url = "postgresql://u:p@host/db?sslmode=require&connect_timeout=10"
-        clean, mode = _real_engine._strip_sslmode(url)
-        assert "connect_timeout=10" in clean
-        assert "sslmode" not in clean
-        assert mode == "require"
-
-    @allure.title("_strip_sslmode returns the original URL unchanged and None mode when no sslmode is present")
-    def test_no_sslmode_returns_none(self):
-        url = "postgresql://u:p@host/db"
-        clean, mode = _real_engine._strip_sslmode(url)
-        assert clean == url
-        assert mode is None
 
 
 @allure.story("Engine creation")
@@ -70,7 +52,7 @@ class TestAdaptUrlForAsyncpg:
     def test_require_produces_ssl_context(self):
         url = "postgresql://u:p@host/db?sslmode=require"
         clean, args = _real_engine._adapt_url_for_asyncpg(url)
-        assert "sslmode" not in clean
+        assert clean == "postgresql+asyncpg://u:p@host/db"
         assert isinstance(args[_SSL_KEY], ssl.SSLContext)
 
     @allure.title("sslmode=prefer yields an SSLContext in the asyncpg connect args")
@@ -79,11 +61,16 @@ class TestAdaptUrlForAsyncpg:
         _, args = _real_engine._adapt_url_for_asyncpg(url)
         assert isinstance(args[_SSL_KEY], ssl.SSLContext)
 
-    @allure.title("A URL without sslmode produces an empty connect args dict")
+    @allure.title("A URL without sslmode keeps its other query parameters and produces empty connect args")
     def test_no_sslmode_returns_empty_args(self):
-        url = "postgresql://u:p@host/db"
-        _, args = _real_engine._adapt_url_for_asyncpg(url)
+        clean, args = _real_engine._adapt_url_for_asyncpg("postgresql://u:p@host/db?connect_timeout=10")
+        assert clean == "postgresql+asyncpg://u:p@host/db?connect_timeout=10"
         assert args == {}
+
+    @allure.title("Removing sslmode leaves other query parameters like connect_timeout untouched")
+    def test_strips_only_sslmode(self):
+        clean, _ = _real_engine._adapt_url_for_asyncpg("postgresql://u:p@host/db?sslmode=require&connect_timeout=10")
+        assert clean == "postgresql+asyncpg://u:p@host/db?connect_timeout=10"
 
     @allure.title("sslmode=allow is treated like disable and passes ssl=False to asyncpg")
     def test_allow_produces_ssl_false(self):

@@ -7,9 +7,14 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
 
 from cast.director.director import Director
-from cast.schemas import action_plan as plan_mod, world_effect
-from knowledge import graph as _kg, memory as _km
-from models import game_state as gs_mod, npc_card as npc_card_mod, scene as scene_mod, setting as setting_mod
+from cast.schemas import action_plan as plan_mod
+from cast.schemas import world_effect
+from knowledge import graph as _kg
+from knowledge import memory as _km
+from models import game_state as gs_mod
+from models import npc_card as npc_card_mod
+from models import scene as scene_mod
+from models import setting as setting_mod
 from tests import actor_helpers, item_helpers
 from tests._route_plan_builder import build_route_plan as route_plan
 from tests._uuid_helpers import make_uuid
@@ -73,7 +78,6 @@ def make_cast(narrator_response: str = "Narrated result.") -> dict[str, Any]:
         ),
         "narrator": make_mock_agent(narrator_response),
         "npc_generator": make_mock_agent([]),
-        "data_miner": AsyncMock(),
         "item_generator": item_gen,
         "world_reactor": make_mock_agent(world_effect.WorldEffect()),
     }
@@ -156,13 +160,12 @@ def make_director(
         scene_builder=cast["scene_builder"],
         narrator=cast["narrator"],
         npc_generator=cast["npc_generator"],
-        data_miner=cast["data_miner"],
         item_generator=cast["item_generator"],
         world_reactor=cast["world_reactor"],
         language="English",
     )
     if route_response is not None:
-        the_director._router.route_action = AsyncMock(  # type: ignore[method-assign]
+        the_director._router.route_action = AsyncMock(
             return_value=_coerce_route_response(route_response),
         )
     return the_director

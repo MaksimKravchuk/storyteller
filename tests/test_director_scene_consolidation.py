@@ -9,7 +9,8 @@ import pytest
 
 from cast.scene import log as scene_log
 from knowledge.memory import MemoryManager
-from models import scene as scene_mod, scene_action_log as scene_action_log_mod
+from models import scene as scene_mod
+from models import scene_action_log as scene_action_log_mod
 from models.game_state import GameState
 from models.npc_card import NPCCard
 from tests._factories import make_game_state

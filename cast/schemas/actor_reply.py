@@ -47,16 +47,10 @@ class ActorEnvelope(BaseModel):
 
 
 class ActorReply(BaseModel):
-    """An Actor's dialogue response — public return type of ``Actor.act``.
+    """What ``Actor.act`` returns: the spoken line and the name tokens it revealed.
 
-    ``text`` is the spoken line. ``revealed_names`` carries the raw
-    tokens the LLM supplied — ``"self"`` for the speaker, or another
-    NPC's name verbatim. Token → UUID resolution is scoped to the
-    current scene to prevent cross-scene same-name leaks.
-
-    Frozen + ``tuple`` fields signal that the reply is read-only after
-    construction; consumers only iterate ``revealed_names`` into
-    ``set.update``, so immutability is a cheap footgun-remover.
+    Tokens stay raw (``"self"`` or another NPC's name): resolving them is scoped to the current scene,
+    so a same-named NPC elsewhere is not introduced by accident.
     """
 
     model_config = ConfigDict(frozen=True)

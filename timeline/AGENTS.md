@@ -21,13 +21,13 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
 
 - `event.py` — `GameEvent`, `EventEffect` (effect-type payload table in its
   docstring), `EventStatus`.
-- `event_manager.py` — `EventManager`: `schedule`, `cancel`, `advance_time`,
-  `get_pending_events`; `all_events` getter/setter for persistence.
+- `event_manager.py` — `EventManager`: `schedule`, `advance_time`, `get_pending_events`;
+  `all_events` getter/setter for persistence.
 - `effect_applier.py` — `EffectApplier` over the static `_HANDLERS` table
   (effect type → module-level handler).
 - `effect_memory.py` — witness memories written after an effect mutates NPC
-  state, their structured slots (`slots_for_effect`), and `coerce_uuid` for
-  JSON-roundtripped effect payloads.
+  state, their text and slots (`describe_effect`), and `coerce_uuid` /
+  `find_npc` for JSON-roundtripped effect payloads.
 - `time_costs.py` — `BASE_ACTION_COSTS`, `resolve_time_cost`.
 
 # Local Rules
@@ -43,10 +43,8 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
 
 - New effect type: document its payload in the `EventEffect` docstring, add a
   `(game_state, graph, effect)` handler to `effect_applier._HANDLERS`, and a
-  `_EffectSpec` row in `effect_memory._SPEC_BY_ETYPE` if witnesses should
-  remember it.
-- Narrow payload ids through `coerce_uuid`, as `_apply_move_npc` and
-  `_apply_remove_npc` do.
+  `case` in `effect_memory.describe_effect` if witnesses should remember it.
+- Narrow payload ids through `coerce_uuid` or `find_npc`.
 - `apply` captures pre-state before the handler and emits memory after, so
   witness text can still name the NPC and origin.
 - Lookup tables are `MappingProxyType` (`BASE_ACTION_COSTS`).
@@ -57,7 +55,7 @@ generators in [cast](/cast/AGENTS.md) do) and makes no LLM calls.
   `preserve_departing_npc_memories`; memories lose their city anchor (comment
   in `_apply_remove_npc`; `tests/test_effect_applier_memory_preservation.py`).
 - Recomputing `completes_at` on rehydrated events; `_derive_completes_at` only
-  fills it when the key is missing so DB rows round-trip.
+  fills it when it was not passed so DB rows round-trip.
 - Moving a resident out of `Location.npcs_present` for anything but
   `MOVE_NPC` / `REMOVE_NPC`
   (`docs/decisions/0023-pin-scenes-to-persistent-places-and-anchor-npcs.md`).

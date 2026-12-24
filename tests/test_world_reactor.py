@@ -11,20 +11,25 @@ prompt on the second visit.
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
 
-from cast.scene.place import place_key
 from cast.director import world_effects
-from cast.performers import scene_builder as sb_mod, world_reactor as wr_mod
-from cast.schemas import responses as resp_mod, world_effect
-from knowledge import query as _kq, salience as salience_presets, scene_state
+from cast.performers import scene_builder as sb_mod
+from cast.performers import world_reactor as wr_mod
+from cast.scene.place import place_key
+from cast.schemas import responses as resp_mod
+from cast.schemas import world_effect
+from knowledge import query as _kq
+from knowledge import salience as salience_presets
+from knowledge import scene_state
 from llm import call_logger, turn_event_logger
-from models import location as location_mod, scene as scene_mod
+from models import location as location_mod
+from models import scene as scene_mod
 from tests import _cast_helpers, director_helpers
-
 
 build_stage = _cast_helpers.build_stage
 memory_manager_with_stub_llm = _cast_helpers.memory_manager_with_stub_llm
@@ -91,14 +96,15 @@ def _memories(gs) -> list:
 
 class TestApplyWorldEffects:
     @allure.story("Narration + delta")
-    @allure.title("apply_world_effects returns narration strings and writes a scene_state delta to the graph")
+    @allure.title("apply_world_effects returns the effects and writes a scene_state delta to the graph")
     async def test_persists_delta_and_returns_narration(self):
         gs = _tavern(description="The Rusty Anchor, dim and smoky.")
 
         result = await _interact(gs, ["window"], "break the window", _response("Glass shatters with a sharp crack."))
 
-        assert result.narrations == ["Glass shatters with a sharp crack."]
-        assert result.deltas == [_BROKEN]
+        assert [(effect.narration, effect.delta) for effect in result] == [
+            ("Glass shatters with a sharp crack.", _BROKEN)
+        ]
         # all_scene_deltas only returns scene_state-tagged nodes, so the tag is implied.
         assert _deltas_at(gs.knowledge_graph, _TAVERN) == [_BROKEN]
 
@@ -123,8 +129,9 @@ class TestApplyWorldEffects:
             gs, ["wall"], "shove the wall", _response("You bump into the wall; nothing gives.", "")
         )
 
-        assert result.narrations == ["You bump into the wall; nothing gives."]
-        assert result.deltas == [""]
+        assert [(effect.narration, effect.delta) for effect in result] == [
+            ("You bump into the wall; nothing gives.", "")
+        ]
         assert _deltas_at(gs.knowledge_graph, _TAVERN) == []
         # No delta → no witness memory either. The bystander's graph node
         # exists but has no PERSONAL_EXPERIENCE edges.
@@ -148,18 +155,16 @@ class TestApplyWorldEffects:
         gs = make_game_state()
         stage = build_stage(gs, memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph))
         result = await world_effects.apply_world_effects(stage, ["window"], "break the window")
-        assert result.narrations == []
-        assert result.deltas == []
+        assert result == []
 
     @allure.story("Empty target list")
     @allure.title("apply_world_effects returns early when the target list is empty")
     async def test_empty_targets_returns_empty(self):
-        reactor = stub_world_reactor(world_effect.WorldEffect())
+        reactor: Any = stub_world_reactor(world_effect.WorldEffect())
 
         result = await _interact(make_game_state(), [], "break everything", reactor=reactor)
 
-        assert result.narrations == []
-        assert result.deltas == []
+        assert result == []
         reactor._send_json.assert_not_awaited()
 
     @allure.story("Uninitialised scene stubs")
@@ -287,7 +292,7 @@ class TestApplyWorldEffectsDualSink:
     async def test_object_states_sink(self, scenario, targets, responses, expected_states):
         gs = _tavern(registered=True)
 
-        await _interact(gs, targets, "break the {0}".format(" and the ".join(targets)), *responses)
+        await _interact(gs, targets, "break the {}".format(" and the ".join(targets)), *responses)
 
         assert gs.locations[_TAVERN].object_states == expected_states
         assert len(_deltas_at(gs.knowledge_graph, _TAVERN)) == len(expected_states)
@@ -339,7 +344,7 @@ class TestWorldEffectChannels:
             hours_from_now=0.25,
             on_complete_description="Flames lick the rafters.",
         )
-        stage = build_stage(
+        stage: Any = build_stage(
             gs,
             memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph),
             world_reactor=stub_world_reactor(_response("The straw catches.", delayed_events=[delayed])),
@@ -366,7 +371,7 @@ class TestWorldEffectChannels:
             hours_from_now=hours,
             on_complete_description="Sparks catch the floorboards.",
         )
-        stage = build_stage(
+        stage: Any = build_stage(
             gs,
             memory_manager=memory_manager_with_stub_llm(gs.knowledge_graph),
             world_reactor=stub_world_reactor(_response("Sparks spill.", delayed_events=[delayed])),
@@ -424,8 +429,9 @@ class TestAggressiveObjectInteractInScene:
     async def test_guard_reaction(self, scenario, is_aggressive, delta, expected_mood, expected_records):
         gs = _tavern()
         setup_npc(gs, _GUARD_UUID, name="Brutus", occupation="guard")
+        assert gs.current_scene is not None
         gs.current_scene.npcs_present.append(scene_mod.SceneNPC(role="guard", uuid=_GUARD_UUID))
-        stage = build_stage(
+        stage: Any = build_stage(
             gs,
             memory_manager=MagicMock(),
             world_reactor=stub_world_reactor(_response("Glass flies.", delta)),
@@ -456,7 +462,7 @@ class TestWorldReactorPerformer:
         effect = await reactor.execute(input_data="hearth", context={"game_state": gs, "player_action": "strike flint"})
 
         assert effect.narration == "Sparks fly."
-        prompt = reactor._send_json.await_args.args[0]
+        prompt = reactor._send_json.await_args_list[-1].args[0]
         for expected in ("strike flint", "hearth", "The Rusty Anchor, dim and smoky.", "Flint", marker):
             assert expected in prompt
         system = reactor.system_prompt_template.render(**reactor._system_prompt_vars)

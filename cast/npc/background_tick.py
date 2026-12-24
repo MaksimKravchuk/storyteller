@@ -1,7 +1,7 @@
 """Off-scene life-goal progression — the world breathes when the player isn't watching.
 
 When the clock advances by >= ``_MIN_HOURS``, every off-scene NPC with an
-active LIFE goal whose kind is in ``_RESOLVERS`` takes one deterministic,
+active LIFE goal of a kind the ticker resolves takes one deterministic,
 LLM-free step. Tactical goals are skipped: they only drive in-scene
 reactions. KILL reuses the on-scene combat aftermath; the other resolvers
 record an :class:`~models.goal.OffSceneOutcome` the Actor prompt renders later.
@@ -9,212 +9,127 @@ record an :class:`~models.goal.OffSceneOutcome` the Actor prompt renders later.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from types import MappingProxyType
-from typing import Any
-from uuid import UUID
 
-from cast.npc import combat as npc_combat, common as npc_common, goal_resolution as npc_goal_resolution
+from cast.npc.combat import apply_contest_aftermath
+from cast.npc.common import can_act, initialised_scene_witnesses, roll_skill_contest
 from cast.npc.dice import ContestType
+from cast.npc.goal_resolution import maybe_complete_kill_goal
+from cast.npc.goals import is_active
+from cast.scene.wait_detection import is_dead
+from knowledge.memory import MemoryManager
 from models.game_state import GameState
-from models.goal import GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
+from models.goal import Goal, GoalKind, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
 from models.npc_card import NPCCard
 
 # Substrings that mark a physical status as recoverable by an off-scene
 # REST step. Matched as stems so free-form statuses ("wounded left arm",
 # "injured shoulder") that the Actor stores verbatim still heal.
-_RECOVERABLE_STEMS: frozenset[str] = frozenset(
-    ("wound", "injur", "hurt", "exhaust", "tired", "bleed", "sick"),
-)
+_RECOVERABLE_STEMS = ("wound", "injur", "hurt", "exhaust", "tired", "bleed", "sick")
 
 # Off-scene ACQUIRE steps needed before the objective is secured.
 _ACQUIRE_TICKS_TO_SECURE = 3
-
-_STATUS_HEALTHY = "healthy"
-
-
-@dataclass(frozen=True)
-class TickContext:
-    """Read-only handle to the live state + memory a resolver needs."""
-
-    game_state: GameState
-    memory: Any
-
-
-# A goal-kind resolver: one deterministic off-scene step for an eligible NPC.
-Resolver = Callable[[TickContext, NPCCard, float], None]
-
-
-def _goal_target_npc(actor: NPCCard, game_state: GameState) -> NPCCard | None:
-    """Resolve the life-goal's target NPC by UUID, or ``None``."""
-    goal = actor.life_goal
-    if goal is None or not goal.target_uuid:
-        return None
-    return game_state.npcs.get(goal.target_uuid)
-
-
-def co_located_target(actor: NPCCard, game_state: GameState) -> NPCCard | None:
-    """Return the goal target iff it shares the actor's off-scene location."""
-    target = _goal_target_npc(actor, game_state)
-    if target is None or not target.location_id:
-        return None
-    if target.location_id != actor.location_id:
-        return None
-    return target
-
-
-def record_offscreen_progress(
-    actor: NPCCard,
-    hours_advanced: float,
-    note_suffix: str,
-    *,
-    outcome: OffSceneOutcome | None = None,
-) -> None:
-    """Bump the goal's turn counter, append a progress note, and store ``outcome`` if given."""
-    goal = actor.life_goal
-    if goal is None:
-        return
-    goal.turns_pursued += 1
-    if outcome is not None:
-        goal.last_outcome = outcome
-    goal.record_progress("offscreen wait ({0:.1f}h): {1}".format(hours_advanced, note_suffix))
-
-
-def resolve_pursue(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
-    """Advance a PURSUE goal: caught up, still tracking, or quarry dead."""
-    quarry = _goal_target_npc(actor, ctx.game_state)
-    if quarry is None:
-        outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TRACKING_UNKNOWN)
-        record_offscreen_progress(actor, hours_advanced, "still tracking the quarry", outcome=outcome)
-        return
-    if npc_common.is_dead(quarry):
-        goal = actor.life_goal
-        outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TARGET_DEAD, detail=quarry.name)
-        note = "pursuit ended ({0} dead)".format(quarry.name)
-        record_offscreen_progress(actor, hours_advanced, note, outcome=outcome)
-        if goal is not None:
-            goal.status = GoalStatus.ABANDONED
-        return
-    if quarry.location_id and quarry.location_id == actor.location_id:
-        outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_CAUGHT_UP, detail=quarry.name)
-        record_offscreen_progress(actor, hours_advanced, "caught up with {0}".format(quarry.name), outcome=outcome)
-        return
-    outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TRACKING, detail=quarry.name)
-    record_offscreen_progress(actor, hours_advanced, "still tracking {0}".format(quarry.name), outcome=outcome)
-
-
-def resolve_acquire(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
-    """Advance an ACQUIRE goal; secure + complete it after enough steps."""
-    goal = actor.life_goal
-    if goal is None:
-        return
-    if goal.turns_pursued + 1 >= _ACQUIRE_TICKS_TO_SECURE:
-        outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.ACQUIRE_SECURED, detail=goal.description)
-        record_offscreen_progress(actor, hours_advanced, "secured {0}".format(goal.description), outcome=outcome)
-        goal.status = GoalStatus.COMPLETED
-        return
-    outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.ACQUIRE_PROGRESS, detail=goal.description)
-    note = "made headway toward {0}".format(goal.description)
-    record_offscreen_progress(actor, hours_advanced, note, outcome=outcome)
-
-
-def resolve_rest(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
-    """Advance a REST goal: heal a recoverable status, else log the lull."""
-    goal = actor.life_goal
-    if goal is None:
-        return
-    lowered = (actor.physical_status or "").lower()
-    if any(stem in lowered for stem in _RECOVERABLE_STEMS):
-        actor.physical_status = _STATUS_HEALTHY
-        outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.REST_RECOVERED)
-        record_offscreen_progress(actor, hours_advanced, "rested and recovered", outcome=outcome)
-        goal.status = GoalStatus.COMPLETED
-        return
-    outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.REST_AT_EASE)
-    record_offscreen_progress(actor, hours_advanced, "rested", outcome=outcome)
-
 
 # Skip ticks below 1h: short turns (TALK ~3 min, EXAMINE ~30s) are routine
 # motion, not enough time for an off-scene NPC to commit to a goal step.
 _MIN_HOURS = 1.0
 
 
-def _scene_present_uuids(game_state: GameState) -> set[UUID]:
-    scene = game_state.current_scene
-    if scene is None:
-        return set()
-    return {snpc.uuid for snpc in scene.npcs_present if snpc.uuid is not None}
+@dataclass(frozen=True)
+class _Step:
+    """What one off-scene step did to the goal; ``status=None`` leaves the goal ACTIVE."""
 
-
-def resolve_kill(ctx: TickContext, actor: NPCCard, hours_advanced: float) -> None:
-    """Contest a co-located target, else record a wait.
-
-    Never writes ``last_outcome`` so the combat vendetta path is unaffected.
-    """
-    target = co_located_target(actor, ctx.game_state)
-    if target is None:
-        record_offscreen_progress(actor, hours_advanced, "no co-located target")
-        return
-    contest_roll = npc_common.roll_skill_contest(ContestType.COMBAT, (actor, target), default_skill=1)
-    npc_combat.apply_contest_aftermath(
-        (actor, target),
-        contest_roll,
-        ctx.game_state,
-        ctx.memory,
-        location_id=actor.location_id,
-    )
-    record_offscreen_progress(actor, hours_advanced, "contest vs {0}".format(target.name))
-    npc_goal_resolution.maybe_complete_kill_goal(actor, target, ctx.game_state)
-
-
-_RESOLVERS: MappingProxyType[GoalKind, Resolver] = MappingProxyType(
-    {
-        GoalKind.KILL: resolve_kill,
-        GoalKind.PURSUE: resolve_pursue,
-        GoalKind.ACQUIRE: resolve_acquire,
-        GoalKind.REST: resolve_rest,
-    },
-)
-
-
-def _is_eligible(npc: NPCCard, present_uuids: set[UUID]) -> bool:
-    if npc.uuid in present_uuids:
-        return False
-    if not npc_common.can_act(npc):
-        return False
-    goal = npc.life_goal
-    if goal is None or goal.status is not GoalStatus.ACTIVE:
-        return False
-    return goal.kind in _RESOLVERS
+    note: str
+    outcome: OffSceneOutcome | None = None
+    status: GoalStatus | None = None
 
 
 class NPCBackgroundTicker:
     """Run goal-driven off-scene NPC actions when the game clock advances."""
 
-    def __init__(self, game_state: GameState, memory_manager: object) -> None:
-        self._ctx = TickContext(game_state=game_state, memory=memory_manager)
+    def __init__(self, game_state: GameState, memory_manager: MemoryManager | None) -> None:
+        self._gs = game_state
+        self._memory = memory_manager
+        self._resolvers = {
+            GoalKind.KILL: self._kill,
+            GoalKind.PURSUE: self._pursue,
+            GoalKind.ACQUIRE: self._acquire,
+            GoalKind.REST: self._rest,
+        }
 
     def tick(self, hours_advanced: float) -> None:
         """Run one off-scene tick across every eligible NPC, in order."""
         if hours_advanced < _MIN_HOURS:
             return
-        game_state = self._ctx.game_state
-        if not any(npc.life_goal for npc in game_state.npcs.values()):
-            return
-        present = _scene_present_uuids(game_state)
-        eligible = [npc for npc in game_state.npcs.values() if _is_eligible(npc, present)]
-        for actor in eligible:
-            self._tick_one(actor, hours_advanced)
+        present = initialised_scene_witnesses(self._gs)
+        # A snapshot: an NPC who gains a grudge during this tick acts on it from the next one.
+        eligible = [
+            (npc, npc.life_goal)
+            for npc in self._gs.npcs.values()
+            if npc.uuid not in present
+            and can_act(npc)
+            and is_active(npc.life_goal)
+            and npc.life_goal.kind in self._resolvers
+        ]
+        for actor, goal in eligible:
+            # An earlier KILL step may have killed this actor mid-tick.
+            if not can_act(actor):
+                continue
+            step = self._resolvers[goal.kind](actor, goal)
+            goal.turns_pursued += 1
+            if step.outcome is not None:
+                goal.last_outcome = step.outcome
+            if step.status is not None:
+                goal.status = step.status
+            goal.record_progress(f"offscreen wait ({hours_advanced:.1f}h): {step.note}")
 
-    def _tick_one(self, actor: NPCCard, hours_advanced: float) -> None:
-        # ``eligible`` is a snapshot: an earlier KILL resolver may have killed this actor mid-tick.
-        if not npc_common.can_act(actor):
-            return
-        goal = actor.life_goal
-        if goal is None:
-            return
-        resolver = _RESOLVERS.get(goal.kind)
-        if resolver is None:
-            return
-        resolver(self._ctx, actor, hours_advanced)
+    def _target_of(self, goal: Goal) -> NPCCard | None:
+        return self._gs.npcs.get(goal.target_uuid) if goal.target_uuid else None
+
+    def _kill(self, actor: NPCCard, goal: Goal) -> _Step:
+        """Contest a co-located target, else record a wait.
+
+        Never sets an outcome so the combat vendetta path is unaffected.
+        """
+        target = self._target_of(goal)
+        if target is None or not _share_place(actor, target):
+            return _Step("no co-located target")
+        contest_roll = roll_skill_contest(ContestType.COMBAT, (actor, target), default_skill=1)
+        apply_contest_aftermath(actor, target, contest_roll, self._gs, self._memory, location_id=actor.location_id)
+        maybe_complete_kill_goal(actor, target, self._gs)
+        return _Step(f"contest vs {target.name}")
+
+    def _pursue(self, actor: NPCCard, goal: Goal) -> _Step:
+        """Caught up, still tracking, or quarry dead."""
+        quarry = self._target_of(goal)
+        if quarry is None:
+            return _Step("still tracking the quarry", OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TRACKING_UNKNOWN))
+        if is_dead(quarry):
+            outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TARGET_DEAD, detail=quarry.name)
+            return _Step(f"pursuit ended ({quarry.name} dead)", outcome, GoalStatus.ABANDONED)
+        if _share_place(actor, quarry):
+            outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_CAUGHT_UP, detail=quarry.name)
+            return _Step(f"caught up with {quarry.name}", outcome)
+        outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.PURSUE_TRACKING, detail=quarry.name)
+        return _Step(f"still tracking {quarry.name}", outcome)
+
+    def _acquire(self, _actor: NPCCard, goal: Goal) -> _Step:
+        """Make headway; secure the objective after enough steps."""
+        if goal.turns_pursued + 1 >= _ACQUIRE_TICKS_TO_SECURE:
+            outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.ACQUIRE_SECURED, detail=goal.description)
+            return _Step(f"secured {goal.description}", outcome, GoalStatus.COMPLETED)
+        outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.ACQUIRE_PROGRESS, detail=goal.description)
+        return _Step(f"made headway toward {goal.description}", outcome)
+
+    def _rest(self, actor: NPCCard, _goal: Goal) -> _Step:
+        """Heal a recoverable status, else log the lull."""
+        lowered = actor.physical_status.lower()
+        if any(stem in lowered for stem in _RECOVERABLE_STEMS):
+            actor.physical_status = "healthy"
+            outcome = OffSceneOutcome(kind=OffSceneOutcomeKind.REST_RECOVERED)
+            return _Step("rested and recovered", outcome, GoalStatus.COMPLETED)
+        return _Step("rested", OffSceneOutcome(kind=OffSceneOutcomeKind.REST_AT_EASE))
+
+
+def _share_place(actor: NPCCard, target: NPCCard) -> bool:
+    return target.location_id is not None and target.location_id == actor.location_id

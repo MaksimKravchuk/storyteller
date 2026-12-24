@@ -4,28 +4,32 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import repo_accounts, repo_admin, repo_ai_logs, repo_loader, repo_saver
-from db import repo_sessions, repo_settings, repo_web_games
-from knowledge import graph as graph_mod
+from db.repo_accounts import AccountStore, FeedbackStore
+from db.repo_admin import AdminQueries
+from db.repo_ai_logs import AILogStore, TurnEventStore
+from db.repo_loader import LoadedState, load_state
+from db.repo_saver import save_state
+from db.repo_sessions import SessionStore
+from db.repo_settings import AdminSettingsStore
+from db.repo_web_games import WebGameStore
+from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState
 from timeline.event import GameEvent
 
 
 class GameRepository:
-    """Async repository facade — delegates to specialised helpers."""
+    """One database session's worth of stores, plus full game-state save/load."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
-        self.admin = repo_admin.AdminQueries(session)
-        self._loader = repo_loader.StateLoader(session)
-        self._saver = repo_saver.StateSaver(session)
-        self.ai_logs = repo_ai_logs.AILogStore(session)
-        self.turn_events = repo_ai_logs.TurnEventStore(session)
-        self.sessions = repo_sessions.SessionStore(session)
-        self._web_games = repo_web_games.WebGameStore(session)
-        self.settings = repo_settings.AdminSettingsStore(session)
-        self.accounts = repo_accounts.AccountStore(session)
-        self._feedback = repo_accounts.FeedbackStore(session)
+        self.admin = AdminQueries(session)
+        self.ai_logs = AILogStore(session)
+        self.turn_events = TurnEventStore(session)
+        self.sessions = SessionStore(session)
+        self.web_games = WebGameStore(session)
+        self.settings = AdminSettingsStore(session)
+        self.accounts = AccountStore(session)
+        self.feedback = FeedbackStore(session)
 
     async def rollback(self) -> None:
         """Roll back the current transaction (use after a failed op to reuse the session)."""
@@ -35,29 +39,16 @@ class GameRepository:
         """Commit the current transaction before returning a player-visible response."""
         await self._session.commit()
 
-    async def load_game_state(
-        self,
-        session_id: str,
-    ) -> tuple[GameState, graph_mod.KnowledgeGraph, list[GameEvent]] | None:
+    async def load_game_state(self, session_id: str) -> LoadedState | None:
         """Load full game state. Returns None if no game exists for this session."""
-        return await self._loader.load(session_id)
+        return await load_state(self._session, session_id)
 
     async def save_game_state(
         self,
         session_id: str,
         game_state: GameState,
-        knowledge_graph: graph_mod.KnowledgeGraph,
+        knowledge_graph: KnowledgeGraph,
         events: list[GameEvent],
     ) -> None:
         """Persist full game state to PG."""
-        await self._saver.save(session_id, game_state, knowledge_graph, events)
-
-    @property
-    def web_games(self) -> repo_web_games.WebGameStore:
-        """Return web game library operations."""
-        return self._web_games
-
-    @property
-    def feedback(self) -> repo_accounts.FeedbackStore:
-        """Return beta-feedback operations."""
-        return self._feedback
+        await save_state(self._session, session_id, game_state, knowledge_graph, events)

@@ -8,9 +8,12 @@ Narrator describes the new scene straight away.
 from __future__ import annotations
 
 from cast.director.stage import Stage, Turn
-from cast.npc import common as npc_common, goals as tactical_mod
-from cast.scene import log as scene_log, place as scene_place
+from cast.npc import goals as npc_goals
+from cast.npc.common import known_npc_targets
+from cast.scene import place
+from cast.scene.log import append_player_action
 from cast.schemas import plan_access
+from knowledge.rumor import propagate_rumors
 from models.game_state import GameState
 from models.scene import Scene
 
@@ -18,23 +21,21 @@ from models.scene import Scene
 async def enter_scene(stage: Stage, turn: Turn) -> None:
     """Log the trigger action, build and pin the new scene, and materialise only brand-new NPCs."""
     gs = stage.game_state
-    plan = turn.plan
     # Logged before the swap: a MOVE/SLEEP trigger belongs to the scene it ends.
-    scene_log.append_player_action(
+    append_player_action(
         gs,
-        plan.action_type,
+        turn.plan.action_type,
         turn.player_action,
-        is_aggressive=plan_access.is_aggressive(plan),
+        is_aggressive=plan_access.is_aggressive(turn.plan),
     )
-    scene_builder = stage.cast.scene_builder
-    scene = await scene_builder.execute(input_data=turn.player_action, context={"game_state": gs})
+    scene: Scene = await stage.cast.scene_builder.execute(input_data=turn.player_action, context={"game_state": gs})
     turn.raw_outputs.scene = scene
     _swap_in_scene(gs, turn, scene)
     await _materialise_new_npcs(stage, turn)
     # Needs stable UUIDs: mirror life-tier KILL/PURSUE into tactical goals for the coming turns.
-    tactical_mod.promote_life_goals_on_sight(gs)
-    tactical_mod.tick_tactical_ttl(gs)
-    stage.events.propagate_rumors_for_turn(turn.completed_events)
+    npc_goals.promote_life_goals_on_sight(gs)
+    npc_goals.tick_tactical_ttl(gs)
+    propagate_rumors(gs.knowledge_graph, gs, turn.completed_events)
 
 
 def _swap_in_scene(gs: GameState, turn: Turn, scene: Scene) -> None:
@@ -51,8 +52,7 @@ def _swap_in_scene(gs: GameState, turn: Turn, scene: Scene) -> None:
     gs.current_scene = scene
     gs.scene_number += 1
     gs.scene_conversation_log = []
-    is_move = turn.plan.action_type == "MOVE"
-    scene_place.enter_scene(gs, scene, allow_new_place=is_move or outgoing is None)
+    place.enter_scene(gs, scene, allow_new_place=turn.plan.action_type == "MOVE" or outgoing is None)
 
 
 async def _materialise_new_npcs(stage: Stage, turn: Turn) -> None:
@@ -62,14 +62,14 @@ async def _materialise_new_npcs(stage: Stage, turn: Turn) -> None:
     the plan's targets are announced to the Narrator as new people.
     """
     gs = stage.game_state
-    dialogue = stage.dialogue
-    await dialogue.init_scene_npcs(stage.cast.npc_generator, stage.register_npc, stage.cast.item_generator)
+    cast = stage.cast
+    await stage.dialogue.init_scene_npcs(cast.npc_generator, stage.register_npc, cast.item_generator)
     targets = plan_access.targets(turn.plan)
     if not targets:
         return
-    if "npc_generator" not in plan_access.delegate_to(turn.plan):
+    if "npc_generator" not in turn.plan.delegate_to:
         # Only the Director's npc_generator delegate may add strangers; otherwise items would become NPCs.
-        targets = npc_common.known_npc_targets(targets, gs)
-    dialogue.ensure_targets_in_scene(targets)
-    new_npcs = await dialogue.init_scene_npcs(stage.cast.npc_generator, stage.register_npc, stage.cast.item_generator)
+        targets = known_npc_targets(targets, gs)
+    stage.dialogue.ensure_targets_in_scene(targets)
+    new_npcs = await stage.dialogue.init_scene_npcs(cast.npc_generator, stage.register_npc, cast.item_generator)
     turn.raw_outputs.new_npcs = [npc.label_for_player(gs, npc.occupation) for npc in new_npcs]

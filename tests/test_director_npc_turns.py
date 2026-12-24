@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 from unittest.mock import AsyncMock
 
 import allure
@@ -160,7 +161,7 @@ class TestDirectorCallsNPCTurns:
         await director.act("punch the guard")
 
         resolve_mock.assert_awaited()
-        assert resolve_mock.await_args.kwargs.get("is_aggressive") is True
+        assert resolve_mock.await_args_list[-1].kwargs.get("is_aggressive") is True
 
 
 @allure.story("Aggressive flag propagation")
@@ -186,7 +187,7 @@ class TestDirectorThreadsIsAggressive:
         await director.act("talk to the guard")
 
         resolve_mock.assert_awaited()
-        assert resolve_mock.await_args.kwargs.get("is_aggressive") is False
+        assert resolve_mock.await_args_list[-1].kwargs.get("is_aggressive") is False
 
 
 class TestNPCTurnsPassedToNarrator:
@@ -203,7 +204,7 @@ class TestNPCTurnsPassedToNarrator:
 
         await director.act("/wait")
 
-        performers = director._stage.cast
+        performers: Any = director._stage.cast
         narrator_call = performers.narrator.execute.call_args
         raw_outputs = narrator_call.kwargs.get("input_data") or narrator_call.args[0]
         assert raw_outputs.npc_turns

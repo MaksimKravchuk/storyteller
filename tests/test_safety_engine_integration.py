@@ -22,8 +22,8 @@ from safety.result import (
     ModerationCategory,
     ModerationDirection,
     ModerationSeverity,
+    ModerationThresholds,
 )
-from safety.result import ModerationThresholds
 
 pytestmark = [
     allure.epic("Engine & LLM Infrastructure"),
@@ -139,7 +139,7 @@ class _RaisingProvider:
     error: BaseException
     name: str = "raising"
 
-    async def score(self, text: str) -> "dict[ModerationCategory, ModerationSeverity]":
+    async def score(self, text: str) -> dict[ModerationCategory, ModerationSeverity]:
         # ``text`` ignored on purpose — this provider exists to fail.
         len(text)
         raise self.error

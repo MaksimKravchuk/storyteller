@@ -136,8 +136,7 @@ Recommended first command set:
 cd /home/max/Code/storyteller
 uv run ruff check .
 uv run ruff format --check .
-uv run flake8 .
-uv run mypy .
+uv run basedpyright
 uv run pytest tests/ --ignore=tests/e2e
 ```
 

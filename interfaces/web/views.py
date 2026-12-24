@@ -1,32 +1,34 @@
-"""Builders for the web API's ``CharacterInfo`` and ``WorldView`` payloads.
-
-Both project player-facing ``GameState`` fields into the stable DTOs on ``GameSnapshot`` /
-``ActionResponse``: ``CharacterInfo`` is the player's own state, ``WorldView`` the world around them.
-"""
+"""Project player-facing ``GameState`` fields into the web API's ``CharacterInfo`` and ``WorldView`` payloads."""
 
 from __future__ import annotations
 
-from types import MappingProxyType
-from typing import Mapping
-
-from knowledge.node import KnowledgeNode, KnowledgeSource
+from interfaces.web.view_schemas import (
+    CharacterInfo,
+    FactSource,
+    KnownNPC,
+    LocationNode,
+    MapView,
+    RememberedFact,
+    ScenePerson,
+    WorldClock,
+    WorldView,
+)
+from knowledge.node import KnowledgeSource
 from models.game_state import GameState
 from models.location import Location
 from models.scene import SceneNPC
 
-from interfaces.web.view_schemas import CharacterInfo, FactSource, KnownNPC, RememberedFact
-from interfaces.web.view_schemas import LocationNode, MapView, ScenePerson, WorldClock, WorldView
-
 # Explicit enum -> wire mapping: a new ``KnowledgeSource`` member fails with a ``KeyError`` here
 # instead of a pydantic validation error far from the cause.
-_SOURCE_WIRE: Mapping[KnowledgeSource, FactSource] = MappingProxyType(
-    {
-        KnowledgeSource.FACT: "FACT",
-        KnowledgeSource.RUMOR: "RUMOR",
-        KnowledgeSource.PERSONAL_EXPERIENCE: "PERSONAL_EXPERIENCE",
-        KnowledgeSource.HEARSAY: "HEARSAY",
-    },
-)
+_SOURCE_WIRE: dict[KnowledgeSource, FactSource] = {
+    KnowledgeSource.FACT: "FACT",
+    KnowledgeSource.RUMOR: "RUMOR",
+    KnowledgeSource.PERSONAL_EXPERIENCE: "PERSONAL_EXPERIENCE",
+    KnowledgeSource.HEARSAY: "HEARSAY",
+}
+_HOURS_PER_DAY = 24
+# A malformed parent chain must never hang the request.
+_MAX_BREADCRUMB_DEPTH = 8
 
 
 def _known_npcs(game_state: GameState) -> list[KnownNPC]:
@@ -34,24 +36,12 @@ def _known_npcs(game_state: GameState) -> list[KnownNPC]:
 
     Skips UUIDs whose card the NPC ticker has evicted since they were introduced.
     """
-    rows: list[KnownNPC] = []
-    for npc_uuid in sorted(game_state.player.known_npcs):
-        npc = game_state.npcs.get(npc_uuid)
-        if npc is None:
-            continue
-        rows.append(
-            KnownNPC(
-                name=npc.name,
-                occupation=npc.occupation,
-                descriptor=npc.short_descriptor,
-            ),
-        )
-    return rows
-
-
-def _fact_from_node(node: KnowledgeNode) -> RememberedFact:
-    """Build a ``RememberedFact`` from a ``KnowledgeNode``."""
-    return RememberedFact(text=node.text, source=_SOURCE_WIRE[node.source])
+    npcs = (game_state.npcs.get(npc_uuid) for npc_uuid in sorted(game_state.player.known_npcs))
+    return [
+        KnownNPC(name=npc.name, occupation=npc.occupation, descriptor=npc.short_descriptor)
+        for npc in npcs
+        if npc is not None
+    ]
 
 
 def _learned_facts(game_state: GameState) -> list[RememberedFact]:
@@ -60,13 +50,8 @@ def _learned_facts(game_state: GameState) -> list[RememberedFact]:
     Skips UUIDs whose graph node was dropped by a memory-preservation sweep.
     """
     graph = game_state.knowledge_graph
-    rows: list[RememberedFact] = []
-    for fact_uuid in sorted(game_state.player.learned_facts):
-        node = graph.get_node(fact_uuid)
-        if node is None:
-            continue
-        rows.append(_fact_from_node(node))
-    return rows
+    nodes = (graph.get_node(fact_uuid) for fact_uuid in sorted(game_state.player.learned_facts))
+    return [RememberedFact(text=node.text, source=_SOURCE_WIRE[node.source]) for node in nodes if node is not None]
 
 
 def build_character_info(game_state: GameState) -> CharacterInfo:
@@ -83,29 +68,14 @@ def build_character_info(game_state: GameState) -> CharacterInfo:
     )
 
 
-# Defensive caps for walking the location hierarchy — a malformed parent chain
-# (cycle or absurd depth) must never hang the request.
-_HOURS_PER_DAY = 24
-_FIRST_DAY = 1
-_MAX_BREADCRUMB_DEPTH = 8
-
-
 def _location_node(location: Location) -> LocationNode:
-    """Project a ``Location`` into a map node."""
-    return LocationNode(
-        id=str(location.uuid),
-        name=location.name,
-        location_type=location.location_type,
-    )
+    return LocationNode(id=str(location.uuid), name=location.name, location_type=location.location_type)
 
 
 def _connections(game_state: GameState, current: Location) -> list[LocationNode]:
     """Resolve the current location's materialised neighbours, sorted by name."""
-    nodes: list[LocationNode] = []
-    for loc_id in current.connected_locations:
-        neighbour = game_state.locations.get(loc_id)
-        if neighbour is not None:
-            nodes.append(_location_node(neighbour))
+    neighbours = (game_state.locations.get(location_id) for location_id in current.connected_locations)
+    nodes = [_location_node(neighbour) for neighbour in neighbours if neighbour is not None]
     return sorted(nodes, key=lambda node: node.name)
 
 
@@ -114,9 +84,7 @@ def _breadcrumb(game_state: GameState, current: Location) -> list[LocationNode]:
     ancestors: list[LocationNode] = []
     visited = {current.uuid}
     parent_id = current.parent_location_id
-    while parent_id is not None and len(ancestors) < _MAX_BREADCRUMB_DEPTH:
-        if parent_id in visited:
-            break
+    while parent_id is not None and parent_id not in visited and len(ancestors) < _MAX_BREADCRUMB_DEPTH:
         parent = game_state.locations.get(parent_id)
         if parent is None:
             break
@@ -156,22 +124,15 @@ def _scene_person(game_state: GameState, scene_npc: SceneNPC) -> ScenePerson:
     )
 
 
-def _people(game_state: GameState) -> list[ScenePerson]:
-    """Project the NPCs present in the current scene (empty when no scene)."""
-    scene = game_state.current_scene
-    if scene is None:
-        return []
-    return [_scene_person(game_state, scene_npc) for scene_npc in scene.npcs_present]
-
-
 def build_world_view(game_state: GameState) -> WorldView:
     """Build the ``WorldView`` payload for the given game state."""
     clock = game_state.game_clock
+    scene = game_state.current_scene
     return WorldView(
         map=_map_view(game_state),
-        people=_people(game_state),
+        people=[_scene_person(game_state, scene_npc) for scene_npc in scene.npcs_present] if scene else [],
         clock=WorldClock(
-            day=int(clock // _HOURS_PER_DAY) + _FIRST_DAY,
+            day=int(clock // _HOURS_PER_DAY) + 1,
             time_of_day=game_state.game_time,
             hour=int(clock % _HOURS_PER_DAY),
         ),

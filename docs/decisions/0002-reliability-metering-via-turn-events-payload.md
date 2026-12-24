@@ -3,7 +3,7 @@ type: Decision
 title: "Reliability counters persist on the turn_events.payload channel, not ai_call_logs"
 status: stable
 governs:
-  - cast/_reliability_metrics.py
+  - llm/reliability_metrics.py
   - engine/session_ops.py
   - db/tables.py
   - llm/call_logger.py
@@ -15,7 +15,7 @@ governs:
 Date: 2026-05-25
 Status: Accepted; amended by ADR-0027
 Decision owner: Max
-Related: GitHub issue #272 ("reliability: count silent fallbacks and validation retries"), `cast/_reliability_metrics.py`, `engine/session_ops.py`, `db/tables.py`
+Related: GitHub issue #272 ("reliability: count silent fallbacks and validation retries"), `llm/reliability_metrics.py`, `engine/session_ops.py`, `db/tables.py`
 
 > **Amended 2026-12-24 by [ADR-0027](0027-retire-benchmarks-and-switch-to-ruff-basedpyright.md):** `benchmarks/` is deleted, so `ScenarioReport.reliability_counts` and the `benchmarks reliability-report` command are gone. Production metering through `turn_events.payload` stands.
 
@@ -29,7 +29,7 @@ Issue #272 adds per-turn metering (no behaviour change) so phase 2 can decide wh
 
 Persist per-turn reliability counters as a `record_turn_event("reliability_snapshot", {counters: [...]})` entry written into the existing `turn_events.payload` (JSONB) column at the turn boundary.
 
-- The in-process counter map lives in `cast/_reliability_metrics.py` on a `contextvars.ContextVar[dict[(agent, event_type), int] | None]`, mirroring the `call_log_buffer` pattern in `llm/call_logger.py`. No `threading.Lock` — asyncio is single-threaded; sibling-task increments inside one turn share the mutable map intentionally and per-turn reset bounds the blast radius.
+- The in-process counter map lives in `llm/reliability_metrics.py` on a `contextvars.ContextVar[dict[(agent, event_type), int] | None]`, mirroring the `call_log_buffer` pattern in `llm/call_logger.py`. No `threading.Lock` — asyncio is single-threaded; sibling-task increments inside one turn share the mutable map intentionally and per-turn reset bounds the blast radius.
 - `engine/session_ops._bind_session_buffers` resets the counter map at the start of every turn alongside the AI-log and turn-event buffers.
 - `engine/session_ops.persist_engine_state` snapshots the counters via `record_turn_event` *before* `get_and_clear_events` runs, so the snapshot rides the existing `turn_events.save` save path without a new repository method.
 - Benchmark runs (no DB) capture the same snapshot on `ScenarioReport.reliability_counts` (new optional field, default `{}`) and persist it inside the per-iteration JSON archive that `archive.write_report` already produces.

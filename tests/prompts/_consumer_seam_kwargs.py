@@ -13,10 +13,11 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 from cast.director import context as director_context
-from cast.scene import place as scene_place, player_context
+from cast.npc.hostility import format_hostile_actions_summary
 from cast.performers.actor_config import format_past_memories, goal_outcome_var, goal_prompt_vars
 from cast.performers.actor_memory import format_accessible_knowledge, select_actor_memories
-from cast.npc.hostility import format_hostile_actions_summary
+from cast.scene import place as scene_place
+from cast.scene import player_context
 from knowledge.query import KnowledgeQueryEngine
 from knowledge.scene_state import all_scene_deltas
 from models.game_state import GameState
@@ -99,9 +100,7 @@ def _actor_optional_kwargs(
         "hostility_level": str(guard.hostility_level),
         "recent_hostile_actions_summary": format_hostile_actions_summary(guard.recent_hostile_actions),
     }
-    goal_vars = goal_prompt_vars(guard, target.name, language)
-    if goal_vars is not None:
-        optional.update(goal_vars)
+    optional.update(goal_prompt_vars(guard, target.name, language))
     outcome_text = goal_outcome_var(guard, language)
     if outcome_text is not None:
         optional["goal_last_outcome"] = outcome_text
@@ -109,7 +108,7 @@ def _actor_optional_kwargs(
 
 
 def actor_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.performers.actor.Actor.act`` + ``_apply_optional_sections`` (maximal)."""
+    """Mirror ``cast.performers.actor.Actor.act`` + ``_set_optional_sections`` (maximal)."""
     guard = game_state.npcs[state_mod.NPC_GUARD_ID]
     target = game_state.npcs[state_mod.NPC_TARGET_ID]
     knowledge_query = KnowledgeQueryEngine(game_state.knowledge_graph)
@@ -154,11 +153,11 @@ def _scene_builder_optional_lines(game_state: GameState) -> tuple[str, str]:
     location = game_state.locations[state_mod.LOCATION_ID]
     deltas = all_scene_deltas(game_state.knowledge_graph)
     delta_lines = "\n".join(
-        "- {0}: {1}".format(scene_place.place_key(loc_id), " ".join(texts))
+        "- {}: {}".format(scene_place.place_key(loc_id), " ".join(texts))
         for loc_id, texts in sorted(deltas.items(), key=_sort_by_str_key)
     )
     object_state_lines = "\n".join(
-        "- {0}: {1}".format(obj_key, obj_state) for obj_key, obj_state in sorted(location.object_states.items())
+        f"- {obj_key}: {obj_state}" for obj_key, obj_state in sorted(location.object_states.items())
     )
     return delta_lines, object_state_lines
 
@@ -184,27 +183,8 @@ def world_reactor_system_kwargs(game_state: GameState, language: str) -> dict[st
 
 
 def director_system_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.director.context.ContextFormatter.sync_context`` (maximal)."""
-    scene = _require_scene(game_state)
-    history = director_context.format_scene_history(game_state)
-    assert history is not None  # maximal fixture must populate the log
-    return {
-        "setting_name": game_state.setting.name,
-        "time_period": game_state.setting.time_period,
-        "setting_technologies": ", ".join(game_state.setting.technologies)
-        if game_state.setting.technologies
-        else "unknown",
-        "social_structure": game_state.setting.social_structure or "unknown",
-        "scene_description": scene.description,
-        "npcs_present": director_context.format_npcs_present(scene, game_state),
-        "points_of_interest": director_context.format_pois(scene),
-        "game_time": game_state.game_time,
-        "game_clock": str(round(game_state.game_clock, 1)),
-        "player_appearance": player_context.format_player_appearance(game_state.player),
-        "player_inventory": player_context.format_player_inventory(game_state.player),
-        "language": language,
-        "scene_history_summary": history,
-    }
+    """Return the Director's own prompt variables plus ``language``, which its constructor sets."""
+    return {**director_context.build_context_vars(game_state), "language": language}
 
 
 def make_mock_llm(prose_body: str = "Narrated text.") -> AsyncMock:

@@ -13,20 +13,16 @@ from fastapi import APIRouter, Depends, status
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from config import Config, get_api_key_for_provider, resolve_model_config
-from db.repository import GameRepository
 from defaults.player_character import TEMPLATE_CHARACTER
 from interfaces.web import action_stream, deps, schemas, service
 from interfaces.web.auth import PlayerFeedbackContext
+from interfaces.web.deps import CfgDep, RepoDep
 
 router = APIRouter()
 
 _STATIC_DIR = Path(__file__).parent / "static"
-_INDEX_HTML = _STATIC_DIR / "index.html"
-_READINESS_MISSING_CREDENTIALS = "Storyteller is not ready to start games: missing LLM provider credentials."
 
 PlayerCtxDep = Annotated[PlayerFeedbackContext, Depends(deps.get_beta_player_context)]
-CfgDep = Annotated[Config, Depends(deps.get_cfg)]
-RepoDep = Annotated[GameRepository, Depends(deps.get_repo)]
 
 
 def required_llm_providers(cfg: Config) -> list[str]:
@@ -50,7 +46,7 @@ async def service_worker() -> FileResponse:
 @router.get("/", include_in_schema=False)
 async def index() -> FileResponse:
     """Serve the single-page HTML shell."""
-    return FileResponse(_INDEX_HTML)
+    return FileResponse(_STATIC_DIR / "index.html")
 
 
 @router.get("/healthz", include_in_schema=False)
@@ -71,7 +67,7 @@ async def readyz(cfg: CfgDep) -> object:
                 "status": "unavailable",
                 "required_providers": required_providers,
                 "missing_providers": missing_providers,
-                "detail": _READINESS_MISSING_CREDENTIALS,
+                "detail": "Storyteller is not ready to start games: missing LLM provider credentials.",
             },
         )
     return {"status": "ok", "required_providers": required_providers, "missing_providers": []}
@@ -171,15 +167,4 @@ async def post_feedback(
     repo: RepoDep,
 ) -> schemas.FeedbackResponse:
     """Submit in-app beta feedback tied to the caller's owned game."""
-    feedback_id = await service.submit_beta_feedback(
-        repo,
-        cfg,
-        service.FeedbackSubmission(
-            player_id=player.player_id,
-            email=player.email,
-            game_id=game_id,
-            category=body.category,
-            message=body.message,
-        ),
-    )
-    return schemas.FeedbackResponse(feedback_id=feedback_id)
+    return schemas.FeedbackResponse(feedback_id=await service.submit_beta_feedback(repo, cfg, player, game_id, body))
