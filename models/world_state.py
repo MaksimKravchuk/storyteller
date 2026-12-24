@@ -1,11 +1,4 @@
-"""WorldState and supporting models for the living-world sandbox.
-
-``WorldState`` tracks ongoing situations (``WorldThread``), a persistent
-``world_mood`` hint for the Narrator, and the last scene the World
-Chronicler advanced. Unlike the earlier plot-driven sketch it replaces,
-none of these fields impose dramatic-beat structure on the game — the
-world evolves whether or not there is a plot.
-"""
+"""Living-world state: the world evolves whether or not there is a plot."""
 
 from __future__ import annotations
 
@@ -23,12 +16,8 @@ ThreadStatus = Literal["open", "resolved", "abandoned"]
 class WorldThread(StorytellerBase):
     """An ongoing situation in the world, player-aware or not.
 
-    ``category`` classifies what kind of thread it is so the Chronicler
-    can keep the overall mix varied across scenes. ``involved_locations``
-    and ``involved_npcs`` are UUIDs referencing ``GameState.locations``
-    and ``GameState.npcs`` respectively. ``last_advanced_scene`` records
-    the scene number the thread was last touched, which lets the
-    Chronicler prefer advancing stale threads over creating new ones.
+    ``category`` lets the Chronicler keep the mix varied; ``last_advanced_scene`` lets it advance
+    stale threads before creating new ones.
     """
 
     description: str
@@ -41,18 +30,9 @@ class WorldThread(StorytellerBase):
 
 
 class WorldState(BaseModel):
-    """Living-world state. NOT plot structure.
+    """Ongoing threads, a mood hint for the Narrator, and the last scene the Chronicler ran on."""
 
-    ``threads`` are ongoing situations the Chronicler tracks and advances.
-    ``world_mood`` is a short atmospheric hint the Narrator reads each
-    turn. ``last_chronicled_scene`` records the last scene number the
-    Chronicler ran so the agent can decide whether it owes a new update.
-
-    ``extra="ignore"`` lets legacy JSONB rows that still carry a
-    ``uuid`` key deserialize cleanly after the field was dropped.
-    """
-
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore")  # older saves still carry a ``uuid`` key
 
     threads: list[WorldThread] = []
     world_mood: str | None = None
