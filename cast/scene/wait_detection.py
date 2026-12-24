@@ -1,66 +1,55 @@
-"""Wait intent detection and forced-wait logic for incapacitated players."""
+"""Who cannot act (dead or incapacitated), and the player's wait intent."""
 
 from __future__ import annotations
 
 import re
-import types
+from types import MappingProxyType
 
 from cast.schemas.action_plan import WaitPlan
+from models.npc_card import NPCCard
 
 # Incapacitating states force the player to WAIT.
-INCAPACITATING_STATES: frozenset[str] = frozenset(
-    (
-        "unconscious",
-        "stunned",
-        "tied up",
-        "frightened",
-        "frozen",
-    )
-)
+_INCAPACITATING_STATES = frozenset(("unconscious", "stunned", "tied up", "frightened", "frozen"))
 
-# Wait keywords by language (matched at start of message, case-insensitive).
-_WAIT_PATTERNS: types.MappingProxyType[str, tuple[re.Pattern[str], ...]] = types.MappingProxyType(
+# Whole-message wait commands per language; ``/wait`` works in every language.
+_WAIT_PHRASES: MappingProxyType[str, tuple[str, ...]] = MappingProxyType(
     {
         "English": (
-            re.compile(r"^/wait\b", re.IGNORECASE),
-            re.compile(r"^wait$", re.IGNORECASE),
-            re.compile(r"^i wait$", re.IGNORECASE),
-            re.compile(r"^pass$", re.IGNORECASE),
-            re.compile(r"^pass turn$", re.IGNORECASE),
-            re.compile(r"^skip turn$", re.IGNORECASE),
-            re.compile(r"^do nothing$", re.IGNORECASE),
-            re.compile(r"^i do nothing$", re.IGNORECASE),
-            re.compile(r"^stand still$", re.IGNORECASE),
+            "wait",
+            "i wait",
+            "pass",
+            "pass turn",
+            "skip turn",
+            "do nothing",
+            "i do nothing",
+            "stand still",
         ),
         "Russian": (
-            re.compile(r"^/wait\b", re.IGNORECASE),
-            re.compile(r"^жду$", re.IGNORECASE),
-            re.compile(r"^пас$", re.IGNORECASE),
-            re.compile(r"^ничего не делаю$", re.IGNORECASE),
-            re.compile(r"^я жду$", re.IGNORECASE),
-            re.compile(r"^пропускаю ход$", re.IGNORECASE),
-            re.compile(r"^стою на месте$", re.IGNORECASE),
+            "жду",
+            "пас",
+            "ничего не делаю",
+            "я жду",
+            "пропускаю ход",
+            "стою на месте",
         ),
     }
 )
 
-# Fallback: /wait works in any language
-_UNIVERSAL_PATTERN = re.compile(r"^/wait\b", re.IGNORECASE)
-
 
 def detect_wait_intent(text: str, language: str = "English") -> bool:
     """Return True if *text* is a wait/skip-turn command."""
-    stripped = text.strip()
-    patterns = _WAIT_PATTERNS.get(language, ())
-    for pattern in patterns:
-        if pattern.search(stripped):
-            return True
-    return bool(not patterns and _UNIVERSAL_PATTERN.search(stripped))
+    command = text.strip().lower()
+    return re.match(r"/wait\b", command) is not None or command in _WAIT_PHRASES.get(language, ())
+
+
+def is_dead(npc: NPCCard) -> bool:
+    """Return True when the NPC's ``physical_status`` reads ``dead`` (case-insensitive)."""
+    return npc.physical_status.lower() == "dead"
 
 
 def is_incapacitated(physical_status: str) -> bool:
-    """Return True if *physical_status* prevents the player from acting."""
-    return (physical_status or "").lower() in INCAPACITATING_STATES
+    """Return True if *physical_status* prevents acting."""
+    return physical_status.lower() in _INCAPACITATING_STATES
 
 
 def build_forced_wait_plan(reason: str) -> WaitPlan:

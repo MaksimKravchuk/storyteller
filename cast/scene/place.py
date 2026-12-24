@@ -23,8 +23,7 @@ _MAX_KNOWN_PLACES = 20
 _PLACE_KEY_LENGTH = 8
 _PLACE_DESCRIPTION_MAX = 160
 _PLACE_NAME_MAX = 60
-_UNNAMED_PLACE = "Unnamed place"
-_COARSE_LOCATION_TYPES = frozenset(("city", "district", "region", "country"))
+_COARSE_LOCATION_TYPES = ("city", "district", "region", "country")
 
 
 def place_key(location_id: UUID) -> str:
@@ -55,8 +54,8 @@ def enter_scene(game_state: GameState, scene: Scene, *, allow_new_place: bool) -
     Otherwise (e.g. SLEEP) an unrecognised place means "still here".
     """
     if scene.location_id not in game_state.locations:
-        scene.location_id = place_for_unknown_scene(game_state, scene, allow_new_place)
-    connect(game_state, game_state.player.location_id, scene.location_id)
+        scene.location_id = _place_for_unknown_scene(game_state, scene, allow_new_place)
+    _connect(game_state, game_state.player.location_id, scene.location_id)
     game_state.player.location_id = scene.location_id
     seat_residents(game_state, scene)
 
@@ -83,7 +82,7 @@ def format_known_places(game_state: GameState) -> str:
     """Render the Scene Builder's list of known places with the people there now."""
     current = game_state.player.location_id
     place_ids = list(game_state.locations)[-_MAX_KNOWN_PLACES:]
-    if current in game_state.locations and current not in place_ids:
+    if current is not None and current in game_state.locations and current not in place_ids:
         place_ids.insert(0, current)
     return "\n".join(_known_place_line(game_state, location_id, current) for location_id in place_ids)
 
@@ -92,15 +91,15 @@ def _known_place_line(game_state: GameState, location_id: UUID, current: UUID | 
     location = game_state.locations[location_id]
     line = f"- id {place_key(location_id)}: {location.name}"
     if location_id == current:
-        line = f"{line} (the player is here now)"
+        line += " (the player is here now)"
     residents = present_residents(game_state, location_id)
     people = [npc.label_for_player(game_state, npc.occupation) for npc in residents]
     if people:
-        line = "{} | people here now: {}".format(line, "; ".join(people))
+        line += f" | people here now: {'; '.join(people)}"
     return line
 
 
-def place_for_unknown_scene(game_state: GameState, scene: Scene, allow_new_place: bool) -> UUID:
+def _place_for_unknown_scene(game_state: GameState, scene: Scene, allow_new_place: bool) -> UUID:
     """Return the location for a scene the Scene Builder could not match to a known place.
 
     On a non-travel rebuild the player is still where they were; otherwise
@@ -110,8 +109,9 @@ def place_for_unknown_scene(game_state: GameState, scene: Scene, allow_new_place
     origin = game_state.locations.get(origin_id) if origin_id else None
     if origin is not None and not allow_new_place:
         return origin.uuid
+    first_sentence = scene.description.split(".")[0]
     location = Location(
-        name=_place_name(scene),
+        name=scene.place_name.strip() or first_sentence[:_PLACE_NAME_MAX].strip() or "Unnamed place",
         description=scene.description[:_PLACE_DESCRIPTION_MAX],
         parent_location_id=_parent_for(origin),
     )
@@ -119,20 +119,16 @@ def place_for_unknown_scene(game_state: GameState, scene: Scene, allow_new_place
     return location.uuid
 
 
-def connect(game_state: GameState, origin_id: UUID | None, destination_id: UUID) -> None:
+def _connect(game_state: GameState, origin_id: UUID | None, destination_id: UUID) -> None:
     """Link two distinct known places both ways (idempotent)."""
     locations = game_state.locations
     origin = locations.get(origin_id) if origin_id else None
     destination = locations.get(destination_id)
     if origin is None or destination is None or origin is destination:
         return
-    _link(origin, destination.uuid)
-    _link(destination, origin.uuid)
-
-
-def _place_name(scene: Scene) -> str:
-    first_sentence = scene.description.split(".")[0]
-    return scene.place_name.strip() or first_sentence[:_PLACE_NAME_MAX].strip() or _UNNAMED_PLACE
+    for here, there in ((origin, destination), (destination, origin)):
+        if there.uuid not in here.connected_locations:
+            here.connected_locations.append(there.uuid)
 
 
 def _parent_for(origin: Location | None) -> UUID | None:
@@ -142,8 +138,3 @@ def _parent_for(origin: Location | None) -> UUID | None:
     if origin.location_type in _COARSE_LOCATION_TYPES:
         return origin.uuid
     return origin.parent_location_id
-
-
-def _link(location: Location, other_id: UUID) -> None:
-    if other_id not in location.connected_locations:
-        location.connected_locations.append(other_id)
