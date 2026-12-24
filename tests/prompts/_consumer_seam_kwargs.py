@@ -100,9 +100,7 @@ def _actor_optional_kwargs(
         "hostility_level": str(guard.hostility_level),
         "recent_hostile_actions_summary": format_hostile_actions_summary(guard.recent_hostile_actions),
     }
-    goal_vars = goal_prompt_vars(guard, target.name, language)
-    if goal_vars is not None:
-        optional.update(goal_vars)
+    optional.update(goal_prompt_vars(guard, target.name, language))
     outcome_text = goal_outcome_var(guard, language)
     if outcome_text is not None:
         optional["goal_last_outcome"] = outcome_text
@@ -110,7 +108,7 @@ def _actor_optional_kwargs(
 
 
 def actor_kwargs(game_state: GameState, language: str) -> dict[str, str]:
-    """Mirror ``cast.performers.actor.Actor.act`` + ``_apply_optional_sections`` (maximal)."""
+    """Mirror ``cast.performers.actor.Actor.act`` + ``_set_optional_sections`` (maximal)."""
     guard = game_state.npcs[state_mod.NPC_GUARD_ID]
     target = game_state.npcs[state_mod.NPC_TARGET_ID]
     knowledge_query = KnowledgeQueryEngine(game_state.knowledge_graph)
