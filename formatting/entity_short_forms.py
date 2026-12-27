@@ -13,6 +13,7 @@ first preposition, conjunction or comma), the head cut after its first noun, and
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 
 from formatting.entity_lemmatizers import Lemmatizer, NounTest
 from models.visible_entity import VisibleEntity
@@ -47,7 +48,10 @@ def short_forms(alias: str, is_noun: NounTest | None) -> list[TokenForm]:
         return []
     candidates = (tuple(head), tuple(head[: noun_idx + 1]), (head[noun_idx],))
     full = tuple(_TOKEN_RE.findall(alias))
-    return [form for form in dict.fromkeys(candidates) if form != full]
+    # A public role can mention a name after its head ("буфетчица Анна Петровна").
+    # Only use the words already in the visible vocabulary, subject to the same ambiguity check.
+    names = [(a, b) for a, b in pairwise(full) if a.istitle() and b.istitle()]
+    return [form for form in dict.fromkeys((*candidates, *names)) if form != full]
 
 
 def npc_short_forms(

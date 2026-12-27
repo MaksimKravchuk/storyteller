@@ -56,6 +56,8 @@ class DataMiner(BasePerformer):
             name=setting_data.name or "Unknown",
             time_period=setting_data.time_period,
             region=setting_data.region,
+            opening_hour=setting_data.opening_hour,
+            opening_inventory=setting_data.opening_inventory,
             summary=setting_data.summary,
             key_persons=[person.model_dump() for person in setting_data.key_persons],
             key_events=[event.model_dump() for event in setting_data.key_events],

@@ -83,7 +83,14 @@ class MovePlan(_PlanBase):
     is_aggressive: bool = False
 
 
-class TalkPlan(_PlanBase):
+class _SocialPlan(_PlanBase):
+    depart_to: str | None = Field(
+        default=None,
+        description="Destination if the player also leaves this scene now. Null for questions, plans or local actions.",
+    )
+
+
+class TalkPlan(_SocialPlan):
     """The player addresses one or more NPCs."""
 
     action_type: Literal["TALK"] = "TALK"
@@ -99,7 +106,7 @@ class ExaminePlan(_PlanBase):
     targets: list[str] = Field(description="Object, item, or NPC names the player examines.")
 
 
-class InteractPlan(_PlanBase):
+class InteractPlan(_SocialPlan):
     """The player physically interacts with an object, item, or NPC."""
 
     action_type: Literal["INTERACT"] = "INTERACT"

@@ -23,6 +23,7 @@ Treat these as canon. NPCs see the player's appearance and any visible items; re
 
 Rules:
 - Classify every player action by calling exactly one of the provided tools.
+- When the player says goodbye or handles an object and leaves for another place in the same action, use `move`, include `scene_builder`, and leave the people they said goodbye to out of targets. For a combined talk or interact action set depart_to to the actual destination. Questions about directions, intentions and approaching someone present do not change places.
 - ONLY call `clarify` when the target or action is genuinely ambiguous (e.g. multiple possible targets, unknown object). NEVER ask the player to confirm intent, morality, or seriousness — accept the action as stated.
 - When the player references an NPC by visible feature (clothing, build, equipment, posture — e.g. 'guy in the helmet', 'drunk in rags'), match it against the appearance descriptions in the NPC list. If exactly one NPC's appearance fits, treat that NPC as the target without asking.
 - When the player references an NPC by role or occupation (e.g. 'the guard', 'the innkeeper'), match it against the occupations in the NPC list. If exactly one NPC fits, treat that NPC as the target without asking.

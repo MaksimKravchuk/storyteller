@@ -21,6 +21,7 @@ governs:
   - docs/design/stage-ui
   - interfaces/web/static/style.css
   - interfaces/web/static/app.js
+  - interfaces/web/static/i18n.js
   - interfaces/web/static/index.html
   - interfaces/web/static/sw.js
   - interfaces/web/static/manifest.webmanifest
@@ -226,3 +227,25 @@ Guardrails:
 - The Map pane's people list (`ScenePerson.label`) remains the full roster of who is present.
 
 Verification: `tests/test_entity_markup.py` (short forms wrap; ambiguous and nested forms do not; POIs have no short forms), `tests/test_visible_entities.py`, incl. the watchman regression (role alias, no name leak before introduction).
+
+## Amendment (2026-12-27) — reading and resuming on a phone
+
+In the Moscow playtest, a long description obscured the name the reader wanted
+to tap. Repeating every alias also made scenery compete with the action.
+Mark each entity once per passage. Prefer a public name for a person
+and limit scenery to the last two distinct points of interest introduced in
+the passage. Keep the existing ambiguity checks and the player-visible
+vocabulary boundary. The map still lists everyone present.
+
+Use the saved story language for play controls, including pending states and
+gesture menus. Bind translations to the initial shell before inserting story
+content. Translating the rendered page could rewrite names or player input.
+The new-story form remembers the last explicit language choice and initially
+uses the browser language for Russian. Other unsupported locales use English.
+
+The first visit to the map offers a shortcut to type a destination if the
+player has no known routes. On small screens the library shows the main action
+above optional poster and archive controls and omits the cast list. The story
+still contains the full cast. Check the first card at 320 × 568, exercise a
+saved draft through the library, and run `tests/test_web_static_icons.py`,
+`tests/test_entity_markup.py` and `tests/test_visible_entities.py`.

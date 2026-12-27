@@ -48,7 +48,7 @@ def test_npc_introduced(game_state: GameState) -> None:
 
     gesture = PlayerGesture(intent="talk", entity_kind="npc", entity_id=str(marcus.uuid))
     assert compose_player_gesture(game_state, "English", gesture) == "talk to Marcus (legionary)"
-    assert compose_player_gesture(game_state, "Russian", gesture) == "поговорить с Marcus (legionary)"
+    assert compose_player_gesture(game_state, "Russian", gesture) == "Поговорить — Marcus (legionary)"
 
 
 @allure.title("examine→npc on a stranger uses the descriptor, never a leaked name")
@@ -79,8 +79,8 @@ def test_npc_card_missing_uses_role(game_state: GameState) -> None:
     [
         ("attack", "English", "attack a hooded merchant"),
         ("steal", "English", "steal from a hooded merchant"),
-        ("attack", "Russian", "напасть на a hooded merchant"),
-        ("steal", "Russian", "обокрасть a hooded merchant"),
+        ("attack", "Russian", "Напасть — a hooded merchant"),
+        ("steal", "Russian", "Обокрасть — a hooded merchant"),
     ],
 )
 def test_npc_hostile_intents(game_state: GameState, intent: str, language: str, expected: str) -> None:
@@ -106,7 +106,7 @@ def test_item(game_state: GameState) -> None:
     location = _place(game_state, "Cell", object_states={"bronze key": "on the floor"})
     game_state.current_scene = Scene(location_id=location.uuid)
     gesture = PlayerGesture(intent="examine", entity_kind="item", entity_id="bronze key")
-    assert compose_player_gesture(game_state, "Russian", gesture) == "осмотреть bronze key"
+    assert compose_player_gesture(game_state, "Russian", gesture) == "Осмотреть — bronze key"
 
 
 @allure.title("move→location resolves a reachable map node to its name")

@@ -17,7 +17,7 @@ from cast.npc import known_npcs, social_events
 from cast.performers import anachronism
 from cast.scene.place import all_targets_in_scene
 from cast.schemas import plan_access
-from cast.schemas.action_plan import ActionPlan, ClarificationRequest, ExplorePlan
+from cast.schemas.action_plan import ActionPlan, ClarificationRequest, ExplorePlan, InteractPlan, MovePlan, TalkPlan
 from cast.schemas.responses import AnachronismAssessment
 from cast.schemas.turn_outputs import TurnOutputs
 from llm import turn_event_logger, turn_stream
@@ -89,7 +89,25 @@ async def _classify(
         raise routed
     if isinstance(assessment, BaseException):
         raise assessment
-    return routed, assessment
+    return _resolve_departure(routed, gs), assessment
+
+
+def _resolve_departure(plan: routing.RouteResult, gs: GameState) -> routing.RouteResult:
+    """A farewell doesn't bring the person we left behind to the destination."""
+    if (
+        isinstance(plan, (TalkPlan, InteractPlan))
+        and plan.depart_to
+        and plan.depart_to.strip()
+        and not plan.contest
+        and not plan.is_aggressive
+    ):
+        return MovePlan(
+            intent=plan.intent, direction=plan.depart_to.strip(), time_cost_override=plan.time_cost_override
+        )
+    if isinstance(plan, MovePlan) and not plan.is_aggressive and "scene_builder" in plan.delegate_to and plan.targets:
+        # Keep absent targets (travel *to* someone), drop incidental locals on a scene change.
+        return plan.model_copy(update={"targets": [t for t in plan.targets if not all_targets_in_scene([t], gs)]})
+    return plan
 
 
 async def _moderate(moderate: ModerateInput | None, player_action: str) -> None:

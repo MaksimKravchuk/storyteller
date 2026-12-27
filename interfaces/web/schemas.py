@@ -136,6 +136,7 @@ class GameSnapshot(BaseModel):
 
     game_id: str
     setting: str
+    language: str = _DEFAULT_LANGUAGE
     transcript: list[TurnEntry]
     turn_count: int
     character: CharacterInfo

@@ -83,6 +83,23 @@
   const desktopQuery = window.matchMedia("(min-width: 960px)");
   const isDesktop = () => desktopQuery.matches;
 
+  const translateShell = bindStoryLanguage(document.body);
+  let ui;
+  function setLanguage(language) {
+    ui = storyLanguage(language);
+    translateShell(ui);
+  }
+  const languageKey = "storyteller.language";
+  let preferred = navigator.language.startsWith("ru") ? "Russian" : "English";
+  try { preferred = localStorage.getItem(languageKey) || preferred; } catch { /* private browsing */ }
+  els.languageSelect.value = preferred;
+  if (!els.languageSelect.value) els.languageSelect.value = "English";
+  setLanguage(els.languageSelect.value);
+  els.languageSelect.addEventListener("change", () => {
+    setLanguage(els.languageSelect.value);
+    try { localStorage.setItem(languageKey, els.languageSelect.value); } catch { /* session only */ }
+  });
+
   let currentGameId = null;
   // Keep unsent text in this tab only, scoped to the story that owns it.
   const drafts = new Map();
@@ -151,7 +168,7 @@
   function hide(el) { el.hidden = true; }
 
   function setStatus(el, text, kind) {
-    el.textContent = text || "";
+    el.textContent = ui.status(text) || "";
     el.className = "status" + (kind ? " " + kind : "");
   }
 
@@ -215,7 +232,7 @@
     div.className = "turn pending";
     div.setAttribute("role", "status");
     div.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="pending-label"></span>';
-    div.lastChild.textContent = "The AI narrator is resolving your action...";
+    div.lastChild.textContent = ui.text("The AI narrator is resolving your action...");
     els.log.appendChild(div);
     return div;
   }
@@ -283,7 +300,7 @@
   function renderLearnedFact(fact) {
     const li = document.createElement("li");
     li.dataset.source = fact.source;
-    li.title = "Source: " + (FACT_TITLES[fact.source] || fact.source);
+    li.title = ui.text("Source") + " · " + ui.text(FACT_TITLES[fact.source] || fact.source);
     li.textContent = fact.text;
     return li;
   }
@@ -291,7 +308,7 @@
   function renderEmptyPlaceholder(listEl) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = "Nothing yet.";
+    li.textContent = ui.text("Nothing yet.");
     listEl.appendChild(li);
   }
 
@@ -321,7 +338,7 @@
     els.characterHeader.innerHTML = "";
     const name = document.createElement("p");
     name.className = "char-name";
-    name.textContent = character.name;
+    name.textContent = character.name === "Player" ? ui.text("Player") : character.name;
     els.characterHeader.appendChild(name);
     if (character.appearance) {
       const appearance = document.createElement("p");
@@ -332,7 +349,7 @@
     if (character.physical_status && character.physical_status !== "healthy") {
       const status = document.createElement("span");
       status.className = "char-status";
-      status.textContent = character.physical_status;
+      status.textContent = ui.text(character.physical_status);
       els.characterHeader.appendChild(status);
     }
   }
@@ -362,7 +379,7 @@
   function placeIcon(locationType) {
     const span = document.createElement("span");
     span.className = "mp-icon";
-    span.title = locationType;
+    span.title = ui.text(locationType);
     span.innerHTML = PLACE_ICONS[locationType] || PLACE_ICONS.generic;
     return span;
   }
@@ -412,7 +429,7 @@
     if (!current) {
       const empty = document.createElement("p");
       empty.className = "map-current-name empty";
-      empty.textContent = "Location unknown.";
+      empty.textContent = ui.text("Location unknown.");
       els.mapCurrent.appendChild(empty);
       return;
     }
@@ -430,15 +447,30 @@
     els.mapBreadcrumb.textContent = crumbNames(map).join("  ›  ");
     renderMapCurrent(map.current);
     const prevConnections = prevWorld && prevWorld.map ? prevWorld.map.connections : null;
-    renderList(els.mapConnections, map.connections, prevConnections, renderConnectionNode, mapNodeKey);
+    if (map.connections?.length) {
+      renderList(els.mapConnections, map.connections, prevConnections, renderConnectionNode, mapNodeKey);
+    } else {
+      const row = document.createElement("li");
+      row.textContent = ui.text("No routes yet. Describe where you want to go.");
+      const choose = document.createElement("button");
+      choose.className = "btn-secondary map-direction";
+      choose.type = "button";
+      choose.textContent = ui.text("Choose a destination");
+      choose.addEventListener("click", () => {
+        selectPane("story");
+        els.actionInput.focus();
+      });
+      row.append(choose);
+      els.mapConnections.replaceChildren(row);
+    }
   }
 
   // "Day 2 · 18:00" with a drawn sun/moon for the time of day.
   function fillClock(el, clock) {
     const hour = String(clock.hour || 0).padStart(2, "0") + ":00";
     el.innerHTML = DAYPART_ICONS[clock.time_of_day] || "";
-    el.append(" Day " + (clock.day || 1) + " · " + hour);
-    el.title = clock.time_of_day || "";
+    el.append(" " + ui.text("Day") + " " + (clock.day || 1) + " · " + hour);
+    el.title = ui.text(clock.time_of_day || "");
   }
 
   function renderPeopleTime(world) {
@@ -469,6 +501,7 @@
   }
 
   function renderSnapshot(snapshot) {
+    setLanguage(snapshot.language || els.languageSelect.value);
     currentGameId = snapshot.game_id;
     setTurnPending(false);
     setStatus(els.actionStatus, "");
@@ -498,6 +531,7 @@
   }
 
   function showSettingPanel() {
+    setLanguage(els.languageSelect.value);
     currentGameId = null;
     prevCharacter = null;
     prevWorld = null;
@@ -564,10 +598,10 @@
       const hero = document.createElement("span");
       hero.className = "cast-hero";
       hero.textContent = playbill.hero;
-      line.append("Starring ", hero);
+      line.append(ui.text("Starring") + " ", hero);
     }
     playbill.cast.forEach((member, index) => {
-      line.append(index === 0 ? (line.childNodes.length ? " · with " : "With ") : ", ");
+      line.append(index === 0 ? (line.childNodes.length ? " · " + ui.text("with") + " " : ui.text("With") + " ") : ", ");
       const name = document.createElement("span");
       name.className = member.known ? "cast-known" : "cast-stranger";
       name.textContent = member.label;
@@ -581,7 +615,7 @@
     meta.className = "story-meta";
     const title = document.createElement("strong");
     title.className = "story-title";
-    title.textContent = story.title || story.setting || "Untitled story";
+    title.textContent = story.title || story.setting || ui.text("Untitled story");
     meta.append(title);
     const playbill = story.playbill;
     if (playbill && playbill.tagline) {
@@ -592,13 +626,16 @@
     }
     const billing = playbill ? renderBilling(playbill) : null;
     if (billing) meta.append(billing);
-    const setting = document.createElement("span");
-    setting.className = "story-setting";
-    setting.textContent = story.setting || "Unknown setting";
+    if (story.setting && story.setting !== title.textContent) {
+      const setting = document.createElement("span");
+      setting.className = "story-setting";
+      setting.textContent = story.setting;
+      meta.append(setting);
+    }
     const turns = document.createElement("span");
     turns.className = "story-turns";
-    turns.textContent = story.turn_count + (story.turn_count === 1 ? " turn" : " turns");
-    meta.append(setting, turns);
+    turns.textContent = ui.turns(story.turn_count);
+    meta.append(turns);
     return meta;
   }
 
@@ -607,7 +644,7 @@
     button.type = "button";
     button.className = className;
     button.dataset[dataKey] = gameId;
-    button.textContent = label;
+    button.textContent = ui.text(label);
     return button;
   }
 
@@ -648,7 +685,7 @@
     const archiveBtn = row.querySelector("button[data-archive-game]");
     button.disabled = true;
     archiveBtn.disabled = true;
-    button.textContent = "Painting…";
+    button.textContent = ui.text("Painting…");
     frame.classList.add("is-painting");
     setPosterStatus(row, "");
     try {
@@ -662,7 +699,7 @@
     } catch (err) {
       if (isNetworkError(err)) setOfflineNotice(true);
       button.disabled = false;
-      button.textContent = "Paint poster";
+      button.textContent = ui.text("Paint poster");
       setPosterStatus(row, "Could not paint the poster: " + err.message);
     } finally {
       frame.classList.remove("is-painting");
@@ -840,8 +877,8 @@
       setOfflineNotice(false);
       const tpl = await response.json();
       if (els.charName) els.charName.value = tpl.name || "";
-      if (els.charAppearance) els.charAppearance.value = tpl.appearance || "";
-      if (els.charInventory) els.charInventory.value = (tpl.inventory || []).join(", ");
+      if (els.charAppearance) els.charAppearance.value = ui.text(tpl.appearance || "");
+      if (els.charInventory) els.charInventory.value = (tpl.inventory || []).map(ui.text).join(", ");
       setStatus(els.settingStatus, "");
     } catch (err) {
       if (isNetworkError(err)) setOfflineNotice(true);
@@ -884,7 +921,7 @@
 
   function showTip(index) {
     opening.tip = (index + OPENING_TIPS.length) % OPENING_TIPS.length;
-    els.openingTip.textContent = OPENING_TIPS[opening.tip];
+    els.openingTip.textContent = ui.text(OPENING_TIPS[opening.tip]);
     els.openingTipDots.querySelectorAll("i").forEach((dot, i) => {
       dot.classList.toggle("on", i === opening.tip);
     });
@@ -901,7 +938,7 @@
     showTip(opening.tip + delta);
     // Only tips the reader asks for are announced; the automatic rotation
     // stays silent so a screen reader is not interrupted every few seconds.
-    els.openingTipAnnounce.textContent = OPENING_TIPS[opening.tip];
+    els.openingTipAnnounce.textContent = els.openingTip.textContent;
     restartTipRotation();
   }
 
@@ -1067,7 +1104,7 @@
       const data = await readTurnStream(response, (name, payload) => {
         if (!isCurrent()) return;
         if (name === "stage" && STAGE_LABELS[payload.stage]) {
-          pending.querySelector(".pending-label").textContent = STAGE_LABELS[payload.stage];
+          pending.querySelector(".pending-label").textContent = ui.text(STAGE_LABELS[payload.stage]);
         } else if (name === "delta") {
           if (!live) {
             live = appendTurnHTML("narrator is-streaming", "");
@@ -1230,7 +1267,7 @@
   }
 
   async function archiveStory(gameId) {
-    if (!confirm("Archive this story?")) return;
+    if (!confirm(ui.text("Archive this story?"))) return;
     setStatus(els.storiesStatus, "Archiving story...", "info");
     try {
       const response = await fetch("/api/games/" + encodeURIComponent(gameId) + "/archive", { method: "POST" });
@@ -1400,7 +1437,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = verb.more ? "ep-act ep-more" : "ep-act";
-      btn.textContent = verb.label;
+      btn.textContent = ui.text(verb.label);
       btn.addEventListener("click", (event) => {
         if (verb.more) {
           // Keep the click from reaching the log, which would close us.

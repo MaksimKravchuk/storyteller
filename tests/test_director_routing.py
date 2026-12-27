@@ -12,10 +12,12 @@ from cast.director.context import TURN_COUNTING_ACTIONS
 from cast.director.routing import ACTION_TOOLS
 from cast.schemas.action_plan import TalkPlan
 from cast.schemas.turn_outputs import TurnOutputs
+from interfaces.web.views import build_world_view
+from models.location import Location
 from models.scene import Scene, SceneNPC
 from prompts.director_prompts import get_director_prompts
 from tests._uuid_helpers import make_uuid
-from tests.director_helpers import make_director, make_game_state
+from tests.director_helpers import make_director, make_game_state, setup_npc
 from tests.director_helpers import route_plan as _route
 
 pytestmark = [allure.epic("Game Timeline"), allure.feature("Action routing")]
@@ -80,6 +82,47 @@ class TestTurnCounting:
 @allure.story("Scene transitions")
 @pytest.mark.asyncio
 class TestSceneChanges:
+    @allure.title("A farewell with a destination ends the old scene and leaves the speaker at the station")
+    @pytest.mark.parametrize("verb", ["TALK", "MOVE"])
+    async def test_farewell_and_departure(self, verb: str) -> None:
+        gs = make_game_state()
+        station = Location(uuid=make_uuid("forum"), name="Вокзал")
+        gs.locations[station.uuid] = station
+        gs.player.location_id = station.uuid
+        anna = setup_npc(gs, make_uuid("npc-1"), name="Анна", location_id=station.uuid)
+        square = "Каланчёвская площадь"
+        plan = (
+            TalkPlan.model_validate({"intent": "прощаюсь", "targets": [anna.name], "depart_to": square})
+            if verb == _TALK
+            else _route("MOVE", targets=[anna.name], direction=square, delegate=["scene_builder"])
+        )
+        director = make_director(game_state=gs, route_response=plan)
+        performers: Any = director._stage.cast
+        performers.scene_builder.execute.return_value = Scene(
+            location_id=make_uuid("new"), place_name=square, description="На площади."
+        )
+        await director.act("Прощаюсь с Анной и выхожу через двери вокзала на Каланчёвскую площадь.")
+        world = build_world_view(gs)
+        assert world.scene_number == 1
+        assert world.map.current and world.map.current.name == square
+        assert [node.name for node in world.map.connections] == [station.name]
+        assert world.people == []
+        assert anna.location_id == station.uuid
+
+    @allure.title("A charge at someone already here stays local even if scene building was suggested")
+    async def test_aggressive_approach_stays_local(self) -> None:
+        gs = make_game_state()
+        anna = setup_npc(gs, make_uuid("npc-1"), name="Анна")
+        gs.current_scene = Scene(
+            location_id=make_uuid("forum"),
+            description="Вокзал",
+            npcs_present=[SceneNPC(role="буфетчица", uuid=anna.uuid)],
+        )
+        plan = _route("MOVE", targets=[anna.name], direction="к Анне", delegate=["scene_builder"], is_aggressive=True)
+        director = make_director(game_state=gs, route_response=plan)
+        await director.act("Бросаюсь на Анну.")
+        assert gs.scene_number == 0
+
     @allure.title("MOVE actions increment the scene number and invoke the SceneBuilder to produce a new scene")
     async def test_move_triggers_scene_change(self):
         director = make_director(route_response=_route("MOVE"))

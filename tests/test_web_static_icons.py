@@ -23,6 +23,7 @@ from pathlib import Path
 import allure
 import pytest
 
+from defaults.player_character import TEMPLATE_CHARACTER
 from formatting.markdown_render import to_html
 from models.game_state import GameState
 from models.location import LOCATION_TYPES
@@ -197,3 +198,51 @@ class TestStreamingPreview:
         for preview in previews:
             outside_code = re.sub(r"<code>.*?</code>", "", preview)
             assert not re.search(r"[*`]|(?<![A-Za-z0-9_])_(?!\s)", outside_code), preview
+
+
+@allure.story("Static shell")
+@allure.title("Saved Russian stories switch the controls and use Russian turn counts")
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_play_language() -> None:
+    script = _APP_JS.with_name("i18n.js")
+    assert script.is_file()
+    assert "/static/i18n.js" in _APP_JS.with_name("sw.js").read_text()
+    source = (
+        script.read_text()
+        + """
+        const assert = require("node:assert/strict");
+        const ui = storyLanguage("Russian");
+        assert.equal(ui.text("Approach & talk"), "Заговорить");
+        assert.equal(ui.text("What do you do?"), "Что вы делаете?");
+        assert.deepEqual([1, 2, 5, 11, 21, 112].map(ui.turns),
+          ["1 ход", "2 хода", "5 ходов", "11 ходов", "21 ход", "112 ходов"]);
+        assert.equal(storyLanguage("English").turns(1), "1 turn");
+        assert.equal(storyLanguage("English").text("Map"), "Map");
+    """
+    )
+    subprocess.run(["node", "-e", source], check=True, timeout=10)
+
+
+@allure.story("Static shell")
+@allure.title("The example character is inserted in the selected story language")
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_character_template_language() -> None:
+    handler = re.search(r"async function onUseTemplate[\s\S]*?\n  }\n", _app_js())
+    assert handler
+    source = (
+        _APP_JS.with_name("i18n.js").read_text()
+        + handler.group()
+        + f"const template = {TEMPLATE_CHARACTER.model_dump_json()};"
+        + """
+        const assert = require("node:assert/strict");
+        const ui = storyLanguage("Russian");
+        const els = {charAppearance:{}, charInventory:{}};
+        const setStatus = () => {}, setOfflineNotice = () => {};
+        const fetch = async () => ({ok:true, json:async () => template});
+        onUseTemplate().then(() => {
+          assert.match(els.charAppearance.value, /волосы/);
+          assert.equal(els.charInventory.value, "смартфон, кошелёк, ключи, блокнот, ручка");
+        }).catch(err => {console.error(err); process.exitCode = 1});
+        """
+    )
+    subprocess.run(["node", "-e", source], check=True, timeout=10)

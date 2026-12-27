@@ -47,6 +47,7 @@ def snapshot_from_engine(engine: GameEngine, language: str = _DEFAULT_LANGUAGE) 
     return schemas.GameSnapshot(
         game_id=str(game_state.uuid),
         setting=game_state.setting.name,
+        language=language,
         transcript=transcript.build_transcript(game_state.conversation_log, language),
         turn_count=transcript.player_visible_turn_count(game_state.conversation_log),
         character=views.build_character_info(game_state),
