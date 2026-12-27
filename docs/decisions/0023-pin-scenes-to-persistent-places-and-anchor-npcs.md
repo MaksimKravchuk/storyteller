@@ -5,6 +5,7 @@ status: draft
 governs:
   - db/converters/world.py
   - tests/test_scene_place.py
+  - tests/test_director_routing.py
   - tests/test_npc_place_persistence.py
   - tests/test_scene_builder.py
   - tests/test_npc_generator.py
@@ -52,6 +53,7 @@ One more problem made recall weak even when the right NPC answered. The memory s
 
 - `SceneBuilder` gets a new `known_places` prompt section (EN and RU) that lists the story's places by short id. The short id is the first 8 hex characters of the place UUID, from `cast.scene_place.place_key`. The list holds at most 20 of the most recently added places and always includes the player's current place. Each line marks where the player is now and lists the people at that place right now.
 - `SceneResponse` returns either one of those ids, or a new snake_case key plus a new `location_name` field. `resolve_scene_location_id` accepts the short key or the full UUID, case-insensitively. Anything else maps to `UNKNOWN_SCENE_LOCATION`, and `location_name` goes into the transient field `Scene.place_name`.
+- **Travel correction (2026-12-28).** A MOVE can return the departure id alongside a different, nonempty place name. Trusting that id puts the old residents and objects in the new scene and leaves the map behind. In this case only, use a unique exact name match after trimming and case folding, or register a new place. Ambiguous names cannot select an existing location. Use the same rule for object restoration and for placing the player. Preserve other valid ids, openings, local rebuilds, and moves with an unchanged or missing label. Avoid fuzzy matching and parsing the prose.
 - `PlanExecutor._swap_in_scene` calls `scene_place.enter_scene` after it replaces the scene. If the scene's place is unknown:
   - On a MOVE or the first scene, the place is registered as a new `Location`. Its name is `place_name`, or else the first sentence of the description, or else "Unnamed place". It goes inside the origin when the origin is a city, district, region or country, and next to it otherwise.
   - On any other rebuild (for example SLEEP), the player stays at their current place.
@@ -132,6 +134,8 @@ What future agents must preserve:
 - **The summariser prompt must ask for concrete facts and the player's name.** Do not go back to an impression-only summary.
 
 ## Verification / tests
+
+- `tests/test_director_routing.py::TestSceneChanges::test_copied_origin_on_round_trip` covers the station and square in both directions, including the map, the original vendor and the station's samovar.
 
 - `tests/test_scene_place.py`: place resolution and registration rules (MOVE vs non-travel, coarse vs fine parent, fallback names), two-way links with no self or duplicate links, seating order, dropping re-described roles, the dead and off-shift filter, met-first ordering and the cap, `resident_named`, and `format_known_places` (lines, the cap keeping the current place, the empty case).
 - `tests/test_npc_place_persistence.py`: end-to-end through the Director. A resident comes back with the same identity, the returning NPC's prompt recalls the first conversation (a consumer-seam check), a new place becomes a connected location, a resident named as a dialogue target joins the scene, and walking back to an NPC who is not in the current scene travels instead of staying put.

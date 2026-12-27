@@ -44,6 +44,49 @@ def _new_scene(**fields: Any) -> Scene:
 
 class TestEnterScene:
     @allure.story("Known place")
+    @allure.title("A copied origin id with a different name links the destination without moving the residents")
+    def test_copied_origin_id(self) -> None:
+        gs = _state()
+        _resident(gs, "Eira", "net-mender")
+        scene = Scene(location_id=_LANDING, place_name="Upper path")
+
+        scene_place.enter_scene(gs, scene, allow_new_place=True)
+
+        assert gs.locations[scene.location_id].name == "Upper path"
+        assert gs.locations[scene.location_id].connected_locations == [_LANDING]
+        assert not scene.npcs_present
+
+    @allure.story("Known place")
+    @allure.title("A local rebuild or an unchanged destination keeps the current place")
+    @pytest.mark.parametrize(
+        ("allow_new", "opening", "name"),
+        [(False, False, "Foggy landing"), (True, True, "First scene"), (True, False, " LANDING "), (True, False, " ")],
+    )
+    def test_still_at_origin(self, allow_new: bool, opening: bool, name: str) -> None:
+        gs = _state()
+        scene = Scene(location_id=_LANDING, place_name=name)
+
+        scene_place.enter_scene(gs, scene, allow_new_place=allow_new, opening=opening)
+
+        assert gs.player.location_id == scene.location_id == _LANDING
+        assert not gs.locations[_LANDING].connected_locations
+
+    @allure.story("Known place")
+    @allure.title("A copied id cannot pick between two places with the same name")
+    def test_ambiguous_destination(self) -> None:
+        gs = _state()
+        for key in ("north", "south"):
+            hall = Location(uuid=make_uuid(key), name="Hall")
+            gs.locations[hall.uuid] = hall
+        existing = set(gs.locations)
+        scene = Scene(location_id=_LANDING, place_name="Hall")
+
+        scene_place.enter_scene(gs, scene, allow_new_place=True)
+
+        assert scene.location_id not in existing
+        assert gs.locations[scene.location_id].name == "Hall"
+
+    @allure.story("Known place")
     @allure.title("A scene at a known place moves the player there and links it to where they came from")
     def test_known_place_moves_player_and_links(self) -> None:
         gs = _state()

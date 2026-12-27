@@ -46,15 +46,35 @@ def resolve_scene_location_id(raw: str | None, known_ids: Iterable[UUID]) -> UUI
     return UNKNOWN_SCENE_LOCATION
 
 
-def enter_scene(game_state: GameState, scene: Scene, *, allow_new_place: bool) -> None:
+def scene_destination(game_state: GameState, scene: Scene, *, travelling: bool) -> Location | None:
+    """Resolve the same place for object restoration and for the map and residents.
+
+    On travel the builder can copy the departure id while naming the arrival.
+    Only repair that contradiction. A different valid id takes precedence over
+    the generated label, and an ambiguous name must never pick someone's home.
+    """
+    location = game_state.locations.get(scene.location_id)
+    if not travelling or location is None or location.uuid != game_state.player.location_id:
+        return location
+    name = scene.place_name.strip().casefold()
+    if not name or name == location.name.strip().casefold():
+        return location
+    matches = [place for place in game_state.locations.values() if place.name.strip().casefold() == name]
+    return matches[0] if len(matches) == 1 else None
+
+
+def enter_scene(game_state: GameState, scene: Scene, *, allow_new_place: bool, opening: bool = False) -> None:
     """Pin *scene* to a ``Location``, move the player there and seat its residents.
 
     ``allow_new_place`` is True when the player travelled (MOVE) or this is
     the first scene; an unrecognised place then becomes a new ``Location``.
     Otherwise (e.g. SLEEP) an unrecognised place means "still here".
     """
-    if scene.location_id not in game_state.locations:
+    destination = scene_destination(game_state, scene, travelling=allow_new_place and not opening)
+    if destination is None:
         scene.location_id = _place_for_unknown_scene(game_state, scene, allow_new_place)
+    else:
+        scene.location_id = destination.uuid
     _connect(game_state, game_state.player.location_id, scene.location_id)
     game_state.player.location_id = scene.location_id
     seat_residents(game_state, scene)
