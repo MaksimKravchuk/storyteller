@@ -11,7 +11,7 @@ from uuid import UUID
 from cast.director.context import append_player_event_log, append_turn_logs, build_context_vars
 from cast.director.decide import decide
 from cast.director.dialogue import DialogueHandler
-from cast.director.in_scene import play_in_scene
+from cast.director.in_scene import play_in_scene, react_to_objects
 from cast.director.reflect import reflect
 from cast.director.retaliation import RetaliationHandler
 from cast.director.routing import ActionRouter
@@ -45,6 +45,8 @@ async def perform_turn(stage: Stage, turn: Turn) -> str:
     the caller persists the state once this returns.
     """
     if turn.is_scene_entry:
+        if turn.departure_targets:
+            await react_to_objects(stage, turn, turn.departure_targets)
         await enter_scene(stage, turn)
     else:
         await play_in_scene(stage, turn)

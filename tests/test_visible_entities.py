@@ -197,14 +197,16 @@ class TestWatchmanRegression:
         assert ">An armed man</span>" in html
 
     @allure.story("After introduction")
-    @allure.title("Once known, both 'Tony' and 'the watchman' wrap to the same NPC id")
+    @allure.title("Once known, Tony is linked just once even if his role appears too")
     def test_after_introduction(self):
         gs = _make_watchman_state()
         gs.player.known_npcs.add(_NPC_1)
         entities, html = _render_turn(gs, "Tony nods. The watchman steps aside.")
         assert entities[0].names == ["Tony (watchman)", "Tony", "the watchman", "guard"]
-        assert html.count(f'data-id="{_NPC_1}"') == 2
+        assert html.count(f'data-id="{_NPC_1}"') == 1
         assert ">Tony</span>" in html
-        # The surface form is preserved so the sentence-initial capital
-        # stays capitalised in the wrapped span.
-        assert ">The watchman</span>" in html
+        assert "The watchman steps aside." in html
+        _, role_first = _render_turn(gs, "The watchman steps aside. Tony nods.")
+        assert ">Tony</span>" in role_first
+        _, role_only = _render_turn(gs, "The watchman steps aside.")
+        assert ">The watchman</span>" in role_only

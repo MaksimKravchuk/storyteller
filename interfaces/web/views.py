@@ -52,7 +52,12 @@ def _learned_facts(game_state: GameState) -> list[RememberedFact]:
     """
     graph = game_state.knowledge_graph
     nodes = (graph.get_node(fact_uuid) for fact_uuid in sorted(game_state.player.learned_facts))
-    return [RememberedFact(text=node.text, source=_SOURCE_WIRE[node.source]) for node in nodes if node is not None]
+    # Older saves put private bystander transcripts in the speaker's own journal.
+    return [
+        RememberedFact(text=node.text, source=_SOURCE_WIRE[node.source])
+        for node in nodes
+        if node is not None and not node.text.startswith("[overheard] ")
+    ]
 
 
 def _inventory_view(bag: Inventory) -> Inventory:

@@ -69,6 +69,8 @@ class Turn:
     completed_events: list[GameEvent] = field(default_factory=list[GameEvent])
     # Time-of-day before the clock advanced, so the ticker seats residents whose shift just began.
     time_of_day_before: str | None = None
+    # INTERACT targets at the origin, kept separate from people to meet at the destination.
+    departure_targets: list[str] = field(default_factory=list[str])
     outgoing_scene: Scene | None = None
     outgoing_log: list[SceneActionEntry] = field(default_factory=list[SceneActionEntry])
     chronicled: bool = False

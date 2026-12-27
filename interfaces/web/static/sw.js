@@ -1,9 +1,10 @@
-const CACHE_NAME = "STORYTELLER-PWA-CACHE-v5";
+const CACHE_NAME = "STORYTELLER-PWA-CACHE-v6";
 const OFFLINE_DETAIL = "Storyteller needs an internet connection and model access to continue.";
 const PRECACHE_URLS = [
   "/",
   "/manifest.webmanifest",
   "/static/style.css",
+  "/static/i18n.js",
   "/static/app.js",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",

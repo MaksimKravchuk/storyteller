@@ -33,11 +33,11 @@ _ENGLISH = GesturePhrases(
 
 
 _RUSSIAN = GesturePhrases(
-    examine="осмотреть {0}",
-    talk="поговорить с {0}",
-    attack="напасть на {0}",
-    steal="обокрасть {0}",
-    move="пойти к {0}",
+    examine="Осмотреть — {0}",
+    talk="Поговорить — {0}",
+    attack="Напасть — {0}",
+    steal="Обокрасть — {0}",
+    move="Идти — {0}",
 )
 
 

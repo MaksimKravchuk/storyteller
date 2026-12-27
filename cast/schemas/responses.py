@@ -47,6 +47,7 @@ class SceneResponse(BaseModel):
 
 # The LLM sometimes returns JSON ``null`` for empty collections.
 _NULLABLE_LIST_FIELDS = (
+    "opening_inventory",
     "key_persons",
     "key_events",
     "locations",
@@ -94,6 +95,11 @@ class SettingResponse(BaseModel):
     mode rejects the schema because free-form-dict objects carry
     ``additionalProperties: {...}`` instead of ``false``.
     """
+
+    opening_hour: int | None = Field(default=None, description="Local hour 0-23 requested by the player, else null.")
+    opening_inventory: list[str] = Field(
+        default_factory=list, description="Only items explicitly carried at the start."
+    )
 
     name: str = "Unknown"
     time_period: str = ""

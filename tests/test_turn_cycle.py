@@ -22,7 +22,7 @@ from models import goal as goal_mod
 from models import location as location_mod
 from models import npc_card as npc_card_mod
 from models import scene as scene_mod
-from models.inventory import inventory_entries
+from models.inventory import Belonging, inventory_entries
 from safety import moderator as moderator_mod
 from safety import result as result_mod
 from tests import _cast_helpers, _factories, director_helpers
@@ -232,6 +232,46 @@ def _scene_entry_stage(gs, scene):
 
 @allure.story("Phase 2 · Mode A · SceneEntry")
 class TestSceneEntry:
+    @allure.title("A physical action before travel affects the old location and reaches the new scene once")
+    @pytest.mark.parametrize("take", [True, False], ids=["pick-up", "drop"])
+    async def test_interact_then_depart(self, take: bool) -> None:
+        gs = director_helpers.make_game_state()
+        gs.player.location_id = _FORUM
+        gs.locations[_FORUM] = location_mod.Location(uuid=_FORUM, name="Forum")
+        gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Tavern")
+        gs.player.inventory = [] if take else inventory_entries(["key"], gs.player.uuid)
+        action = ("Take the key" if take else "Drop the key") + " and leave for the tavern."
+        plan = action_plan.InteractPlan(intent=action, targets=["key", "guard"], depart_to="Tavern")
+        director = director_helpers.make_director(game_state=gs, route_response=plan)
+        stage: Any = director._stage
+        result = "Key taken." if take else "Key dropped."
+        stage.cast.world_reactor.execute.return_value = world_effect.WorldEffect(
+            narration=result,
+            delta=result,
+            inventory_add=[Belonging(category="item", name="key")] if take else [],
+            inventory_remove=[] if take else ["key"],
+        )
+        expected = ["key"] if take else []
+
+        async def arrive(input_data, context):
+            assert context["travelling"]
+            assert [entry.name for entry in context["game_state"].player.inventory] == expected
+            assert gs.locations[_FORUM].object_states["key"] == result
+            return Scene(location_id=_TAVERN, description="Tavern")
+
+        stage.cast.scene_builder.execute.side_effect = arrive
+        await director.act(action)
+        stage.cast.world_reactor.execute.assert_awaited_once()
+        assert stage.cast.world_reactor.execute.await_args.kwargs["input_data"] == "key"
+        assert not gs.locations[_TAVERN].object_states
+        assert gs.player.location_id == _TAVERN
+        assert gs.scene_number == 1
+        assert [entry.name for entry in gs.player.inventory] == expected
+        stage.cast.narrator.execute.assert_awaited_once()
+        outputs = stage.cast.narrator.execute.await_args.kwargs["input_data"]
+        assert outputs.object_interactions == [result]
+        assert outputs.scene.location_id == _TAVERN
+
     @allure.title("{scenario}")
     @pytest.mark.parametrize(
         ("scenario", "plan", "is_opening"),

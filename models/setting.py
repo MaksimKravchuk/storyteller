@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pydantic import Field
+
 from models.base_model import StorytellerBase
 
 
@@ -16,3 +18,7 @@ class Setting(StorytellerBase):
     traditions: list[str] = []
     technologies: list[str] = []
     social_structure: str = ""
+
+    # Transient setup hints. Only the resulting player inventory and game clock persist.
+    opening_hour: int | None = Field(default=None, exclude=True)
+    opening_inventory: list[str] = Field(default_factory=list, exclude=True)

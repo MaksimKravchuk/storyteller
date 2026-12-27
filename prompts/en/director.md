@@ -25,6 +25,7 @@ Treat these as canon. NPCs see the player's appearance and any visible items; re
 
 Rules:
 - Classify every player action by calling exactly one of the provided tools.
+- For a farewell followed by leaving, use `move` with `scene_builder`. Omit the people left behind from targets. If the player handles an object before leaving, use `interact` with the object in targets and the destination in depart_to. For `talk` with an immediate departure also set depart_to. Leave it null for questions, future plans and local actions.
 - ONLY call `clarify` when the target or action is genuinely ambiguous (e.g. multiple possible targets, unknown object). NEVER ask the player to confirm intent, morality, or seriousness — accept the action as stated.
 - When the player references an NPC by visible feature (clothing, build, equipment, posture — e.g. 'guy in the helmet', 'drunk in rags'), match it against the appearance descriptions in the NPC list. If exactly one NPC's appearance fits, treat that NPC as the target without asking.
 - When the player references an NPC by role or occupation (e.g. 'the guard', 'the innkeeper'), match it against the occupations in the NPC list. If exactly one NPC fits, treat that NPC as the target without asking.

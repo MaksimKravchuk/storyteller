@@ -96,6 +96,9 @@ class GameEngine:
         setting_seed.populate_graph_from_setting(self._knowledge_graph, setting)
         self._game_state = GameState(setting=setting, knowledge_graph=self._knowledge_graph)
         setting_seed.materialise_setting_locations(self._game_state)
+        if setting.opening_inventory and not (character and character.inventory):
+            carried = list(dict.fromkeys(item.strip() for item in setting.opening_inventory if item.strip()))
+            character = (character or PlayerCharacterInput()).model_copy(update={"inventory": carried})
         if character is not None:
             names = [item for item in character.inventory if isinstance(item, str)]
             if names or character.appearance:
@@ -111,6 +114,8 @@ class GameEngine:
                     update={"inventory": [*inventory, *gear.outfit], "appearance": gear.appearance}
                 )
             _apply_character_to_player(self._game_state.player, character)
+        if setting.opening_hour is not None and setting.opening_hour in range(24):
+            self._game_state.advance_clock(setting.opening_hour)
         self._event_manager = EventManager(game_state=self._game_state, knowledge_graph=self._knowledge_graph)
 
         self._director = wire_director(clients, self._game_state, self._event_manager, self._language)
