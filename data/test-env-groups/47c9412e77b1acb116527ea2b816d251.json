@@ -1,1 +1,1 @@
-{"id":"47c9412e77b1acb116527ea2b816d251","fullName":"tests.test_search_clients#test_non_default_language_urls","name":"WikipediaClient swaps the subdomain to match a non-English language code","status":"passed","testResultsByEnv":{"default":"1f88b1296ae17da9d3f7cbcf0986251d"}}
+{"id":"47c9412e77b1acb116527ea2b816d251","fullName":"tests.test_search_clients#test_non_default_language_urls","name":"WikipediaClient swaps the subdomain to match a non-English language code","status":"passed","testResultsByEnv":{"default":"147a370ac29130ee8b07719dc08eb9f9"}}

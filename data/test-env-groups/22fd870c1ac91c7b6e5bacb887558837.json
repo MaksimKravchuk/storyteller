@@ -1,0 +1,1 @@
+{"id":"22fd870c1ac91c7b6e5bacb887558837","fullName":"tests.test_director_routing.TestSceneChanges#test_farewell_and_departure","name":"A farewell with a destination ends the old scene and leaves the speaker at the station","status":"passed","testResultsByEnv":{"default":"7b96c749d1cc76542fa39ff1fb97327f"}}

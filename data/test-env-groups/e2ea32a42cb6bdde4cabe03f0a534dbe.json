@@ -1,0 +1,1 @@
+{"id":"e2ea32a42cb6bdde4cabe03f0a534dbe","fullName":"tests.test_turn_cycle.TestSceneEntry#test_interact_then_depart","name":"A physical action before travel affects the old location and reaches the new scene once","status":"passed","testResultsByEnv":{"default":"b11b79d0b3d72be1ff9ee6de10203e78"}}

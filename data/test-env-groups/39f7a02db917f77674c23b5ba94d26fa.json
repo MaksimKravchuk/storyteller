@@ -1,1 +1,1 @@
-{"id":"39f7a02db917f77674c23b5ba94d26fa","fullName":"tests.test_web_poster#test_route_get_image_missing","name":"GET /api/games/{id}/poster is 404 when the player's story has no illustration","status":"passed","testResultsByEnv":{"default":"74b584d3fbf61565455a23cae829835f"}}
+{"id":"39f7a02db917f77674c23b5ba94d26fa","fullName":"tests.test_web_poster#test_route_get_image_missing","name":"GET /api/games/{id}/poster is 404 when the player's story has no illustration","status":"passed","testResultsByEnv":{"default":"a6c84d63ff38a906b84f9164e9df6231"}}

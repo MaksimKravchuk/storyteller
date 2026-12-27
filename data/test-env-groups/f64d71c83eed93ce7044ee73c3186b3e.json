@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Exact-duplicate responses for one NPC collapse to a single entry","status":"passed","testResultsByEnv":{"default":"6368f540915c9a201f421ef396382c6a"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Interleaved same-NPC entries merge without disturbing other NPCs' order","status":"passed","testResultsByEnv":{"default":"cbcff0db210f12c63f5f60e6e7ca988c"}}

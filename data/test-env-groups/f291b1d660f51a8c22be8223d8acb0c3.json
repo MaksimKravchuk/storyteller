@@ -1,1 +1,1 @@
-{"id":"f291b1d660f51a8c22be8223d8acb0c3","fullName":"tests.test_safety_moderator#test_refusal_message_per_category","name":"refusal_message returns a tailored self-harm line including a support hint","status":"passed","testResultsByEnv":{"default":"001981e2d206506fa74b906469a0ce9c"}}
+{"id":"f291b1d660f51a8c22be8223d8acb0c3","fullName":"tests.test_safety_moderator#test_refusal_message_per_category","name":"refusal_message returns a prompt-injection-tailored line","status":"passed","testResultsByEnv":{"default":"25b1a284eaf850fc7a2de631943ed186"}}

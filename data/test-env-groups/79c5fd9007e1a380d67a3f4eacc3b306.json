@@ -1,1 +1,1 @@
-{"id":"79c5fd9007e1a380d67a3f4eacc3b306","fullName":"tests.test_admin_login_links#test_login_link_replace_and_revoke","name":"POST login-link changes the account's link","status":"passed","testResultsByEnv":{"default":"4f492d408bcfbdea8035153301c85ef7"}}
+{"id":"79c5fd9007e1a380d67a3f4eacc3b306","fullName":"tests.test_admin_login_links#test_login_link_replace_and_revoke","name":"DELETE login-link changes the account's link","status":"passed","testResultsByEnv":{"default":"729c6eccc99da8d19b0ec4fb045c1a89"}}

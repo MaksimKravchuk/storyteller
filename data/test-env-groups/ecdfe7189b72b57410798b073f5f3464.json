@@ -1,1 +1,1 @@
-{"id":"ecdfe7189b72b57410798b073f5f3464","fullName":"tests.test_turn_cycle.TestDecide#test_is_scene_entry_turn","name":"TALK stays in the scene","status":"passed","testResultsByEnv":{"default":"4cb3c9d57ca3d84640427718e647e980"}}
+{"id":"ecdfe7189b72b57410798b073f5f3464","fullName":"tests.test_turn_cycle.TestDecide#test_is_scene_entry_turn","name":"MOVE to an NPC already here stays","status":"passed","testResultsByEnv":{"default":"d61935469e36c19421cb58c35575e01d"}}

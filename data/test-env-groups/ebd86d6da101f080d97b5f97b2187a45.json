@@ -1,1 +1,1 @@
-{"id":"ebd86d6da101f080d97b5f97b2187a45","fullName":"tests.test_web_api#test_get_game_happy_path","name":"GET /api/games/{id} returns one owned game snapshot","status":"passed","testResultsByEnv":{"default":"eca5152959af51429b689ea6978de9c4"}}
+{"id":"ebd86d6da101f080d97b5f97b2187a45","fullName":"tests.test_web_api#test_get_game_happy_path","name":"GET /api/games/{id} returns one owned game snapshot","status":"passed","testResultsByEnv":{"default":"e70eff4c069e30a63afe269784cbdd64"}}

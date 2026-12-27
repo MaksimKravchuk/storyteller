@@ -1,1 +1,1 @@
-{"id":"5087c53f0884a8bcdf322cc02e96992e","fullName":"tests.test_director#test_event_log_collects_narrator_strings","name":"Appends new_npcs, completed_events, and object_interactions lines verbatim","status":"passed","testResultsByEnv":{"default":"9808c6b01a3851ee2a97634c18cb5bf8"}}
+{"id":"5087c53f0884a8bcdf322cc02e96992e","fullName":"tests.test_director#test_event_log_collects_narrator_strings","name":"Appends new_npcs, completed_events, and object_interactions lines verbatim","status":"passed","testResultsByEnv":{"default":"84e1eaf436443d2034d48a047cfa6a33"}}
