@@ -32,6 +32,7 @@ Fill every human-readable text field (location_name, description, npcs_present, 
 # generate
 
 Player action: "{player_action}"
+For points_of_interest choose concise labels for things the player can use or learn from. Keep decorative architecture, lighting and background details in the description.
 
 Generate a scene. Output ONLY valid JSON:
 {{

@@ -62,13 +62,10 @@ async def _act_on_targets(stage: Stage, turn: Turn) -> None:
     targets = plan_access.targets(plan)
     # A resident called out by name may join; in-scene turns never generate strangers.
     stage.dialogue.ensure_targets_in_scene(targets, allow_strangers=False)
-    # A "guard" role without an ``NPCCard`` still counts as an NPC, so it never reaches the object handlers.
-    npc_targets = npc_common.known_npc_targets(targets, stage.game_state)
-    objects = [target for target in targets if target not in npc_targets]
     if plan.action_type == "EXAMINE":
-        turn.raw_outputs.item_examination = await _examine(stage, objects)
+        turn.raw_outputs.item_examination = await _examine(stage, _object_targets(stage, targets))
     elif plan.action_type == "INTERACT":
-        await _react_world(stage, turn, objects)
+        await react_to_objects(stage, turn, targets)
     addressed = stage.dialogue.targets_match_scene_npcs(targets) or "actor" in plan.delegate_to
     if addressed or plan.action_type == "TALK":
         await _address_npcs(stage, turn, targets)
@@ -83,8 +80,15 @@ async def _examine(stage: Stage, objects: list[str]) -> list[str]:
     )
 
 
-async def _react_world(stage: Stage, turn: Turn, objects: list[str]) -> None:
+def _object_targets(stage: Stage, targets: list[str]) -> list[str]:
+    """Even a role without an NPC card belongs to a person."""
+    npc_targets = npc_common.known_npc_targets(targets, stage.game_state)
+    return [target for target in targets if target not in npc_targets]
+
+
+async def react_to_objects(stage: Stage, turn: Turn, targets: list[str]) -> None:
     """Resolve a physical INTERACT on pure objects; an aggressive one that changed something alarms guards."""
+    objects = _object_targets(stage, targets)
     effects = await apply_world_effects(stage, objects, turn.player_action)
     turn.raw_outputs.object_interactions = [effect.narration for effect in effects if effect.narration]
     if plan_access.is_aggressive(turn.plan):

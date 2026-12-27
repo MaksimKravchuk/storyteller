@@ -72,11 +72,11 @@ class TestWrapEntities:
         assert wrap_entities("<p>hi</p>", [], "English") == "<p>hi</p>"
 
     @allure.story("POI alias")
-    @allure.title("POI aliases both match to the same entity id")
+    @allure.title("A point of interest has one tap even when repeated by another alias")
     def test_poi_aliases(self):
         html = "<p>A fireplace crackles; the hearth is warm.</p>"
         wrapped = wrap_entities(html, [_POI], "English")
-        assert wrapped.count('data-id="poi-1"') == 2
+        assert wrapped.count('data-id="poi-1"') == 1
 
     @allure.story("Short forms")
     @allure.title("A long NPC descriptor also matches its head phrase and bare noun")
@@ -85,7 +85,50 @@ class TestWrapEntities:
         html = "<p>Ты подходишь к плечистому мужчине. Мужчина кивает.</p>"
         wrapped = wrap_entities(html, [npc], "Russian")
         assert '<span class="poi" data-kind="npc" data-id="npc-1">плечистому мужчине</span>' in wrapped
-        assert '<span class="poi" data-kind="npc" data-id="npc-1">Мужчина</span>' in wrapped
+        assert wrapped.count('data-id="npc-1"') == 1
+
+    @allure.story("Short forms")
+    @allure.title("Prefer the public name from a role over a long description, without linking an ambiguous name")
+    def test_public_name_in_role(self):
+        woman = VisibleEntity(
+            kind="npc", id="anna", names=["плотная женщина в белом переднике", "буфетчица Анна Петровна за стойкой"]
+        )
+        text = "<p>Плотная женщина в белом переднике кивает. Это <em>Анна Петровна</em>.</p>"
+        wrapped = wrap_entities(text, [woman], "Russian")
+        assert 'data-id="anna">Анна Петровна</span>' in wrapped
+        assert wrapped.count("data-id=") == 1
+        other = VisibleEntity(kind="npc", id="other", names=["соседка Анна Петровна"])
+        assert ">Анна Петровна</span>" not in wrap_entities(text, [woman, other], "Russian")
+
+    @allure.story("Short forms")
+    @allure.title("A place or employer in a descriptor does not become an alias for the person")
+    @pytest.mark.parametrize(
+        ("language", "description", "prose", "person"),
+        [
+            (
+                "Russian",
+                "женщина из Нижнего Новгорода",
+                "Женщина кивает. Она приехала из Нижнего Новгорода.",
+                "Женщина",
+            ),
+            ("English", "a trader from New York", "The trader nods. She came from New York.", "trader"),
+            ("English", "a clerk at Western Union", "The clerk waves. Western Union is open.", "clerk"),
+        ],
+    )
+    def test_place_in_descriptor(self, language: str, description: str, prose: str, person: str) -> None:
+        npc = VisibleEntity(kind="npc", id="local", names=[description])
+        wrapped = wrap_entities(f"<p>{prose}</p>", [npc], language)
+        assert f'data-id="local">{person}</span>' in wrapped
+        assert wrapped.count("data-id=") == 1
+
+    @allure.story("POI alias")
+    @allure.title("Keep prose readable and leave the closing objects and people actionable")
+    def test_sparse_actions(self):
+        places = [VisibleEntity(kind="poi", id=word, names=[word]) for word in ("свод", "лампа", "газета", "буфет")]
+        html = "<p>Свод. Лампа. Свод.</p><p>Газета и буфет.</p>"
+        wrapped = wrap_entities(html, places, "Russian")
+        assert wrapped.count('data-kind="poi"') == 2
+        assert ">Газета</span>" in wrapped and ">буфет</span>" in wrapped
 
     @allure.story("Short forms")
     @allure.title("{reason} yields no entity wrap")

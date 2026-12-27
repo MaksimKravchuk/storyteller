@@ -157,7 +157,7 @@ def broadcast_cowitness_memories(
         return
     names = ", ".join(npc.name for npc in addressed)
     replies = " ".join(f"{entry.npc_name} replied: {entry.response}" for entry in entries)
-    memory = write_player_memory(
+    write_player_memory(
         memory_manager,
         game_state,
         f'[overheard] You overheard the player tell {names}: "{player_action}". {replies}'.strip(),
@@ -166,7 +166,6 @@ def broadcast_cowitness_memories(
         action="said",
         object_name=names,
     )
-    record_player_learned_fact(game_state.player, memory.canonical_id)
 
 
 def record_anachronism_encounter(

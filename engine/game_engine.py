@@ -95,6 +95,12 @@ class GameEngine:
         setting_seed.materialise_setting_locations(self._game_state)
         if character is not None:
             _apply_character_to_player(self._game_state.player, character)
+        if setting.opening_hour is not None and setting.opening_hour in range(24):
+            self._game_state.advance_clock(setting.opening_hour)
+        if not self._game_state.player.inventory:
+            self._game_state.player.inventory = list(
+                dict.fromkeys(item.strip() for item in setting.opening_inventory if item.strip())
+            )
         self._event_manager = EventManager(game_state=self._game_state, knowledge_graph=self._knowledge_graph)
 
         self._director = wire_director(clients, self._game_state, self._event_manager, self._language)

@@ -111,6 +111,23 @@ class TestSceneBuilderPreservesObjectStates:
         assert _DAMAGE_KEY in merged
         assert "splintered" in merged
 
+    @allure.title("Travel leaves the old objects behind and restores only the destination's objects")
+    @pytest.mark.parametrize("returning", [True, False])
+    async def test_travel_uses_destination_objects(self, game_state, returning: bool) -> None:
+        _seed_damaged_location(game_state)
+        destination = Location(name="Forum", object_states={"statue": "cracked"})
+        if returning:
+            game_state.locations[destination.uuid] = destination
+        builder = SceneBuilder(llm_client=MagicMock())
+        reply = SceneResponse(location_id=str(destination.uuid), description="The Forum.")
+        with patch.object(builder, _SEND_JSON, new=AsyncMock(return_value=reply)):
+            scene = await builder.act("walk to the forum", {_GAME_STATE: game_state, "travelling": True})
+
+        merged = " ".join(poi.primary_name for poi in scene.points_of_interest)
+        assert _DAMAGE_KEY not in merged
+        assert ("statue" in merged) is returning
+        assert "known_object_states" not in builder._system_prompt_vars
+
     @allure.title("SceneBuilder leaves Location.object_states untouched after a rebuild so state is not reset")
     async def test_object_states_not_mutated_by_rebuild(self, game_state) -> None:
         _seed_damaged_location(game_state)

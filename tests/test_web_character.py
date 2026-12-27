@@ -149,3 +149,10 @@ def test_builder_handles_empty_state(game_state: GameState) -> None:
     assert sidebar.known_npcs == []
     assert sidebar.recent_events == []
     assert sidebar.learned_facts == []
+
+
+@allure.title("Legacy witness transcripts never appear in the player's journal")
+def test_legacy_overheard_memory(game_state: GameState) -> None:
+    _add_learned_fact(game_state, "[overheard] You overheard the player tell Anna: hello")
+    _add_learned_fact(game_state, _FACT_TEXT)
+    assert [fact.text for fact in build_character_info(game_state).learned_facts] == [_FACT_TEXT]

@@ -107,13 +107,8 @@ class TestDialogueHandlerLongTermMemory:
         assert "Marcus" in cowitness_memories[0].text
         assert cowitness_memories[0].salience == pytest.approx(salience_presets.OVERHEARD)
 
-        # The co-witness broadcast also surfaces as a learned fact on the
-        # player, so the Character sidebar can render the confession the
-        # player just made.
-        assert len(gs.player.learned_facts) == 1
-        fact_node = gs.knowledge_graph.get_node(next(iter(gs.player.learned_facts)))
-        assert fact_node is not None
-        assert _DAMNING_STATEMENT in fact_node.text
+        # A witness remembers the conversation. The speaker didn't overhear themselves.
+        assert not gs.player.learned_facts
 
         # LLM is called exactly once — only for the targeted NPC. Co-witness
         # memories are rendered from the raw transcript and do not issue

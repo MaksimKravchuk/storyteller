@@ -6,6 +6,12 @@ governs:
   - cast/director/director.py
   - cast/director/stage.py
   - cast/director/decide.py
+  - cast/director/witness.py
+  - cast/schemas/action_plan.py
+  - cast/schemas/responses.py
+  - cast/performers/data_miner.py
+  - engine/game_engine.py
+  - models/setting.py
   - cast/director/scene_entry.py
   - cast/director/in_scene.py
   - cast/director/reflect.py
@@ -259,3 +265,34 @@ changes still need approved benchmark evidence (`run-benchmarks` skill).
 - `interfaces/admin/router.py`, `interfaces/admin/auth.py`, `interfaces/admin/dashboard.html`, `interfaces/web/app.py`
 - `prompts/loader.py`, `prompts/en/*.md`, `prompts/ru/*.md`, `pyproject.toml`, `.github/workflows/ci.yml`, `setup.cfg`
 - `tests/test_cast_architecture.py`, `tests/test_turn_cycle.py`, `tests/test_world_reactor.py`, `tests/test_prompt_loader.py`, `tests/prompts/render_golden.json`
+
+## Amendment (2026-12-27) — opening facts and departures
+
+The Moscow playtest exposed a mismatch between the narrated morning, the
+clock and the inventory. Extract the requested local hour and carried items
+during the existing setting call. Apply them once before the opening scene.
+An explicit character inventory takes precedence. Saving the resulting clock
+and inventory through the existing game state avoids a second copy of the
+starting facts and leaves saved games intact.
+
+A farewell can end with travel. Decide uses the routed destination to convert
+an unopposed departure into a move before the time tick. A move explicitly
+delegated to SceneBuilder leaves incidental local addressees behind. Preserve
+ordinary approaches, plans, questions and contested actions.
+
+When the player handles an object and leaves in the same action, route it
+as `INTERACT` with `depart_to`. Decide keeps the original targets on the
+turn and charges one move. Before SceneEntry the Director resolves the
+objects once at the origin, leaving the updated inventory and narration
+available to the rest of the turn. SceneEntry still runs no World Reactor.
+On a move the Scene Builder uses location-keyed deltas and restores only
+the destination's objects. Check inventory, effects and ordering with
+`tests/test_turn_cycle.py` and `tests/test_object_state_persists.py`.
+
+Narration must respect the selected scene mode. Inferring travel from finished prose would
+leave the map and residents in the old scene.
+
+Keep an overheard conversation in witnesses' memories. The speaker's journal
+also filters this private record in older saves. Verify with
+`tests/test_data_miner_search_seam.py`, `tests/test_director_routing.py`,
+`tests/test_director_dialogue_memory.py` and `tests/test_web_character.py`.

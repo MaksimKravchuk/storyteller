@@ -636,6 +636,7 @@ main {
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .story-title {
@@ -661,8 +662,14 @@ main {
   gap: var(--space-2);
 }
 
-/* Playbill cards: the poster sits beside the copy (ADR-0020). */
-.story-row.has-playbill { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* Let the title and controls share the space beside the poster (ADR-0020).
+ * A separate column for translated action labels can squeeze the title to zero. */
+.story-row.has-playbill { grid-template-columns: auto minmax(0, 1fr); }
+
+@media (min-width: 601px) {
+  .story-row.has-playbill .poster { grid-row: 1 / 3; }
+  .story-row.has-playbill .story-actions { justify-content: flex-start; }
+}
 
 .story-tagline {
   margin: var(--space-1) 0 0.1rem;
@@ -674,6 +681,10 @@ main {
 }
 
 .story-cast {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   margin: var(--space-1) 0 0.15rem;
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -765,9 +776,29 @@ main {
 }
 
 @media (max-width: 600px) {
-  .story-row { grid-template-columns: 1fr; }
-  .story-row.has-playbill { grid-template-columns: 92px minmax(0, 1fr); }
-  .story-row.has-playbill .poster { width: 92px; align-self: start; }
+  .stories-heading { gap: var(--space-2); align-items: center; }
+  .stories-heading h2 { font-size: var(--text-2xl); }
+  #library-new-game-btn { white-space: nowrap; padding-inline: var(--space-3); }
+  .story-row {
+    grid-template-columns: 1fr;
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+  .story-row .story-cast { display: none; }
+  .story-row .story-title,
+  .story-row .story-setting {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .story-row .story-title { font-size: var(--text-xl); }
+  .story-actions .btn-primary { flex: 1 0 100%; }
+  .story-actions .btn-quiet { min-height: 44px; padding-inline: var(--space-2); }
+  .story-actions .btn-secondary { padding-inline: var(--space-2); }
+  .story-row.has-playbill { grid-template-columns: 64px minmax(0, 1fr); }
+  .story-row.has-playbill .poster { width: 64px; align-self: start; }
   .story-row.has-playbill .story-actions { grid-column: 1 / -1; }
   .story-actions { justify-content: space-between; }
   .poster-motif svg { width: 38px; height: 38px; }
@@ -1182,8 +1213,10 @@ body[data-screen="play"] main { padding-top: 0; }
   font-size: var(--text-2xl);
   line-height: 1.15;
   color: var(--ink-bright);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .stage-place-btn:hover .stage-place { color: var(--brass-bright); }
@@ -1344,7 +1377,8 @@ body[data-screen="play"] main { padding-top: 0; }
 #action-input {
   flex: 1;
   min-height: 3rem;
-  max-height: 40vh;
+  min-width: 0;
+  max-height: min(32dvh, 9rem);
   margin: 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-xl);
@@ -1358,6 +1392,8 @@ body[data-screen="play"] main { padding-top: 0; }
   min-height: 3rem;
   min-width: 4.5rem;
 }
+
+.map-direction { display: block; margin-top: var(--space-3); }
 
 /* ── Bottom tab bar (mobile) ─────────────────────────── */
 #tabbar {
