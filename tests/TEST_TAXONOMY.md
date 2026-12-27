@@ -79,6 +79,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 | File | Feature | Example story |
 |---|---|---|
 | `test_narrator.py` | Narrator | "Scene type selection", "Dialogue rendering" |
+| `test_eval_narrator_response.py` | Narrator | "Russian Narrator response eval" |
 | `test_entity_markup.py` | Markdown rendering | "HTML output" |
 
 ### Game Timeline
