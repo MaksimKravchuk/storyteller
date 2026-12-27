@@ -278,8 +278,18 @@ starting facts and leaves saved games intact.
 A farewell can end with travel. Decide uses the routed destination to convert
 an unopposed departure into a move before the time tick. A move explicitly
 delegated to SceneBuilder leaves incidental local addressees behind. Preserve
-ordinary approaches, plans, questions and contested actions. Narration must
-respect the selected scene mode. Inferring travel from finished prose would
+ordinary approaches, plans, questions and contested actions.
+
+When the player handles an object and leaves in the same action, route it
+as `INTERACT` with `depart_to`. Decide keeps the original targets on the
+turn and charges one move. Before SceneEntry the Director resolves the
+objects once at the origin, leaving the updated inventory and narration
+available to the rest of the turn. SceneEntry still runs no World Reactor.
+On a move the Scene Builder uses location-keyed deltas and restores only
+the destination's objects. Check inventory, effects and ordering with
+`tests/test_turn_cycle.py` and `tests/test_object_state_persists.py`.
+
+Narration must respect the selected scene mode. Inferring travel from finished prose would
 leave the map and residents in the old scene.
 
 Keep an overheard conversation in witnesses' memories. The speaker's journal

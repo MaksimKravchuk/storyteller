@@ -48,9 +48,10 @@ def short_forms(alias: str, is_noun: NounTest | None) -> list[TokenForm]:
         return []
     candidates = (tuple(head), tuple(head[: noun_idx + 1]), (head[noun_idx],))
     full = tuple(_TOKEN_RE.findall(alias))
-    # A public role can mention a name after its head ("буфетчица Анна Петровна").
+    # The identifying head may include a name ("буфетчица Анна Петровна").
+    # Later qualifiers can name places or employers ("женщина из Нижнего Новгорода").
     # Only use the words already in the visible vocabulary, subject to the same ambiguity check.
-    names = [(a, b) for a, b in pairwise(full) if a.istitle() and b.istitle()]
+    names = [(a, b) for a, b in pairwise(head) if a.istitle() and b.istitle()]
     return [form for form in dict.fromkeys((*candidates, *names)) if form != full]
 
 

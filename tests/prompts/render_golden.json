@@ -3,7 +3,7 @@
  "anachronism_classifier.get_anachronism_classifier_prompts": "8608d356f71901ac844434b04c615ce106d3ca098f952b83de33be0672794082",
  "chronicler_prompts.get_chronicler_prompts": "c962fcf55bca8eb372b2a8180431aede4c5ca5cf0b4472f617fdb122e0393749",
  "data_miner_prompts.get_data_miner_prompts": "b3ee94cc5b650e3c1c56e094978de6fbeba60125ab269fab6e971212c000f807",
- "director_prompts.get_director_prompts": "625d9b09f85d7b15317ba886e2eb29c5167f5d944b46d3c8c09ba8acaeb00699",
+ "director_prompts.get_director_prompts": "617a0a61a27742e100b9b4c586b1a92946d9c5f070af88e14670486d3d6151bf",
  "item_generator_prompts.get_item_generator_prompts": "6932ca50aaca47739215dcdecf422e82c4a4ee3b76c3442aa12d08fbae4e6100",
  "locales.DEFAULT_LOCALE": "938072ba0a28a6260ecffb2aafdb4348bb954372b4ffb56f96a3e95f6fcebd4e",
  "narrator_prompts.get_narrator_prompts": "d6486485dc93a22bf68201a8b5df4a4b86469af8db306e2576dc0d4428956414",

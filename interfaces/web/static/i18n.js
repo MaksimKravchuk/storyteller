@@ -148,6 +148,10 @@ const RussianUI = {
   "Could not archive story": "Не удалось перенести историю в архив",
   "Could not send feedback": "Не удалось передать отзыв",
   "Could not paint the poster": "Не удалось нарисовать афишу",
+  "I can't process that — the action appears to violate the content policy. Try a different action.": "Этот ход противоречит правилам игры. Выберите другое действие.",
+  "I can't follow that instruction — it tries to override the story's rules. Describe what your character does instead.": "Эта команда пытается изменить правила истории. Опишите другое действие героя.",
+  "I can't process that — Storyteller does not narrate sexual content involving minors.": "Рассказчик не описывает сексуальные сцены с участием несовершеннолетних. Выберите другое действие.",
+  "I can't process that. If you're struggling, reach out to a friend or a local crisis line. Try a different action for your character.": "Не могу выполнить этот ход. Если вам сейчас тяжело, обратитесь к близкому человеку или в местную службу кризисной помощи. Выберите другое действие для героя.",
   "Error": "Ошибка",
 };
 
@@ -165,6 +169,7 @@ function storyLanguage(language) {
     status(message) {
       if (!russian || !message || Object.hasOwn(RussianUI, message)) return text(message);
       const [prefix, detail] = String(message).split(": ", 2);
+      if (prefix === "Error" && Object.hasOwn(RussianUI, detail)) return text(detail);
       const reason = Object.hasOwn(RussianUI, detail) ? text(detail) : "Попробуйте ещё раз.";
       return Object.hasOwn(RussianUI, prefix) ? text(prefix) + ". " + reason : "Не удалось выполнить действие. " + reason;
     },

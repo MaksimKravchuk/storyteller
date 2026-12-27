@@ -55,9 +55,10 @@ async def decide(
         anachronism=assessment,
         time_of_day_before=gs.game_time,
     )
+    _resolve_departure(turn, gs)
     tick_time(stage, turn)
     # After the tick: the off-scene world it lived may have changed who is here.
-    turn.is_scene_entry = is_scene_entry_turn(plan, gs, is_opening=is_opening)
+    turn.is_scene_entry = is_scene_entry_turn(turn.plan, gs, is_opening=is_opening)
     return turn
 
 
@@ -89,11 +90,12 @@ async def _classify(
         raise routed
     if isinstance(assessment, BaseException):
         raise assessment
-    return _resolve_departure(routed, gs), assessment
+    return routed, assessment
 
 
-def _resolve_departure(plan: routing.RouteResult, gs: GameState) -> routing.RouteResult:
-    """A farewell doesn't bring the person we left behind to the destination."""
+def _resolve_departure(turn: Turn, gs: GameState) -> None:
+    """Keep local interaction targets separate from the destination of a combined move."""
+    plan = turn.plan
     if (
         isinstance(plan, (TalkPlan, InteractPlan))
         and plan.depart_to
@@ -101,13 +103,14 @@ def _resolve_departure(plan: routing.RouteResult, gs: GameState) -> routing.Rout
         and not plan.contest
         and not plan.is_aggressive
     ):
-        return MovePlan(
+        if isinstance(plan, InteractPlan) and gs.current_scene is not None:
+            turn.departure_targets = plan.targets
+        turn.plan = MovePlan(
             intent=plan.intent, direction=plan.depart_to.strip(), time_cost_override=plan.time_cost_override
         )
-    if isinstance(plan, MovePlan) and not plan.is_aggressive and "scene_builder" in plan.delegate_to and plan.targets:
+    elif isinstance(plan, MovePlan) and not plan.is_aggressive and "scene_builder" in plan.delegate_to and plan.targets:
         # Keep absent targets (travel *to* someone), drop incidental locals on a scene change.
-        return plan.model_copy(update={"targets": [t for t in plan.targets if not all_targets_in_scene([t], gs)]})
-    return plan
+        turn.plan = plan.model_copy(update={"targets": [t for t in plan.targets if not all_targets_in_scene([t], gs)]})
 
 
 async def _moderate(moderate: ModerateInput | None, player_action: str) -> None:

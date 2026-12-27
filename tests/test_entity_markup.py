@@ -100,6 +100,27 @@ class TestWrapEntities:
         other = VisibleEntity(kind="npc", id="other", names=["соседка Анна Петровна"])
         assert ">Анна Петровна</span>" not in wrap_entities(text, [woman, other], "Russian")
 
+    @allure.story("Short forms")
+    @allure.title("A place or employer in a descriptor does not become an alias for the person")
+    @pytest.mark.parametrize(
+        ("language", "description", "prose", "person"),
+        [
+            (
+                "Russian",
+                "женщина из Нижнего Новгорода",
+                "Женщина кивает. Она приехала из Нижнего Новгорода.",
+                "Женщина",
+            ),
+            ("English", "a trader from New York", "The trader nods. She came from New York.", "trader"),
+            ("English", "a clerk at Western Union", "The clerk waves. Western Union is open.", "clerk"),
+        ],
+    )
+    def test_place_in_descriptor(self, language: str, description: str, prose: str, person: str) -> None:
+        npc = VisibleEntity(kind="npc", id="local", names=[description])
+        wrapped = wrap_entities(f"<p>{prose}</p>", [npc], language)
+        assert f'data-id="local">{person}</span>' in wrapped
+        assert wrapped.count("data-id=") == 1
+
     @allure.story("POI alias")
     @allure.title("Keep prose readable and leave the closing objects and people actionable")
     def test_sparse_actions(self):

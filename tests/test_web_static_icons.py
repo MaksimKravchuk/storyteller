@@ -27,6 +27,8 @@ from defaults.player_character import TEMPLATE_CHARACTER
 from formatting.markdown_render import to_html
 from models.game_state import GameState
 from models.location import LOCATION_TYPES
+from safety.moderator import Moderator
+from safety.result import ModerationCategory, ModerationResult
 
 pytestmark = [
     allure.epic("Player Interfaces"),
@@ -243,6 +245,42 @@ def test_character_template_language() -> None:
           assert.match(els.charAppearance.value, /волосы/);
           assert.equal(els.charInventory.value, "смартфон, кошелёк, ключи, блокнот, ручка");
         }).catch(err => {console.error(err); process.exitCode = 1});
+        """
+    )
+    subprocess.run(["node", "-e", source], check=True, timeout=10)
+
+
+@allure.story("Static shell")
+@allure.title("Russian feedback preserves each moderation explanation and support guidance")
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_moderation_refusals() -> None:
+    moderator = Moderator(providers=[])
+    refusals = {
+        category.value: moderator.refusal_message(
+            ModerationResult(flagged=True, severities={}, triggering_categories=(category,))
+        )
+        for category in ModerationCategory
+    }
+    source = (
+        _APP_JS.with_name("i18n.js").read_text()
+        + f"const refusals = {json.dumps(refusals)};"
+        + """
+        const assert = require("node:assert/strict");
+        const ui = storyLanguage("Russian");
+        for (const [category, message] of Object.entries(refusals)) {
+          const label = ui.status(message);
+          assert.notEqual(label, message);
+          assert.doesNotMatch(label, /Попробуйте ещё раз/);
+          assert.match(label, /другое действие/);
+          for (const prefix of ["Error", "Failed to start game", "Could not paint the poster"]) {
+            assert.ok(ui.status(prefix + ": " + message).includes(label), category);
+          }
+          assert.equal(storyLanguage("English").status(message), message);
+        }
+        assert.match(ui.status(refusals.self_harm), /близкому человеку.*кризисн/);
+        assert.match(ui.status(refusals.prompt_injection), /правила/);
+        assert.match(ui.status(refusals.sexual_minors), /несовершеннолетн/);
+        assert.doesNotMatch(ui.status("Error: internal details"), /internal details/);
         """
     )
     subprocess.run(["node", "-e", source], check=True, timeout=10)

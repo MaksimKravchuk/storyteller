@@ -152,15 +152,21 @@ class SceneBuilder(BasePerformer):
     async def act(self, input_data: str, context: dict[str, Any]) -> Scene:
         """Build a ``Scene`` from the player's action; ``context`` must contain ``game_state``."""
         game_state: GameState = context["game_state"]
-        self._prime_context(game_state)
+        travelling = bool(context.get("travelling"))
+        self._prime_context(game_state, travelling=travelling)
         prompt = self._generate_template.format(player_action=input_data, time_of_day=game_state.game_time)
         scene_data = await self._send_json(prompt, response_model=SceneResponse)
         scene = _scene_from_response(scene_data, game_state)
-        _merge_known_object_states(scene, _current_object_states(game_state))
+        destination = game_state.locations.get(scene.location_id)
+        if destination is not None:
+            _merge_known_object_states(scene, destination.object_states)
+        elif not travelling:
+            # An unrecognised id during a local rebuild (e.g. sleep) keeps the original place.
+            _merge_known_object_states(scene, _current_object_states(game_state))
         self._ensure_social_opening_affordance(scene, input_data, game_state)
         return scene
 
-    def _prime_context(self, game_state: GameState) -> None:
+    def _prime_context(self, game_state: GameState, *, travelling: bool) -> None:
         """Set the system-prompt context for one scene build, adding the optional delta/object-state blocks."""
         scene = game_state.current_scene
         self.clear_context("persistent_world_changes", "known_object_states")
@@ -175,6 +181,9 @@ class SceneBuilder(BasePerformer):
             # Sort by string form: deterministic and matches the rendered text order.
             lines = [f"- {place_key(uid)}: {' '.join(deltas[uid])}" for uid in sorted(deltas, key=str)]
             self.set_context(persistent_world_changes="\n".join(lines))
+        # On a move the destination is still unknown. Only the location-keyed deltas above apply.
+        if travelling:
+            return
         object_states = _current_object_states(game_state)
         if object_states:
             lines = [f"- {key}: {state}" for key, state in sorted(object_states.items())]

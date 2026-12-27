@@ -232,13 +232,17 @@ Verification: `tests/test_entity_markup.py` (short forms wrap; ambiguous and nes
 
 In the Moscow playtest, a long description obscured the name the reader wanted
 to tap. Repeating every alias also made scenery compete with the action.
-Mark each entity once per passage. Prefer a public name for a person
-and limit scenery to the last two distinct points of interest introduced in
+Mark each entity once per passage. Prefer a public name for a person.
+Derive name pairs only from the identifying part of the description so
+a place of origin or an employer cannot replace a person's label.
+Limit scenery to the last two distinct points of interest introduced in
 the passage. Keep the existing ambiguity checks and the player-visible
 vocabulary boundary. The map still lists everyone present.
 
 Use the saved story language for play controls, including pending states and
-gesture menus. Bind translations to the initial shell before inserting story
+gesture menus. The Russian translations of moderation refusals preserve
+the reason and support guidance. Check these against the moderator's
+actual messages whenever the server text changes. Bind translations to the initial shell before inserting story
 content. Translating the rendered page could rewrite names or player input.
 The new-story form remembers the last explicit language choice and initially
 uses the browser language for Russian. Other unsupported locales use English.

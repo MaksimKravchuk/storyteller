@@ -28,7 +28,9 @@ async def enter_scene(stage: Stage, turn: Turn) -> None:
         turn.player_action,
         is_aggressive=plan_access.is_aggressive(turn.plan),
     )
-    scene: Scene = await stage.cast.scene_builder.execute(input_data=turn.player_action, context={"game_state": gs})
+    scene: Scene = await stage.cast.scene_builder.execute(
+        input_data=turn.player_action, context={"game_state": gs, "travelling": turn.plan.action_type == "MOVE"}
+    )
     turn.raw_outputs.scene = scene
     _swap_in_scene(gs, turn, scene)
     await _materialise_new_npcs(stage, turn)
