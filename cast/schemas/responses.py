@@ -1,4 +1,4 @@
-"""LLM JSON response schemas for the Scene Builder, Data Miner, Item Generator and anachronism classifier.
+"""LLM JSON response schemas for the Scene Builder, Data Miner, Item Generator and starting equipment.
 
 Class docstrings and field descriptions are LLM-facing: they ship in the
 strict structured-output JSON Schema, so edit them as prompt text.
@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from models.inventory import Item
 
 
 class PointOfInterestResponse(BaseModel):
@@ -124,7 +126,14 @@ class ItemListResponse(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    expanded: list[str] = Field(default_factory=list, alias="items")
+    expanded: list[Item] = Field(default_factory=list, alias="items")
+
+
+class StartingEquipment(ItemListResponse):
+    """Expand listed items one-for-one, plus worn gear extracted from appearance."""
+
+    appearance: str = Field(description="Physical features only. Remove any equipment represented in outfit.")
+    outfit: list[Item] = Field(default_factory=list, description="Worn items mentioned in appearance only.")
 
 
 class ItemExamineResponse(BaseModel):
@@ -137,22 +146,3 @@ class ItemExamineResponse(BaseModel):
     """
 
     description: str = ""
-
-
-class AnachronismAssessment(BaseModel):
-    """Typed classifier output for a player action seen through a setting worldview."""
-
-    strangeness_score: int = Field(
-        default=0,
-        ge=0,
-        le=10,
-        description="How strange the setting's inhabitants perceive the action or concepts, from 0 to 10.",
-    )
-    unfamiliar_concepts: list[str] = Field(
-        default_factory=list,
-        description="Canonical concept identifiers unfamiliar to the setting, empty when none apply.",
-    )
-    perceived_rewrite: str = Field(
-        default="",
-        description="How inhabitants would describe the action using their own worldview, empty if unnecessary.",
-    )

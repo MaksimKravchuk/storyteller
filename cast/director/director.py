@@ -21,7 +21,6 @@ from cast.npc.background_tick import NPCBackgroundTicker
 from cast.npc.ticker import NPCTicker
 from cast.npc.turn import NPCTurnResolver
 from cast.performers.actor import Actor
-from cast.performers.anachronism import AnachronismClassifier
 from cast.performers.base import BasePerformer
 from cast.performers.item_generator import ItemGenerator
 from cast.performers.narrator import Narrator
@@ -81,7 +80,6 @@ class Director(BasePerformer):
         item_generator: ItemGenerator,
         world_reactor: WorldReactor | None = None,
         world_chronicler: WorldChronicler | None = None,
-        anachronism_classifier: AnachronismClassifier | None = None,
         language: str = "English",
     ):
         prompts = get_director_prompts(language)
@@ -102,7 +100,6 @@ class Director(BasePerformer):
                 item_generator=item_generator,
                 world_reactor=world_reactor,
                 world_chronicler=world_chronicler,
-                anachronism_classifier=anachronism_classifier,
             ),
             event_manager=event_manager,
             memory_manager=memory_manager,

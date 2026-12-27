@@ -10,6 +10,7 @@ from cast.npc.hostility import apply_llm_mood_update, format_hostile_actions_sum
 from cast.performers.actor_config import format_past_memories, goal_outcome_var, goal_prompt_vars
 from cast.performers.actor_memory import format_accessible_knowledge, select_actor_memories
 from cast.performers.base import BasePerformer, LLMJSONError
+from cast.scene.observations import observations
 from cast.schemas.actor_reply import ActorEnvelope, ActorReply
 from knowledge.query import KnowledgeQueryEngine
 from llm.base_client import BaseLLMClient
@@ -21,6 +22,7 @@ _SALVAGE_NARRATION_MAX = 500
 # Vars of the prompt sections that render only when set, so they must be dropped between turns.
 _OPTIONAL_CONTEXT_KEYS = (
     "past_memories",
+    "observations",
     "hostility_level",
     "recent_hostile_actions_summary",
     "goal_kind",
@@ -69,7 +71,7 @@ class Actor(BasePerformer):
             personality_traits=", ".join(self.npc.personality_traits),
             speech_style=self.npc.speech_style,
             npc_appearance=self.npc.appearance,
-            npc_inventory=", ".join(self.npc.inventory) or "nothing special",
+            npc_inventory=", ".join(entry.observed(inspect=True) for entry in self.npc.inventory) or "nothing special",
             accessible_knowledge=format_accessible_knowledge(self.knowledge_query, self.npc),
             current_mood=self.npc.current_mood,
             physical_status=self.npc.physical_status,
@@ -105,6 +107,12 @@ class Actor(BasePerformer):
         """
         self.clear_context(*_OPTIONAL_CONTEXT_KEYS)
         npc = self.npc
+        gs = context.get("game_state")
+        if gs is not None:
+            evidence = observations(gs, npc, context.get("inspection", ""))
+            if evidence:
+                self.set_context(observations="\n".join(evidence.values()))
+                context = {**context, "observed_items": list(evidence)}
         memories = select_actor_memories(npc, self.knowledge_query, context)
         if memories:
             self.set_context(past_memories=format_past_memories(memories))

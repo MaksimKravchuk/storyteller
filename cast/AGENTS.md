@@ -44,14 +44,14 @@ this list (`schemas → scene → npc → performers → director`).
   `actor.py`, `actor_config.py`,
   `actor_memory.py`, `narrator.py` (also per-NPC dialogue dedup),
   `scene_builder.py`, `npc_generator.py` (also goal emission),
-  `data_miner.py`, `world_chronicler.py`, `item_generator.py` (`batch` and
+  `data_miner.py`, `world_chronicler.py`, `item_generator.py` (`starting`, `batch` and
   `examine` only), `world_reactor.py` (`WorldReactor`: physical outcome of an
-  INTERACT on a scene object), `anachronism.py` (Director-side assess); locale
+  INTERACT on a scene object), locale
   table `narrator_labels.py` (also name-gated NPC labels).
 - `director/` (layer 4) — `director.py` (`Director`, `perform_turn`) runs the
   turn cycle `Decide → SceneEntry | InSceneTurn → Narrator → Reflect`:
   `stage.py` (`Stage` deps bundle, `Performers`, `Turn`), `decide.py`
-  (moderation + router + anachronism in one parallel round trip, then the
+  (moderation + router in one parallel round trip, then the
   sync time tick and `is_scene_entry_turn`), `scene_entry.py` (build/pin the
   scene, retire the outgoing one, materialise only new NPCs; no Actor, NPC
   turn or World Reactor), `in_scene.py` (World Reactor, examination, addressed
@@ -63,7 +63,7 @@ this list (`schemas → scene → npc → performers → director`).
   remote events as memories), `context.py` (Director prompt vars + turn logs),
   `retaliation.py`. `witness.py` owns witnessed-aggression
   records (`publish_witnesses`), the anachronism encounter memory
-  (`record_anachronism_encounter`) and every LOCAL memory about the player
+  (`record_item_observations`) and every LOCAL memory about the player
   (`write_player_memory`: co-witness overhearing, object-interaction
   witnesses).
 

@@ -935,7 +935,7 @@ function _detMeta(ev) {
     case 'dice_contest': return { icon: '🎲', title: 'Dice contest', summary: `${p.outcome || 'contest'} — actor ${p.actor_roll ?? '?'}+${p.actor_bonus ?? 0} vs ${p.target_roll ?? '?'}+${p.target_bonus ?? 0}` };
     case 'dice_combat': return { icon: '⚔️', title: 'Dice combat', summary: `${p.outcome || 'combat'} — player ${p.player_roll ?? '?'} vs npc ${p.npc_roll ?? '?'}+${p.npc_bonus ?? 0}` };
     case 'dice_aggression': return { icon: '⚔️', title: 'Aggression roll', summary: `${p.mood || '?'} — d20 ${p.roll ?? '?'} vs ${p.threshold ?? '?'} → ${p.will_attack ? 'attacks' : 'holds'}` };
-    case 'item_list': return { icon: '📦', title: 'Item expansion', summary: (p.expanded || []).join(', ') || 'items' };
+    case 'item_list': return { icon: '📦', title: 'Item expansion', summary: (p.expanded || []).map(inventoryLabel).join(', ') || 'items' };
     case 'item_examine': return { icon: '🔍', title: 'Examine item', summary: p.item_name || 'item' };
     case 'object_interaction': return { icon: '🛠️', title: 'Object interaction', summary: p.object_name || 'object' };
     case 'hostility_bump': return { icon: '🔥', title: 'Hostility bump', summary: `${p.npc_name || 'npc'} +${p.severity ?? ''}` };
@@ -1517,7 +1517,7 @@ function _diceCombatChip(ev) {
 
 function _itemListChips(ev) {
   const expanded = (ev.payload && ev.payload.expanded) || [];
-  return expanded.map(it => `<span class="item-chip" title="${escapeHtml(it)}">📦 ${escapeHtml(it.length > 40 ? it.slice(0, 40) + '…' : it)}</span>`).join('');
+  return expanded.map(inventoryLabel).map(it => `<span class="item-chip" title="${escapeHtml(it)}">📦 ${escapeHtml(it.length > 40 ? it.slice(0, 40) + '…' : it)}</span>`).join('');
 }
 
 function _itemExamineChip(ev) {
@@ -1699,7 +1699,17 @@ function _renderKvGrid(rows) {
   return `<div class="kv">${rows.map(([label, val]) => `<div class="label">${escapeHtml(label)}</div><div>${val}</div>`).join('')}</div>`;
 }
 
+function inventoryLabel(entry) {
+  if (typeof entry === 'string') return entry;
+  const item = entry.item || entry;
+  if (item.category === 'money') return item.amount + ' ' + item.currency;
+  const info = [item.name, item.weapon_class, item.placement, item.container, item.description,
+    item.anachronism && 'out of era'].filter(Boolean).join(' · ');
+  return entry.contents?.length ? info + ' (' + entry.contents.map(inventoryLabel).join(', ') + ')' : info;
+}
+
 function _renderChipList(items, cls, emptyText) {
+  if (cls === 'inv-chip' && items) items = items.map(inventoryLabel);
   if (!items || !items.length) return `<span class="faint">${emptyText ?? 'empty'}</span>`;
   return items.map(it => `<span class="${cls}">${escapeHtml(String(it))}</span>`).join('');
 }

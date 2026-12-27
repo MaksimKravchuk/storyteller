@@ -7,6 +7,7 @@ import pytest
 
 from cast.director.context import append_turn_logs, build_context_vars, format_npcs_present
 from models.game_state import GameState
+from models.inventory import inventory_entries
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
 from models.scene_action_log import ActorKind, SceneActionEntry
@@ -151,7 +152,7 @@ class TestPlayerCharacterContext:
     def test_context_vars_sets_player_vars(self):
         gs = _make_game_state_with_npcs([])
         gs.player.appearance = "grey hoodie"
-        gs.player.inventory = ["phone", "keys"]
+        gs.player.inventory = inventory_entries(["phone", "keys"])
 
         context_vars = build_context_vars(gs)
 

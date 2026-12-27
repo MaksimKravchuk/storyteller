@@ -1,7 +1,4 @@
-"""Anachronism assessment wiring in the Director's dialogue path (consumer-side seams).
-
-Decide computes the assessment; the dialogue handler consumes it (see ``tests/test_turn_cycle.py`` for Decide).
-"""
+"""Actor perception and memory from real item evidence."""
 
 from __future__ import annotations
 
@@ -11,24 +8,25 @@ import allure
 import pytest
 
 from cast.director import dialogue as dlg_mod
-from cast.schemas.responses import AnachronismAssessment
+from cast.performers.actor import Actor
 from knowledge import salience as salience_presets
 from knowledge.memory import MemoryManager
 from knowledge.query import KnowledgeQueryEngine
 from llm.message import LLMResponse
+from models.inventory import inventory_entries
 from models.scene import Scene, SceneNPC
 from tests.director_helpers import make_game_state, make_mock_actor, make_uuid, setup_npc
+from tests.test_world_items import PHONE
 
 pytestmark = [
     pytest.mark.asyncio,
     allure.epic("Narrative Delivery"),
-    allure.feature("Anachronism classifier"),
+    allure.feature("Item perception"),
     allure.story("Dialogue wiring"),
 ]
 
 _NPC = make_uuid("npc-marcus")
 _FORUM = make_uuid("forum")
-_PLAYER_LINE = "I take a photo of you with my smartphone"
 _REWRITE = "The stranger holds up a glowing slate and stares at you"
 
 
@@ -49,40 +47,42 @@ def _handler(era: str = "modern day"):
     return gs, actor, dlg_mod.DialogueHandler(gs, {_NPC: actor}, manager)
 
 
-_STRANGE = AnachronismAssessment(strangeness_score=8, unfamiliar_concepts=["smartphone"], perceived_rewrite=_REWRITE)
-
-
-class TestDialogueAnachronism:
-    @allure.title("A strange line reaches the Actor as its perceived rewrite, not the raw text")
-    async def test_actor_receives_perceived_rewrite(self):
-        _, actor, handler = _handler()
-
-        await handler.handle_dialogue(_PLAYER_LINE, ["Marcus"], anachronism_assessment=_STRANGE)
-
-        sent = actor.execute.call_args.kwargs["input_data"]
-        assert _REWRITE in sent
-        assert "smartphone" not in sent
-
-    @allure.title("A strange line leaves an ANACHRONISM_ENCOUNTER memory tagged with the concept on the addressed NPC")
-    async def test_encounter_memory_written(self):
-        gs, _, handler = _handler()
-
-        await handler.handle_dialogue(_PLAYER_LINE, ["Marcus"], anachronism_assessment=_STRANGE)
-
-        memories = KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC)
-        encounter = [m for m in memories if "smartphone" in m.tags]
-        assert len(encounter) == 1
-        assert encounter[0].salience == salience_presets.ANACHRONISM_ENCOUNTER
-
-    @allure.title(
-        "Without an assessment (ordinary line, no classifier, or a failed one) the action and memories stay untouched"
+@allure.title("Only the observer receives physical evidence, with details on inspection; hiding it clears the section")
+@pytest.mark.parametrize("language", ["English", "Russian"])
+@pytest.mark.parametrize("autonomous", [True, False])
+async def test_visible_equipment(language, autonomous):
+    gs, _, _ = _handler("")
+    gs.player.inventory = inventory_entries([PHONE])
+    llm = AsyncMock()
+    llm.send_message.return_value = LLMResponse(body='{"narration":"Hail."}', model="stub", usage={})
+    actor = Actor(
+        llm_client=llm, npc=gs.npcs[_NPC], knowledge_query=KnowledgeQueryEngine(gs.knowledge_graph), language=language
     )
-    async def test_no_assessment(self):
-        gs, actor, handler = _handler()
 
-        entries, _ = await handler.handle_dialogue("greetings", ["Marcus"])
+    async def prompt(inspection=""):
+        await actor.execute("Hello", {"game_state": gs, "is_npc_turn": autonomous, "inspection": inspection})
+        return llm.send_message.call_args.kwargs["system_prompt"]
 
-        assert len(entries) == 1
-        assert "greetings" in actor.execute.call_args.kwargs["input_data"]
-        memories = KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC)
-        assert all(m.salience != salience_presets.ANACHRONISM_ENCOUNTER for m in memories)
+    first = await prompt()
+    assert "black glass slab" in first and "precisely spaced holes" not in first and "smartphone" not in first
+    close = await prompt("smartphone")
+    assert "precisely spaced holes" in close and "smartphone" not in close
+    gs.player.inventory = inventory_entries([{**PHONE, "placement": "concealed"}])
+    assert "black glass slab" not in await prompt("smartphone")
+
+
+@allure.title("A repeat encounter does not create duplicate personal observations or expose the true name")
+async def test_memory():
+    gs, actor, handler = _handler()
+    gs.player.inventory = inventory_entries([PHONE])
+    for _ in range(2):
+        await handler.handle_dialogue(_REWRITE, ["Marcus"], inspection="smartphone")
+    sent = actor.execute.call_args.kwargs["input_data"]
+    assert _REWRITE in sent and "smartphone" not in sent
+    memories = KnowledgeQueryEngine(gs.knowledge_graph).get_memories_held_by(_NPC)
+    encounters = [m for m in memories if "item_observation" in m.tags]
+    assert len(encounters) == 1
+    assert encounters[0].subject_id == gs.player.inventory[0].uuid
+    assert "precisely spaced holes" in encounters[0].text
+    assert encounters[0].salience == salience_presets.ANACHRONISM_ENCOUNTER
+    assert "smartphone" not in encounters[0].text

@@ -9,7 +9,7 @@ accurate mood that is also in ``cast.npc.dice.AGGRESSION_THRESHOLDS``
 
 :func:`write_player_memory` owns every LOCAL ``PERSONAL_EXPERIENCE`` memory
 about the player: overheard dialogue (verbatim, no LLM summariser), object
-INTERACT witnesses, and :func:`record_anachronism_encounter`.
+INTERACT witnesses. :func:`record_item_observations` keys separate memories by item UUID.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from uuid import UUID
 
 from cast.npc import common as npc_common
 from cast.scene import log as scene_log
-from cast.schemas.responses import AnachronismAssessment
+from cast.scene.observations import observations
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from cast.schemas.witness import (
     WITNESS_KIND_NPC_ATTACK,
@@ -169,21 +169,25 @@ def broadcast_cowitness_memories(
     record_player_learned_fact(game_state.player, memory.canonical_id)
 
 
-def record_anachronism_encounter(
-    memory_manager: MemoryManager,
-    game_state: GameState,
-    assessment: AnachronismAssessment,
-    perceived_action: str,
-    addressed: list[NPCCard],
-) -> None:
-    """Give each addressed NPC a memory of the out-of-era encounter, tagged by concept."""
-    if addressed:
-        write_player_memory(
-            memory_manager,
-            game_state,
-            perceived_action,
-            [npc.uuid for npc in addressed],
-            salience=salience_presets.ANACHRONISM_ENCOUNTER,
-            action="said",
-            tags=assessment.unfamiliar_concepts,
+def record_item_observations(manager: MemoryManager, gs: GameState, npc: NPCCard, inspection: str) -> None:
+    """Remember evidence once per observer and level of detail, with no technical labels."""
+    evidence = observations(gs, npc, inspection)
+    if not evidence:
+        return
+    known = {(memory.subject_id, memory.text) for memory in gs.knowledge_graph.personal_memories_for(npc.uuid)}
+    for item_id, description in evidence.items():
+        if (item_id, description) in known:
+            continue
+        manager.create_memory_from_event(
+            MemoryEvent(
+                event_description=description,
+                witness_ids=[npc.uuid],
+                scope=KnowledgeScope.LOCAL,
+                location_id=gs.current_scene.location_id if gs.current_scene else None,
+                game_time=gs.game_clock,
+                salience=salience_presets.ANACHRONISM_ENCOUNTER,
+                slots=MemorySlots(action="observed"),
+                subject_id=item_id,
+                tags=["item_observation"],
+            )
         )

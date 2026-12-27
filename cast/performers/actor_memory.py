@@ -38,11 +38,12 @@ def select_actor_memories(
 ) -> list[KnowledgeNode]:
     """Return the memories an Actor prompt should recall, most relevant first.
 
-    Memories about the goal target (autonomous turns), then the player, then ``memory_concept_tags``,
+    Goal target first, then visible unusual items, the player and ``memory_concept_tags``,
     backfilled with memories about no one in particular. With none of those, any held memory will do.
     """
     game_state: GameState | None = context.get("game_state")
     subjects = [game_state.player.uuid] if game_state else []
+    subjects[:0] = context.get("observed_items", [])
     goal = select_active_goal(npc) if context.get("is_npc_turn") else None
     if goal is not None and goal.target_uuid is not None:
         subjects.insert(0, goal.target_uuid)

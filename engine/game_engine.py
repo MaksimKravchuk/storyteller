@@ -6,12 +6,15 @@ from functools import partial
 
 from cast.director.director import Director
 from cast.performers.data_miner import DataMiner
+from cast.performers.item_generator import ItemGenerator
+from cast.schemas.responses import StartingEquipment
 from defaults.models import AI_MODELS, ModelConfig
 from engine import setting_seed
 from engine.engine_wiring import LLMClients, create_llm_clients, restore_actors, wire_director
 from engine.moderation import Moderator, moderate_input, moderate_narration
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState, PlayerState
+from models.inventory import Item, inventory_entries
 from models.player_character_input import PlayerCharacterInput
 from research.search import BaseSearchClient
 from timeline.event import GameEvent
@@ -29,7 +32,7 @@ def _apply_character_to_player(player: PlayerState, character: PlayerCharacterIn
     if character.name:
         player.name = character.name
     player.appearance = character.appearance
-    player.inventory = list(character.inventory)
+    player.inventory = inventory_entries(character.inventory, player.uuid)
     player.origin_era = character.origin_era
 
 
@@ -94,6 +97,19 @@ class GameEngine:
         self._game_state = GameState(setting=setting, knowledge_graph=self._knowledge_graph)
         setting_seed.materialise_setting_locations(self._game_state)
         if character is not None:
+            names = [item for item in character.inventory if isinstance(item, str)]
+            if names or character.appearance:
+                generator = ItemGenerator(llm_client=clients.agent, language=self._language)
+                gear: StartingEquipment = await generator.execute(
+                    character, context={"mode": "starting", "game_state": self._game_state, "names": names}
+                )
+                inventory: list[Item | str] = list(character.inventory)
+                if len(gear.expanded) == len(names):
+                    generated = iter(gear.expanded)
+                    inventory = [next(generated) if isinstance(item, str) else item for item in inventory]
+                character = character.model_copy(
+                    update={"inventory": [*inventory, *gear.outfit], "appearance": gear.appearance}
+                )
             _apply_character_to_player(self._game_state.player, character)
         self._event_manager = EventManager(game_state=self._game_state, knowledge_graph=self._knowledge_graph)
 

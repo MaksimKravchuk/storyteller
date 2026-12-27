@@ -11,7 +11,6 @@ from cast.director.routing import ActionRouter
 from cast.npc.background_tick import NPCBackgroundTicker
 from cast.npc.ticker import NPCTicker
 from cast.npc.turn import NPCTurnResolver
-from cast.performers.anachronism import AnachronismClassifier
 from cast.performers.item_generator import ItemGenerator
 from cast.performers.narrator import Narrator
 from cast.performers.npc_generator import NPCGenerator
@@ -19,7 +18,6 @@ from cast.performers.scene_builder import SceneBuilder
 from cast.performers.world_chronicler import WorldChronicler
 from cast.performers.world_reactor import WorldReactor
 from cast.schemas.action_plan import ActionPlan
-from cast.schemas.responses import AnachronismAssessment
 from cast.schemas.turn_outputs import TurnOutputs
 from knowledge.memory import MemoryManager
 from models.game_state import GameState
@@ -40,7 +38,6 @@ class Performers:
     item_generator: ItemGenerator
     world_reactor: WorldReactor | None = None
     world_chronicler: WorldChronicler | None = None
-    anachronism_classifier: AnachronismClassifier | None = None
 
 
 @dataclass
@@ -70,9 +67,13 @@ class Turn:
     is_scene_entry: bool
     raw_outputs: TurnOutputs
     completed_events: list[GameEvent] = field(default_factory=list[GameEvent])
-    anachronism: AnachronismAssessment | None = None
     # Time-of-day before the clock advanced, so the ticker seats residents whose shift just began.
     time_of_day_before: str | None = None
     outgoing_scene: Scene | None = None
     outgoing_log: list[SceneActionEntry] = field(default_factory=list[SceneActionEntry])
     chronicled: bool = False
+
+    @property
+    def observed_action(self) -> str:
+        observed = self.plan.observable_action
+        return self.player_action if observed is None else observed.strip()

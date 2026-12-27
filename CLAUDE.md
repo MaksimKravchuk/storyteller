@@ -53,14 +53,14 @@ All agents inherit from `BasePerformer` (`cast/performers/base.py`) which provid
 
 Every turn runs `Decide → SceneEntry | InSceneTurn → Narrator → Reflect` (`cast/director/director.py` `perform_turn`, ADR-0026):
 
-1. **Decide** (`cast/director/decide.py`) — moderation, `Director.route_action` and the anachronism classifier run in one `asyncio.gather`; then a synchronous, LLM-free time tick (`EventManager.advance_time`, plus `NPCBackgroundTicker`).
+1. **Decide** (`cast/director/decide.py`) — moderation and `Director.route_action` run in one `asyncio.gather`; then a synchronous, LLM-free time tick (`EventManager.advance_time`, plus `NPCBackgroundTicker`).
 2. **SceneEntry** (`cast/director/scene_entry.py`) for the opening turn, `MOVE` to a new place, `SLEEP` or no scene — SceneBuilder + new NPCs only (on-shift residents are seated by `cast/scene/residents.py`). **InSceneTurn** (`cast/director/in_scene.py`) for everything else — WorldReactor, addressed Actors, on-sight life-goal promotion, bystander NPC turns, and `NPCTicker` shift changes; never SceneBuilder/NPCGenerator.
 3. **Narrator** streams prose live over SSE; `turn_stream.flush()` releases the last sentence.
 4. **Reflect** (`cast/director/reflect.py`) — retired-scene consolidation + `WorldChronicler` (on `SceneEntry` turns; `WAIT` chronicles pre-narration) concurrently, then GameState is persisted and the response returned.
 
 ### Key Modules
 
-- **`cast/`** — All AI agents, in five layers: `schemas/` (typed responses), `scene/` (scene log, places, residents), `npc/` (dice, ticker, NPC autonomy), `performers/` (actor, narrator, scene_builder, npc_generator, data_miner, world_chronicler, world_reactor, item_generator, anachronism), `director/` (Director + turn phases)
+- **`cast/`** — All AI agents, in five layers: `schemas/` (typed responses), `scene/` (scene log, places, residents), `npc/` (dice, ticker, NPC autonomy), `performers/` (actor, narrator, scene_builder, npc_generator, data_miner, world_chronicler, world_reactor, item_generator), `director/` (Director + turn phases)
 - **`engine/`** — Public API (`GameEngine`) and factory; wires agents together
 - **`models/`** — Domain models (GameState, Setting, NPCCard, Scene, Location); all inherit UUID-based `BaseModel`
 - **`knowledge/`** — NetworkX-backed directed graph with scoped nodes (WORLD→COUNTRY→REGION→CITY→LOCAL), edge types (RELATED_TO, CAUSED_BY, etc.), and scope-filtered querying per NPC education level

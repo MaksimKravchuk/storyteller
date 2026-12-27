@@ -12,6 +12,7 @@ from interfaces.web.errors import PlayerFacingError
 from interfaces.web.schemas import PlayerGesture
 from interfaces.web.views import build_world_view
 from models.game_state import GameState
+from models.inventory import visible
 from models.scene import Scene
 
 
@@ -70,7 +71,11 @@ def _resolve_poi(game_state: GameState, entity_id: str) -> str:
 
 
 def _resolve_item(game_state: GameState, entity_id: str) -> str:
-    location = game_state.locations.get(_require_scene(game_state).location_id)
+    scene = _require_scene(game_state)
+    for item in visible(game_state.world_state.ground.get(scene.location_id, []), carried=False):
+        if str(item.uuid) == entity_id:
+            return item.name
+    location = game_state.locations.get(scene.location_id)
     if location is not None and entity_id in location.object_states:
         return entity_id
     raise GestureResolutionError(f"item '{entity_id}' is not present at the current location")

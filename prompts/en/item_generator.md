@@ -8,7 +8,6 @@ STRICT RULES:
 - NO literary flourishes. NO 'beautifully crafted', 'gleaming in the light', 'ornately decorated'. State facts.
 - NO backstory or history unless explicitly requested.
 - Use period-appropriate terminology for the setting.
-- Format each item as: Name (material, key dimensions, condition, notable features).
 
 ## setting
 
@@ -18,23 +17,19 @@ Setting: {setting_summary}
 
 Write every human-readable output field (items, description) in {language}. Keep the JSON keys in English — they are machine-read.
 
+# starting
+
+World period {period}. Character era {origin}. Appearance {appearance}. List {items}.
+Return each listed possession in items in order. Extract only additional worn gear from appearance into outfit without duplicates. Leave only bodily features in appearance. Invent no possessions. Only for out-of-era items set anachronism with visible clues at a glance and inspection details on close examination in a local observer's vocabulary. No modern labels, explanations or references to the future. Otherwise anachronism=null.
+
+Categories item, clothing, consumable, document, weapon, money. For money give currency and whole amount. For weapons include weapon_class, appearance and physical characteristics. Give a short name and description. Placement worn, held, attached, stored or concealed. Pocketed items are stored. Bags have container=closed, non-containers null. Use English keys and enum values.
+
 # batch
 
-Expand these bare item names into precise physical descriptions.
-Owner context: {owner_context}
-
-Items to describe:
+Owner {owner_context}. Return one object in items per line in order. Use period belongings with anachronism=null.
 {item_list}
 
-Output ONLY valid JSON:
-{{
-  "items": [
-    "ItemName (material, dimensions, condition, features)",
-    "...one entry per input item, same order..."
-  ]
-}}
-
-Keep each description under 120 characters. Be factual and specific.
+Categories item, clothing, consumable, document, weapon, money. For money give currency and whole amount. For weapons include weapon_class, appearance and physical characteristics. Give a short name and description. Placement worn, held, attached, stored or concealed. Pocketed items are stored. Bags have container=closed, non-containers null. Use English keys and enum values.
 
 # examine
 

@@ -1,6 +1,6 @@
 """Phase 1 · Decide: one parallel round trip to classify the action, then a deterministic time tick.
 
-Moderation, routing and the anachronism classifier run together; a moderation
+Moderation and routing run together; a moderation
 rejection wins over everything and leaves the game state untouched. The time
 tick that follows makes no LLM call and never awaits.
 """
@@ -14,11 +14,9 @@ from cast.director import routing
 from cast.director.events import build_memory_event
 from cast.director.stage import Stage, Turn
 from cast.npc import known_npcs, social_events
-from cast.performers import anachronism
 from cast.scene.place import all_targets_in_scene
 from cast.schemas import plan_access
 from cast.schemas.action_plan import ActionPlan, ClarificationRequest, ExplorePlan
-from cast.schemas.responses import AnachronismAssessment
 from cast.schemas.turn_outputs import TurnOutputs
 from llm import turn_event_logger, turn_stream
 from models.game_state import GameState
@@ -39,7 +37,7 @@ async def decide(
     A clarification is saved for the follow-up and returned before the clock or scene changes.
     """
     gs = stage.game_state
-    plan, assessment = await _classify(stage, player_action, is_opening, moderate)
+    plan = await _classify(stage, player_action, is_opening, moderate)
     if isinstance(plan, ClarificationRequest):
         stage.router.save_pending_clarification(player_action, plan)
         return plan.question or "Could you be more specific about what you want to do?"
@@ -52,7 +50,6 @@ async def decide(
         player_action=player_action,
         is_scene_entry=False,
         raw_outputs=TurnOutputs(intent=plan.intent),
-        anachronism=assessment,
         time_of_day_before=gs.game_time,
     )
     tick_time(stage, turn)
@@ -66,30 +63,27 @@ async def _classify(
     player_action: str,
     is_opening: bool,
     moderate: ModerateInput | None,
-) -> tuple[routing.RouteResult, AnachronismAssessment | None]:
-    """Return the plan and the anachronism assessment; raise if moderation rejects the action."""
+) -> routing.RouteResult:
+    """Return the plan; raise if moderation rejects the action."""
     if is_opening:
         # The opening action is engine-authored: a fixed plan, and no Actor ever sees the prompt.
-        return ExplorePlan(intent="Survey and describe the opening scene."), None
+        return ExplorePlan(intent="Survey and describe the opening scene.")
     gs = stage.game_state
     forced = routing.forced_wait_plan(gs.player.physical_status, player_action, stage.language)
     if forced is not None:
         await _moderate(moderate, player_action)
-        return forced, None
-    moderation, routed, assessment = await asyncio.gather(
+        return forced
+    moderation, routed = await asyncio.gather(
         _moderate(moderate, player_action),
         stage.router.route_action(player_action),
-        anachronism.assess(stage.cast.anachronism_classifier, gs, player_action),
         return_exceptions=True,
     )
-    # Moderation first: a rejection discards whatever the router or classifier produced.
+    # Moderation first: a rejection discards whatever the router produced.
     if isinstance(moderation, BaseException):
         raise moderation
     if isinstance(routed, BaseException):
         raise routed
-    if isinstance(assessment, BaseException):
-        raise assessment
-    return routed, assessment
+    return routed
 
 
 async def _moderate(moderate: ModerateInput | None, player_action: str) -> None:

@@ -7,7 +7,6 @@ from unittest.mock import MagicMock, patch
 import allure
 
 from cast.director.director import Director
-from cast.performers.anachronism import AnachronismClassifier
 from defaults.models import ModelConfig
 from engine.engine_wiring import (
     LLMClients,
@@ -90,20 +89,6 @@ def test_wire_director_builds_director_with_deps(game_state, populated_graph) ->
     assert director._game_state is game_state
     assert director._stage.event_manager is event_manager
     assert director._stage.memory_manager._graph is populated_graph
-
-
-@allure.story("wire_director")
-@allure.title("wire_director gives Decide a real AnachronismClassifier on the decision (director) model")
-def test_wire_director_wires_anachronism_classifier(game_state, populated_graph) -> None:
-    """The classifier must reach the Decide phase's cast, bound to the director LLM client."""
-    event_manager = EventManager(game_state=game_state, knowledge_graph=populated_graph)
-    clients = _fake_llm_clients()
-
-    director = wire_director(clients, game_state, event_manager, "English")
-
-    classifier = director._stage.cast.anachronism_classifier
-    assert isinstance(classifier, AnachronismClassifier)
-    assert classifier.llm_client is clients.director
 
 
 @allure.story("wire_director")

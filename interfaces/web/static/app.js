@@ -247,9 +247,43 @@
     }
   }
 
-  function renderInventoryItem(item) {
+  function renderInventoryItem(entry) {
     const li = document.createElement("li");
-    li.textContent = item;
+    if (typeof entry === "string") {
+      li.textContent = entry;
+      return li;
+    }
+    const item = entry.item;
+    const label = document.createElement("span");
+    label.className = "item-label";
+    label.textContent = item.category === "money" ? item.amount + " " + item.currency
+      : item.name + (item.quantity > 1 ? " × " + item.quantity : "");
+    const meta = document.createElement("small");
+    meta.className = "item-meta";
+    meta.textContent = [item.weapon_class || item.category, item.placement, item.container]
+      .filter(Boolean).join(" · ");
+    const description = [item.description, item.appearance, ...(item.characteristics || [])]
+      .filter(Boolean).join(" · ");
+    if (description || item.anachronism) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.append(label, meta);
+      details.append(summary, document.createTextNode(description));
+      if (item.anachronism) {
+        const clue = document.createElement("small");
+        clue.className = "item-clue";
+        clue.textContent = "Out of era · " + [item.anachronism.visible, item.anachronism.inspection].filter(Boolean).join(" · ");
+        details.append(clue);
+      }
+      li.append(details);
+    } else {
+      li.append(label, meta);
+    }
+    if (entry.contents.length) {
+      const contents = document.createElement("ul");
+      for (const child of entry.contents) contents.append(renderInventoryItem(child));
+      li.append(contents);
+    }
     return li;
   }
 
@@ -350,7 +384,7 @@
     if (!character) return;
     renderCharacterHeader(character);
     const prev = prevCharacter || {};
-    renderList(els.inventoryList, character.inventory, prev.inventory, renderInventoryItem, identityKey);
+    renderList(els.inventoryList, character.inventory, prev.inventory, renderInventoryItem, (entry) => entry.uuid || entry);
     renderList(els.knownNpcsList, character.known_npcs, prev.known_npcs, renderKnownNpc, npcKey);
     renderList(els.recentEventsList, character.recent_events, prev.recent_events, renderRecentEvent, identityKey);
     allFacts = character.learned_facts || [];

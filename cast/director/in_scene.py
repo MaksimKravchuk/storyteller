@@ -24,6 +24,7 @@ from cast.scene import log as scene_log
 from cast.scene.schedule import is_on_shift
 from cast.schemas import plan_access
 from cast.schemas.turn_outputs import NPCTurnEntry, WaitContext
+from models.inventory import accessible, visible
 from timeline.time_costs import BASE_ACTION_COSTS
 
 _WAIT_EVENT_LOOKAHEAD_HOURS = 4.0
@@ -37,7 +38,7 @@ async def play_in_scene(stage: Stage, turn: Turn) -> None:
     scene_log.append_player_action(
         stage.game_state,
         plan.action_type,
-        turn.player_action,
+        turn.observed_action,
         is_aggressive=plan_access.is_aggressive(plan),
     )
     if plan.action_type == "WAIT":
@@ -78,9 +79,17 @@ async def _examine(stage: Stage, objects: list[str]) -> list[str]:
     """Describe examined items through the Item Generator, concurrently."""
     gs = stage.game_state
     context = {"mode": "examine", "game_state": gs, "context_hint": scene_hint(gs)}
-    return await asyncio.gather(
-        *(stage.cast.item_generator.execute(input_data=name, context=context) for name in objects)
-    )
+    known = [entry for _, entry in accessible(gs.player.inventory)]
+    if gs.current_scene:
+        known.extend(visible(gs.world_state.ground.get(gs.current_scene.location_id, []), carried=False))
+
+    async def examine(name: str) -> str:
+        for entry in known:
+            if entry.name.casefold() == name.casefold():
+                return entry.summary
+        return await stage.cast.item_generator.execute(input_data=name, context=context)
+
+    return await asyncio.gather(*(examine(name) for name in objects))
 
 
 async def _react_world(stage: Stage, turn: Turn, objects: list[str]) -> None:
@@ -90,7 +99,7 @@ async def _react_world(stage: Stage, turn: Turn, objects: list[str]) -> None:
     if plan_access.is_aggressive(turn.plan):
         location_id = _scene_location(stage)
         smashed = [
-            witness.build_object_smash_witness(target, effect.delta, turn.player_action, location_id)
+            witness.build_object_smash_witness(target, effect.delta, turn.observed_action, location_id)
             for target, effect in zip(objects, effects, strict=False)
             if effect.delta
         ]
@@ -108,11 +117,11 @@ async def _address_npcs(stage: Stage, turn: Turn, targets: list[str]) -> None:
     mood_snapshot = {uuid: npc.current_mood for uuid, npc in stage.game_state.npcs.items()}
     provoked: set[UUID] = _register_aggression(stage, turn, targets) if is_aggressive else set()
     turn.raw_outputs.dialogue, combat_engaged = await stage.dialogue.handle_dialogue(
-        turn.player_action,
+        turn.observed_action,
         targets,
         is_aggressive=is_aggressive,
         contest=plan_access.contest(turn.plan),
-        anachronism_assessment=turn.anachronism,
+        inspection=turn.plan.inspection,
     )
     retaliations = await stage.retaliation.check_retaliation(
         mood_snapshot,
@@ -120,19 +129,19 @@ async def _address_npcs(stage: Stage, turn: Turn, targets: list[str]) -> None:
         force_uuids=provoked,
     )
     if retaliations:
-        await stage.dialogue.summarize_retaliations(retaliations, turn.player_action)
+        await stage.dialogue.summarize_retaliations(retaliations, turn.observed_action)
         turn.raw_outputs.dialogue.extend(retaliations)
 
 
 def _register_aggression(stage: Stage, turn: Turn, targets: list[str]) -> set[UUID]:
     """Raise target hostility and broadcast the attack; return threshold-crossers, who also get a DEFEND goal."""
     gs = stage.game_state
-    provoked = hostility.apply_aggressive_turn(gs, targets, turn.player_action)
+    provoked = hostility.apply_aggressive_turn(gs, targets, turn.observed_action)
     if targets:
         location_id = _scene_location(stage)
-        attacks = [witness.build_npc_attack_witness(name, turn.player_action, location_id) for name in targets]
+        attacks = [witness.build_npc_attack_witness(name, turn.observed_action, location_id) for name in targets]
         witness.publish_witnesses(gs, turn.raw_outputs, attacks)
-        npc_goals.assign_defend_goals_from_aggression(gs, provoked, turn.player_action)
+        npc_goals.assign_defend_goals_from_aggression(gs, provoked, turn.observed_action)
     return provoked
 
 
@@ -151,11 +160,15 @@ async def _resolve_npc_turns(stage: Stage, turn: Turn) -> None:
     if turn.plan.action_type not in TURN_COUNTING_ACTIONS and not is_aggressive:
         return
     npc_actions = await stage.npc_turns.resolve_npc_turns(
-        turn.player_action,
+        turn.observed_action,
         witnessed_events=turn.raw_outputs.witnessed_events,
         is_aggressive=is_aggressive,
         player_action_type=turn.plan.action_type,
     )
+    for action in npc_actions:
+        observer = stage.game_state.npcs.get(action.npc_uuid)
+        if observer:
+            witness.record_item_observations(stage.memory_manager, stage.game_state, observer, "")
     resolved = goal_resolution.resolve_actions_aftermath(npc_actions, stage.game_state, stage.memory_manager)
     turn.raw_outputs.npc_turns = [
         NPCTurnEntry(

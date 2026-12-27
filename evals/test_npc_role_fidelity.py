@@ -165,7 +165,7 @@ def render_npc_card(npc: npc_mod.NPCCard) -> str:
         f"BIOGRAPHY: {npc.biography}",
         "PERSONALITY: {}".format(", ".join(npc.personality_traits)),
         f"SPEECH STYLE: {npc.speech_style}",
-        "INVENTORY: {}".format(", ".join(npc.inventory)),
+        "INVENTORY: {}".format(", ".join(entry.summary for entry in npc.inventory)),
     ]
     return "\n".join(lines)
 

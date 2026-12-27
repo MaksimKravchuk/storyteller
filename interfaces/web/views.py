@@ -15,6 +15,7 @@ from interfaces.web.view_schemas import (
 )
 from knowledge.node import KnowledgeSource
 from models.game_state import GameState
+from models.inventory import Inventory, PhysicalItem
 from models.location import Location
 from models.scene import SceneNPC
 
@@ -54,6 +55,21 @@ def _learned_facts(game_state: GameState) -> list[RememberedFact]:
     return [RememberedFact(text=node.text, source=_SOURCE_WIRE[node.source]) for node in nodes if node is not None]
 
 
+def _inventory_view(bag: Inventory) -> Inventory:
+    """A closed container can change hands without revealing its contents."""
+    return [
+        entry.model_copy(
+            update={
+                "owner_id": None,
+                "contents": _inventory_view(entry.contents)
+                if isinstance(entry.item, PhysicalItem) and entry.item.container == "open"
+                else [],
+            }
+        )
+        for entry in bag
+    ]
+
+
 def build_character_info(game_state: GameState) -> CharacterInfo:
     """Build the ``CharacterInfo`` payload for the given game state."""
     player = game_state.player
@@ -61,7 +77,7 @@ def build_character_info(game_state: GameState) -> CharacterInfo:
         name=player.name,
         appearance=player.appearance,
         physical_status=player.physical_status,
-        inventory=list(player.inventory),
+        inventory=_inventory_view(player.inventory),
         known_npcs=_known_npcs(game_state),
         recent_events=list(player.player_event_log),
         learned_facts=_learned_facts(game_state),

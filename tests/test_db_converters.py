@@ -16,6 +16,7 @@ from db.converters import world as world_conv
 from knowledge.node import CanonSource, EdgeType, KnowledgeNode, KnowledgeScope, KnowledgeSource
 from models import game_state, location, npc_card, scene, setting
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
+from models.inventory import inventory_entries
 from models.relationship import Relationship, RelationshipKind
 from models.scene import PointOfInterest
 from models.values_vector import ValuesVector
@@ -109,7 +110,7 @@ class TestNPCConverter:
             speech_style="terse",
             knowledge_scope="city",
             attributes={"strength": 8},
-            inventory=["sword", "shield"],
+            inventory=inventory_entries(["sword", "shield"]),
             location_id=make_uuid("loc-1"),
             relationships=[Relationship(target_uuid="npc-2", kind=RelationshipKind.FRIEND)],
         )
@@ -140,7 +141,7 @@ class TestNPCConverter:
         assert restored.speech_style == "terse"
         assert restored.knowledge_scope == "city"
         assert restored.attributes == {"strength": 8}
-        assert restored.inventory == ["sword", "shield"]
+        assert [entry.name for entry in restored.inventory] == ["sword", "shield"]
         assert restored.location_id == make_uuid("loc-1")
         assert len(restored.relationships) == 1
         assert restored.relationships[0].target_uuid == "npc-2"
@@ -278,7 +279,7 @@ class TestPlayerConverter:
     def test_round_trip(self):
         player = game_state.PlayerState(name="Hero")
         player.location_id = make_uuid("loc-42")
-        player.inventory = ["torch", "map"]
+        player.inventory = inventory_entries(["torch", "map"])
         player.appearance = "A weary adventurer"
         player.physical_status = "exhausted"
         player.known_npcs = {make_uuid("npc-1"), make_uuid("npc-2")}
@@ -295,7 +296,7 @@ class TestPlayerConverter:
         assert restored.uuid == player.uuid
         assert restored.name == "Hero"
         assert restored.location_id == make_uuid("loc-42")
-        assert restored.inventory == ["torch", "map"]
+        assert [entry.name for entry in restored.inventory] == ["torch", "map"]
         assert restored.appearance == "A weary adventurer"
         assert restored.physical_status == "exhausted"
         assert restored.known_npcs == {make_uuid("npc-1"), make_uuid("npc-2")}

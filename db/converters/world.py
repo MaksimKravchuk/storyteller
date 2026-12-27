@@ -30,7 +30,7 @@ _SETTING_FIELDS = (
     "technologies",
     "social_structure",
 )
-_PLAYER_FIELDS = ("name", "inventory", "appearance", "physical_status", "player_event_log")
+_PLAYER_FIELDS = ("name", "appearance", "physical_status", "player_event_log")
 _LOCATION_FIELDS = ("name", "description", "location_type", "tags", "object_states")
 _SCENE_FIELDS = ("description", "ambient_description", "time_of_day", "narrated_text")
 _EVENT_FIELDS = ("name", "scheduled_at", "duration", "completes_at", "scope", "on_complete_description")
@@ -48,13 +48,16 @@ def row_to_setting(row: Mapping[str, Any]) -> Setting:
 def player_to_row(player: PlayerState, game_state_id: str) -> dict[str, Any]:
     return {
         **entity_row(player, game_state_id, _PLAYER_FIELDS, ("location_id",)),
+        "inventory": models_to_rows(player.inventory),
         "known_npcs": sorted(map(str, player.known_npcs)),
         "learned_facts": sorted(map(str, player.learned_facts)),
     }
 
 
 def row_to_player(row: Mapping[str, Any]) -> PlayerState:
-    return PlayerState(**entity_kwargs(row, (*_PLAYER_FIELDS, "location_id", "known_npcs", "learned_facts")))
+    return PlayerState(
+        **entity_kwargs(row, (*_PLAYER_FIELDS, "inventory", "location_id", "known_npcs", "learned_facts"))
+    )
 
 
 def location_to_row(loc: Location, game_state_id: str) -> dict[str, Any]:

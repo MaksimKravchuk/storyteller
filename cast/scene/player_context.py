@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from models.game_state import PlayerState
+from models.inventory import accessible
 
 _DEFAULT_APPEARANCE = "unremarkable"
 _DEFAULT_INVENTORY = "nothing of note"
@@ -43,7 +44,7 @@ def format_player_inventory(player: PlayerState) -> str:
     """Return inventory comma-joined or a fallback so the PromptSection always renders."""
     if not player.inventory:
         return _DEFAULT_INVENTORY
-    return ", ".join(player.inventory)
+    return ", ".join(entry.summary for _, entry in accessible(player.inventory))
 
 
 @dataclass(frozen=True)

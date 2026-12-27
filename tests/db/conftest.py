@@ -21,6 +21,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import insert, select
 
+from models.inventory import inventory_entries
+
 _DOCKER_CHECK_TIMEOUT_SEC = 5
 _STUBBED_DB_MODULES = ("db.engine", "db.repository", "db")
 
@@ -236,7 +238,7 @@ def _build_npcs():
             personality_traits=["shrewd"],
             speech_style="polite",
             attributes={"education": 4, "social_status": 5},
-            inventory=["silk", "spice"],
+            inventory=inventory_entries(["silk", "spice"]),
         ),
         npc_mod.NPCCard(
             name="Guard",
@@ -245,7 +247,7 @@ def _build_npcs():
             personality_traits=["stoic"],
             speech_style="curt",
             attributes={"strength": 8},
-            inventory=["spear"],
+            inventory=inventory_entries(["spear"]),
         ),
         npc_mod.NPCCard(
             name="Bard",
@@ -254,7 +256,7 @@ def _build_npcs():
             personality_traits=["charming"],
             speech_style="lyrical",
             attributes={"charisma": 9},
-            inventory=["lyre"],
+            inventory=inventory_entries(["lyre"]),
         ),
     ]
 

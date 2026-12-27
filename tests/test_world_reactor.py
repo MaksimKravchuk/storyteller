@@ -29,6 +29,7 @@ from knowledge import scene_state
 from llm import call_logger, turn_event_logger
 from models import location as location_mod
 from models import scene as scene_mod
+from models.inventory import inventory_entries
 from tests import _cast_helpers, director_helpers
 
 build_stage = _cast_helpers.build_stage
@@ -317,23 +318,23 @@ class TestWorldEffectChannels:
     @allure.title("inventory_add / inventory_remove edit the player's inventory (case-insensitive removal)")
     async def test_inventory_add_and_remove(self):
         gs = _tavern()
-        gs.player.inventory = ["Torch", "Rope"]
+        gs.player.inventory = inventory_entries(["Torch", "Rope"])
         effect = _response(
             "You toss the torch onto the straw.", inventory_add=["Glass shard"], inventory_remove=["torch"]
         )
 
         await _interact(gs, ["straw"], "throw the torch onto the straw", effect)
 
-        assert gs.player.inventory == ["Rope", "Glass shard"]
+        assert [entry.name for entry in gs.player.inventory] == ["Rope", "Glass shard"]
 
     @allure.title("An inventory_remove naming an item the player does not carry is ignored")
     async def test_unknown_inventory_remove_ignored(self):
         gs = _tavern()
-        gs.player.inventory = ["Rope"]
+        gs.player.inventory = inventory_entries(["Rope"])
 
         await _interact(gs, ["door"], "kick the door", _response("Thud.", inventory_remove=["lantern"]))
 
-        assert gs.player.inventory == ["Rope"]
+        assert [entry.name for entry in gs.player.inventory] == ["Rope"]
 
     @allure.title("A delayed event is scheduled as a LOCAL timeline event at the scene's place")
     async def test_delayed_event_scheduled_locally(self):
@@ -455,7 +456,7 @@ class TestWorldReactorPerformer:
     @pytest.mark.parametrize(("language", "marker"), [("English", "Player inventory"), ("Russian", "Инвентарь игрока")])
     async def test_prompt_renders_inputs(self, language, marker):
         gs = _tavern(description="The Rusty Anchor, dim and smoky.")
-        gs.player.inventory = ["Flint"]
+        gs.player.inventory = inventory_entries(["Flint"])
         reactor = wr_mod.WorldReactor(llm_client=MagicMock(), language=language)
         reactor._send_json = AsyncMock(return_value=_response("Sparks fly."))
 

@@ -17,11 +17,12 @@ import pytest
 from cast.director import decide as decide_mod
 from cast.director.stage import Turn
 from cast.scene import log as scene_log
-from cast.schemas import action_plan, chronicler_response, responses, world_effect
+from cast.schemas import action_plan, chronicler_response, world_effect
 from models import goal as goal_mod
 from models import location as location_mod
 from models import npc_card as npc_card_mod
 from models import scene as scene_mod
+from models.inventory import inventory_entries
 from safety import moderator as moderator_mod
 from safety import result as result_mod
 from tests import _cast_helpers, _factories, director_helpers
@@ -38,7 +39,6 @@ _FORUM = make_uuid("forum")
 _TAVERN = make_uuid("tavern")
 _GUARD = make_uuid("npc-1")
 _BARTENDER = make_uuid("npc-bartender")
-_STRANGE = responses.AnachronismAssessment(strangeness_score=9, perceived_rewrite="The stranger waves a glowing slate")
 _OVERLAP_TIMEOUT = 1.0
 
 
@@ -94,14 +94,11 @@ def _rejection() -> moderator_mod.SafetyRejectedError:
     return moderator_mod.SafetyRejectedError("Refused.", moderation)
 
 
-def _director_with_classifier(route_response, *, origin_era: str = "21st century"):
+def _director_for_turn(route_response, *, origin_era: str = "21st century"):
     gs = director_helpers.make_game_state()
     gs.player.origin_era = origin_era
     director = director_helpers.make_director(game_state=gs, route_response=route_response)
-    classifier = MagicMock()
-    classifier.act = AsyncMock(return_value=_STRANGE)
-    director._stage.cast.anachronism_classifier = classifier
-    return director, gs, classifier
+    return director, gs
 
 
 async def _decide(*args: Any, **kwargs: Any) -> Turn:
@@ -113,43 +110,23 @@ async def _decide(*args: Any, **kwargs: Any) -> Turn:
 
 @allure.story("Phase 1 · Decide")
 class TestDecide:
-    @allure.title("Moderation, routing and the anachronism classifier run concurrently in one round trip")
-    async def test_decide_runs_three_calls_concurrently(self):
-        director, _, classifier = _director_with_classifier(None)
-        rendezvous = _Rendezvous(expected=3)
+    @allure.title("Moderation and routing run concurrently in one round trip")
+    async def test_decide_runs_two_calls_concurrently(self):
+        director, _ = _director_for_turn(None)
+        rendezvous = _Rendezvous(expected=2)
         router: Any = director._router
         router.route_action = _Step("router", route_plan("EXPLORE"), rendezvous=rendezvous)
-        classifier.act = _Step("classifier", _STRANGE, rendezvous=rendezvous)
         moderate = _Step("moderation", rendezvous=rendezvous)
 
         turn = await _decide(director._stage, "I take a selfie", moderate=moderate)
 
         assert turn.plan.action_type == "EXPLORE"
-        assert turn.anachronism is _STRANGE
         assert rendezvous.all_met
 
-    @allure.title("The classifier is skipped for a player native to the setting (empty origin_era)")
-    async def test_classifier_skipped_without_origin_era(self):
-        director, _, classifier = _director_with_classifier("EXPLORE", origin_era="  ")
-
-        turn = await _decide(director._stage, "look around")
-
-        classifier.act.assert_not_awaited()
-        assert turn.anachronism is None
-
-    @allure.title("A classifier failure degrades to no assessment instead of failing the turn")
-    async def test_classifier_failure_degrades(self):
-        director, _, classifier = _director_with_classifier("EXPLORE")
-        classifier.act = AsyncMock(side_effect=RuntimeError("boom"))
-
-        turn = await _decide(director._stage, "look around")
-
-        assert turn.anachronism is None
-
-    @allure.title("A moderation rejection wins over the router and classifier and mutates no state")
+    @allure.title("A moderation rejection wins over the router and mutates no state")
     async def test_moderation_rejection_discards_everything(self):
         clarify = action_plan.ClarificationRequest(question="Which guard?", reason="ambiguous")
-        director, gs, _ = _director_with_classifier(clarify)
+        director, gs = _director_for_turn(clarify)
         before = gs.model_dump(mode="json", exclude={"knowledge_graph"})
         moderate = AsyncMock(side_effect=_rejection())
 
@@ -163,7 +140,7 @@ class TestDecide:
 
     @allure.title("A forced WAIT still moderates the input but never calls the router")
     async def test_forced_wait_moderates_without_routing(self):
-        director, _, classifier = _director_with_classifier("TALK")
+        director, _ = _director_for_turn("TALK")
         moderate = AsyncMock()
 
         turn = await _decide(director._stage, "wait", moderate=moderate)
@@ -171,12 +148,11 @@ class TestDecide:
         moderate.assert_awaited_once_with("wait")
         router: Any = director._router
         router.route_action.assert_not_awaited()
-        classifier.act.assert_not_awaited()
         assert turn.plan.action_type == "WAIT"
 
-    @allure.title("The opening turn skips moderation, routing and the classifier")
+    @allure.title("The opening turn skips moderation and routing")
     async def test_opening_skips_decision_calls(self):
-        director, _, classifier = _director_with_classifier("TALK")
+        director, _ = _director_for_turn("TALK")
         moderate = AsyncMock()
 
         turn = await _decide(director._stage, "Look around.", is_opening=True, moderate=moderate)
@@ -184,30 +160,30 @@ class TestDecide:
         moderate.assert_not_awaited()
         router: Any = director._router
         router.route_action.assert_not_awaited()
-        classifier.act.assert_not_awaited()
         assert turn.is_scene_entry
 
     @allure.title("A clarification returns the question without advancing the clock")
     async def test_clarification_leaves_clock(self):
         clarify = action_plan.ClarificationRequest(question="Which guard?", reason="ambiguous")
-        director, gs, _ = _director_with_classifier(clarify)
+        director, gs = _director_for_turn(clarify)
         clock = gs.game_clock
 
         assert await director.execute("talk to the guard") == "Which guard?"
         assert gs.game_clock == clock
         assert gs.pending_clarification
 
-    @allure.title("Decide's assessment reaches the addressed Actor's dialogue path (consumer seam)")
-    async def test_assessment_reaches_dialogue(self):
+    @allure.title("Observable action reaches the addressed Actor's dialogue path (consumer seam)")
+    async def test_observation_reaches_dialogue(self):
         plan = route_plan("TALK", targets=("guard",), delegate=("actor", "narrator"))
-        director, gs, _ = _director_with_classifier(plan)
+        plan.observable_action = "holds up a black slab"
+        director, gs = _director_for_turn(plan)
         director_helpers.setup_npc(gs, _GUARD, name="Marcus", occupation="guard")
         director._dialogue.handle_dialogue = AsyncMock(return_value=([], set()))
 
         await director.execute("I show the guard my phone")
 
         awaited = director._dialogue.handle_dialogue.await_args_list[-1]
-        assert awaited.kwargs["anachronism_assessment"] is _STRANGE
+        assert awaited.args[0] == "holds up a black slab"
 
     @allure.title("{scenario}")
     @pytest.mark.parametrize(
@@ -239,7 +215,7 @@ def _resident_state() -> tuple:
     gs = director_helpers.make_game_state()
     gs.locations[_TAVERN] = location_mod.Location(uuid=_TAVERN, name="Rusty Anchor", npcs_present=[_GUARD])
     resident = director_helpers.setup_npc(gs, _GUARD, name="Lucia", occupation="smith", physical_status="wounded")
-    resident.inventory = ["Hammer (iron, worn)"]
+    resident.inventory = inventory_entries(["Hammer (iron, worn)"])
     resident.conversation_history.append({"player": "hello", "npc": "hi"})
     resident.location_id = _TAVERN
     return gs, resident
@@ -279,7 +255,7 @@ class TestSceneEntry:
         assert gs.npcs[_GUARD] is resident
         assert _GUARD in seated
         assert resident.physical_status == "wounded"
-        assert resident.inventory == ["Hammer (iron, worn)"]
+        assert [entry.name for entry in resident.inventory] == ["Hammer (iron, worn)"]
         assert resident.conversation_history
         stage.npc_turns.resolve_npc_turns.assert_not_awaited()
         stage.dialogue.handle_dialogue.assert_not_awaited()

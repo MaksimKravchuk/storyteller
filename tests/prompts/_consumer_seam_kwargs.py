@@ -77,7 +77,7 @@ def _actor_identity_kwargs(guard: Any, language: str) -> dict[str, str]:
         "personality_traits": ", ".join(guard.personality_traits),
         "speech_style": guard.speech_style,
         "npc_appearance": guard.appearance,
-        "npc_inventory": ", ".join(guard.inventory),
+        "npc_inventory": ", ".join(entry.summary for entry in guard.inventory),
         "current_mood": guard.current_mood,
         "physical_status": guard.physical_status,
         "language": language,
@@ -93,6 +93,7 @@ def _actor_optional_kwargs(
 ) -> dict[str, str]:
     """Vars for the optional Actor sections (knowledge, memory, hostility, goal)."""
     optional: dict[str, str] = {
+        "observations": "player: blue cloth",
         "accessible_knowledge": format_accessible_knowledge(knowledge_query, guard),
         "past_memories": format_past_memories(
             select_actor_memories(guard, knowledge_query, {"game_state": game_state}),

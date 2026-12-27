@@ -14,6 +14,7 @@ from knowledge.node import (
     KnowledgeSource,
 )
 from models.game_state import GameState
+from models.inventory import inventory_entries
 from models.npc_card import NPCCard
 from tests._uuid_helpers import make_uuid
 
@@ -50,14 +51,14 @@ def _add_learned_fact(game_state: GameState, text: str) -> UUID:
 def test_builder_projects_identity(game_state: GameState) -> None:
     game_state.player.name = "Aurelia"
     game_state.player.appearance = "A weathered traveller."
-    game_state.player.inventory = ["waterskin", "letter of passage"]
+    game_state.player.inventory = inventory_entries(["waterskin", "letter of passage"])
 
     sidebar = build_character_info(game_state)
 
     assert sidebar.name == "Aurelia"
     assert sidebar.appearance == "A weathered traveller."
     assert sidebar.physical_status == "healthy"
-    assert sidebar.inventory == ["waterskin", "letter of passage"]
+    assert [entry.name for entry in sidebar.inventory] == ["waterskin", "letter of passage"]
 
 
 @allure.title("build_character_info projects known NPCs as name/occupation/descriptor rows")
