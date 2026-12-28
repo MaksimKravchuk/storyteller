@@ -1,5 +1,6 @@
 """Offline checks for the Russian Narrator cases and their human-labelled evidence."""
 
+import json
 import re
 from unittest.mock import AsyncMock
 
@@ -81,6 +82,37 @@ async def test_only_prose_is_quotable(monkeypatch: pytest.MonkeyPatch) -> None:
     assert response.QUESTIONS["echo"] in question
     assert text.split("\n\n")[0] == prose
     assert result.verdict == judge.VERDICT_ERROR
+
+
+@allure.title("The judge sees a worked pair from another scene and cannot cite it as evidence")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("criterion", response.QUESTIONS)
+async def test_worked_examples(criterion: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    scene, yes, no = response.EXAMPLES[criterion]
+    assert yes != no
+    for _, _, prose, _ in response.CALIBRATION:
+        assert yes not in prose and no not in prose
+    poll = AsyncMock(return_value=json.dumps({"verdict": "YES", "quote": yes}))
+    monkeypatch.setattr(judge, "resolve_judges", lambda *_args, **_kwargs: [(judge.DEFAULT_JUDGES[0], "test")])
+    monkeypatch.setattr(judge, "_call_judge", poll)
+    name, _, sample, _ = next(row for row in response.CALIBRATION if row[1] == criterion)
+    result = await response.ask(response.CASES[name], criterion, sample)
+    question, _, text = poll.call_args.args[2].partition("\n\nTEXT:\n")
+    assert scene in question and f"YES — {yes}" in question and f"NO — {no}" in question
+    assert sample not in question
+    assert text.startswith(sample)
+    assert result.verdict == judge.VERDICT_ERROR
+
+
+@allure.title("A squint counts as a reaction but cannot replace the request to see the address")
+def test_request_is_independent_of_reaction() -> None:
+    assert "request" in response.QUESTIONS
+    for prose, expected in [(response.DIRECT, True), (response.GLANCE, False)]:
+        labels = {
+            key: bool(quote) for name, key, text, quote in response.CALIBRATION if name == "letter" and text == prose
+        }
+        assert labels["reaction"]
+        assert labels["request"] == expected
 
 
 @allure.title("The recorded v252 opening repeats all 17 words of the departure in order after lemmatization")

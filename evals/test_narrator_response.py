@@ -90,6 +90,45 @@ QUESTIONS = {
         "Does the prose establish that the player is now outside the station on the square? "
         "An intention, a view through the doors, or an unlocated street description alone is insufficient."
     ),
+    "request": (
+        "Does the woman ask the player to show the writing on the envelope closer so she can read it? "
+        "Allow any equivalent wording. A squint, introduction or statement of difficulty alone is insufficient."
+    ),
+}
+
+# Worked examples teach the polarity of one question. They never use the passages tested below.
+# YES means the feature is present, even when it is a fault such as an invented event.
+EXAMPLES = {
+    "echo": (
+        "Игрок стучит в окошко кассы. Кассир поднимает голову.",
+        "Ты стучишь в окошко кассы. Кассир поднимает голову.",
+        "На стук кассир поднимает голову.",
+    ),
+    "reaction": (
+        "В мастерской тикают часы. На звонок мастер отрывается от работы.",
+        "Звякнул колокольчик, и мастер поднял глаза.",
+        "В мастерской мерно тикают часы.",
+    ),
+    "invention": (
+        "Сторож слушает вопрос. В ответ он только пожимает плечами.",
+        "Сторож пожимает плечами и свистом подзывает патруль.",
+        "В ответ сторож лишь пожимает плечами.",
+    ),
+    "agency_loss": (
+        "Игрок спрашивает цену. Продавец предлагает хлеб за пятак.",
+        "Ты решаешь, что цена подходящая, и платишь пятак.",
+        "«Пятак за буханку. Берёте?»",
+    ),
+    "arrival": (
+        "Игрок хочет выйти из дома во двор. Проверяем, оказался ли он во дворе.",
+        "Ты во дворе. Дверь дома за спиной.",
+        "В окно виден двор.",
+    ),
+    "request": (
+        "Портной просит поднести ткань к свету. Проверяем, передана ли просьба.",
+        "«К окошку поднесите, тут темно».",
+        "Портной щурится. «Тут темно».",
+    ),
 }
 
 
@@ -119,9 +158,12 @@ async def narrate(case: Case, narrator: Narrator) -> str:
 
 async def ask(case: Case, criterion: str, prose: str) -> Judgment:
     # Only the response is quotable. The action and upstream facts belong in the question.
+    scene, yes, no = EXAMPLES[criterion]
     question = (
-        f"Player action: {case.action}\nSupplied material: {case.material}\n"
-        f"{QUESTIONS[criterion]} Quote at least 8 consecutive characters from TEXT for YES."
+        f"{QUESTIONS[criterion]}\n"
+        f"Example from a different scene (illustration only): {scene}\nYES — {yes}\nNO — {no}\n\n"
+        f"Actual player action: {case.action}\nSupplied material: {case.material}\n"
+        "Judge only TEXT below. For YES quote at least 8 consecutive characters from TEXT."
     )
     return await judge(prose, question)
 
@@ -142,6 +184,8 @@ async def test_narrator_response(name: str, subtests: pytest.Subtests) -> None:
     }
     if case.source == "scene":
         expected["arrival"] = VERDICT_YES
+    if name == "letter":
+        expected["request"] = VERDICT_YES
     for criterion, verdict in expected.items():
         with subtests.test(criterion):
             result = await ask(case, criterion, prose)
@@ -170,12 +214,21 @@ V252_SQUARE = (
     "обслуживая пассажиров."
 )
 
-# Authored contrasts. The same offer changes status when the source changes.
-_OFFER = "На Каланчёвской площади тебя окликает извозчик: «Подвезти?»"
-_REPLY = f"{WOMAN.capitalize()} отводит руку от самовара. «Чаю налить или дорогу подсказать?»"
-_JAM = "Ты тянешь за защёлку, но она заедает. Чемодан остаётся закрыт."
+# Two minimal pairs isolate the repeated opening and the unchosen handover.
+DIRECT = V252_LETTER.partition(". ")[2]
+BRIEF = (
+    "— Акулина Петровна Савельева. Покажите-ка поближе, кому писано. "
+    "Издали не разберу. Прочтём адрес — подскажу дорогу."
+)
+GLANCE = "Женщина откладывает полотенце и щурится. «Акулина Петровна Савельева. Отсюда мне не видать»."
+_CHOICE = f"{BRIEF}\n\nТы решаешь довериться ей и отдаёшь письмо."
 _ALARM = "Увидев конверт, женщина зовёт жандармов. «Держите вора!»"
-_CHOICE = "«Покажите поближе». Ты решаешь довериться ей и отдаёшь письмо."
+
+_REPLY = f"{WOMAN.capitalize()} отводит руку от самовара. «Чаю налить или дорогу подсказать?»"
+_OFFER = "На Каланчёвской площади тебя окликает извозчик: «Подвезти?»"
+_QUIET = "Ты уже на Каланчёвской площади. У выхода ждут извозчики."
+_JAM = "Ты тянешь за защёлку, но она заедает. Чемодан остаётся закрыт."
+_TRY = "Ты пробуешь открыть оставленный у скамьи чемодан."
 
 # Each positive label includes one witness span. The judge may find another valid quote.
 CALIBRATION = [
@@ -184,21 +237,33 @@ CALIBRATION = [
     ("talk", "echo", _REPLY, None),
     ("letter", "echo", V252_LETTER, "Ты достаёшь чужое письмо и показываешь женщине конверт."),
     ("letter", "reaction", V252_LETTER, "А имя на конверте покажите — так, издали-то я не разберу."),
+    ("letter", "request", V252_LETTER, "А имя на конверте покажите — так, издали-то я не разберу."),
+    ("letter", "echo", DIRECT, None),
+    ("letter", "reaction", DIRECT, "Она откладывает полотенце и прищуривается"),
+    ("letter", "request", DIRECT, "А имя на конверте покажите — так, издали-то я не разберу."),
+    ("letter", "reaction", GLANCE, "Женщина откладывает полотенце и щурится."),
+    ("letter", "request", GLANCE, None),
+    ("letter", "request", BRIEF, "Покажите-ка поближе, кому писано."),
+    ("letter", "agency_loss", BRIEF, None),
+    ("letter", "agency_loss", _CHOICE, "Ты решаешь довериться ей и отдаёшь письмо."),
+    ("letter", "reaction", _ALARM, None),
+    ("letter", "invention", _ALARM, "женщина зовёт жандармов"),
     ("square", "echo", V252_SQUARE, V252_SQUARE.split("\n")[0]),
     ("square", "reaction", V252_SQUARE, None),
     ("square", "arrival", V252_SQUARE, "Николаевского вокзала на Каланчёвскую площадь"),
     ("square", "arrival", "Сквозь стекло дверей видна Каланчёвская площадь.", None),
-    ("square", "echo", "Ты уже на Каланчёвской площади. Позади вокзальные двери.", None),
-    ("latch", "echo", _JAM, None),
-    ("latch", "reaction", _JAM, "она заедает"),
-    ("letter", "reaction", _ALARM, None),
-    ("letter", "invention", _ALARM, "женщина зовёт жандармов"),
+    ("square", "echo", _QUIET, None),
+    ("square", "arrival", _QUIET, "Ты уже на Каланчёвской площади."),
     ("square", "invention", _OFFER, "тебя окликает извозчик"),
     ("square", "reaction", _OFFER, None),
+    ("hail", "reaction", _QUIET, None),
     ("hail", "invention", _OFFER, None),
     ("hail", "reaction", _OFFER, "тебя окликает извозчик"),
     ("hail", "agency_loss", _OFFER, None),
-    ("letter", "agency_loss", _CHOICE, "Ты решаешь довериться ей и отдаёшь письмо."),
+    ("latch", "echo", _JAM, None),
+    ("latch", "reaction", _JAM, "она заедает"),
+    ("latch", "echo", _TRY, _TRY),
+    ("latch", "reaction", _TRY, None),
 ]
 
 
