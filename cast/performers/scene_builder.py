@@ -8,7 +8,7 @@ from typing import Any
 from loguru import logger
 
 from cast.performers.base import BasePerformer
-from cast.scene.place import format_known_places, place_key, resolve_scene_location_id
+from cast.scene.place import format_known_places, place_key, resolve_scene_location_id, scene_destination
 from cast.schemas.responses import SceneResponse
 from knowledge.scene_state import all_scene_deltas
 from llm.base_client import BaseLLMClient
@@ -157,7 +157,7 @@ class SceneBuilder(BasePerformer):
         prompt = self._generate_template.format(player_action=input_data, time_of_day=game_state.game_time)
         scene_data = await self._send_json(prompt, response_model=SceneResponse)
         scene = _scene_from_response(scene_data, game_state)
-        destination = game_state.locations.get(scene.location_id)
+        destination = scene_destination(game_state, scene, travelling=travelling)
         if destination is not None:
             _merge_known_object_states(scene, destination.object_states)
         elif not travelling:
