@@ -10,6 +10,7 @@ from loguru import logger
 
 from knowledge.memory_preservation import preserve_departing_npc_memories
 from knowledge.node import CanonSource, KnowledgeNode, KnowledgeScope, KnowledgeSource
+from models.inventory import remove_item
 from models.scene import SceneNPC
 from timeline.effect_memory import capture_pre_state, coerce_uuid, emit_memory, find_npc
 from timeline.event import EventEffect
@@ -35,8 +36,8 @@ def _apply_add_item(game_state: GameState, _graph: KnowledgeGraph, effect: Event
 def _apply_remove_item(game_state: GameState, _graph: KnowledgeGraph, effect: EventEffect) -> None:
     npc = _target_npc(game_state, effect)
     item = effect.effect_data.get("item")
-    if npc and item and item in npc.inventory:
-        npc.remove_item_from_inventory(item)
+    if npc and item:
+        remove_item(npc.inventory, item)
 
 
 def _apply_add_knowledge(_game_state: GameState, graph: KnowledgeGraph, effect: EventEffect) -> None:

@@ -25,13 +25,13 @@ state, or call LLMs; the consuming performer in [cast](/cast/AGENTS.md) does.
 - `locales.py` — `Locale` enum, `resolve_locale` (aliases, English
   fallback) and `make_locale_lookup`.
 - `en/<agent>.md` and `ru/<agent>.md` — all prompt text, one file per agent
-  and locale (`actor`, `anachronism_classifier`, `chronicler`, `data_miner`,
+  and locale (`actor`, `chronicler`, `data_miner`,
   `director`, `item_generator`, `narrator`, `npc_generator`,
   `scene_builder`, `world_reactor`). No prompt prose lives in `.py` files.
 - `loader.py` — `load_prompts(agent, lang)` parses one `.md` file into a
   `PromptFile` with `template(*blocks)`, `text(block)` and `texts(block)`;
   `make_bundle_lookup(agent, build)` builds one bundle per locale.
-- One facade module per agent (`actor_prompts.py`, `anachronism_classifier.py`,
+- One facade module per agent (`actor_prompts.py`,
   `chronicler_prompts.py`, `data_miner_prompts.py`, `director_prompts.py`,
   `item_generator_prompts.py`, `narrator_prompts.py`,
   `npc_generator_prompts.py`, `scene_builder_prompts.py`,

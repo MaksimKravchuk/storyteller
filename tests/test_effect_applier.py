@@ -10,6 +10,7 @@ import pytest
 from knowledge.graph import KnowledgeGraph
 from knowledge.node import CanonSource, KnowledgeScope, KnowledgeSource
 from models.game_state import GameState
+from models.inventory import inventory_entries
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene, SceneNPC
@@ -115,11 +116,11 @@ class TestItemEffects:
     @allure.story("Remove item")
     @allure.title("REMOVE_ITEM silently ignores items the NPC does not currently hold")
     def test_remove_item_absent_is_noop(self):
-        npc = NPCCard(name="Marcus", occupation="guard", inventory=["shield"])
+        npc = NPCCard(name="Marcus", occupation="guard", inventory=inventory_entries(["shield"]))
         gs = _make_game_state_with_npc(npc)
 
         _apply(gs, "REMOVE_ITEM", npc.uuid, npc_id=npc.uuid, item="sword")
-        assert npc.inventory == ["shield"]
+        assert [entry.name for entry in npc.inventory] == ["shield"]
 
 
 @allure.story("Add knowledge")
@@ -252,7 +253,8 @@ class TestNpcIdResolution:
         gs.locations[_LOC_2] = Location(name="Forum")
 
         _apply(gs, effect_type, str(_OTHER_ID), npc_id=str(npc.uuid), **data)
-        assert getattr(npc, attr) == expected
+        actual = [entry.name for entry in npc.inventory] if attr == "inventory" else getattr(npc, attr)
+        assert actual == expected
 
     @allure.title("{effect_type} falls back to target_id when no npc_id key is present")
     @pytest.mark.parametrize(("effect_type", "npc_fields", "data", "attr", "expected"), _NPC_ID_CASES)
@@ -263,7 +265,8 @@ class TestNpcIdResolution:
         gs.locations[_LOC_2] = Location(name="Forum")
 
         _apply(gs, effect_type, str(npc.uuid), **data)
-        assert getattr(npc, attr) == expected
+        actual = [entry.name for entry in npc.inventory] if attr == "inventory" else getattr(npc, attr)
+        assert actual == expected
 
     @allure.title("{effect_type} with no payload key leaves the NPC's {attr} untouched")
     @pytest.mark.parametrize(
@@ -281,7 +284,8 @@ class TestNpcIdResolution:
         gs = _make_game_state_with_npc(npc)
 
         _apply(gs, effect_type, str(npc.uuid), npc_id=str(npc.uuid))
-        assert getattr(npc, attr) == expected
+        actual = [entry.name for entry in npc.inventory] if attr == "inventory" else getattr(npc, attr)
+        assert actual == expected
 
 
 @allure.story("Attribute defaults")

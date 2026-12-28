@@ -6,6 +6,7 @@ from cast.scene import log as scene_log
 from cast.scene.player_context import format_player_appearance, format_player_inventory
 from cast.schemas.turn_outputs import TurnOutputs
 from models.game_state import GameState, PlayerState
+from models.inventory import visible
 from models.npc_card import NPCCard
 from models.scene import Scene
 
@@ -22,7 +23,11 @@ def build_context_vars(game_state: GameState) -> dict[str, str]:
     """Return the Director's system prompt variables for the current game state."""
     scene = game_state.current_scene
     setting = game_state.setting
-    pois = scene.points_of_interest if scene else []
+    pois = [poi.primary_name for poi in scene.points_of_interest] if scene else []
+    if scene:
+        pois.extend(
+            entry.name for entry in visible(game_state.world_state.ground.get(scene.location_id, []), carried=False)
+        )
     context_vars = {
         "setting_name": setting.name,
         "time_period": setting.time_period,
@@ -30,7 +35,7 @@ def build_context_vars(game_state: GameState) -> dict[str, str]:
         "social_structure": setting.social_structure or "unknown",
         "scene_description": scene.description if scene else "No scene set yet",
         "npcs_present": format_npcs_present(scene, game_state),
-        "points_of_interest": ", ".join(poi.primary_name for poi in pois) or "None",
+        "points_of_interest": ", ".join(pois) or "None",
         "game_time": game_state.game_time,
         "game_clock": str(round(game_state.game_clock, 1)),
         "player_appearance": format_player_appearance(game_state.player),

@@ -11,6 +11,7 @@ from loguru import logger
 
 from cast.schemas.turn_outputs import TurnOutputs
 from models.game_state import GameState
+from models.inventory import visible
 from models.location import Location
 from models.scene import Scene
 from models.visible_entity import VisibleEntity
@@ -29,6 +30,10 @@ def collect_visible_entities(scene: Scene, game_state: GameState, location: Loca
     entities = _npc_entities(scene, game_state)
     entities.extend(
         VisibleEntity(kind="poi", id=str(poi.uuid), names=list(poi.names)) for poi in scene.points_of_interest
+    )
+    entities.extend(
+        VisibleEntity(kind="item", id=str(item.uuid), names=[item.name])
+        for item in visible(game_state.world_state.ground.get(scene.location_id, []), carried=False)
     )
     if location is not None:
         entities.extend(_item_entities(location, entities))

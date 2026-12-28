@@ -132,7 +132,6 @@ _PERFORMER_FIELDS = frozenset(
         "item_generator",
         "world_reactor",
         "world_chronicler",
-        "anachronism_classifier",
     ),
 )
 

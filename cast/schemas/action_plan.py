@@ -56,6 +56,14 @@ class _PlanBase(BaseModel):
     intent: str = Field(
         description=("One-sentence, faithful restatement of the player's stated goal. Not your interpretation of it."),
     )
+    observable_action: str | None = Field(
+        default=None,
+        description="What witnesses perceive. Empty if hidden. Null only for verbatim public speech.",
+    )
+    inspection: str = Field(
+        default="",
+        description="Item shown up close to addressed NPCs, player for their view of clothing, else empty.",
+    )
     delegate_to: list[Delegate] = Field(
         default_factory=list,
         description="Specialist agents the Director should invoke this turn.",

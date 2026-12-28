@@ -23,6 +23,7 @@ from interfaces.web.view_schemas import (
     WorldClock,
     WorldView,
 )
+from models.inventory import inventory_entries
 
 _STORY_SCHEMA = "Character info schema"
 _STORY_WORLD_SCHEMA = "World view schema"
@@ -38,7 +39,7 @@ def _sample_character() -> CharacterInfo:
         name="Aurelia",
         appearance="A weathered traveller.",
         physical_status="healthy",
-        inventory=["waterskin"],
+        inventory=inventory_entries(["waterskin"]),
         known_npcs=[KnownNPC(name="Marcus", occupation="legionary", descriptor="a stern soldier")],
         recent_events=["Met Marcus"],
         learned_facts=[RememberedFact(text="The forum is crowded.", source="PERSONAL_EXPERIENCE")],

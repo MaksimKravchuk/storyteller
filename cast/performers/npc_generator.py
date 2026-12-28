@@ -14,6 +14,7 @@ from cast.schemas.npc_response import NPCGoalDraft, NPCResponse
 from llm.base_client import BaseLLMClient
 from models.game_state import GameState
 from models.goal import Goal, GoalKind, GoalScope
+from models.inventory import inventory_entries
 from models.npc_card import NPCCard
 from prompts.npc_generator_prompts import get_npc_generator_prompts
 
@@ -110,7 +111,7 @@ def _card_from_response(npc_data: NPCResponse, npc_request: str, game_state: Gam
         speech_style=npc_data.speech_style or "neutral",
         knowledge_scope=npc_data.knowledge_scope or "local",
         attributes=npc_data.attributes.model_dump(),
-        inventory=npc_data.inventory,
+        inventory=inventory_entries(npc_data.inventory),
         location_id=_resolve_npc_location_id(game_state),
     )
 

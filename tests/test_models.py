@@ -88,9 +88,9 @@ class TestCharacter:
     def test_inventory_add_and_remove(self):
         char = Character(name="Cassius")
         char.add_item_to_inventory(_DAGGER)
-        assert _DAGGER in char.inventory
+        assert [entry.name for entry in char.inventory] == [_DAGGER]
         char.remove_item_from_inventory(_DAGGER)
-        assert _DAGGER not in char.inventory
+        assert not char.inventory
 
     @allure.story("Character inventory")
     @allure.title("Removing an item not present in inventory raises ValueError naming the missing item")
@@ -468,7 +468,7 @@ def test_template_has_visual_attributes_and_inventory() -> None:
     assert TEMPLATE_CHARACTER.appearance.strip()
     assert TEMPLATE_CHARACTER.inventory
     # No empty items leaked in.
-    assert all(item.strip() for item in TEMPLATE_CHARACTER.inventory)
+    assert all(isinstance(item, str) and item.strip() for item in TEMPLATE_CHARACTER.inventory)
 
 
 def _make_game_state(**kwargs) -> GameState:

@@ -52,7 +52,7 @@ own agent behavior ([cast](/cast/AGENTS.md)), moderation policy
   and flushed in `persist_engine_state`.
 - Moderation stays at the engine seam: `process_action` passes inbound
   `moderate_input` into `Director` (where Phase 1 `Decide` runs it
-  concurrently with routing/anachronism and discards router output on rejection
+  concurrently with routing and discards router output on rejection
   before any state mutation or performer/Narrator call, ADR-0026) and wraps
   `director.execute` in `moderate_narration`; the web layer only maps
   `SafetyRejectedError` to HTTP.

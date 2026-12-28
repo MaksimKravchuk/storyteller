@@ -6,12 +6,15 @@ from functools import partial
 
 from cast.director.director import Director
 from cast.performers.data_miner import DataMiner
+from cast.performers.item_generator import ItemGenerator
+from cast.schemas.responses import StartingEquipment
 from defaults.models import AI_MODELS, ModelConfig
 from engine import setting_seed
 from engine.engine_wiring import LLMClients, create_llm_clients, restore_actors, wire_director
 from engine.moderation import Moderator, moderate_input, moderate_narration
 from knowledge.graph import KnowledgeGraph
 from models.game_state import GameState, PlayerState
+from models.inventory import Item, inventory_entries
 from models.player_character_input import PlayerCharacterInput
 from research.search import BaseSearchClient
 from timeline.event import GameEvent
@@ -29,7 +32,7 @@ def _apply_character_to_player(player: PlayerState, character: PlayerCharacterIn
     if character.name:
         player.name = character.name
     player.appearance = character.appearance
-    player.inventory = list(character.inventory)
+    player.inventory = inventory_entries(character.inventory, player.uuid)
     player.origin_era = character.origin_era
 
 
@@ -93,14 +96,26 @@ class GameEngine:
         setting_seed.populate_graph_from_setting(self._knowledge_graph, setting)
         self._game_state = GameState(setting=setting, knowledge_graph=self._knowledge_graph)
         setting_seed.materialise_setting_locations(self._game_state)
+        if setting.opening_inventory and not (character and character.inventory):
+            carried = list(dict.fromkeys(item.strip() for item in setting.opening_inventory if item.strip()))
+            character = (character or PlayerCharacterInput()).model_copy(update={"inventory": carried})
         if character is not None:
+            names = [item for item in character.inventory if isinstance(item, str)]
+            if names or character.appearance:
+                generator = ItemGenerator(llm_client=clients.agent, language=self._language)
+                gear: StartingEquipment = await generator.execute(
+                    character, context={"mode": "starting", "game_state": self._game_state, "names": names}
+                )
+                inventory: list[Item | str] = list(character.inventory)
+                if len(gear.expanded) == len(names):
+                    generated = iter(gear.expanded)
+                    inventory = [next(generated) if isinstance(item, str) else item for item in inventory]
+                character = character.model_copy(
+                    update={"inventory": [*inventory, *gear.outfit], "appearance": gear.appearance}
+                )
             _apply_character_to_player(self._game_state.player, character)
         if setting.opening_hour is not None and setting.opening_hour in range(24):
             self._game_state.advance_clock(setting.opening_hour)
-        if not self._game_state.player.inventory:
-            self._game_state.player.inventory = list(
-                dict.fromkeys(item.strip() for item in setting.opening_inventory if item.strip())
-            )
         self._event_manager = EventManager(game_state=self._game_state, knowledge_graph=self._knowledge_graph)
 
         self._director = wire_director(clients, self._game_state, self._event_manager, self._language)
@@ -108,7 +123,7 @@ class GameEngine:
         _hide_opening_prompt_from_player_history(self._game_state)
         return opening_narration
 
-    async def process_action(self, player_action: str) -> str:
+    async def process_action(self, player_action: str, *, selected_item_id: str | None = None) -> str:
         """Process a player action and return the narrated response.
 
         With a :class:`Moderator` wired, a flagged action raises
@@ -119,7 +134,7 @@ class GameEngine:
         if not director:
             raise RuntimeError("Game not started. Call start_game() first.")
         # Inbound moderation runs inside the Director's Decide phase, in parallel with routing.
-        context = {"moderate_input": partial(moderate_input, self._moderator)}
+        context = {"moderate_input": partial(moderate_input, self._moderator), "selected_item_id": selected_item_id}
         return await moderate_narration(self._moderator, lambda: director.execute(player_action, context=context))
 
     def assert_running(self) -> tuple[GameState, KnowledgeGraph, EventManager]:

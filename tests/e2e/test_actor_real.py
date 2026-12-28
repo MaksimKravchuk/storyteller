@@ -25,6 +25,7 @@ from cast.performers.actor import Actor
 from cast.schemas.actor_reply import ActorReply
 from knowledge.graph import KnowledgeGraph
 from knowledge.query import KnowledgeQueryEngine
+from models.inventory import inventory_entries
 from models.npc_card import NPCCard
 from tests.e2e._real_llm import real_llm_for
 
@@ -35,7 +36,7 @@ _BLACKSMITH = NPCCard(
     appearance="Broad shoulders, soot-streaked apron, a burn-scar across the forearm.",
     personality_traits=["gruff", "honest"],
     speech_style="terse, blunt sentences with the cadence of a soldier",
-    inventory=["hammer", "tongs"],
+    inventory=inventory_entries(["hammer", "tongs"]),
     attributes={"strength": 9, "education": 2},
 )
 # Trade vocabulary a Roman-era blacksmith plausibly volunteers when
@@ -65,7 +66,7 @@ _GUARD = NPCCard(
     appearance="Standard guard uniform, tired eyes.",
     personality_traits=["watchful", "tired"],
     speech_style="curt, official",
-    inventory=["short sword", "lantern"],
+    inventory=inventory_entries(["short sword", "lantern"]),
 )
 _NPC_TURN_PROMPT = (
     "Decide what you do this turn while a stranger is loitering near the city gate at night. "

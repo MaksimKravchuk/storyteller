@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from models.inventory import Item, Money, Placement
+
 
 class DelayedEventDraft(BaseModel):
     """A delayed physical consequence at the current place, e.g. a fire spreading in a quarter hour."""
@@ -17,15 +19,27 @@ class DelayedEventDraft(BaseModel):
     on_complete_description: str = Field(default="", description="One factual sentence: what happens then.")
 
 
+class ItemChange(BaseModel):
+    """Update an existing item by the UUID shown in the scene inventory."""
+
+    item_id: str
+    destination: str = Field(
+        default="", description="player, ground, open container UUID or present NPC UUID. Empty to keep in place."
+    )
+    placement: Placement | None = None
+    opened: bool | None = Field(default=None, description="Open or close an unlocked container, null to leave alone.")
+
+
 class WorldEffect(BaseModel):
     """Strictly physical outcome of the player's action on one object."""
 
     narration: str = Field(default="", description="2-3 factual sentences on what physically happens.")
     delta: str = Field(default="", description="One sentence on the lasting state change; empty when none.")
-    inventory_add: list[str] = Field(default_factory=list, description="Items the player gains; usually empty.")
-    inventory_remove: list[str] = Field(
+    item_changes: list[ItemChange] = Field(default_factory=list)
+    inventory_add: list[Item] = Field(default_factory=list, description="Items the player gains; usually empty.")
+    inventory_remove: list[str | Money] = Field(
         default_factory=list,
-        description="Player inventory items consumed, destroyed or lost, named as listed; usually empty.",
+        description="Copy the exact entry UUID for a lost object. For money supply currency and amount spent.",
     )
     delayed_events: list[DelayedEventDraft] = Field(
         default_factory=list,

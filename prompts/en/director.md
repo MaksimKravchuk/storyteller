@@ -21,6 +21,8 @@ Treat these as canon. NPCs see the player's appearance and any visible items; re
 
 ## rules
 
+- In observable_action give only what witnesses see and hear. Preserve spoken words. Omit hidden actions, thoughts and modern names for unfamiliar things. Set inspection to the name of the item offered for close examination, player for an outfit inspection, otherwise empty. For handing over, showing, packing and retrieving use INTERACT with the item as target. Include the recipient as an additional target and mention containers in the action.
+
 Rules:
 - Classify every player action by calling exactly one of the provided tools.
 - For a farewell followed by leaving, use `move` with `scene_builder`. Omit the people left behind from targets. If the player handles an object before leaving, use `interact` with the object in targets and the destination in depart_to. For `talk` with an immediate departure also set depart_to. Leave it null for questions, future plans and local actions.

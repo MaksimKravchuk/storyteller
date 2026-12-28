@@ -26,7 +26,6 @@ _FIELDS = (
     "speech_style",
     "knowledge_scope",
     "attributes",
-    "inventory",
     "conversation_history",
     "current_mood",
     "physical_status",
@@ -53,6 +52,7 @@ def row_to_relationships(payload: list[Any] | dict[str, Any] | None) -> list[Rel
 def npc_to_row(npc: NPCCard, game_state_id: str) -> dict[str, Any]:
     return {
         **entity_row(npc, game_state_id, _FIELDS, ("location_id",)),
+        "inventory": models_to_rows(npc.inventory),
         "relationships": models_to_rows(npc.relationships),
         "values_vector": model_to_row(npc.values_vector),
         "life_goal": model_to_row(npc.life_goal),
@@ -66,5 +66,5 @@ def row_to_npc(row: Mapping[str, Any]) -> NPCCard:
         values_vector=ValuesVector.model_validate(row.get("values_vector") or {}),
         life_goal=row_to_model(Goal, row.get("life_goal")),
         tactical_goal=row_to_model(Goal, row.get("tactical_goal")),
-        **entity_kwargs(row, (*_FIELDS, "location_id")),
+        **entity_kwargs(row, (*_FIELDS, "inventory", "location_id")),
     )

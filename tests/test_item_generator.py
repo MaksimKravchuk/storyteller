@@ -17,7 +17,7 @@ _SETTING_CAP = 1500
 
 
 def _expanded_two() -> ItemListResponse:
-    return ItemListResponse(items=["an iron sword with a leather grip", "a round wooden shield"])
+    return ItemListResponse.model_validate({"items": ["an iron sword with a leather grip", "a round wooden shield"]})
 
 
 class TestItemGenerator:
@@ -46,13 +46,13 @@ class TestItemGenerator:
     @allure.title("ItemGenerator batch mode returns the original inventory when the LLM returns the wrong item count")
     async def test_count_mismatch_fallback(self, game_state) -> None:
         gen = ItemGenerator(llm_client=MagicMock())
-        payload = ItemListResponse(items=["only one"])
+        payload = ItemListResponse.model_validate({"items": ["only one"]})
         with patch.object(gen, _SEND_JSON, new=AsyncMock(return_value=payload)):
             expanded = await gen.act(
                 ["sword", "shield"],
                 {"game_state": game_state, "mode": "batch"},
             )
-        assert expanded == ["sword", "shield"]
+        assert [item.name for item in expanded] == ["sword", "shield"]
 
     @allure.story("Examine mode")
     @allure.title("ItemGenerator examine mode returns the description string from the LLM response")

@@ -13,6 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from models.inventory import Inventory
+
 FactSource = Literal["FACT", "RUMOR", "PERSONAL_EXPERIENCE", "HEARSAY"]
 
 
@@ -41,7 +43,7 @@ class CharacterInfo(BaseModel):
     name: str
     appearance: str
     physical_status: str
-    inventory: list[str]
+    inventory: Inventory
     known_npcs: list[KnownNPC]
     recent_events: list[str]
     learned_facts: list[RememberedFact]

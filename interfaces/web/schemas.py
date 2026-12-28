@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from interfaces.web.view_schemas import CharacterInfo, WorldView
+from models.inventory import Item
 
 # Allowed (intent, entity_kind) pairs for a structured player gesture. A
 # tap can only ever mean one verb per target kind, so the matrix is fixed
@@ -44,14 +45,22 @@ class CharacterCreationInput(BaseModel):
 
     name: str = Field(default="", max_length=_NAME_MAX_CHARS)
     appearance: str = Field(default="", max_length=_APPEARANCE_MAX_CHARS)
-    inventory: list[str] = Field(default_factory=list, max_length=_INVENTORY_MAX_ITEMS)
+    inventory: list[str | Item] = Field(default_factory=list, max_length=_INVENTORY_MAX_ITEMS)
 
     @field_validator("inventory")
     @classmethod
-    def _strip_and_drop_empty(cls, raw_items: list[str]) -> list[str]:
+    def _strip_and_drop_empty(cls, raw_items: list[str | Item]) -> list[str | Item]:
         """Trim each item and drop anything that's empty after trimming."""
-        cleaned: list[str] = []
+        cleaned: list[str | Item] = []
         for raw in raw_items:
+            if not isinstance(raw, str):
+                label = raw.currency if raw.category == "money" else raw.name
+                if len(label) > _INVENTORY_ITEM_MAX_CHARS or (
+                    raw.category == "weapon" and len(raw.weapon_class) > _INVENTORY_ITEM_MAX_CHARS
+                ):
+                    raise ValueError("Inventory label too long")
+                cleaned.append(raw)
+                continue
             trimmed = raw.strip()
             if not trimmed:
                 continue

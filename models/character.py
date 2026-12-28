@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import Field
 
 from models.base_model import StorytellerBase
+from models.inventory import Inventory, Item, Money, add_item, remove_item
 from models.relationship import Relationship
 
 
@@ -15,7 +16,7 @@ class Character(StorytellerBase):
     biography: str = ""
     relationships: list[Relationship] = Field(default_factory=list)
     attributes: dict[str, int] = {}
-    inventory: list[str] = []
+    inventory: Inventory = []
     appearance: str = ""
     short_descriptor: str = ""
     personality_traits: list[str] = []
@@ -30,10 +31,9 @@ class Character(StorytellerBase):
     def get_attribute(self, attribute: str, default: int = 0) -> int:
         return self.attributes.get(attribute, default)
 
-    def add_item_to_inventory(self, inventory_item: str) -> None:
-        self.inventory.append(inventory_item)
+    def add_item_to_inventory(self, inventory_item: Item | str) -> None:
+        add_item(self.inventory, inventory_item, self.uuid)
 
-    def remove_item_from_inventory(self, inventory_item: str) -> None:
-        if inventory_item not in self.inventory:
+    def remove_item_from_inventory(self, inventory_item: str | Money) -> None:
+        if not remove_item(self.inventory, inventory_item):
             raise ValueError(f"Item '{inventory_item}' not found in inventory.")
-        self.inventory.remove(inventory_item)

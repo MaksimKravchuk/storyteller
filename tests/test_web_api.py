@@ -1205,7 +1205,7 @@ class _NonMonotonicTurnEngine:
         self._underlying_counts = [0, 1, 1]
         self._narrations = ["You look around.", "You think it over.", "You wait."]
 
-    async def process_action(self, action: str) -> str:
+    async def process_action(self, action: str, *, selected_item_id: str | None = None) -> str:
         self._game_state.turn_count = self._underlying_counts.pop(0)
         narration = self._narrations.pop(0)
         self._game_state.conversation_log.append(
@@ -1397,3 +1397,42 @@ async def test_start_game_for_player_classifies_provider_auth_failure() -> None:
     repo.rollback.assert_awaited_once()
     repo.sessions.archive.assert_awaited_once_with("sess-1")
     repo.sessions.update.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@allure.story("Submit action")
+@allure.title("Tapping a specific knife examines that object despite duplicate names on the ground and in hand")
+async def test_examine_selected_knife() -> None:
+    from engine.game_engine import GameEngine
+    from models.inventory import inventory_entries
+    from tests.director_helpers import make_director, make_game_state, route_plan
+
+    gs = make_game_state()
+    assert gs.current_scene
+    knife = {"category": "item", "name": "Knife"}
+    gs.player.inventory = inventory_entries([{**knife, "description": "blunt"}])
+    ground = inventory_entries([{**knife, "description": "rusty"}, {**knife, "description": "sharp"}])
+    gs.world_state.ground[gs.current_scene.location_id] = ground
+    gesture = PlayerGesture(intent="examine", entity_kind="item", entity_id=str(ground[1].uuid))
+    director = make_director(gs, route_plan("EXAMINE", targets=("Knife",)))
+    engine = GameEngine()
+    with (
+        patch("engine.game_engine.create_llm_clients"),
+        patch("engine.game_engine.wire_director", return_value=director),
+        patch("engine.game_engine.restore_actors"),
+        patch.object(service, "owned_session_context", return_value=("sess-1", "English")),
+        patch.object(service, "resume_session", return_value=engine),
+        patch.object(runtime, "persist_engine_state"),
+    ):
+        await engine.restore_session(gs, gs.knowledge_graph, [])
+        response = await service.process_turn_for_player(
+            AsyncMock(),
+            MagicMock(),
+            auth.PlayerFeedbackContext(player_id=_FIXED_PLAYER_ID, email=None),
+            "game-abc",
+            ActionRequest(gesture=gesture),
+        )
+    stage: Any = director._stage
+    outputs = stage.cast.narrator.execute.await_args.kwargs["input_data"]
+    assert outputs.item_examination == ["Knife (sharp)"]
+    assert response.action_html and gesture.entity_id not in response.action_html

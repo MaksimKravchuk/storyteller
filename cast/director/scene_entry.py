@@ -25,7 +25,7 @@ async def enter_scene(stage: Stage, turn: Turn) -> None:
     append_player_action(
         gs,
         turn.plan.action_type,
-        turn.player_action,
+        turn.observed_action,
         is_aggressive=plan_access.is_aggressive(turn.plan),
     )
     scene: Scene = await stage.cast.scene_builder.execute(

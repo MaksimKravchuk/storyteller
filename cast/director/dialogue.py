@@ -12,7 +12,6 @@ from cast.director import witness
 from cast.npc import common as npc_common
 from cast.npc import emotional_memory, known_npcs
 from cast.npc.dice import ContestOutcome, ContestRoll, ContestType, contest_roll_to_dict
-from cast.performers import anachronism
 from cast.performers.actor import Actor
 from cast.performers.item_generator import ItemGenerator
 from cast.performers.npc_generator import NPCGenerator
@@ -20,7 +19,6 @@ from cast.scene import log as scene_log
 from cast.scene import residents
 from cast.schemas.action_plan import Contest
 from cast.schemas.actor_reply import ActorReply
-from cast.schemas.responses import AnachronismAssessment
 from cast.schemas.turn_outputs import DialogueEntry
 from knowledge import charge as charge_presets
 from knowledge import salience as salience_presets
@@ -28,6 +26,7 @@ from knowledge.memory import DialoguePair, MemoryManager
 from knowledge.memory_slots import MemorySlots
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
+from models.inventory import inventory_entries
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
 
@@ -85,7 +84,9 @@ def build_contested_action(
     return text, roll
 
 
-async def actor_reply_entry(actor: Actor, npc: NPCCard, input_data: str, game_state: GameState) -> DialogueEntry:
+async def actor_reply_entry(
+    actor: Actor, npc: NPCCard, input_data: str, game_state: GameState, inspection: str = ""
+) -> DialogueEntry:
     """Run one Actor call for *npc* and apply the names it revealed.
 
     ``npc_uuid`` feeds the Narrator's known-name gate and pins retaliation memories to the speaker.
@@ -93,7 +94,11 @@ async def actor_reply_entry(actor: Actor, npc: NPCCard, input_data: str, game_st
     location = game_state.locations.get(npc.location_id) if npc.location_id else None
     reply: ActorReply = await actor.execute(
         input_data=input_data,
-        context={"game_state": game_state, "location_name": location.name if location else "this place"},
+        context={
+            "game_state": game_state,
+            "inspection": inspection,
+            "location_name": location.name if location else "this place",
+        },
     )
     known_npcs.apply_revealed_reply(reply, npc.uuid, game_state)
     return DialogueEntry(npc_uuid=npc.uuid, npc_name=npc.name, response=reply.text)
@@ -113,7 +118,7 @@ class DialogueHandler:
         target_names: list[str],
         is_aggressive: bool = False,
         contest: Contest | None = None,
-        anachronism_assessment: AnachronismAssessment | None = None,
+        inspection: str = "",
     ) -> tuple[list[DialogueEntry], set[UUID]]:
         """Route dialogue to the targeted Actors and persist the resulting memories.
 
@@ -123,7 +128,6 @@ class DialogueHandler:
         the latter skip a redundant retaliation prompt because their combat dice
         already resolved the aggression.
         """
-        player_action = anachronism.perceived_action(anachronism_assessment, player_action)
         addressed = [
             _Address(
                 self._gs.npcs[uid],
@@ -133,7 +137,7 @@ class DialogueHandler:
             for uid in npc_common.resolve_target_uuids(target_names, self._gs)
             if uid in self._actors
         ]
-        entries = await asyncio.gather(*(self._converse(address) for address in addressed))
+        entries = await asyncio.gather(*(self._converse(address, inspection) for address in addressed))
         pairs: list[DialoguePair] = []
         for (npc, *_), entry in zip(addressed, entries, strict=True):
             # The bare utterance, not the dice-wrapped Actor text: this log is persisted.
@@ -149,16 +153,14 @@ class DialogueHandler:
             )
         await self._summarize(pairs, salience_presets.ROUTINE_DIALOGUE)
         npcs = [address.npc for address in addressed]
-        if anachronism_assessment is not None:
-            witness.record_anachronism_encounter(
-                self._memory_manager, self._gs, anachronism_assessment, player_action, npcs
-            )
+        for npc in npcs:
+            witness.record_item_observations(self._memory_manager, self._gs, npc, inspection)
         witness.broadcast_cowitness_memories(self._memory_manager, self._gs, npcs, entries, player_action)
         return entries, {
             npc.uuid for npc, _, _, roll in addressed if roll is not None and roll.contest_type is ContestType.COMBAT
         }
 
-    async def _converse(self, address: _Address) -> DialogueEntry:
+    async def _converse(self, address: _Address, inspection: str) -> DialogueEntry:
         """Let one addressed NPC answer the player."""
         npc, _, action_text, roll = address
         # Derive mood from emotional memory before the Actor renders, so the prompt and retaliation see it.
@@ -169,7 +171,7 @@ class DialogueHandler:
         if self._gs.player.appearance:
             prompt.append(f"Player appearance: {self._gs.player.appearance}")
         prompt.append(f"Player action: {action_text}")
-        entry = await actor_reply_entry(address.actor, npc, "\n".join(prompt), self._gs)
+        entry = await actor_reply_entry(address.actor, npc, "\n".join(prompt), self._gs, inspection)
         if roll:
             entry.contest_roll = (
                 f"d20: actor {roll.actor_roll}+{roll.actor_bonus} vs "
@@ -264,13 +266,14 @@ class DialogueHandler:
         return cards
 
     async def _expand_inventory(self, card: NPCCard, item_generator: ItemGenerator) -> None:
-        """Upgrade one NPC's bare inventory strings to full item descriptions."""
+        """Expand the NPC generator's initial labels into typed possessions."""
         if card.inventory:
-            card.inventory = await item_generator.execute(
-                input_data=card.inventory,
+            expanded = await item_generator.execute(
+                input_data=[entry.name for entry in card.inventory],
                 context={
                     "mode": "batch",
                     "game_state": self._gs,
                     "owner_context": f"{card.name}, {card.occupation}",
                 },
             )
+            card.inventory = inventory_entries(expanded, card.uuid)

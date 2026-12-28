@@ -13,6 +13,7 @@ from cast.schemas.turn_outputs import DialogueEntry, NPCTurnEntry, TurnOutputs
 from models import game_state as gs_mod
 from models import scene as scene_mod
 from models import world_state
+from models.inventory import inventory_entries
 from prompts import narrator_prompts
 from tests import _cast_helpers, _factories
 from tests._uuid_helpers import make_uuid
@@ -549,7 +550,7 @@ class TestNarratorSystemPrompt:
         gs = make_forum_state()
         if player is not None:
             gs.player.appearance = player[0]
-            gs.player.inventory = player[1]
+            gs.player.inventory = inventory_entries(player[1])
 
         kwargs = _build_narrator_context_kwargs(gs, language="English", is_new_scene=False)
 

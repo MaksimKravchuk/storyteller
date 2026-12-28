@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field
 
 from knowledge.graph import KnowledgeGraph
 from models.base_model import StorytellerBase
+from models.inventory import Inventory
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import Scene
@@ -38,7 +39,7 @@ class PlayerState(StorytellerBase):
 
     name: str = "Player"
     location_id: UUID | None = None
-    inventory: list[str] = []
+    inventory: Inventory = []
     appearance: str = ""
     origin_era: str = ""
     physical_status: str = "healthy"
