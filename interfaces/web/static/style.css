@@ -1639,6 +1639,14 @@ body[data-screen="play"] main { padding-top: 0; }
   transform: rotate(45deg);
 }
 
+#inventory-list { overflow-wrap: anywhere; }
+#inventory-list summary { cursor: pointer; color: var(--thing); }
+#inventory-list .item-label { color: var(--ink-bright); font-size: var(--text-md); }
+#inventory-list small { display: block; font-size: var(--text-sm); }
+#inventory-list details, #inventory-list .item-meta { color: var(--ink-soft); font-size: var(--text-sm); }
+#inventory-list .item-clue { margin-top: var(--space-1); color: var(--brass); }
+#inventory-list ul { border-left: 1px solid var(--thing-dim); padding-left: var(--space-2); }
+
 /* Known people wear the warm "person" hue. */
 #known-npcs-list li { padding: var(--space-2) 0; }
 

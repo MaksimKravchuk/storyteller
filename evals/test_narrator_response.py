@@ -10,6 +10,7 @@ from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from evals import _seeds
 from evals.judge import VERDICT_NO, VERDICT_YES, Judgment, judge
 from models.game_state import PlayerState
+from models.inventory import inventory_entries
 from models.location import Location
 from models.scene import Scene
 from models.setting import Setting
@@ -101,7 +102,7 @@ async def narrate(case: Case, narrator: Narrator) -> str:
         Setting(name="Москва", time_period="1908 год", region="Россия", summary="Утро у Николаевского вокзала."),
         place,
         scene,
-        PlayerState(inventory=["три рубля", "чужое письмо"]),
+        PlayerState(inventory=inventory_entries(["три рубля", "чужое письмо"])),
     )
     outputs = TurnOutputs(intent=case.intent)
     if entry:

@@ -125,6 +125,8 @@ def _plan(action_type: str, *, is_aggressive: bool = False) -> SimpleNamespace:
     return SimpleNamespace(
         intent=action_type.lower(),
         action_type=action_type,
+        observable_action=None,
+        inspection="",
         is_aggressive=is_aggressive,
         targets=[],
         delegate_to=[],

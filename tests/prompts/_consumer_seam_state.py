@@ -19,6 +19,7 @@ from knowledge.node import (
 from knowledge.scene_state import record_scene_delta
 from models.game_state import GameState, PlayerState
 from models.goal import Goal, GoalKind, GoalScope, GoalStatus, OffSceneOutcome, OffSceneOutcomeKind
+from models.inventory import inventory_entries
 from models.location import Location
 from models.npc_card import NPCCard
 from models.scene import PointOfInterest, Scene, SceneNPC
@@ -72,7 +73,7 @@ def _make_guard_npc() -> NPCCard:
         occupation="city guard",
         personality_traits=["brave", "stern"],
         speech_style="curt",
-        inventory=["spear", "shield"],
+        inventory=inventory_entries(["spear", "shield"]),
         current_mood="suspicious",
         physical_status="healthy",
         hostility_level=2,
@@ -129,7 +130,18 @@ def _make_player() -> PlayerState:
     return PlayerState(
         name=PLAYER_NAME,
         location_id=LOCATION_ID,
-        inventory=["dagger", "purse"],
+        inventory=inventory_entries(
+            [
+                "dagger",
+                "purse",
+                {
+                    "category": "clothing",
+                    "name": "jeans",
+                    "placement": "worn",
+                    "anachronism": {"visible": "blue cloth"},
+                },
+            ]
+        ),
         appearance="a wiry traveller in a dusty tunic",
         known_npcs={NPC_GUARD_ID},
     )

@@ -321,7 +321,7 @@ def test_apply_character_copies_fields() -> None:
 
     assert player.name == "Alex"
     assert player.appearance == "grey hoodie"
-    assert player.inventory == ["phone", "keys"]
+    assert [entry.name for entry in player.inventory] == ["phone", "keys"]
     assert player.origin_era == "modern day"
 
 
@@ -344,10 +344,9 @@ def test_apply_character_preserves_default_name_when_blank() -> None:
 @allure.title("_apply_character_to_player copies the inventory as a fresh list (no aliasing)")
 def test_apply_character_copies_inventory_list() -> None:
     player = PlayerState()
-    items = ["phone"]
-    character = PlayerCharacterInput(inventory=items)
+    character = PlayerCharacterInput(inventory=["phone"])
 
     _apply_character_to_player(player, character)
-    items.append("leaked")
+    character.inventory.append("leaked")
 
-    assert player.inventory == ["phone"]
+    assert [entry.name for entry in player.inventory] == ["phone"]

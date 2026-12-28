@@ -217,6 +217,7 @@ class TestContrivedBugIsCaught:
             input_data="What are you doing here?",
             context={
                 "location_name": state_mod.FORUM_LOCATION_NAME,
+                "game_state": game_state,
                 "goal_target_name": "Marcus Cinna",
             },
         )

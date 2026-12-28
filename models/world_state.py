@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from models.base_model import StorytellerBase
+from models.inventory import Inventory
 
 ThreadCategory = Literal["personal", "political", "natural", "economic", "social", "cultural"]
 ThreadStatus = Literal["open", "resolved", "abandoned"]
@@ -34,6 +35,7 @@ class WorldState(BaseModel):
 
     model_config = ConfigDict(extra="ignore")  # older saves still carry a ``uuid`` key
 
+    ground: dict[UUID, Inventory] = {}
     threads: list[WorldThread] = []
     world_mood: str | None = None
     last_chronicled_scene: int = 0

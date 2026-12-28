@@ -6,7 +6,6 @@ from typing import NamedTuple
 
 from cast.director.director import Director
 from cast.performers import actor
-from cast.performers.anachronism import AnachronismClassifier
 from cast.performers.item_generator import ItemGenerator
 from cast.performers.narrator import Narrator
 from cast.performers.npc_generator import NPCGenerator
@@ -60,8 +59,6 @@ def wire_director(
         item_generator=ItemGenerator(llm_client=clients.agent, language=language),
         world_reactor=WorldReactor(llm_client=clients.agent, language=language),
         world_chronicler=WorldChronicler(llm_client=clients.agent, language=language),
-        # Decision model: it runs inside Decide's parallel round trip alongside the router.
-        anachronism_classifier=AnachronismClassifier(llm_client=clients.director, language=language),
         language=language,
     )
 

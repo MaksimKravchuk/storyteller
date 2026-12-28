@@ -29,8 +29,9 @@ Output ONLY valid JSON:
 {{
   "narration": "Short factual description of what physically happens (2-3 sentences, no literary flourishes).",
   "delta": "One factual sentence describing the persistent state change (e.g. 'The window is broken.', 'The torch is lit.'). Empty string if the interaction leaves no lasting change (e.g. bumping into a wall).",
-  "inventory_add": ["Items the player now carries because of this action (e.g. a shard picked up). Usually empty."],
-  "inventory_remove": ["Items from the player inventory consumed, destroyed or lost by this action, named as listed. Usually empty."],
+  "item_changes": [],
+  "inventory_add": [],
+  "inventory_remove": [],
   "delayed_events": [
     {{
       "name": "Short name of a delayed physical consequence (e.g. 'The fire spreads to the rafters'). Usually empty list.",
@@ -41,3 +42,5 @@ Output ONLY valid JSON:
 }}
 
 Be strictly physical — describe changes a later observer could detect. Leave lists empty unless the action clearly causes them.
+
+Change only the target. For existing items use item_changes with exact listed item_id. destination is player, ground, an open container UUID or present recipient UUID, empty for no move. placement is worn, held when showing, attached, stored, concealed or null. opened is true/false to open/close, otherwise null. inventory_add only for new period items (category item, clothing, document, consumable, weapon or money, anachronism=null). inventory_remove only for consumed objects by UUID or a money payment with currency and amount. In delta include only locally observable environmental changes, no hidden information, UUIDs or modern terminology. Leave delta empty for transfers.

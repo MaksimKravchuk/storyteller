@@ -9,6 +9,7 @@ from knowledge.graph import KnowledgeGraph
 from knowledge.node import KnowledgeNode, KnowledgeScope, KnowledgeSource
 from log_scrubbing import install_scrubber
 from models.game_state import GameState
+from models.inventory import inventory_entries
 from models.location import Location
 from models.npc_card import NPCCard
 from models.setting import Setting
@@ -173,7 +174,7 @@ def sample_npc() -> NPCCard:
         personality_traits=["brave", "loyal"],
         speech_style="blunt",
         attributes={"education": 3, "social_status": 4, "strength": 8},
-        inventory=["gladius", "scutum"],
+        inventory=inventory_entries(["gladius", "scutum"]),
         location_id=None,
     )
 

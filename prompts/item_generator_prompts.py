@@ -11,6 +11,7 @@ from prompts.loader import make_bundle_lookup
 @dataclass(frozen=True)
 class ItemGeneratorPrompts:
     system: PromptTemplate
+    starting: str
     batch: str
     examine: str
 
@@ -18,6 +19,9 @@ class ItemGeneratorPrompts:
 get_item_generator_prompts = make_bundle_lookup(
     "item_generator",
     lambda prompts: ItemGeneratorPrompts(
-        system=prompts.template("system"), batch=prompts.text("batch"), examine=prompts.text("examine")
+        system=prompts.template("system"),
+        starting=prompts.text("starting"),
+        batch=prompts.text("batch"),
+        examine=prompts.text("examine"),
     ),
 )

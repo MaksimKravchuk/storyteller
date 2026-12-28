@@ -21,6 +21,7 @@ from llm import turn_stream
 from llm.base_client import BaseLLMClient
 from llm.reliability_metrics import record_fallback
 from models.game_state import GameState
+from models.inventory import visible
 from models.location import Location
 from models.scene import Scene
 from prompts.narrator_prompts import get_narrator_prompts
@@ -180,6 +181,11 @@ class Narrator(BasePerformer):
         raw_parts = (
             self._scene_parts(input_data.scene, game_state) if input_data.scene else self._prior_damage(game_state)
         )
+        if game_state.current_scene:
+            ground = game_state.world_state.ground.get(game_state.current_scene.location_id, [])
+            objects = ", ".join(entry.summary for entry in visible(ground, carried=False))
+            if objects:
+                raw_parts.append(labels.notable_things.format(objects))
         for entry in dedup_dialogue(input_data.dialogue):
             speaker = resolve_dialogue_npc_label(
                 entry.npc_uuid, entry.npc_name, game_state, unknown_descriptor=labels.unknown_someone

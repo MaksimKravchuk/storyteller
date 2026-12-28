@@ -40,10 +40,12 @@ async def act_and_persist(
     engine: GameEngine,
     action: str,
     language: str,
+    *,
+    selected_item_id: str | None = None,
 ) -> ActionResponse:
     """Run a player action through the engine and persist the new state; on failure keep only the spend."""
     try:
-        narration = await _process_action(engine, action)
+        narration = await _process_action(engine, action, selected_item_id)
         game_state, _, _ = engine.assert_running()
         await persist_engine_state(repo, session_id, engine, turn_number=game_state.turn_count, user_id=user_id)
         await repo.commit()
@@ -61,9 +63,9 @@ async def act_and_persist(
     )
 
 
-async def _process_action(engine: GameEngine, action: str) -> str:
+async def _process_action(engine: GameEngine, action: str, selected_item_id: str | None) -> str:
     try:
-        return await engine.process_action(action)
+        return await engine.process_action(action, selected_item_id=selected_item_id)
     except Exception as exc:
         if is_provider_auth_error(exc):
             raise GameStartUnavailableError("LLM provider credentials rejected player action") from exc

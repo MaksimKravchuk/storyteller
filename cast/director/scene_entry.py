@@ -25,7 +25,7 @@ async def enter_scene(stage: Stage, turn: Turn) -> None:
     append_player_action(
         gs,
         turn.plan.action_type,
-        turn.player_action,
+        turn.observed_action,
         is_aggressive=plan_access.is_aggressive(turn.plan),
     )
     scene: Scene = await stage.cast.scene_builder.execute(
@@ -54,7 +54,10 @@ def _swap_in_scene(gs: GameState, turn: Turn, scene: Scene) -> None:
     gs.current_scene = scene
     gs.scene_number += 1
     gs.scene_conversation_log = []
-    place.enter_scene(gs, scene, allow_new_place=turn.plan.action_type == "MOVE" or outgoing is None)
+    travelling = turn.plan.action_type == "MOVE"
+    place.enter_scene(
+        gs, scene, allow_new_place=travelling or outgoing is None, opening=outgoing is None and not travelling
+    )
 
 
 async def _materialise_new_npcs(stage: Stage, turn: Turn) -> None:

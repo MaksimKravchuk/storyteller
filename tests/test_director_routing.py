@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import allure
 import pytest
 
 from cast.director.context import TURN_COUNTING_ACTIONS
 from cast.director.routing import ACTION_TOOLS
+from cast.performers.scene_builder import SceneBuilder
+from cast.scene.place import place_key
 from cast.schemas.action_plan import TalkPlan
+from cast.schemas.responses import SceneResponse
 from cast.schemas.turn_outputs import TurnOutputs
 from interfaces.web.views import build_world_view
 from models.location import Location
@@ -82,6 +86,48 @@ class TestTurnCounting:
 @allure.story("Scene transitions")
 @pytest.mark.asyncio
 class TestSceneChanges:
+    @allure.title("A copied origin id cannot take station residents or objects to the square and back")
+    async def test_copied_origin_on_round_trip(self) -> None:
+        gs = make_game_state()
+        station = Location(uuid=make_uuid("station"), name="Николаевский вокзал", object_states={"самовар": "кипит"})
+        gs.locations[station.uuid] = station
+        gs.player.location_id = station.uuid
+        vendor = setup_npc(gs, make_uuid("npc-1"), name="Акулина", occupation="торговка", location_id=station.uuid)
+        station.add_npc(vendor.uuid)
+        gs.player.known_npcs.add(vendor.uuid)
+        gs.current_scene = Scene(location_id=station.uuid, npcs_present=[SceneNPC(role="торговка", uuid=vendor.uuid)])
+        gs.scene_number = 1
+        square = "Каланчёвская площадь"
+        plan = TalkPlan(intent="Прощаюсь и ухожу", targets=[vendor.name], depart_to=square)
+        director = make_director(game_state=gs, route_response=plan)
+        builder = SceneBuilder(llm_client=MagicMock(), language="Russian")
+        director._stage.cast.scene_builder = builder
+        departure = SceneResponse(location_id=place_key(station.uuid), location_name=square, description="На площади.")
+        with patch.object(builder, "_send_json", new=AsyncMock(return_value=departure)):
+            await director.act("Прячу письмо, прощаюсь с Акулиной и выхожу с вокзала на Каланчёвскую площадь.")
+
+        world = build_world_view(gs)
+        assert world.scene_number == 2
+        assert world.map.current and world.map.current.name == square
+        assert [node.id for node in world.map.connections] == [str(station.uuid)]
+        assert not world.people
+        assert gs.current_scene.location_id == gs.player.location_id
+        assert not gs.current_scene.points_of_interest
+        square_id = gs.current_scene.location_id
+        assert station.connected_locations == [square_id]
+
+        director._router.route_action = AsyncMock(return_value=_route("MOVE", direction=station.name))
+        returning = SceneResponse(location_id=str(square_id), location_name="  НИКОЛАЕВСКИЙ ВОКЗАЛ ")
+        with patch.object(builder, "_send_json", new=AsyncMock(return_value=returning)):
+            await director.act("Возвращаюсь на Николаевский вокзал.")
+
+        back = build_world_view(gs)
+        assert back.map.current and back.map.current.id == str(station.uuid)
+        assert [node.id for node in back.map.connections] == [str(square_id)]
+        assert len(gs.locations) == 2
+        assert [npc.uuid for npc in gs.current_scene.npcs_present] == [vendor.uuid]
+        assert [poi.primary_name for poi in gs.current_scene.points_of_interest] == ["самовар (кипит)"]
+
     @allure.title("A farewell with a destination ends the old scene and leaves the speaker at the station")
     @pytest.mark.parametrize("verb", ["TALK", "MOVE"])
     async def test_farewell_and_departure(self, verb: str) -> None:

@@ -14,7 +14,8 @@ import allure
 import pytest
 
 from cast.performers.data_miner import DataMiner
-from cast.schemas.responses import SearchTermsResponse, SettingResponse
+from cast.performers.item_generator import ItemGenerator
+from cast.schemas.responses import SearchTermsResponse, SettingResponse, StartingEquipment
 from config import Config
 from engine.factory import create_engine
 from engine.game_engine import GameEngine
@@ -113,17 +114,32 @@ async def test_opening_facts_reach_snapshot(explicit: list[str]) -> None:
     carried = ["три рубля", "чужое письмо"]
     payload = SettingResponse.model_validate({"opening_hour": 6, "opening_inventory": carried})
     responses = [SearchTermsResponse(search_terms=["вокзал"]), payload]
+    gear = StartingEquipment.model_validate(
+        {
+            "appearance": "",
+            "expanded": [{"category": "document", "name": "паспорт"}]
+            if explicit
+            else [
+                {"category": "money", "amount": 3, "currency": "рубля"},
+                {"category": "document", "name": "чужое письмо"},
+            ],
+        }
+    )
     with (
         patch.object(DataMiner, _SEND_JSON, new=AsyncMock(side_effect=responses)) as send,
+        patch.object(ItemGenerator, _SEND_JSON, new=AsyncMock(return_value=gear)) as expand,
         patch("engine.game_engine.create_llm_clients"),
         patch("engine.game_engine.wire_director") as wire,
     ):
         wire.return_value.execute = AsyncMock(return_value="Утро.")
-        await engine.start_game(request, PlayerCharacterInput(name="Иван", inventory=explicit))
+        await engine.start_game(request, PlayerCharacterInput(name="Иван", inventory=[*explicit]))
         snapshot = snapshot_from_engine(engine, "Russian")
     assert snapshot.model_dump().get("language") == "Russian"
     assert snapshot.world.clock.hour == 6
     assert snapshot.world.clock.time_of_day == "morning"
-    assert snapshot.character.inventory == (explicit or carried)
+    expand.assert_awaited_once()
+    assert expand.await_args is not None
+    assert str(explicit or carried) in expand.await_args.args[0]
+    assert [entry.item for entry in snapshot.character.inventory] == gear.expanded
     prompt = send.call_args_list[-1].args[0]
     assert request in prompt and "opening_hour" in prompt and "opening_inventory" in prompt

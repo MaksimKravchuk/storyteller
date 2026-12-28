@@ -9,6 +9,7 @@ events, witness memories) is synchronous, in target order.
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 
 from loguru import logger
 
@@ -17,10 +18,19 @@ from cast.director.stage import Stage
 from cast.director.witness import emit_witness_memories
 from cast.npc.common import initialised_scene_witnesses
 from cast.schemas.chronicler_response import ScheduledEventDraft
-from cast.schemas.world_effect import WorldEffect
+from cast.schemas.world_effect import ItemChange, WorldEffect
 from knowledge.scene_state import record_scene_delta
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
+from models.inventory import Inventory, Money, PhysicalItem, accessible, add_item, remove_item
+from prompts.locales import Locale, make_locale_lookup
+
+_item_failure = make_locale_lookup(
+    {
+        Locale.ENGLISH: "The item action failed.",
+        Locale.RUSSIAN: "Действие с предметом не удалось.",
+    }
+)
 
 # Smallest positive offset so ``EventManager.advance_time`` (which fires ``prev < completes_at <= now``)
 # always resolves a zero/negative LLM delay on the very next turn (matches EXAMINE's 0.01h step).
@@ -40,8 +50,11 @@ async def apply_world_effects(stage: Stage, object_targets: list[str], player_ac
         ),
     )
     for target, effect in zip(object_targets, effects, strict=True):
+        if not apply_inventory(gs, effect):
+            effect.narration = _item_failure(stage.language)
+            effect.delta = ""
+            continue
         _persist_delta(gs, target, effect.delta)
-        _apply_inventory(gs.player.inventory, effect)
         _schedule_delayed_events(stage, effect)
         record_turn_event(
             "object_interaction",
@@ -80,14 +93,66 @@ def _persist_delta(game_state: GameState, object_key: str, delta_text: str) -> N
     location.record_object_state(object_key, delta_text)
 
 
-def _apply_inventory(inventory: list[str], effect: WorldEffect) -> None:
-    """Add gained items and drop lost ones (case-insensitive name match; unknown names are ignored)."""
+def _move(roots: dict[str, Inventory], change: ItemChange) -> bool:
+    reachable = {str(entry.uuid): (bag, entry) for root in roots.values() for bag, entry in accessible(root)}
+    if change.item_id not in reachable:
+        return False
+    source, entry = reachable[change.item_id]
+    item = entry.item
+    if change.opened is not None:
+        if not isinstance(item, PhysicalItem) or item.container not in {"open", "closed"}:
+            return False
+        item.container = "open" if change.opened else "closed"
+    if change.destination:
+        dest = change.destination
+        if dest in roots:
+            target = roots[dest]
+        elif dest in reachable:
+            container = reachable[dest][1]
+            if not isinstance(container.item, PhysicalItem) or container.item.container != "open":
+                return False
+            if container is entry or any(child is container for _, child in accessible(entry.contents)):
+                return False
+            target = container.contents
+        else:
+            return False
+        source.remove(entry)
+        target.append(entry)
+        if isinstance(item, PhysicalItem):
+            item.placement = "stored"
+    if change.placement is not None:
+        if isinstance(item, Money):
+            return False
+        item.placement = change.placement
+    return True
+
+
+def apply_inventory(gs: GameState, effect: WorldEffect) -> bool:
+    """Stage a single reaction's changes together. Invalid references never partially move a bag."""
+    if not (effect.item_changes or effect.inventory_add or effect.inventory_remove):
+        return True
+
+    roots = {"player": gs.player.inventory}
+    scene = gs.current_scene
+    if scene:
+        roots["ground"] = gs.world_state.ground.get(scene.location_id, [])
+        for uid in initialised_scene_witnesses(gs):
+            roots[str(uid)] = gs.npcs[uid].inventory
+    staged = deepcopy(roots)
+    if not all(_move(staged, change) for change in effect.item_changes):
+        return False
+    bag = staged["player"]
     for lost in effect.inventory_remove:
-        wanted = lost.strip().lower()
-        match = next((carried for carried in inventory if carried.lower() == wanted), None)
-        if match is not None:
-            inventory.remove(match)
-    inventory.extend(gained.strip() for gained in effect.inventory_add if gained.strip())
+        if not remove_item(bag, lost):
+            return False
+    for gained in effect.inventory_add:
+        add_item(bag, gained, gs.player.uuid)
+    for key, root in roots.items():
+        if staged[key] != root:
+            root[:] = staged[key]
+    if scene and roots["ground"]:
+        gs.world_state.ground[scene.location_id] = roots["ground"]
+    return True
 
 
 def _schedule_delayed_events(stage: Stage, effect: WorldEffect) -> None:
