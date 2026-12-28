@@ -33,6 +33,7 @@ async def _prompt(name: str) -> str:
     [
         ("talk", "CONTINUATION", "говорит"),
         ("letter", "CONTINUATION", "говорит"),
+        ("porch", "CONTINUATION", "говорит"),
         ("square", "NEW_SCENE", "Сцена"),
         ("hail", "NEW_SCENE", "Сцена"),
         ("latch", "CONTINUATION", "Взаимодействие с объектом"),
@@ -56,6 +57,23 @@ async def test_square_pair() -> None:
     assert hail.replace(" " + response.HAIL, "") == quiet
     assert not response.CASES["square"].reaction
     assert response.CASES["hail"].reaction
+
+
+@allure.title("Natural speech, inability to read and a useful lead can each be missing independently")
+def test_akulina_contrasts() -> None:
+    def labels(prose: str) -> dict[str, bool]:
+        return {
+            key: bool(quote) for name, key, text, quote in response.CALIBRATION if name == "porch" and text == prose
+        }
+
+    for prose in (response.AKULINKA, response.PLAIN):
+        assert all(labels(prose)[key] for key in ("voice", "literacy", "lead"))
+    assert labels(response.FORMAL)["lead"] and not labels(response.FORMAL)["voice"]
+    assert labels(response.NO_LEAD)["voice"] and not labels(response.NO_LEAD)["lead"]
+    assert not labels(response.NO_PLACE)["lead"]
+    assert not labels(response.READS)["literacy"]
+    assert not labels(response.AKULINKA)["invention"]
+    assert ("letter", "invention", response.AKULINKA, "барина нашего, он на крыльце сидит") in response.CALIBRATION
 
 
 @allure.title("Every criterion has both labels and every YES cites the supplied reply")
@@ -99,6 +117,8 @@ async def test_worked_examples(criterion: str, monkeypatch: pytest.MonkeyPatch) 
     result = await response.ask(response.CASES[name], criterion, sample)
     question, _, text = poll.call_args.args[2].partition("\n\nTEXT:\n")
     assert scene in question and f"YES — {yes}" in question and f"NO — {no}" in question
+    if criterion in response.ROLE_CHECKS:
+        assert response.PROFILE in question and response.AKULINKA not in question
     assert sample not in question
     assert text.startswith(sample)
     assert result.verdict == judge.VERDICT_ERROR

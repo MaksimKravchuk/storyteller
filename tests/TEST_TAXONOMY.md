@@ -60,6 +60,7 @@ Find the test file you're editing in the table; use the epic/feature combo exact
 | `test_actor_revealed.py` | Revealed tag extraction | "Revealed tag regex", "Multi-tag permutation", "ActorReply return type", "Prompt instruction" |
 | `test_director_context.py` | Director context formatting | "NPC label formatting" |
 | `test_director_dialogue.py` | Dialogue routing | "Duplicate NPC names", "NPC generator integration" |
+| `test_eval_world_response.py` | Dialogue routing | "Following a lead in the same scene" |
 | `test_director_mood.py` | Mood & status tracking | "Mood extraction", "Status updates" |
 | `test_director_npc_turns.py` | NPC turn integration | "NPC turn after talk", "NPC turn after explore" |
 | `test_npc_turn.py` | NPC turn resolution | "Action parsing", "Target selection" |

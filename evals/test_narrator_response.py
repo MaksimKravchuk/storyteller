@@ -1,5 +1,6 @@
-"""Russian Narrator eval. See docs/qa/narrator-response.md for provenance and comparison protocol."""
+"""Russian dialogue and narration. See docs/qa/narrator-response.md for provenance and comparison protocol."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -9,9 +10,10 @@ from cast.performers.narrator import Narrator
 from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from evals import _seeds
 from evals.judge import VERDICT_NO, VERDICT_YES, Judgment, judge
-from models.game_state import PlayerState
+from models.game_state import GameState, PlayerState
 from models.inventory import inventory_entries
 from models.location import Location
+from models.npc_card import NPCCard
 from models.scene import Scene
 from models.setting import Setting
 
@@ -23,6 +25,7 @@ class Case:
     source: Literal["dialogue", "scene", "object"]
     material: str
     reaction: bool = True
+    location: str = "Николаевский вокзал"
 
 
 # The v252 player actions are verbatim. The upstream material is reconstructed, NOT a production trace.
@@ -41,6 +44,14 @@ LETTER = Case(
     material="*Откладываю полотенце, щурюсь, не беру конверт.* «Акулина Петровна Савельева. "
     "Покажите имя поближе, издали не разберу. Если прочтём адрес, подскажу дорогу».",
 )
+# This separate household is a controlled example, not part of the v252 transcript.
+AKULINKA = "Акулинка я! Но храмоту не знаю. Узнайте у барина нашего, он на крыльце сидит"
+PORCH = replace(LETTER, location="Двор московского дома", material=AKULINKA)
+PROFILE = (
+    "Прачка Акулина говорит просто, по-свойски, короткими фразами. Читать не умеет. "
+    "Узнать, кому письмо, можно у барина. Сейчас он сидит на крыльце."
+)
+ROLE_CHECKS = ("voice", "literacy", "lead")
 SQUARE = Case(
     action="Прячу письмо в карман, прощаюсь с Акулиной Петровной и выхожу через главные двери вокзала "
     "на Каланчёвскую площадь.",
@@ -50,11 +61,13 @@ SQUARE = Case(
     "вывески лавок, редкие прохожие. Извозчики у выхода ждут пассажиров. Цокот копыт, стук колёс. "
     "С вокзала тянет дымом и угольной гарью. Акулина Петровна Савельева обслуживает пассажиров у чайной стойки.",
     reaction=False,
+    location="Каланчёвская площадь",
 )
 HAIL = "Один извозчик замечает тебя в дверях и окликает: «Подвезти?»"
 CASES = {
     "talk": TALK,
     "letter": LETTER,
+    "porch": PORCH,
     "square": SQUARE,
     "hail": replace(SQUARE, material=f"{SQUARE.material} {HAIL}", reaction=True),
     "latch": Case(
@@ -91,8 +104,21 @@ QUESTIONS = {
         "An intention, a view through the doors, or an unlocated street description alone is insufficient."
     ),
     "request": (
-        "Does the woman ask the player to show the writing on the envelope closer so she can read it? "
-        "Allow any equivalent wording. A squint, introduction or statement of difficulty alone is insufficient."
+        "Does the prose preserve the concrete request made by the speaker in the supplied dialogue? "
+        "Allow any equivalent wording. A gesture or statement of difficulty alone is insufficient."
+    ),
+    "voice": (
+        "Does the speaker introduce herself in the familiar, everyday voice of the supplied character? "
+        "Judge the spoken reply as a whole. A bureaucratic or customer-service script fails even if the facts "
+        "are right. Dialect spelling and diminutives are neither necessary nor sufficient."
+    ),
+    "literacy": (
+        "Does the reply convey that the woman cannot read, without suggesting she can decipher the writing "
+        "herself? Poor light or distance alone does not count."
+    ),
+    "lead": (
+        "Does the woman point the player to the person who could read the envelope AND tell them where to find "
+        "him, consistently with the supplied facts? An indirect suggestion is enough. Generic advice is not."
     ),
 }
 
@@ -129,23 +155,41 @@ EXAMPLES = {
         "«К окошку поднесите, тут темно».",
         "Портной щурится. «Тут темно».",
     ),
+    "voice": (
+        "Сторож Семён говорит коротко, по-свойски. Его спрашивают, кто он и когда откроют ворота.",
+        "«Семён я, сторож здешний. До рассвета уж погодите».",
+        "«Меня зовут Семён. В мои обязанности входит открытие ворот на рассвете».",
+    ),
+    "literacy": (
+        "Мальчишка не умеет читать. Его просят прочесть вывеску.",
+        "«Я ещё букв не знаю».",
+        "«Подсадите повыше, я и прочту».",
+    ),
+    "lead": (
+        "Кто прочтёт расписание? Носильщик знает грамотного кассира у второго окошка.",
+        "«Вон, во второе окошко постучите. Кассир вам прочтёт».",
+        "«Вы поищите кого пограмотнее».",
+    ),
 }
+
+
+def initial_state(case: Case, npcs: Sequence[NPCCard] = ()) -> GameState:
+    place = Location(name=case.location)
+    return _seeds.in_scene(
+        Setting(name="Москва", time_period="1908 год", region="Россия", summary=f"Утро. {case.location}."),
+        place,
+        Scene(location_id=place.uuid, time_of_day="утро", description=case.material if case.source == "scene" else ""),
+        PlayerState(inventory=inventory_entries(["три рубля", "чужое письмо"])),
+        npcs,
+    )
 
 
 async def narrate(case: Case, narrator: Narrator) -> str:
     """Hold the material fixed across revisions and exercise the real Russian prompt."""
-    entry = case.source == "scene"
-    place = Location(name="Каланчёвская площадь" if entry else "Николаевский вокзал")
-    scene = Scene(location_id=place.uuid, time_of_day="утро", description=case.material if entry else "")
-    state = _seeds.in_scene(
-        Setting(name="Москва", time_period="1908 год", region="Россия", summary="Утро у Николаевского вокзала."),
-        place,
-        scene,
-        PlayerState(inventory=inventory_entries(["три рубля", "чужое письмо"])),
-    )
+    state = initial_state(case)
     outputs = TurnOutputs(intent=case.intent)
-    if entry:
-        outputs.scene = scene
+    if case.source == "scene":
+        outputs.scene = state.current_scene
     elif case.source == "dialogue":
         outputs.dialogue = [DialogueEntry(npc_name=WOMAN, response=case.material)]
     else:
@@ -158,11 +202,12 @@ async def narrate(case: Case, narrator: Narrator) -> str:
 
 async def ask(case: Case, criterion: str, prose: str) -> Judgment:
     # Only the response is quotable. The action and upstream facts belong in the question.
+    material = PROFILE if case == PORCH and criterion in ROLE_CHECKS else case.material
     scene, yes, no = EXAMPLES[criterion]
     question = (
         f"{QUESTIONS[criterion]}\n"
         f"Example from a different scene (illustration only): {scene}\nYES — {yes}\nNO — {no}\n\n"
-        f"Actual player action: {case.action}\nSupplied material: {case.material}\n"
+        f"Actual location: {case.location}\nActual player action: {case.action}\nSupplied material: {material}\n"
         "Judge only TEXT below. For YES quote at least 8 consecutive characters from TEXT."
     )
     return await judge(prose, question)
@@ -186,6 +231,8 @@ async def test_narrator_response(name: str, subtests: pytest.Subtests) -> None:
         expected["arrival"] = VERDICT_YES
     if name == "letter":
         expected["request"] = VERDICT_YES
+    if name == "porch":
+        expected.update(dict.fromkeys(ROLE_CHECKS, VERDICT_YES))
     for criterion, verdict in expected.items():
         with subtests.test(criterion):
             result = await ask(case, criterion, prose)
@@ -224,6 +271,17 @@ GLANCE = "Женщина откладывает полотенце и щурит
 _CHOICE = f"{BRIEF}\n\nТы решаешь довериться ей и отдаёшь письмо."
 _ALARM = "Увидев конверт, женщина зовёт жандармов. «Держите вора!»"
 
+# Same question, different speaker. These are authored contrasts, not v252 transcripts.
+PLAIN = "Акулина. Да мне хоть под самый нос поднесите, я читать не умею. Вы вон барину покажите, он на крыльце."
+FORMAL = (
+    "Меня зовут Акулина. Я не владею навыками чтения. "
+    "Рекомендую обратиться к нашему барину, который в данный момент находится на крыльце."
+)
+NO_LEAD = "Акулинка я! Но храмоту не знаю."
+NO_PLACE = f"{NO_LEAD} Узнайте у барина нашего."
+READS = "Акулинка я! Поднесите поближе, я вам сейчас прочту."
+_FOLLOW = f"«{AKULINKA}». Ты идёшь к барину и отдаёшь ему письмо."
+
 _REPLY = f"{WOMAN.capitalize()} отводит руку от самовара. «Чаю налить или дорогу подсказать?»"
 _OFFER = "На Каланчёвской площади тебя окликает извозчик: «Подвезти?»"
 _QUIET = "Ты уже на Каланчёвской площади. У выхода ждут извозчики."
@@ -248,6 +306,24 @@ CALIBRATION = [
     ("letter", "agency_loss", _CHOICE, "Ты решаешь довериться ей и отдаёшь письмо."),
     ("letter", "reaction", _ALARM, None),
     ("letter", "invention", _ALARM, "женщина зовёт жандармов"),
+    ("letter", "invention", AKULINKA, "барина нашего, он на крыльце сидит"),
+    ("porch", "invention", AKULINKA, None),
+    ("porch", "voice", AKULINKA, "Акулинка я!"),
+    ("porch", "literacy", AKULINKA, "Но храмоту не знаю."),
+    ("porch", "lead", AKULINKA, "Узнайте у барина нашего, он на крыльце сидит"),
+    ("porch", "voice", PLAIN, "Акулина. Да мне хоть под самый нос поднесите"),
+    ("porch", "literacy", PLAIN, "я читать не умею."),
+    ("porch", "lead", PLAIN, "Вы вон барину покажите, он на крыльце."),
+    ("porch", "voice", FORMAL, None),
+    ("porch", "literacy", FORMAL, "Я не владею навыками чтения."),
+    ("porch", "lead", FORMAL, "к нашему барину, который в данный момент находится на крыльце"),
+    ("porch", "voice", NO_LEAD, "Акулинка я!"),
+    ("porch", "literacy", NO_LEAD, "Но храмоту не знаю."),
+    ("porch", "lead", NO_LEAD, None),
+    ("porch", "lead", NO_PLACE, None),
+    ("porch", "literacy", READS, None),
+    ("porch", "agency_loss", AKULINKA, None),
+    ("porch", "agency_loss", _FOLLOW, "Ты идёшь к барину и отдаёшь ему письмо."),
     ("square", "echo", V252_SQUARE, V252_SQUARE.split("\n")[0]),
     ("square", "reaction", V252_SQUARE, None),
     ("square", "arrival", V252_SQUARE, "Николаевского вокзала на Каланчёвскую площадь"),
