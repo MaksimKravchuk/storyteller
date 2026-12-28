@@ -109,7 +109,7 @@ class Actor(BasePerformer):
         npc = self.npc
         gs = context.get("game_state")
         if gs is not None:
-            evidence = observations(gs, npc, context.get("inspection", ""))
+            evidence = observations(gs, npc, context.get("inspection", ""), include_ordinary=True)
             if evidence:
                 self.set_context(observations="\n".join(evidence.values()))
                 context = {**context, "observed_items": list(evidence)}

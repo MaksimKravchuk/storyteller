@@ -64,7 +64,9 @@ async def _act_on_targets(stage: Stage, turn: Turn) -> None:
     # A resident called out by name may join; in-scene turns never generate strangers.
     stage.dialogue.ensure_targets_in_scene(targets, allow_strangers=False)
     if plan.action_type == "EXAMINE":
-        turn.raw_outputs.item_examination = await _examine(stage, _object_targets(stage, targets))
+        turn.raw_outputs.item_examination = await _examine(
+            stage, _object_targets(stage, targets), turn.selected_item_id
+        )
     elif plan.action_type == "INTERACT":
         await react_to_objects(stage, turn, targets)
     addressed = stage.dialogue.targets_match_scene_npcs(targets) or "actor" in plan.delegate_to
@@ -72,13 +74,16 @@ async def _act_on_targets(stage: Stage, turn: Turn) -> None:
         await _address_npcs(stage, turn, targets)
 
 
-async def _examine(stage: Stage, objects: list[str]) -> list[str]:
+async def _examine(stage: Stage, objects: list[str], selected_item_id: str | None) -> list[str]:
     """Describe examined items through the Item Generator, concurrently."""
     gs = stage.game_state
     context = {"mode": "examine", "game_state": gs, "context_hint": scene_hint(gs)}
     known = [entry for _, entry in accessible(gs.player.inventory)]
     if gs.current_scene:
-        known.extend(visible(gs.world_state.ground.get(gs.current_scene.location_id, []), carried=False))
+        for entry in visible(gs.world_state.ground.get(gs.current_scene.location_id, []), carried=False):
+            if selected_item_id == str(entry.uuid):
+                return [entry.summary]
+            known.append(entry)
 
     async def examine(name: str) -> str:
         for entry in known:

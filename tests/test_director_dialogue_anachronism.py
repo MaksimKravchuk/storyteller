@@ -86,3 +86,27 @@ async def test_memory():
     assert "precisely spaced holes" in encounters[0].text
     assert encounters[0].salience == salience_presets.ANACHRONISM_ENCOUNTER
     assert "smartphone" not in encounters[0].text
+
+
+@allure.title("The Actor sees ordinary worn equipment and remembers a hidden object's inspection separately")
+@pytest.mark.parametrize("autonomous", [True, False])
+async def test_clothes_and_past_observation(autonomous):
+    gs, _, handler = _handler()
+    gs.player.inventory = inventory_entries(
+        [PHONE, {"name": "toga", "category": "clothing", "placement": "worn", "description": "purple border"}]
+    )
+    await handler.handle_dialogue("Greetings", ["Marcus"], inspection="smartphone")
+    query = KnowledgeQueryEngine(gs.knowledge_graph)
+    assert query.get_memories_about_subject(_NPC, gs.player.uuid)
+    assert not query.get_memories_about_subject(_NPC, gs.player.inventory[1].uuid)
+    gs.player.inventory.pop(0)
+    llm = AsyncMock()
+    llm.send_message.return_value = LLMResponse(body='{"narration":"Hello."}', model="stub", usage={})
+    actor = Actor(llm_client=llm, npc=gs.npcs[_NPC], knowledge_query=query)
+    await actor.execute("Hello", {"game_state": gs, "is_npc_turn": autonomous})
+    prompt = llm.send_message.call_args.kwargs["system_prompt"]
+    assert "purple border" in prompt
+    assert "precisely spaced holes" in prompt
+    assert "smartphone" not in prompt
+    current = prompt.split("What you can currently perceive:")[1].split("Interpret these signs")[0]
+    assert "toga" in current and "black glass slab" not in current

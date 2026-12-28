@@ -151,12 +151,17 @@ async def process_turn_for_player(
         engine = await resume_session(repo, player_cfg(cfg, player.mature_content), session_id, language)
         if engine is None:
             raise GameNotFoundError(player_id)
+        selected_item_id = None
         if request.gesture is None:
             # schemas.ActionRequest guarantees a non-blank action whenever no gesture is set.
             action = request.action or ""
         else:
             action = player_gestures.compose_player_gesture(engine.assert_running()[0], language, request.gesture)
-        return await runtime.act_and_persist(repo, session_id, player_id, engine, action, language)
+            if request.gesture.entity_kind == "item" and request.gesture.intent == "examine":
+                selected_item_id = request.gesture.entity_id
+        return await runtime.act_and_persist(
+            repo, session_id, player_id, engine, action, language, selected_item_id=selected_item_id
+        )
 
 
 async def submit_beta_feedback(

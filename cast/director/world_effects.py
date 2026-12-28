@@ -23,6 +23,14 @@ from knowledge.scene_state import record_scene_delta
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
 from models.inventory import Inventory, Money, PhysicalItem, accessible, add_item, remove_item
+from prompts.locales import Locale, make_locale_lookup
+
+_item_failure = make_locale_lookup(
+    {
+        Locale.ENGLISH: "The item action failed.",
+        Locale.RUSSIAN: "Действие с предметом не удалось.",
+    }
+)
 
 # Smallest positive offset so ``EventManager.advance_time`` (which fires ``prev < completes_at <= now``)
 # always resolves a zero/negative LLM delay on the very next turn (matches EXAMINE's 0.01h step).
@@ -43,9 +51,7 @@ async def apply_world_effects(stage: Stage, object_targets: list[str], player_ac
     )
     for target, effect in zip(object_targets, effects, strict=True):
         if not apply_inventory(gs, effect):
-            effect.narration = (
-                "Действие с предметом не удалось." if stage.language == "Russian" else "The item action failed."
-            )
+            effect.narration = _item_failure(stage.language)
             effect.delta = ""
             continue
         _persist_delta(gs, target, effect.delta)

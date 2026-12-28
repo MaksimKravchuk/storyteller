@@ -123,7 +123,7 @@ class GameEngine:
         _hide_opening_prompt_from_player_history(self._game_state)
         return opening_narration
 
-    async def process_action(self, player_action: str) -> str:
+    async def process_action(self, player_action: str, *, selected_item_id: str | None = None) -> str:
         """Process a player action and return the narrated response.
 
         With a :class:`Moderator` wired, a flagged action raises
@@ -134,7 +134,7 @@ class GameEngine:
         if not director:
             raise RuntimeError("Game not started. Call start_game() first.")
         # Inbound moderation runs inside the Director's Decide phase, in parallel with routing.
-        context = {"moderate_input": partial(moderate_input, self._moderator)}
+        context = {"moderate_input": partial(moderate_input, self._moderator), "selected_item_id": selected_item_id}
         return await moderate_narration(self._moderator, lambda: director.execute(player_action, context=context))
 
     def assert_running(self) -> tuple[GameState, KnowledgeGraph, EventManager]:

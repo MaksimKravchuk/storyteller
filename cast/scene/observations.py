@@ -7,7 +7,9 @@ from models.inventory import InventoryEntry, PhysicalItem, visible
 from models.npc_card import NPCCard
 
 
-def observations(gs: GameState, npc: NPCCard, inspection: str = "") -> dict[UUID, str]:
+def observations(
+    gs: GameState, npc: NPCCard, inspection: str = "", *, include_ordinary: bool = False
+) -> dict[UUID, str]:
     scene = gs.current_scene
     if not scene or not any(seat.uuid == npc.uuid for seat in scene.npcs_present):
         return {}
@@ -15,7 +17,11 @@ def observations(gs: GameState, npc: NPCCard, inspection: str = "") -> dict[UUID
 
     def observe(entry: InventoryEntry, source: str) -> None:
         item = entry.item
-        if not isinstance(item, PhysicalItem) or not item.anachronism:
+        if not isinstance(item, PhysicalItem):
+            return
+        if not item.anachronism:
+            if include_ordinary:
+                result[entry.uuid] = f"{source}: {entry.observed()}"
             return
         close = inspection.casefold() == entry.name.casefold() or (
             inspection == "player" and source == "player" and item.placement == "worn"

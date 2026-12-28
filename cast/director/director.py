@@ -131,6 +131,7 @@ class Director(BasePerformer):
         )
         if isinstance(decision, str):
             return decision
+        decision.selected_item_id = turn_context.get("selected_item_id")
         narrated = await perform_turn(self._stage, decision)
         append_turn_logs(self._game_state, input_data, narrated, decision.plan.action_type)
         return narrated

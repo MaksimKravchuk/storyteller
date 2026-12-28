@@ -468,3 +468,13 @@ class TestWorldReactorPerformer:
             assert expected in prompt
         system = reactor.system_prompt_template.render(**reactor._system_prompt_vars)
         assert language in system
+
+
+@allure.story("World effect channels")
+@allure.title("Failed item actions use the session locale, including Russian aliases")
+@pytest.mark.parametrize("language", ["ru", "russian", "русский"])
+async def test_item_failure_locale(language):
+    stage = build_stage(_tavern(), world_reactor=stub_world_reactor(_response("Lost", inventory_remove=["missing"])))
+    stage.language = language
+    effects = await world_effects.apply_world_effects(stage, ["key"], "drop key")
+    assert effects[0].narration == "Действие с предметом не удалось."

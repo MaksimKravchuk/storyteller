@@ -38,8 +38,9 @@ def select_actor_memories(
 ) -> list[KnowledgeNode]:
     """Return the memories an Actor prompt should recall, most relevant first.
 
-    Goal target first, then visible unusual items, the player and ``memory_concept_tags``,
-    backfilled with memories about no one in particular. With none of those, any held memory will do.
+    Goal target first, then visible items, the player and ``memory_concept_tags``,
+    backfilled with past observations and memories about no one in particular.
+    With none of those, any held memory will do.
     """
     game_state: GameState | None = context.get("game_state")
     subjects = [game_state.player.uuid] if game_state else []
@@ -54,7 +55,9 @@ def select_actor_memories(
         scoped += knowledge_query.get_memories_about_concept(npc.uuid, tag)
     if not scoped:
         return knowledge_query.get_memories_held_by(npc.uuid, limit=limit)
-    unscoped = [
-        memory for memory in knowledge_query.get_memories_held_by(npc.uuid, limit=None) if memory.subject_id is None
+    backfill = [
+        memory
+        for memory in knowledge_query.get_memories_held_by(npc.uuid, limit=None)
+        if memory.subject_id is None or "item_observation" in memory.tags
     ]
-    return list({memory.uuid: memory for memory in scoped + unscoped}.values())[:limit]
+    return list({memory.uuid: memory for memory in scoped + backfill}.values())[:limit]
