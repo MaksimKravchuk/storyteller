@@ -1,1 +1,0 @@
-{"id":"4719ed21a6fd3315432e51812a349413","fullName":"tests.test_turn_cycle.TestDecide#test_classifier_skipped_without_origin_era","name":"The classifier is skipped for a player native to the setting (empty origin_era)","status":"passed","testResultsByEnv":{"default":"69e6142da1348feaf374bd6dd7488e62"}}

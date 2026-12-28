@@ -1,1 +1,1 @@
-{"id":"d76dbe35c0fa3efcaa714cc441757a7e","fullName":"tests.test_chronicler_goals.TestApplyGoalDrafts#test_unknown_npc_skipped","name":"Unknown npc_uuid is skipped without raising","status":"passed","testResultsByEnv":{"default":"6a0748065a0457724d6fffe573149e52"}}
+{"id":"d76dbe35c0fa3efcaa714cc441757a7e","fullName":"tests.test_chronicler_goals.TestApplyGoalDrafts#test_unknown_npc_skipped","name":"Unknown npc_uuid is skipped without raising","status":"passed","testResultsByEnv":{"default":"a0cdb7280a3a4b19eaa80c08067d7978"}}

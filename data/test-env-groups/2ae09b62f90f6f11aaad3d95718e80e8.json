@@ -1,1 +1,1 @@
-{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/ai-calls without a turn query passes turn_number=None to ai_logs.get","status":"passed","testResultsByEnv":{"default":"02bb822f0724562c05e2a67e9cdc1793"}}
+{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/locations detail route wraps repo.admin.get_locations in a locations envelope","status":"passed","testResultsByEnv":{"default":"5e10f54ca75a694c8c27200d74e0cc0b"}}

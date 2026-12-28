@@ -1,1 +1,1 @@
-{"id":"8a5d08456c0faa55dfb1dec9da676cab","fullName":"tests.test_search_clients#test_wikipedia_adapter_exposes_underlying_client","name":"WikipediaSearchClient exposes the underlying client","status":"passed","testResultsByEnv":{"default":"03233abd4d3e4843c2d755818f9083e8"}}
+{"id":"8a5d08456c0faa55dfb1dec9da676cab","fullName":"tests.test_search_clients#test_wikipedia_adapter_exposes_underlying_client","name":"WikipediaSearchClient exposes the underlying client","status":"passed","testResultsByEnv":{"default":"69341359fb3b1757eacb846898e63fb3"}}

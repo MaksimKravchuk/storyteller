@@ -1,1 +1,1 @@
-{"id":"a99012b177874940416d70ab9cbc575e","fullName":"tests.test_scene_action_log.TestAppendNPCAction#test_significance","name":"INTIMIDATE with outcome None is significant: False","status":"passed","testResultsByEnv":{"default":"830d8bcfc88058ea983abd92cef5f39c"}}
+{"id":"a99012b177874940416d70ab9cbc575e","fullName":"tests.test_scene_action_log.TestAppendNPCAction#test_significance","name":"ATTACK with outcome None is significant: True","status":"passed","testResultsByEnv":{"default":"a44f39b2b8c63a15a9dab8075ac4dabf"}}

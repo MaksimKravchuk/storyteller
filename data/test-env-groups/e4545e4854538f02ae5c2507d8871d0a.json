@@ -1,0 +1,1 @@
+{"id":"e4545e4854538f02ae5c2507d8871d0a","fullName":"tests.test_world_items#test_inventory_roundtrip","name":"Equipment keeps identity through JSON and legacy saves load for either character","status":"passed","testResultsByEnv":{"default":"b460d92010ba6df518c7d16cfb5544b5"}}

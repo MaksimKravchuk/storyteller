@@ -1,1 +1,1 @@
-{"id":"980f7de75568c3fc3258dc9c00f10126","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_detect_wait_intent","name":"The '/wait' slash command is detected as a wait intent","status":"passed","testResultsByEnv":{"default":"2cfafc7d18d9e7b15e01edeb911c8207"}}
+{"id":"980f7de75568c3fc3258dc9c00f10126","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_detect_wait_intent","name":"An exploration action like 'look around' is not detected as a wait","status":"passed","testResultsByEnv":{"default":"296077988e6a0f5993d553aa0297580e"}}

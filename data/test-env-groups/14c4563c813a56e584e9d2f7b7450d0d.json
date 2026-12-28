@@ -1,0 +1,1 @@
+{"id":"14c4563c813a56e584e9d2f7b7450d0d","fullName":"tests.test_world_items#test_hidden_action","name":"A fully hidden action never falls back to private text in the observer log","status":"passed","testResultsByEnv":{"default":"ad1e2d2bbc6403c99dc3c46cb47082ed"}}

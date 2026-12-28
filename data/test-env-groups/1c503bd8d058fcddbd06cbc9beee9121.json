@@ -1,1 +1,1 @@
-{"id":"1c503bd8d058fcddbd06cbc9beee9121","fullName":"tests.test_web_auth#test_login_remembers_the_browser","name":"A valid link signs the browser in with an HttpOnly, Secure, SameSite=Lax cookie","status":"passed","testResultsByEnv":{"default":"a05964723ae59a13762d5f951f35b92e"}}
+{"id":"1c503bd8d058fcddbd06cbc9beee9121","fullName":"tests.test_web_auth#test_login_remembers_the_browser","name":"A valid link signs the browser in with an HttpOnly, Secure, SameSite=Lax cookie","status":"passed","testResultsByEnv":{"default":"718b58c44f9ce4322cc120ce21274cad"}}

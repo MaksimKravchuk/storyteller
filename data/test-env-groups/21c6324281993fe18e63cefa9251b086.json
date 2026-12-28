@@ -1,1 +1,1 @@
-{"id":"21c6324281993fe18e63cefa9251b086","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_forced_wait_plan","name":"A forced wait plan carries a human-readable intent string","status":"passed","testResultsByEnv":{"default":"e3057503c99b0c1f405ac0796b68095a"}}
+{"id":"21c6324281993fe18e63cefa9251b086","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_forced_wait_plan","name":"A forced wait plan has action_type set to 'WAIT'","status":"passed","testResultsByEnv":{"default":"0e7e2e71061feeaec2d0bf1737bc29bf"}}

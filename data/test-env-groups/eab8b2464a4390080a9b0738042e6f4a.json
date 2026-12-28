@@ -1,1 +1,1 @@
-{"id":"eab8b2464a4390080a9b0738042e6f4a","fullName":"tests.test_admin#test_admin_beta_cost_summary_rejects_invalid_datetime","name":"Admin beta cost summary rejects invalid date filters","status":"passed","testResultsByEnv":{"default":"580e272e64f36be8c4f5c34402444902"}}
+{"id":"eab8b2464a4390080a9b0738042e6f4a","fullName":"tests.test_admin#test_admin_beta_cost_summary_rejects_invalid_datetime","name":"Admin beta cost summary rejects invalid date filters","status":"passed","testResultsByEnv":{"default":"c50d23544c596515758dcb9c893b74f1"}}

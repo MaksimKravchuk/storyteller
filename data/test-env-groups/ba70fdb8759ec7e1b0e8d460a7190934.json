@@ -1,0 +1,1 @@
+{"id":"ba70fdb8759ec7e1b0e8d460a7190934","fullName":"tests.test_world_items#test_wallet","name":"Only accessible balances count, including through nested open containers","status":"passed","testResultsByEnv":{"default":"756c7f0a2bfacc18d96d37c5562ec813"}}

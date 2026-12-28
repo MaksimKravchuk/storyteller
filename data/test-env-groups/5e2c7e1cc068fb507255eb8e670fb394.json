@@ -1,1 +1,1 @@
-{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"session_detail route returns the repository payload when the session exists","status":"passed","testResultsByEnv":{"default":"ed6d2904c0f33b3c2a9871e3aa08c401"}}
+{"id":"5e2c7e1cc068fb507255eb8e670fb394","fullName":"tests.test_admin_routes_extra#test_admin_session_route","name":"session_detail route returns 404 when the repository reports no matching session","status":"passed","testResultsByEnv":{"default":"d5024ccdb0ff24f54410ab005d2d25ec"}}

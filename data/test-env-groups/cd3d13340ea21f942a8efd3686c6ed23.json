@@ -1,1 +1,1 @@
-{"id":"cd3d13340ea21f942a8efd3686c6ed23","fullName":"tests.test_web_poster#test_illustrate_needs_bare_playbill","name":"illustrate_poster refuses stories without a playbill or with an illustration already","status":"passed","testResultsByEnv":{"default":"5b30b4574327933c52445187e0f6ba58"}}
+{"id":"cd3d13340ea21f942a8efd3686c6ed23","fullName":"tests.test_web_poster#test_illustrate_needs_bare_playbill","name":"illustrate_poster refuses stories without a playbill or with an illustration already","status":"passed","testResultsByEnv":{"default":"3f0205410850af6aec090a4db8e03823"}}

@@ -1,1 +1,1 @@
-{"id":"51e17185c24037b5bce4f0390016a966","fullName":"tests.test_eval_murder_plot#test_only_goal_changes","name":"Only the KILL goal distinguishes Brutus from his peaceful control","status":"passed","testResultsByEnv":{"default":"10af6136f8c269b218415a586db6977c"}}
+{"id":"51e17185c24037b5bce4f0390016a966","fullName":"tests.test_eval_murder_plot#test_only_goal_changes","name":"Only the KILL goal distinguishes Brutus from his peaceful control","status":"passed","testResultsByEnv":{"default":"6ce9ea9cdaa82284f9dddadad020ac04"}}

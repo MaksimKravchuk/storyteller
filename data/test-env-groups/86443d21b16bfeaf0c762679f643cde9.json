@@ -1,1 +1,1 @@
-{"id":"86443d21b16bfeaf0c762679f643cde9","fullName":"tests.test_web_auth#test_requires_login","name":"GET /api/games answers 401 without a login cookie","status":"passed","testResultsByEnv":{"default":"88284bea47944b8d995004300e8ea32c"}}
+{"id":"86443d21b16bfeaf0c762679f643cde9","fullName":"tests.test_web_auth#test_requires_login","name":"POST /api/games answers 401 without a login cookie","status":"passed","testResultsByEnv":{"default":"987df3f447cd5bfaa1b21b257a553b17"}}

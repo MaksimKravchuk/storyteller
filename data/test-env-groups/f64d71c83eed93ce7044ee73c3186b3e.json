@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Distinct responses for one NPC merge into one entry joined by ' / '","status":"passed","testResultsByEnv":{"default":"10f64c77b7e1db912847524d12bbd708"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"contest_roll is preserved when only the first entry carries one","status":"passed","testResultsByEnv":{"default":"e8fc9f1e05d71ab279c7a8dd74875800"}}

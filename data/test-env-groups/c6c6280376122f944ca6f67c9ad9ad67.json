@@ -1,0 +1,1 @@
+{"id":"c6c6280376122f944ca6f67c9ad9ad67","fullName":"tests.test_world_items#test_debit","name":"Duplicate knives and partial payments are resolved atomically","status":"passed","testResultsByEnv":{"default":"c5fefebb062078efe75a99c2b1420016"}}

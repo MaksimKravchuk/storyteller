@@ -1,1 +1,1 @@
-{"id":"4da64ed60b64a2a913593af0d3debd3c","fullName":"tests.test_chronicler_goals#test_chronicled_kill_draft_promotes_on_sight","name":"Only a Chronicler KILL draft triggers a tactical goal on sight","status":"passed","testResultsByEnv":{"default":"9383ad1518d85d0fee20a9c53cdc8d9d"}}
+{"id":"4da64ed60b64a2a913593af0d3debd3c","fullName":"tests.test_chronicler_goals#test_chronicled_kill_draft_promotes_on_sight","name":"Only a Chronicler KILL draft triggers a tactical goal on sight","status":"passed","testResultsByEnv":{"default":"b862eb89beb2c395e760b84edd7e4d5b"}}

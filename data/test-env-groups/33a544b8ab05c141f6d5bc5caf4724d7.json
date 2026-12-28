@@ -1,1 +1,1 @@
-{"id":"33a544b8ab05c141f6d5bc5caf4724d7","fullName":"tests.test_narrator.TestNarratorPromptBody#test_prompt_body","name":"Narrator silently skips npc_departures when the list is empty (dormant path)","status":"passed","testResultsByEnv":{"default":"022f73c4f94102c78e9c8b64f1d9423e"}}
+{"id":"33a544b8ab05c141f6d5bc5caf4724d7","fullName":"tests.test_narrator.TestNarratorPromptBody#test_prompt_body","name":"Narrator receives CONTINUATION marker when the turn extends the current scene","status":"passed","testResultsByEnv":{"default":"19a27b6025b2312e51919e8936569045"}}

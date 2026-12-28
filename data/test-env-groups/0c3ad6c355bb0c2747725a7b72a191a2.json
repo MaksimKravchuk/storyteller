@@ -1,1 +1,1 @@
-{"id":"0c3ad6c355bb0c2747725a7b72a191a2","fullName":"tests.test_dice.TestContestTypeEnum#test_type_value","name":"ContestType.STEALTH is one of the supported contest types with value 'stealth'","status":"passed","testResultsByEnv":{"default":"244f68ffbd6ab8cca4c64058e3de53a9"}}
+{"id":"0c3ad6c355bb0c2747725a7b72a191a2","fullName":"tests.test_dice.TestContestTypeEnum#test_type_value","name":"ContestType.PERSUASION is one of the supported contest types with value 'persuasion'","status":"passed","testResultsByEnv":{"default":"27b7558f9bf9712fcb1289f1228c2da6"}}

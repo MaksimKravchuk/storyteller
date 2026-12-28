@@ -1,1 +1,0 @@
-{"id":"311e170d7e46bcdfe44a8e14c58ef7dd","fullName":"tests.test_engine_wiring#test_wire_director_wires_anachronism_classifier","name":"wire_director gives Decide a real AnachronismClassifier on the decision (director) model","status":"passed","testResultsByEnv":{"default":"df364b8d461e45fe6403d3e48cf9329c"}}

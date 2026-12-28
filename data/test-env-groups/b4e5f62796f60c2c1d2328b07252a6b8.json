@@ -1,0 +1,1 @@
+{"id":"b4e5f62796f60c2c1d2328b07252a6b8","fullName":"tests.test_world_reactor#test_item_failure_locale","name":"Failed item actions use the session locale, including Russian aliases","status":"passed","testResultsByEnv":{"default":"09936ba96372b7ca63563ae95c0e3633"}}

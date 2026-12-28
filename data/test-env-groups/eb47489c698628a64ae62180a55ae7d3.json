@@ -1,1 +1,1 @@
-{"id":"eb47489c698628a64ae62180a55ae7d3","fullName":"tests.test_models.TestRelationshipValidation#test_missing_required_field_raises","name":"Omitting required field target_uuid raises a ValidationError","status":"passed","testResultsByEnv":{"default":"7e090f65b03a9eee2b93e4d65df99c7e"}}
+{"id":"eb47489c698628a64ae62180a55ae7d3","fullName":"tests.test_models.TestRelationshipValidation#test_missing_required_field_raises","name":"Omitting required field kind raises a ValidationError","status":"passed","testResultsByEnv":{"default":"22424f9093f2f0322225f89e5c1e8259"}}

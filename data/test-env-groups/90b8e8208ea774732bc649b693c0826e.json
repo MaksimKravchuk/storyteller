@@ -1,0 +1,1 @@
+{"id":"90b8e8208ea774732bc649b693c0826e","fullName":"tests.test_web_api#test_examine_selected_knife","name":"Tapping a specific knife examines that object despite duplicate names on the ground and in hand","status":"passed","testResultsByEnv":{"default":"7ca9067cc4c6f5e511ae01c95202b299"}}

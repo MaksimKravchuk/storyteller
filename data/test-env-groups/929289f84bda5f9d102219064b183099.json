@@ -1,1 +1,1 @@
-{"id":"929289f84bda5f9d102219064b183099","fullName":"tests.test_game_engine_lifecycle#test_start_game_wires_director","name":"start_game wires the Director with its LLM clients and the session language","status":"passed","testResultsByEnv":{"default":"a8f0e8526c93f82c69a8d029ed957ab7"}}
+{"id":"929289f84bda5f9d102219064b183099","fullName":"tests.test_game_engine_lifecycle#test_start_game_wires_director","name":"start_game wires the Director with its LLM clients and the session language","status":"passed","testResultsByEnv":{"default":"bcbf62918766c5ebe91f51ed30790eb8"}}
