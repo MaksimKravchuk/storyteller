@@ -1,1 +1,1 @@
-{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"Empty input matches nobody","status":"passed","testResultsByEnv":{"default":"ee81192f6d5eb0d5551ddcd37dc16506"}}
+{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"Empty input matches nobody","status":"passed","testResultsByEnv":{"default":"5b741b8757b5dd7e5004eb23a9b589c1"}}

@@ -1,1 +1,1 @@
-{"id":"95e8b13afa7eb0408c75e16f91ef9769","fullName":"tests.test_log_scrubbing.TestScrubLogRecord#test_mutates_string_extras","name":"A sink receives string extras with their secrets redacted","status":"passed","testResultsByEnv":{"default":"d6d65bb955796527029c2e6af580dac5"}}
+{"id":"95e8b13afa7eb0408c75e16f91ef9769","fullName":"tests.test_log_scrubbing.TestScrubLogRecord#test_mutates_string_extras","name":"A sink receives string extras with their secrets redacted","status":"passed","testResultsByEnv":{"default":"0887049ff8ae02ccef078dc2fd387cc2"}}

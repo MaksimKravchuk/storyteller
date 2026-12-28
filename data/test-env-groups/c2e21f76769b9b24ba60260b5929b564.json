@@ -1,1 +1,1 @@
-{"id":"c2e21f76769b9b24ba60260b5929b564","fullName":"tests.test_web_static_icons#test_moderation_refusals","name":"Russian feedback preserves each moderation explanation and support guidance","status":"passed","testResultsByEnv":{"default":"037970f00ae416655d7eee91bb23a055"}}
+{"id":"c2e21f76769b9b24ba60260b5929b564","fullName":"tests.test_web_static_icons#test_moderation_refusals","name":"Russian feedback preserves each moderation explanation and support guidance","status":"passed","testResultsByEnv":{"default":"f1818948faf497982bbbbf795f303a9f"}}

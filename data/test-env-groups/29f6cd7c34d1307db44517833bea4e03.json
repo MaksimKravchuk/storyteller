@@ -1,1 +1,1 @@
-{"id":"29f6cd7c34d1307db44517833bea4e03","fullName":"tests.test_web_schemas#test_character_input_strips_inventory","name":"CharacterCreationInput trims whitespace and drops empty inventory items","status":"passed","testResultsByEnv":{"default":"023440c2c8b96689b96768ae7a29b4bf"}}
+{"id":"29f6cd7c34d1307db44517833bea4e03","fullName":"tests.test_web_schemas#test_character_input_strips_inventory","name":"CharacterCreationInput trims whitespace and drops empty inventory items","status":"passed","testResultsByEnv":{"default":"32fe97ff20ef1b0527e73af8dd83abea"}}

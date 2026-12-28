@@ -1,1 +1,1 @@
-{"id":"8a28025d41221ad4295a1f83fb293649","fullName":"tests.test_dice.TestRollContestFields#test_both_bonuses_recorded","name":"Both actor and target skill bonuses are captured on the ContestRoll result","status":"passed","testResultsByEnv":{"default":"588910e32ec8e0ad13c47052d779d7a4"}}
+{"id":"8a28025d41221ad4295a1f83fb293649","fullName":"tests.test_dice.TestRollContestFields#test_both_bonuses_recorded","name":"Both actor and target skill bonuses are captured on the ContestRoll result","status":"passed","testResultsByEnv":{"default":"2bc0d4fd40e5be129530806bb3ef3b80"}}

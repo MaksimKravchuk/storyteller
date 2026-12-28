@@ -1,1 +1,1 @@
-{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/turn-events?turn=2&npc_id=X&event_type=T forwards each query param to repo.turn_events.get","status":"passed","testResultsByEnv":{"default":"d25df99089fd7a9a7dcc98c327bd558f"}}
+{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/ai-calls without a turn query passes turn_number=None to ai_logs.get","status":"passed","testResultsByEnv":{"default":"02bb822f0724562c05e2a67e9cdc1793"}}

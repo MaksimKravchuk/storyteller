@@ -1,1 +1,1 @@
-{"id":"8de35a9fe0ddcc3132a3420751d8274c","fullName":"tests.test_narrator.TestTurnOutputsUuidValidation#test_invalid_npc_uuid_rejected","name":"NPCTurnEntry rejects a non-UUID npc_uuid","status":"passed","testResultsByEnv":{"default":"d7fad403f889d9ec500f5dc4976ec146"}}
+{"id":"8de35a9fe0ddcc3132a3420751d8274c","fullName":"tests.test_narrator.TestTurnOutputsUuidValidation#test_invalid_npc_uuid_rejected","name":"DialogueEntry rejects a non-UUID npc_uuid","status":"passed","testResultsByEnv":{"default":"9245841841b82c505fa1ea78d5b8376d"}}

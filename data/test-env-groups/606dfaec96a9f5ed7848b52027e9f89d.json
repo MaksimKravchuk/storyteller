@@ -1,1 +1,1 @@
-{"id":"606dfaec96a9f5ed7848b52027e9f89d","fullName":"tests.test_llm_factory.TestParseToolCall#test_parse_talk_with_contest","name":"parse_tool_call builds a TalkPlan with a contest attached","status":"passed","testResultsByEnv":{"default":"17424f81fd5902773475abb4a2335225"}}
+{"id":"606dfaec96a9f5ed7848b52027e9f89d","fullName":"tests.test_llm_factory.TestParseToolCall#test_parse_talk_with_contest","name":"parse_tool_call builds a TalkPlan with a contest attached","status":"passed","testResultsByEnv":{"default":"a4d1c7ed0cac6beb5c930bda06cb3183"}}

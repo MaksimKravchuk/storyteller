@@ -1,0 +1,1 @@
+{"id":"6b3f86ac985934b26b84326b686d6160","fullName":"tests.test_scene_place.TestEnterScene#test_ambiguous_destination","name":"A copied id cannot pick between two places with the same name","status":"passed","testResultsByEnv":{"default":"b793ee310908c0ce38d965111947ae91"}}

@@ -1,1 +1,1 @@
-{"id":"49737731ddf99aa98dca1d88fbcc7b25","fullName":"tests.test_search_clients#test_create_engine_search_client","name":"create_engine flips to the DB override's chosen provider","status":"passed","testResultsByEnv":{"default":"7ec78616b995db65583f893b9e05b27a"}}
+{"id":"49737731ddf99aa98dca1d88fbcc7b25","fullName":"tests.test_search_clients#test_create_engine_search_client","name":"create_engine reuses the env credential for an override provider without its own credential","status":"passed","testResultsByEnv":{"default":"152a4344d455d96ead3e1a2b6704616e"}}

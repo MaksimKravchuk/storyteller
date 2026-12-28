@@ -1,1 +1,1 @@
-{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'stunned' physical status marks the player as incapacitated","status":"passed","testResultsByEnv":{"default":"15fed208933987ae765a1fe965e62d7e"}}
+{"id":"b7753662141d7a05c87311756e3b1566","fullName":"tests.test_wait_action.TestDetectWaitIntent#test_is_incapacitated","name":"A 'tied up' physical status marks the player as incapacitated","status":"passed","testResultsByEnv":{"default":"9f37925b5713086624f3177b55c783ba"}}

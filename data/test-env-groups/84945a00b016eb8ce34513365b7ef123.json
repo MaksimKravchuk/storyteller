@@ -1,1 +1,1 @@
-{"id":"84945a00b016eb8ce34513365b7ef123","fullName":"tests.test_web_api#test_route_rejects_invalid_body","name":"POST /api/games rejects an inventory item longer than the per-item cap with HTTP 422","status":"passed","testResultsByEnv":{"default":"7e15e35a313aa8fac432e786a950ce1e"}}
+{"id":"84945a00b016eb8ce34513365b7ef123","fullName":"tests.test_web_api#test_route_rejects_invalid_body","name":"POST /api/games/{game_id}/feedback rejects blank messages with HTTP 422","status":"passed","testResultsByEnv":{"default":"58c0c76073a0ce299a90e92a5a1af0a6"}}

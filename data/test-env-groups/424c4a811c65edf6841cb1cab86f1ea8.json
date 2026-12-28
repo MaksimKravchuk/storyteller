@@ -1,1 +1,1 @@
-{"id":"424c4a811c65edf6841cb1cab86f1ea8","fullName":"tests.test_entity_markup.TestWrapEntities#test_russian_short_forms_wrap","name":"A long NPC descriptor also matches its head phrase and bare noun","status":"passed","testResultsByEnv":{"default":"a0b42592cb8f4515448595663974334d"}}
+{"id":"424c4a811c65edf6841cb1cab86f1ea8","fullName":"tests.test_entity_markup.TestWrapEntities#test_russian_short_forms_wrap","name":"A long NPC descriptor also matches its head phrase and bare noun","status":"passed","testResultsByEnv":{"default":"2c5d9dfce54cfa47dd7e95212ea8ceaf"}}

@@ -1,0 +1,1 @@
+[32m2026-12-28 06:24:27.208[0m | [33m[1mWARNING [0m | [36mcast.npc.hostility[0m | session=[33m-[0m | Actor Иван (77f6b616-9793-4717-938e-2977e26b99a0) emitted unknown mood 'worried'; will be overridden on next hostility bump.

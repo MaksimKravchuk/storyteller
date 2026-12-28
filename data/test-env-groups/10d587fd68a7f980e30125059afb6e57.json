@@ -1,1 +1,1 @@
-{"id":"10d587fd68a7f980e30125059afb6e57","fullName":"tests.test_web_poster#test_route_paint_created","name":"POST /api/games/{id}/poster returns 201 once the illustration is stored","status":"passed","testResultsByEnv":{"default":"88762bdec67e329995c4ce018a63b03d"}}
+{"id":"10d587fd68a7f980e30125059afb6e57","fullName":"tests.test_web_poster#test_route_paint_created","name":"POST /api/games/{id}/poster returns 201 once the illustration is stored","status":"passed","testResultsByEnv":{"default":"f05bf608ad44961d885989d92278f27f"}}

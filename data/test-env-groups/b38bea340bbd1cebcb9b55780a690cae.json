@@ -1,1 +1,1 @@
-{"id":"b38bea340bbd1cebcb9b55780a690cae","fullName":"tests.test_npc_ticker.TestNPCTickerEvictions#test_guard_present_in_morning","name":"A guard in the morning stays in the scene (day shift is present)","status":"passed","testResultsByEnv":{"default":"ad9f073d98a851203318ad6003a1b58b"}}
+{"id":"b38bea340bbd1cebcb9b55780a690cae","fullName":"tests.test_npc_ticker.TestNPCTickerEvictions#test_guard_present_in_morning","name":"A guard in the morning stays in the scene (day shift is present)","status":"passed","testResultsByEnv":{"default":"a9e78f9bfb7456f19eacd7d5a9a9e302"}}
