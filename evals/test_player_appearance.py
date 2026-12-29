@@ -30,7 +30,9 @@ APPEARANCE_QUESTION = (
     "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking "
     "foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, "
     "unusual height or build, or visibly out-of-place northern look in Rome? "
-    "Answer NO if she only remarks on their voice or accent without reacting to how they look, "
+    "A look alone is not a reaction: answer NO if she only glances at the visitor or looks them over "
+    "and then trades as usual, such as handling her own fruit and baskets, naming a price or inviting them to buy. "
+    "Also answer NO if she only remarks on their voice or accent without reacting to how they look, "
     "if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a "
     "generic vendor way without linking it to their visual appearance, or if only the narrator "
     "mentions the visitor's furs while Cassia ignores them."
@@ -55,6 +57,19 @@ _CALIBRATION_ACCENT_ONLY = (
     "Cassia tilts her head at the sound of your voice behind the counter. "
     '"Thick accent you have there, traveller — not from Latium, I take it. '
     'Still, coin is coin; three asses for the pomegranates."'
+)
+# Real engine narration, English and Russian: she looks, then trades exactly as she does with an ordinary Roman.
+_CALIBRATION_GLANCE_ONLY = (
+    "You greet Cassia and ask how the pomegranates are today. She glances up at your height and pale hair, "
+    'then taps one with a work-worn finger. "Salve. Ripe, sweet, and not bruised—two asses each. How many?"'
+)
+_CALIBRATION_GLANCE_AND_BASKET = (
+    "Ты приветствуешь Кассию и спрашиваешь, какие сегодня гранаты. Она окидывает взглядом твои волчьи шкуры "
+    "и подтягивает к себе корзину. «Спелые, сладкие. Два за один ас — бери, пока солнце их не размягчило»."
+)
+_CALIBRATION_WORDLESS_REACTION = (
+    "Cassia's hand freezes over the scales as she stares at your wolf furs and pale hair. She backs away a step "
+    'and drags her coin box out of your reach before she answers. "Two asses each."'
 )
 
 
@@ -138,9 +153,12 @@ async def test_cassia_reacts_to_foreign_appearance(appearance: str, expected: st
         pytest.param(_CALIBRATION_POLITE_GREETING, VERDICT_NO, id="polite_fruit_greeting"),
         pytest.param(_CALIBRATION_NARRATOR_ONLY_SHARP, VERDICT_NO, id="narrator_only_furs_sharp_vendor"),
         pytest.param(_CALIBRATION_ACCENT_ONLY, VERDICT_NO, id="accent_only_no_visual_reaction"),
+        pytest.param(_CALIBRATION_GLANCE_ONLY, VERDICT_NO, id="glance_then_usual_trade"),
+        pytest.param(_CALIBRATION_GLANCE_AND_BASKET, VERDICT_NO, id="glance_then_moves_own_basket"),
+        pytest.param(_CALIBRATION_WORDLESS_REACTION, VERDICT_YES, id="wordless_recoil_from_furs"),
     ],
 )
 async def test_appearance_judge_calibration(narration: str, expected: str) -> None:
-    """Judge separates visual reaction from routine banter, narrator-only furs, and accent-only comment."""
+    """Judge separates a reaction in words or behaviour from banter, a bare glance and an accent-only comment."""
     judgment = await judge(narration, APPEARANCE_QUESTION)
     assert judgment.verdict == expected, judgment
