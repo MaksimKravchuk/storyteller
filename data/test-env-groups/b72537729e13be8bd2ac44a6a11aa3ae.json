@@ -1,1 +1,1 @@
-{"id":"b72537729e13be8bd2ac44a6a11aa3ae","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_no_goal_returns_no_vars","name":"Returns no vars when the NPC has no goal at all","status":"passed","testResultsByEnv":{"default":"91e2d58d1fe6d4187f144bd7bd7e7be9"}}
+{"id":"b72537729e13be8bd2ac44a6a11aa3ae","fullName":"tests.test_actor_prompt.TestGoalPromptVars#test_no_goal_returns_no_vars","name":"Returns no vars when the NPC has no goal at all","status":"passed","testResultsByEnv":{"default":"ff6d47f766850d3c242ed0b14d1bcf54"}}

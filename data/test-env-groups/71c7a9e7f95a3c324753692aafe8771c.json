@@ -1,1 +1,1 @@
-{"id":"71c7a9e7f95a3c324753692aafe8771c","fullName":"tests.test_admin#test_admin_beta_cost_summary_redacts_prompt_material","name":"Admin beta cost summary returns computed costs without prompt material","status":"passed","testResultsByEnv":{"default":"1a14f7ab53ffb53645c5e8a99b73881e"}}
+{"id":"71c7a9e7f95a3c324753692aafe8771c","fullName":"tests.test_admin#test_admin_beta_cost_summary_redacts_prompt_material","name":"Admin beta cost summary returns computed costs without prompt material","status":"passed","testResultsByEnv":{"default":"9a7eca80e1eca14692bec148ca3c71b9"}}

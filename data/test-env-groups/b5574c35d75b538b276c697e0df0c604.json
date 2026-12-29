@@ -1,1 +1,1 @@
-{"id":"b5574c35d75b538b276c697e0df0c604","fullName":"tests.test_entity_markup.TestWrapEntities#test_short_form_does_not_wrap","name":"A descriptor whose head has no noun yields no entity wrap","status":"passed","testResultsByEnv":{"default":"6573ac74e03df1136b557af16d036ecc"}}
+{"id":"b5574c35d75b538b276c697e0df0c604","fullName":"tests.test_entity_markup.TestWrapEntities#test_short_form_does_not_wrap","name":"A POI alias matched only in full yields no entity wrap","status":"passed","testResultsByEnv":{"default":"f6da84c717181e45505f3a0830802094"}}

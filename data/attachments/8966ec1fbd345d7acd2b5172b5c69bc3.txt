@@ -1,3 +1,0 @@
-[32m2026-12-28 06:27:20.161[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
-[32m2026-12-28 06:27:20.167[0m | [31m[1mERROR   [0m | [36mknowledge.memory[0m | session=[33m-[0m | Summary node da08b8ce-b7fc-4537-b289-93df13be647d created for unregistered NPC e86b05a2-2483-46cb-b247-69f06987554a; WITNESSED edge dropped, NPC has no scene memory — NPC registration is out of sync
-[32m2026-12-28 06:27:20.167[0m | [31m[1mERROR   [0m | [36mknowledge.memory_slots[0m | session=[33m-[0m | WITNESSED edge for unregistered witness 9d45ae07-f6c3-4cbd-9822-8e09bdfc2c55 on memory b04301ea-7360-42b1-8059-b7975b39c12b; auto-creating a phantom actor node (graph pollution) — NPC registration is out of sync

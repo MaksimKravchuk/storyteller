@@ -1,1 +1,1 @@
-{"id":"00ae6d9b88d5c962b8fbc0f2be9f362d","fullName":"tests.test_admin_auth.TestAdminRoleGate#test_rejects_non_admin","name":"Admin API returns 403 for a signed-in account without the admin role","status":"passed","testResultsByEnv":{"default":"4557a14160be08935d556e82ecaf5999"}}
+{"id":"00ae6d9b88d5c962b8fbc0f2be9f362d","fullName":"tests.test_admin_auth.TestAdminRoleGate#test_rejects_non_admin","name":"Admin API returns 403 for a signed-in account without the admin role","status":"passed","testResultsByEnv":{"default":"62bc67920ce21db97034ca170cee8a2f"}}

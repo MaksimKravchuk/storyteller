@@ -1,1 +1,1 @@
-{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence returns bare JSON unchanged","status":"passed","testResultsByEnv":{"default":"de9dff5c8d4aefec23d8f28d98995888"}}
+{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence strips leading and trailing whitespace","status":"passed","testResultsByEnv":{"default":"0fb702a55980ade58bb723da5ff7069e"}}

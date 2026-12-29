@@ -1,1 +1,1 @@
-{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"A name matches case-insensitively as a whole word","status":"passed","testResultsByEnv":{"default":"2e6581a8673f07ab5ab10c7effde0bc2"}}
+{"id":"7dbe740997bb876934d5eaec7137a110","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_scan","name":"'Art' does not match inside 'Arthur'","status":"passed","testResultsByEnv":{"default":"52564c48cdfb4608df58379a42308ded"}}

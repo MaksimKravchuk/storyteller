@@ -1,1 +1,1 @@
-{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"Recovery kinds (REST/EAT) get the conserve-yourself bank: rest","status":"passed","testResultsByEnv":{"default":"a6b64202d6626e513c83ec6b0696edc4"}}
+{"id":"f85b65e156a69e059f839d8979647045","fullName":"tests.test_actor_prompt.TestGoalCoachingSelection#test_kind_gets_bank","name":"Social and neutral kinds get the social bank: warn","status":"passed","testResultsByEnv":{"default":"ab465c096db3592dc7c2f1f35ec16a38"}}

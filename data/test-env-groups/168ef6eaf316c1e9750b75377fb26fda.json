@@ -1,1 +1,1 @@
-{"id":"168ef6eaf316c1e9750b75377fb26fda","fullName":"tests.test_npc_turn.TestBuildTurnPromptPositiveOpportunity#test_positive_prompt","name":"Positive keyword as a substring of a longer word does not fire","status":"passed","testResultsByEnv":{"default":"e036027d7f5595f6e947a4f61d4d1c0c"}}
+{"id":"168ef6eaf316c1e9750b75377fb26fda","fullName":"tests.test_npc_turn.TestBuildTurnPromptPositiveOpportunity#test_positive_prompt","name":"Positive keyword and co-located NPC name must share a fact","status":"passed","testResultsByEnv":{"default":"a1cb5e2d403323301f5d81e797702df7"}}

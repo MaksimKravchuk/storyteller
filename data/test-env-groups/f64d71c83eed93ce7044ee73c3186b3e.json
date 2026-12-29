@@ -1,1 +1,1 @@
-{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"contest_roll is preserved when only the first entry carries one","status":"passed","testResultsByEnv":{"default":"e8fc9f1e05d71ab279c7a8dd74875800"}}
+{"id":"f64d71c83eed93ce7044ee73c3186b3e","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_dialogue","name":"Interleaved same-NPC entries merge without disturbing other NPCs' order","status":"passed","testResultsByEnv":{"default":"5e23df810bdc43a4b01f9bb7847c3866"}}

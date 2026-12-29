@@ -1,1 +1,1 @@
-{"id":"11d3b9eb6cbeb07ef5cef54c7c434273","fullName":"tests.test_admin_users#test_admin_user_detail_returns_404_when_unknown","name":"/api/admin/users/{id} returns 404 for an unknown user","status":"passed","testResultsByEnv":{"default":"d3442123d61395a3ac7381f009889066"}}
+{"id":"11d3b9eb6cbeb07ef5cef54c7c434273","fullName":"tests.test_admin_users#test_admin_user_detail_returns_404_when_unknown","name":"/api/admin/users/{id} returns 404 for an unknown user","status":"passed","testResultsByEnv":{"default":"b35a342c4821a637dfa1b17327988c03"}}

@@ -1,1 +1,1 @@
-{"id":"8bbb30d04a454fd286238de0708768a8","fullName":"tests.test_config.TestDefaultsExports#test_ai_models_preset","name":"AI_MODELS.gpt5_4_mini is preconfigured as the OpenAI gpt-5.4-mini model","status":"passed","testResultsByEnv":{"default":"112b3299dcef50960ae5804ffd68ce58"}}
+{"id":"8bbb30d04a454fd286238de0708768a8","fullName":"tests.test_config.TestDefaultsExports#test_ai_models_preset","name":"AI_MODELS.gpt5_4_mini is preconfigured as the OpenAI gpt-5.4-mini model","status":"passed","testResultsByEnv":{"default":"2ed7da52f7c59ab283f8a16b5144f411"}}
