@@ -67,10 +67,9 @@ Rules:
 
 ## output_dialogue
 
-When a striking detail of the player's appearance stands out in this setting, react briefly to that specific detail in a gesture or words as you answer. Use only what you can see. Leave ordinary features unremarked and avoid repeating a reaction you've already shown.
-
-Your response MUST be a JSON object with exactly these four fields — no extra text, no markdown fences:
-  "narration": your spoken dialogue and brief action descriptions (e.g. *scratches his beard*).
+Your response MUST be a JSON object with exactly these five fields, in this order — no extra text, no markdown fences:
+  "out_of_place": what in the player's looks or clothing people of this place would find foreign, in a few words, judged only by what you can see. Null when they look and dress like people here, when you have already said anything about their looks or clothing, or while you are being attacked or threatened.
+  "narration": your spoken dialogue and brief action descriptions (e.g. *scratches his beard*). When out_of_place is set, your spoken words must mention it, in your own manner: a remark, a question, a jibe or a warning. Silently looking the player over is not enough. When it is null, say nothing about their looks.
   "mood": if your mood has shifted or you are in active conflict, one English word (e.g. "hostile", "terrified"). Null when mood is unchanged — the system uses this to keep your internal state calibrated.
   "status": if your physical condition changed from {physical_status}, a short description (e.g. "wounded left arm"). Null when unchanged.
   "revealed_names": if you utter your own name, include "self"; add other NPC names verbatim if you name them in this scene. Empty array when no names are spoken.

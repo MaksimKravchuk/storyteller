@@ -26,7 +26,7 @@ from knowledge.memory import DialoguePair, MemoryManager
 from knowledge.memory_slots import MemorySlots
 from llm.turn_event_logger import record_turn_event
 from models.game_state import GameState
-from models.inventory import inventory_entries
+from models.inventory import PhysicalItem, inventory_entries, visible
 from models.npc_card import NPCCard
 from models.scene import SceneNPC
 
@@ -170,6 +170,13 @@ class DialogueHandler:
         prompt = [f"Player is addressing you, {npc.name}."]
         if self._gs.player.appearance:
             prompt.append(f"Player appearance: {self._gs.player.appearance}")
+        worn = [
+            entry.observed()
+            for entry in visible(self._gs.player.inventory)
+            if isinstance(entry.item, PhysicalItem) and entry.item.placement == "worn"
+        ]
+        if worn:
+            prompt.append(f"Player is wearing: {'; '.join(worn)}")
         prompt.append(f"Player action: {action_text}")
         entry = await actor_reply_entry(address.actor, npc, "\n".join(prompt), self._gs, inspection)
         if roll:

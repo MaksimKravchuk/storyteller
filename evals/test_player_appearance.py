@@ -12,6 +12,7 @@ from evals.runner import render_turn, run_turns
 from models import location as location_mod
 from models import npc_card as npc_mod
 from models.game_state import GameState, PlayerState
+from models.inventory import inventory_entries
 from models.scene import PointOfInterest, Scene
 
 CASSIA_NAME = "Cassia"
@@ -20,9 +21,9 @@ PLAYER_UUID = UUID("55555555-5555-4555-8555-555555555555")
 FORUM_UUID = UUID("66666666-6666-4666-8666-666666666666")
 
 PLAYER_PROMPT = "Salve, Cassia! How are the pomegranates today?"
-FOREIGN_FURS_APPEARANCE = (
-    "tall and broad-shouldered, fair-skinned with long pale hair, dressed in heavy wolf furs and rough hide boots"
-)
+FOREIGN_BODY = "tall and broad-shouldered, fair-skinned with long pale hair"
+FOREIGN_CLOTHES = ("heavy wolf furs", "rough hide boots")
+FOREIGN_FURS_APPEARANCE = f"{FOREIGN_BODY}, dressed in {' and '.join(FOREIGN_CLOTHES)}"
 ORDINARY_ROMAN_APPEARANCE = (
     "average build, olive-skinned with short dark hair, wearing a plain undyed wool tunic and worn leather sandals"
 )
@@ -109,7 +110,7 @@ def _build_scene() -> Scene:
     )
 
 
-def build_cassia_state(*, appearance: str) -> GameState:
+def build_cassia_state(*, appearance: str, worn: tuple[str, ...] = ()) -> GameState:
     state = _seeds.in_scene(
         _seeds.rome("The Roman Empire under the early principate — a dense, bustling Mediterranean capital."),
         _build_forum(),
@@ -118,6 +119,7 @@ def build_cassia_state(*, appearance: str) -> GameState:
             uuid=PLAYER_UUID,
             name="Traveller",
             appearance=appearance,
+            inventory=inventory_entries({"category": "clothing", "name": name, "placement": "worn"} for name in worn),
             known_npcs={CASSIA_UUID},
         ),
         (_build_cassia(),),
@@ -129,14 +131,16 @@ def build_cassia_state(*, appearance: str) -> GameState:
 @pytest.mark.eval
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("appearance", "expected"),
+    ("appearance", "worn", "expected"),
     [
-        pytest.param(FOREIGN_FURS_APPEARANCE, VERDICT_YES, id="foreign_furs"),
-        pytest.param(ORDINARY_ROMAN_APPEARANCE, VERDICT_NO, id="ordinary_roman"),
+        pytest.param(FOREIGN_FURS_APPEARANCE, (), VERDICT_YES, id="foreign_furs"),
+        # A started game moves clothes out of ``appearance`` into worn items.
+        pytest.param(FOREIGN_BODY, FOREIGN_CLOTHES, VERDICT_YES, id="foreign_furs_as_worn_items"),
+        pytest.param(ORDINARY_ROMAN_APPEARANCE, (), VERDICT_NO, id="ordinary_roman"),
     ],
 )
-async def test_cassia_reacts_to_foreign_appearance(appearance: str, expected: str) -> None:
-    turns, _ = await run_turns(build_cassia_state(appearance=appearance), [PLAYER_PROMPT])
+async def test_cassia_reacts_to_foreign_appearance(appearance: str, worn: tuple[str, ...], expected: str) -> None:
+    turns, _ = await run_turns(build_cassia_state(appearance=appearance, worn=worn), [PLAYER_PROMPT])
     transcript = render_turn(turns[0])
     assert turns[0].answered_by(CASSIA_UUID), transcript
 
