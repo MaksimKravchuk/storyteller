@@ -1,1 +1,1 @@
-{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"Distinct actions for one NPC merge into one entry joined by ' / '","status":"passed","testResultsByEnv":{"default":"42b39f086e5bc068dbc499a3be82293b"}}
+{"id":"c3059fc3dbdd80fcf7b80b6bb44f1b54","fullName":"tests.test_narrator.TestDedupHelpers#test_dedup_npc_turns","name":"Empty input returns an empty list","status":"passed","testResultsByEnv":{"default":"522366dac6ddf30df0af31e1016ea62e"}}

@@ -1,1 +1,1 @@
-{"id":"408ea4951bbcdeda2d20ca5c6c27a569","fullName":"tests.test_web_api#test_archive_game_commits_owned_story","name":"POST /api/games/{id}/archive commits the caller's own story","status":"passed","testResultsByEnv":{"default":"08c7b1b274edbb50668449e9610dde2e"}}
+{"id":"408ea4951bbcdeda2d20ca5c6c27a569","fullName":"tests.test_web_api#test_archive_game_commits_owned_story","name":"POST /api/games/{id}/archive commits the caller's own story","status":"passed","testResultsByEnv":{"default":"3c7fc0b476bcddd5c59af25c0dbc29c2"}}

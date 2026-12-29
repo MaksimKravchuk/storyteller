@@ -1,1 +1,1 @@
-{"id":"f5b3f43287e35718d4f5606932f30ce0","fullName":"tests.test_event_manager.TestEventManagerSchedule#test_schedule_returns_uuid","name":"schedule() appends an event and returns its UUID","status":"passed","testResultsByEnv":{"default":"42443f74d6bfbf8ff1a66df41db9704c"}}
+{"id":"f5b3f43287e35718d4f5606932f30ce0","fullName":"tests.test_event_manager.TestEventManagerSchedule#test_schedule_returns_uuid","name":"schedule() appends an event and returns its UUID","status":"passed","testResultsByEnv":{"default":"28a88d820b7c248f1cca2d463624c5a5"}}

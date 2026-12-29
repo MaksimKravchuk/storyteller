@@ -1,1 +1,1 @@
-{"id":"111abb30d95eef54edf73448160bc239","fullName":"tests.test_world_items#test_move_and_inspect","name":"A bag travels intact between player, scene and NPC. Closed contents stay private and inaccessible","status":"passed","testResultsByEnv":{"default":"03c5cc3fb78073ff4b3c4ab669bc4ba2"}}
+{"id":"111abb30d95eef54edf73448160bc239","fullName":"tests.test_world_items#test_move_and_inspect","name":"A bag travels intact between player, scene and NPC. Closed contents stay private and inaccessible","status":"passed","testResultsByEnv":{"default":"ab5efc7dcb579ca1f016345ac6eb6054"}}

@@ -1,1 +1,1 @@
-{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/locations detail route wraps repo.admin.get_locations in a locations envelope","status":"passed","testResultsByEnv":{"default":"f7e47775d72e124bc40c01bb6d21995d"}}
+{"id":"2ae09b62f90f6f11aaad3d95718e80e8","fullName":"tests.test_admin_routes_detail#test_repo_backed_detail_route","name":"/locations detail route wraps repo.admin.get_locations in a locations envelope","status":"passed","testResultsByEnv":{"default":"ec5acfd84fa4dc641acb4844338e867d"}}

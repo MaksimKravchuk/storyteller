@@ -1,0 +1,6 @@
+[32m2026-12-29 14:48:28.098[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-29 14:48:28.102[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST https://testserver/api/login "HTTP/1.1 204 No Content"
+[32m2026-12-29 14:48:28.103[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-29 14:48:28.106[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: POST https://testserver/api/logout "HTTP/1.1 204 No Content"
+[32m2026-12-29 14:48:28.107[0m | [34m[1mDEBUG   [0m | [36masyncio.selector_events[0m | session=[33m-[0m | Using selector: EpollSelector
+[32m2026-12-29 14:48:28.110[0m | [1mINFO    [0m | [36mhttpx._client[0m | session=[33m-[0m | HTTP Request: GET https://testserver/api/me "HTTP/1.1 401 Unauthorized"

@@ -1,1 +1,1 @@
-{"id":"f3cf3308d295c988e1365939f61645d3","fullName":"tests.test_narrator_streaming#test_narrator_without_sink_does_not_stream","name":"Narrator uses the plain send path when no sink is bound","status":"passed","testResultsByEnv":{"default":"384bda515b1d94bc95a61f89df70424c"}}
+{"id":"f3cf3308d295c988e1365939f61645d3","fullName":"tests.test_narrator_streaming#test_narrator_without_sink_does_not_stream","name":"Narrator uses the plain send path when no sink is bound","status":"passed","testResultsByEnv":{"default":"4cff99c6c2bc6ac43ff78b087c7d7c71"}}

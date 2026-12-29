@@ -1,1 +1,1 @@
-{"id":"224b79e6a161a29fa1ab1e88b62ea2a2","fullName":"tests.test_dice.TestRollContestStatistics#test_rolls_in_valid_range","name":"Contest dice always produce rolls within the valid 1..20 range","status":"passed","testResultsByEnv":{"default":"37fec2d64f99201a9339d625b42a234a"}}
+{"id":"224b79e6a161a29fa1ab1e88b62ea2a2","fullName":"tests.test_dice.TestRollContestStatistics#test_rolls_in_valid_range","name":"Contest dice always produce rolls within the valid 1..20 range","status":"passed","testResultsByEnv":{"default":"53aeee92440dcbfc9fdb3bc438c78a56"}}

@@ -1,1 +1,1 @@
-{"id":"ea31027f8bcfd0e4c76ea436c5a46a94","fullName":"tests.test_admin_login_links#test_create_user_rejects_invalid_email","name":"POST /api/admin/users rejects an invalid email","status":"passed","testResultsByEnv":{"default":"51db63a069fd32934497a172e091b4e0"}}
+{"id":"ea31027f8bcfd0e4c76ea436c5a46a94","fullName":"tests.test_admin_login_links#test_create_user_rejects_invalid_email","name":"POST /api/admin/users rejects an invalid email","status":"passed","testResultsByEnv":{"default":"b4d44a67ec27813dd5233b0a0dca2b6a"}}

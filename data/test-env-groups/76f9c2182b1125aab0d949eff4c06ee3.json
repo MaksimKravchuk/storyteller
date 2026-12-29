@@ -1,1 +1,1 @@
-{"id":"76f9c2182b1125aab0d949eff4c06ee3","fullName":"tests.test_entity_markup.TestToHtml#test_renders","name":"Generic HTML renderer turns Markdown 'a **b c' into '<p>a **b c</p>'","status":"passed","testResultsByEnv":{"default":"5c21f9ed394739f36552e981d62981b5"}}
+{"id":"76f9c2182b1125aab0d949eff4c06ee3","fullName":"tests.test_entity_markup.TestToHtml#test_renders","name":"Generic HTML renderer turns Markdown 'First.\\n\\nSecond.' into '<p>First.</p>\\n<p>Second.</p>'","status":"passed","testResultsByEnv":{"default":"c5d20ad5ea6354c32702fdada18fa36c"}}

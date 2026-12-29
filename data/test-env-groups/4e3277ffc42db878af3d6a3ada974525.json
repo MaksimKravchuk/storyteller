@@ -1,1 +1,1 @@
-{"id":"4e3277ffc42db878af3d6a3ada974525","fullName":"tests.test_engine_wiring#test_create_llm_clients_returns_triple","name":"create_llm_clients returns an LLMClients triple containing one client per role","status":"passed","testResultsByEnv":{"default":"2900a91ee5971fea2c3bf83ba32e9166"}}
+{"id":"4e3277ffc42db878af3d6a3ada974525","fullName":"tests.test_engine_wiring#test_create_llm_clients_returns_triple","name":"create_llm_clients returns an LLMClients triple containing one client per role","status":"passed","testResultsByEnv":{"default":"0da24779598a2207da56ad28a37f988e"}}

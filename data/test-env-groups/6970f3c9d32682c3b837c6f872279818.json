@@ -1,1 +1,1 @@
-{"id":"6970f3c9d32682c3b837c6f872279818","fullName":"tests.test_llm_factory.TestCreateLLMClient#test_unknown_provider","name":"create_llm_client raises ValueError when the provider is unknown","status":"passed","testResultsByEnv":{"default":"cd562ceb316b99d107092ca8eaa321d9"}}
+{"id":"6970f3c9d32682c3b837c6f872279818","fullName":"tests.test_llm_factory.TestCreateLLMClient#test_unknown_provider","name":"create_llm_client raises ValueError when the provider is unknown","status":"passed","testResultsByEnv":{"default":"462ade4c1a80632ee33d4cab4316ee93"}}

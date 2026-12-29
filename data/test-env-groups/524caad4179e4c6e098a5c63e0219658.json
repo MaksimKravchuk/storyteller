@@ -1,1 +1,1 @@
-{"id":"524caad4179e4c6e098a5c63e0219658","fullName":"tests.test_npc_generator.TestNPCGenerator#test_role_details","name":"The card request preserves the precise location and purpose in the biography","status":"passed","testResultsByEnv":{"default":"b52079b9cd9e8f498db48102ace59ee7"}}
+{"id":"524caad4179e4c6e098a5c63e0219658","fullName":"tests.test_npc_generator.TestNPCGenerator#test_role_details","name":"The card request preserves the precise location and purpose in the biography","status":"passed","testResultsByEnv":{"default":"bde868c303a600f2e9767459d7f94c4e"}}

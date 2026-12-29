@@ -1,1 +1,1 @@
-{"id":"db412b33ffeb2d46f71097a3433a07c7","fullName":"tests.test_eval_npc_autonomy_social#test_passive_sitting","name":"A player sitting quietly before waiting still allows autonomous outreach","status":"passed","testResultsByEnv":{"default":"a636ad50a9fa88123f3055886108526b"}}
+{"id":"db412b33ffeb2d46f71097a3433a07c7","fullName":"tests.test_eval_npc_autonomy_social#test_passive_sitting","name":"A player sitting quietly before waiting still allows autonomous outreach","status":"passed","testResultsByEnv":{"default":"8e943dabdcf424c629f47020e8b820ce"}}

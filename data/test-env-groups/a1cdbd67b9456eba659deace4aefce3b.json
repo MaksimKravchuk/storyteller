@@ -1,1 +1,1 @@
-{"id":"a1cdbd67b9456eba659deace4aefce3b","fullName":"tests.test_admin_routes_detail#test_fetcher_backed_detail_route","name":"/scenes detail route wraps fetch_scenes output in a scenes envelope","status":"passed","testResultsByEnv":{"default":"bf67f8734be5402b25ca35cd7156ef02"}}
+{"id":"a1cdbd67b9456eba659deace4aefce3b","fullName":"tests.test_admin_routes_detail#test_fetcher_backed_detail_route","name":"/models aggregates distinct (agent, model) pairs used in the session","status":"passed","testResultsByEnv":{"default":"bd13b61b4c856705ebcd3d8bf23ba5d0"}}

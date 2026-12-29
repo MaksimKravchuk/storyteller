@@ -1,1 +1,1 @@
-{"id":"37a47632f6bbd1709838bc05aa3089b2","fullName":"tests.test_web_poster#test_illustrate_counts_recent_paintings","name":"illustrate_poster counts this player's paintings over the last day","status":"passed","testResultsByEnv":{"default":"7802311c441832de339b613b93a59881"}}
+{"id":"37a47632f6bbd1709838bc05aa3089b2","fullName":"tests.test_web_poster#test_illustrate_counts_recent_paintings","name":"illustrate_poster counts this player's paintings over the last day","status":"passed","testResultsByEnv":{"default":"2c6de3c736984e1f1b82345757b04bc2"}}

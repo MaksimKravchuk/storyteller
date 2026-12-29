@@ -1,1 +1,1 @@
-{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence strips leading and trailing whitespace","status":"passed","testResultsByEnv":{"default":"0fb702a55980ade58bb723da5ff7069e"}}
+{"id":"818ce840226ace96681a4dfa055d5d18","fullName":"tests.test_base_performer#test_strip_markdown_fence","name":"_strip_markdown_fence returns empty string for a fence whose body is all whitespace","status":"passed","testResultsByEnv":{"default":"75a707131e1c9700e724e3db93183184"}}

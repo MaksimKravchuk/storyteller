@@ -1,1 +1,1 @@
-{"id":"edbf95ce0de6d31ad268bff2cd4b81ef","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_keeps_already_known","name":"Already-known NPCs stay known","status":"passed","testResultsByEnv":{"default":"4ef1cbfd7fa67c201089e89b8a3f1611"}}
+{"id":"edbf95ce0de6d31ad268bff2cd4b81ef","fullName":"tests.test_known_npcs.TestMarkPlayerTextIntroductions#test_keeps_already_known","name":"Already-known NPCs stay known","status":"passed","testResultsByEnv":{"default":"63226c452244cdedf7011ee346b7ecba"}}
