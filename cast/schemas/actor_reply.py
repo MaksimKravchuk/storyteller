@@ -18,8 +18,10 @@ _RevealedNames = Annotated[list[_NameToken], Field(max_length=_REVEALED_NAMES_MA
 class ActorEnvelope(BaseModel):
     """On-wire shape returned by the Actor LLM.
 
-    Parses the four-field JSON object the Actor system prompt asks the
-    LLM to emit.  ``narration`` is the prose/dialogue text the player
+    Parses the five-field JSON object the Actor system prompt asks the
+    LLM to emit.  ``out_of_place`` is what looks foreign about the player;
+    it comes first so the LLM decides that before it writes the reply, and
+    nothing else reads it.  ``narration`` is the prose/dialogue text the player
     sees.  ``mood`` and ``status`` are optional NPC-state deltas the
     LLM signals per turn (``None`` when unchanged).  ``revealed_names``
     lists name tokens the NPC uttered (``"self"`` for the speaker, or
@@ -40,6 +42,7 @@ class ActorEnvelope(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
+    out_of_place: str | None = None
     narration: _NarrationStr
     mood: str | None = None
     status: str | None = None
