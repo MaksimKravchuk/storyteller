@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Какая реплика подходит персонажу? · Пробелы в мире · 1</title>
+<title>Какие реплики подходят персонажу? · Пробелы в мире · 1</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -38,9 +38,11 @@
   .label { font-size: 13px; font-weight: 600 }
   #options, #review { display: grid; gap: 7px; margin-top: 8px }
   .line { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 10px 12px; white-space: pre-line }
-  .key { font-size: 14px; font-weight: 600; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); flex: none }
+  .key { font-size: 14px; font-weight: 600; min-width: 27px; height: 27px; padding: 0 7px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); flex: none; white-space: nowrap }
+  #options button::after { content: ""; flex: none; margin-left: auto; width: 17px; height: 17px; border: 1px solid var(--dim); border-radius: 5px }
   #options button:last-child { border-style: dashed }
   #options button[aria-pressed=true] { border: 1px solid var(--accent-ink); background: var(--wash) }
+  #options button[aria-pressed=true]::after { content: "✓" / ""; text-align: center; font: bold 14px/17px system-ui; color: var(--background, light-dark(white, #151918)); background: var(--accent-ink); border-color: var(--accent-ink) }
   [aria-pressed=true] .key, .primary { background: var(--ink); color: var(--background, light-dark(white, #151918)) }
   footer { margin: 14px 0 6px }
   #status { text-align: center }
@@ -69,7 +71,8 @@
     <div id="question"><span class="label">Игрок</span><p id="prompt"></p></div>
     <div id="material" hidden><span class="label" id="context"></span><p id="outcome"></p></div>
     <p class="label" id="ask"></p>
-    <div id="options" role="group" aria-labelledby="ask"></div>
+    <p class="hint" id="hint">Можно выбрать несколько вариантов. Нажми ещё раз, чтобы снять отметку.</p>
+    <div id="options" role="group" aria-labelledby="ask" aria-describedby="hint"></div>
     <footer>
       <button id="back">Назад</button>
       <span id="status" role="status"></span>
@@ -86,7 +89,7 @@
     </div>
     <p class="hint" role="status" id="notice"></p>
   </section>
-  <a id="other" hidden></a>
+  <a id="other"></a>
 </main>
 <script>
   // Keep the order fixed within each edition so a compact answer can be decoded later.
@@ -243,6 +246,13 @@
   let scenes, storageKey, picks, title;
   let index = 0;
 
+  function restorePick(value) {
+    // Earlier v1 forms saved one letter, an explicit rejection or null per scene.
+    if (keys.includes(value)) return [value];
+    if (!Array.isArray(value)) return [];
+    return value.includes(none) ? [none] : letters.filter(key => value.includes(key));
+  }
+
   function line(key, text, click) {
     const row = document.createElement("button");
     const badge = document.createElement("span");
@@ -258,20 +268,25 @@
   function update() {
     el("progress").replaceChildren(...picks.map((pick, i) => {
       const bar = document.createElement("span");
-      bar.className = i === index ? "here" : pick ? "done" : "";
+      bar.className = i === index ? "here" : pick.length ? "done" : "";
       return bar;
     }));
-    el("status").textContent = "Ответов " + picks.filter(Boolean).length + " из " + scenes.length;
-    el("next").disabled = picks[index] === null;
-    el("next").textContent = picks.every(Boolean) ? "К итогам →" : "Дальше →";
+    const selected = picks[index];
+    el("status").textContent = selected.includes(none) ? "Ни один" : "Выбрано " + selected.length;
+    el("next").disabled = !selected.length;
+    el("next").textContent = picks.every(pick => pick.length) ? "К итогам →" : "Дальше →";
     Array.from(el("options").children).forEach((row, i) => {
-      row.setAttribute("aria-pressed", String(keys[i] === picks[index]));
+      row.setAttribute("aria-pressed", String(selected.includes(keys[i])));
     });
   }
 
   function choose(key) {
-    picks[index] = key;
-    try { localStorage.setItem(storageKey, JSON.stringify(picks)); } catch {}
+    const selected = picks[index];
+    if (selected.includes(key)) picks[index] = selected.filter(item => item !== key);
+    else if (key === none) picks[index] = [none];
+    else picks[index] = letters.filter(item => item === key || selected.includes(item));
+    const saved = picks.map(pick => pick.length > 1 ? pick : pick[0] ?? null);
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
     update();
   }
 
@@ -286,8 +301,8 @@
     el("context").textContent = scene.context || "Что уже произошло";
     el("outcome").textContent = scene.outcome || "";
     el("ask").textContent = scene.ask || (scene.outcome
-      ? "Какой текст нарратора ты бы оставил в игре?"
-      : "Какой ответ тебе больше нравится?");
+      ? "Какие тексты нарратора ты бы оставил в игре?"
+      : "Какие ответы тебе нравятся?");
     el("options").replaceChildren(
       ...scene.replies.map((reply, j) => line(letters[j], reply, () => choose(letters[j]))),
       line(none, none, () => choose(none))
@@ -301,20 +316,25 @@
     el("scene").hidden = true;
     el("progress").replaceChildren();
     el("summary").hidden = false;
+    el("finished").textContent = title + " v" + edition + " · Твои ответы";
     el("review").replaceChildren(...scenes.map((scene, i) =>
-      line(picks[i], scene.who + (picks[i] === none ? " · " + none : ""), () => show(i))
+      line(picks[i].join(", "), scene.who + (picks[i].includes(none) ? " · " + none : ""), () => show(i))
     ));
-    el("result").value = title + " v" + edition + " · " + picks.map((key, i) =>
-      (i + 1) + " " + (key === none ? "ни один" : key)
+    const result = el("result");
+    result.value = title + " v" + edition + " · " + picks.map((pick, i) =>
+      (i + 1) + " " + (pick.includes(none) ? "ни один" : pick.join(", "))
     ).join(" · ");
+    result.style.height = "auto";
+    result.style.height = result.scrollHeight + 2 + "px";
     el("notice").textContent = "Скопируй строку и отправь её в чат. Автоматической отправки нет.";
     el("finished").focus({preventScroll: true});
   }
 
   el("back").onclick = () => show(index - 1);
   el("next").onclick = () => {
-    if (picks.every(Boolean)) finish();
-    else show(index + 1 < scenes.length ? index + 1 : picks.indexOf(null));
+    const firstOpen = picks.findIndex(pick => !pick.length);
+    if (firstOpen < 0) finish();
+    else show(index + 1 < scenes.length ? index + 1 : firstOpen);
   };
   el("copy").onclick = async () => {
     const result = el("result");
@@ -327,28 +347,35 @@
       el("notice").textContent = "Строка выделена. Скопируй её вручную и вставь в чат.";
     }
   };
-  function openQuiz() {
-    const narrator = location.hash === "#narrator" ||
-      (location.hash !== "#world" && document.documentElement.dataset.quiz === "narrator");
+  function openQuiz(narrator) {
     scenes = narrator ? narratorScenes : worldScenes;
     title = narrator ? "Нарратор" : "Пробелы";
     document.title = title + " v" + edition + " · Storyteller";
-    el("other").hidden = window !== window.top || location.protocol === "about:";
     el("other").href = narrator ? "#world" : "#narrator";
     el("other").textContent = narrator ? "Другой тест · Пробелы в мире" : "Другой тест · Нарратор";
+    if (window !== window.top || location.protocol === "about:") {
+      el("other").onclick = event => {
+        event.preventDefault();
+        openQuiz(!narrator);
+      };
+    }
     storageKey = "storyteller." + (narrator ? "narrator" : "world-gaps") + ".v" + edition;
     if (!answers.has(storageKey)) {
       let saved;
       try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-      answers.set(storageKey, scenes.map((_, i) => keys.includes(saved?.[i]) ? saved[i] : null));
+      answers.set(storageKey, scenes.map((_, i) => restorePick(saved?.[i])));
     }
     picks = answers.get(storageKey);
-    const firstOpen = picks.indexOf(null);
+    const firstOpen = picks.findIndex(pick => !pick.length);
     if (firstOpen < 0) finish();
     else show(firstOpen, false);
   }
-  window.addEventListener("hashchange", openQuiz);
-  openQuiz();
+  function openFromUrl() {
+    openQuiz(location.hash === "#narrator" ||
+      (location.hash !== "#world" && document.documentElement.dataset.quiz === "narrator"));
+  }
+  window.addEventListener("hashchange", openFromUrl);
+  openFromUrl();
 </script>
 </body>
 </html>
