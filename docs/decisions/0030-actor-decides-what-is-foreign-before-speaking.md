@@ -116,8 +116,9 @@ asks for spoken words. Confirm that this is wanted.
   and the visible worn items reach the Actor's request, that a concealed item
   does not, and that `out_of_place` precedes `narration` in the schema. The
   worn-item check was seen failing before the fix.
-- `evals/test_player_appearance.py` covers furs in `appearance`, furs as worn
-  items, and an ordinary Roman. It costs money and needs Max's approval.
+- `evals/test_player_appearance.py` sends the same visitor in wolf furs to Cassia
+  and to Eira. Cassia must react and Eira must not. Max chose this pair on
+  2026-12-29. It costs money and needs his approval.
 - The final wording was run live on furs, an ordinary Roman, Eira and the
   two-question scenario. The fight counts come from the wording just before it.
 - On the final wording every eval in which an NPC speaks passed once: player

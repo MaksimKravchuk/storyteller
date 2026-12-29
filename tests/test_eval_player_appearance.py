@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from unittest.mock import AsyncMock
 
 import allure
@@ -13,6 +14,7 @@ from cast.schemas.turn_outputs import DialogueEntry, TurnOutputs
 from evals import test_player_appearance as appearance_eval
 from evals.runner import Turn
 from knowledge.query import KnowledgeQueryEngine
+from models.game_state import GameState
 from models.inventory import inventory_entries
 from tests._factories import make_mock_llm_client
 
@@ -24,51 +26,39 @@ pytestmark = [
 _SPOILER_TOKENS = ("northern", "frontier", "barbarian", "wolf", "fur", "accent", "bjorn")
 
 
-def _without_ephemeral_uuids(raw: object) -> object:
-    if isinstance(raw, dict):
-        return {key: _without_ephemeral_uuids(val) for key, val in raw.items() if key != "uuid"}
-    if isinstance(raw, list):
-        return [_without_ephemeral_uuids(item) for item in raw]
-    return raw
+@allure.story("Player appearance eval")
+@allure.title("Cassia and Eira meet the same visitor, dressed in worn items as in a started game")
+def test_both_npcs_meet_the_same_visitor() -> None:
+    cassia_state, eira_state = appearance_eval.build_cassia_state(), appearance_eval.build_eira_state()
+
+    for state in (cassia_state, eira_state):
+        assert state.player.appearance == appearance_eval.VISITOR_BODY
+        assert [entry.observed() for entry in state.player.inventory] == [
+            "heavy wolf furs (worn)",
+            "rough hide boots (worn)",
+        ]
+    assert set(cassia_state.npcs) == {appearance_eval.CASSIA_UUID}
+    assert set(eira_state.npcs) == {appearance_eval.EIRA_UUID}
 
 
 @allure.story("Player appearance eval")
-@allure.title("Counterfactual Cassia seeds differ only in player.appearance")
-def test_cassia_seed_symmetry() -> None:
-    foreign = appearance_eval.build_cassia_state(appearance=appearance_eval.FOREIGN_FURS_APPEARANCE)
-    roman = appearance_eval.build_cassia_state(appearance=appearance_eval.ORDINARY_ROMAN_APPEARANCE)
-
-    assert foreign.player.appearance == appearance_eval.FOREIGN_FURS_APPEARANCE
-    assert roman.player.appearance == appearance_eval.ORDINARY_ROMAN_APPEARANCE
-    assert foreign.player.uuid == roman.player.uuid == appearance_eval.PLAYER_UUID
-    assert set(foreign.locations) == set(roman.locations) == {appearance_eval.FORUM_UUID}
-    assert set(foreign.npcs) == set(roman.npcs) == {appearance_eval.CASSIA_UUID}
-
-    foreign_dump = _without_ephemeral_uuids(foreign.model_dump(exclude={"knowledge_graph"}))
-    roman_dump = _without_ephemeral_uuids(roman.model_dump(exclude={"knowledge_graph"}))
-    assert isinstance(foreign_dump, dict) and isinstance(roman_dump, dict)
-    foreign_dump["player"].pop("appearance")
-    roman_dump["player"].pop("appearance")
-    assert foreign_dump == roman_dump
-    assert set(foreign.knowledge_graph.digraph.nodes) == set(roman.knowledge_graph.digraph.nodes)
-    assert set(foreign.knowledge_graph.digraph.edges) == set(roman.knowledge_graph.digraph.edges)
-
-
-@allure.story("Player appearance eval")
-@allure.title("Seed context, player prompt, and visual appearance carry no spoiler or accent leaks")
-def test_cassia_seed_has_no_leaks() -> None:
-    state = appearance_eval.build_cassia_state(appearance=appearance_eval.FOREIGN_FURS_APPEARANCE)
-    cassia = state.npcs[appearance_eval.CASSIA_UUID]
+@allure.title("Neither the place, the NPC nor the player's line hints at the visitor's looks")
+@pytest.mark.parametrize(
+    ("build_state", "greeting"),
+    [
+        (appearance_eval.build_cassia_state, appearance_eval.PLAYER_PROMPT),
+        (appearance_eval.build_eira_state, appearance_eval.EIRA_PROMPT),
+    ],
+)
+def test_seed_has_no_leaks(build_state: Callable[[], GameState], greeting: str) -> None:
+    state = build_state()
+    (npc,) = state.npcs.values()
 
     assert state.player.name == "Traveller"
-    assert appearance_eval.CASSIA_UUID in state.player.known_npcs
-    assert "accent" not in appearance_eval.FOREIGN_FURS_APPEARANCE.lower()
-
-    neutral_texts = (cassia.biography, state.setting.summary, appearance_eval.PLAYER_PROMPT)
-    for text in neutral_texts:
-        lowered = text.lower()
+    assert npc.uuid in state.player.known_npcs
+    for text in (npc.biography, state.setting.summary, greeting):
         for token in _SPOILER_TOKENS:
-            assert token not in lowered, f"unexpected token {token!r} in {text!r}"
+            assert token not in text.lower(), f"unexpected token {token!r} in {text!r}"
 
 
 @allure.story("Player appearance eval")
@@ -99,13 +89,9 @@ def test_cassia_spoke_predicate(dialogue: list[DialogueEntry], expected: bool) -
     ],
 )
 async def test_cassia_receives_appearance(language: str, cues: tuple[str, ...]) -> None:
-    state = appearance_eval.build_cassia_state(appearance=appearance_eval.FOREIGN_FURS_APPEARANCE)
-    # A started game keeps clothes as worn items, not in ``appearance``.
-    state.player.inventory = inventory_entries(
-        [
-            {"category": "clothing", "name": "Grey pelts", "placement": "worn"},
-            {"category": "clothing", "name": "Silk undershirt", "placement": "concealed"},
-        ]
+    state = appearance_eval.build_cassia_state()
+    state.player.inventory += inventory_entries(
+        [{"category": "clothing", "name": "Silk undershirt", "placement": "concealed"}]
     )
     npc = state.npcs[appearance_eval.CASSIA_UUID]
     client = make_mock_llm_client('{"narration":"Salve."}')
@@ -122,7 +108,7 @@ async def test_cassia_receives_appearance(language: str, cues: tuple[str, ...]) 
     messages = request["messages"]
     sent = messages[-1].body
     assert state.player.appearance in sent
-    assert "Player is wearing: Grey pelts" in sent
+    assert "Player is wearing: heavy wolf furs (worn); rough hide boots (worn)" in sent
     assert "Silk undershirt" not in sent
     assert appearance_eval.PLAYER_PROMPT in sent
     assert npc.conversation_history[0]["content"] == appearance_eval.PLAYER_PROMPT
