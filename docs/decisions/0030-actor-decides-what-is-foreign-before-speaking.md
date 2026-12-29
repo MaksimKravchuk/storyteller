@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: "The Actor decides what looks foreign before it speaks, and a glance is not a reaction"
-status: draft
+status: stable
 governs:
   - cast/schemas/actor_reply.py
   - cast/director/dialogue.py
@@ -14,8 +14,8 @@ governs:
 # ADR-0030: The Actor decides what looks foreign before it speaks, and a glance is not a reaction
 
 Date: 2026-12-29
-Status: Proposed (Accepted once Max signs off on the PR demo)
-Decision owner: Max (set the criterion on 2026-12-29; the mechanism below awaits his sign-off)
+Status: Accepted
+Decision owner: Max (set the criterion and approved the demo on 2026-12-29)
 Related: PR #404, PR #415, PR #412, ADR-0002 (consumer-seam tests), ADR-0008, ADR-0027, ADR-0029
 
 ## Context
@@ -106,9 +106,9 @@ all 8 fights the field stayed null.
 - **A restored session may repeat the remark.** The Actor's conversation is held
   in memory and starts empty after a reload. This was not tested.
 
-Open question for Max: his criterion accepts changed words or behaviour, and the
-eval question still counts a wordless recoil. The prompt is stricter and always
-asks for spoken words. Confirm that this is wanted.
+Max's criterion accepts changed words or behaviour, and the eval question still
+counts a wordless recoil. The prompt is stricter and always asks for spoken
+words. Max was told this before he approved the change.
 
 ## Verification
 
