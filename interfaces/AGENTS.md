@@ -17,7 +17,9 @@ context for `interfaces/`.
 [engine](/engine/AGENTS.md) and [db](/db/AGENTS.md) boundaries. The player UI
 is FastAPI under `web/`; the admin dashboard under `admin/` is a FastAPI router
 mounted at `/admin` inside the same app (one process, one port, one auth stack).
-Telegram and CLI clients were retired (ADR-0004); do not add new clients.
+The Telegram and CLI clients were retired. New player clients need an explicit
+product decision and consumer-side tests, as described in
+[ADR-0004](/docs/decisions/0004-retire-telegram-and-cli-player-clients.md).
 
 # Contents
 
