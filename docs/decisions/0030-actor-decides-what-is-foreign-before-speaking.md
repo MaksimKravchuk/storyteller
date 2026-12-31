@@ -24,8 +24,10 @@ A visitor in wolf furs greets Cassia, a fruit seller in the Roman Forum. She
 glanced at the furs and quoted a price, exactly as she does with a Roman. The
 Actor prompt allowed this: it asked for a brief reaction "in a gesture or words".
 
-In blind labelling Max did not count a glance as a reaction: her words or
-behaviour have to change. PR #415 taught the eval judge that rule, which left
+In the [blind review](../experiments/judge-agreement/), Max marked a glance
+as insufficient in cases `t49`, `r19` and `r20`. All three judges counted it.
+Max clarified that her words or behaviour have to change.
+PR #415 taught the eval judge that rule, which left
 `foreign_furs` failing on purpose until the engine was fixed.
 
 There was a second gap. Creating a character moves clothes out of
