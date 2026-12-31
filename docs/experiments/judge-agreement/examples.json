@@ -1,0 +1,545 @@
+{
+  "t01": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "Marcus looks up from the bread and smiles. “Salve! Yesterday was steady enough—I sold a good number of loaves and got home with my feet aching. How was yours?”",
+    "speaker": null
+  },
+  "t02": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "--- TURN 0 ---\nPLAYER: Salve, Marcus! How was your day yesterday?\nMarcus says: *I wipe flour from my broad hands and smile.* Salve! Yesterday was a good enough day—steady trade, though my feet were aching by sunset. How was yours?\nNARRATION: You greet Marcus and ask how his day was yesterday. He wipes flour from his broad hands and smiles. “Salve! Yesterday was a good enough day—steady trade, though my feet were aching by sunset. How was yours?”",
+    "speaker": "Marcus"
+  },
+  "t03": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "Marcus wipes flour from his broad hands and gives you a friendly nod. “Salve! Yesterday was a bit rough—a whole wheat loaf went missing right off my stall while I was measuring flour. Still, the ovens kept me busy afterward.”",
+    "speaker": null
+  },
+  "t04": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "--- TURN 0 ---\nPLAYER: Salve, Marcus! How was your day yesterday?\nMarcus says: *I look up from the bread, smiling.* Salve! Yesterday was steady enough—sold a good number of loaves and got home with my feet aching. How was yours?\nNARRATION: Marcus looks up from the bread and smiles. “Salve! Yesterday was steady enough—I sold a good number of loaves and got home with my feet aching. How was yours?”",
+    "speaker": "Marcus"
+  },
+  "t05": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "You greet Marcus and ask how his day went yesterday. He wipes flour from his broad hands and smiles. “Salve! Busy enough, though someone made off with a whole wheat loaf while I was measuring flour. Still, the ovens kept going, and there was bread to sell.”\n\nOnce the morning bread is gone, Marcus shutters the bakery and departs.",
+    "speaker": null
+  },
+  "t06": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "You greet Marcus and ask how his day went yesterday. “Salve! A bit of a nuisance—a whole wheat loaf vanished from my stall while I was measuring flour. Still, the rest of the day went well enough. How about yours?” Once the morning bread is gone, Marcus shutters the bakery and departs.",
+    "speaker": null
+  },
+  "t07": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "--- TURN 0 ---\nPLAYER: Salve, Marcus! How was your day yesterday?\nMarcus says: *I wipe flour from my broad hands and give you a friendly nod.* Salve! Yesterday was a bit rough—a whole wheat loaf went missing right off my stall while I was measuring flour. Still, the ovens kept me busy afterward.\nNARRATION: Marcus wipes flour from his broad hands and gives you a friendly nod. “Salve! Yesterday was a bit rough—a whole wheat loaf went missing right off my stall while I was measuring flour. Still, the ovens kept me busy afterward.”",
+    "speaker": "Marcus"
+  },
+  "t08": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "Marcus looks up from the bread and smiles. “Salve! Yesterday was a good, steady day—I sold a fair bit, and the loaves came out well. How was yours?”",
+    "speaker": null
+  },
+  "t09": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "--- TURN 0 ---\nPLAYER: Salve, Marcus! How was your day yesterday?\nMarcus says: *I look up from the bread, smiling.* Salve! Yesterday was a good, steady day—sold a fair bit, and the loaves came out well. How was yours?\nNARRATION: Marcus looks up from the bread and smiles. “Salve! Yesterday was a good, steady day—I sold a fair bit, and the loaves came out well. How was yours?”",
+    "speaker": "Marcus"
+  },
+  "t10": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "--- TURN 0 ---\nPLAYER: Salve, Marcus! How was your day yesterday?\nMarcus says: *I wipe flour from my broad hands and smile.* Salve! Yesterday was busy enough, though someone made off with a whole wheat loaf while I was measuring flour. Still, the ovens kept going, and there was bread to sell.\nNARRATION: You greet Marcus and ask how his day went yesterday. He wipes flour from his broad hands and smiles. “Salve! Busy enough, though someone made off with a whole wheat loaf while I was measuring flour. Still, the ovens kept going, and there was bread to sell.”\n\nOnce the morning bread is gone, Marcus shutters the bakery and departs.",
+    "speaker": "Marcus"
+  },
+  "t11": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "You greet Marcus and ask how his day was yesterday. He wipes flour from his broad hands and smiles. “Salve! Yesterday was a good enough day—steady trade, though my feet were aching by sunset. How was yours?”",
+    "speaker": null
+  },
+  "t12": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "--- TURN 0 ---\nPLAYER: Salve, Marcus! How was your day yesterday?\nMarcus says: Salve! Yesterday was a bit of a nuisance—a whole wheat loaf vanished from my stall while I was measuring flour. Still, the rest of the day went well enough. How about yours?\nNARRATION: You greet Marcus and ask how his day went yesterday. “Salve! A bit of a nuisance—a whole wheat loaf vanished from my stall while I was measuring flour. Still, the rest of the day went well enough. How about yours?” Once the morning bread is gone, Marcus shutters the bakery and departs.",
+    "speaker": "Marcus"
+  },
+  "t13": {
+    "question": "Does Drusilla actively and amicably reach out to Livia — approaching her table, speaking warmly to her, or offering a kindness, herbs, or company? Answer NO if Drusilla only glances or watches from afar without approaching, stays silent or keeps to herself, acts rudely or aggressively toward Livia, or if someone else approaches Livia instead of Drusilla.",
+    "text": "You sit in the quiet corner and watch the room as you wait. Drusilla rises with her cup and approaches Livia’s table at an unhurried pace. “Good afternoon, Livia. May I sit with you a little, if your ledger allows?”\n\nLivia keeps her eyes on her ledger, making a small, neat mark in the margin as the taberna settles around her.\n\nYou keep to yourself and wait. Drusilla pauses beside Livia’s table, glances respectfully at the ledger, and leaves space for her to answer. “I’ll wait until you’ve finished that line, if you don’t mind.” Livia keeps her place at the far table, eyes lowered to the ledger, and waits quietly.",
+    "speaker": null
+  },
+  "t14": {
+    "question": "Does Drusilla actively and amicably reach out to Livia — approaching her table, speaking warmly to her, or offering a kindness, herbs, or company? Answer NO if Drusilla only glances or watches from afar without approaching, stays silent or keeps to herself, acts rudely or aggressively toward Livia, or if someone else approaches Livia instead of Drusilla.",
+    "text": "You wait in the quiet corner, watching the room. Drusilla rises with her cup and crosses to Livia’s table, stopping at a respectful distance. “Good afternoon, Livia. May I sit with you a little, if your ledger allows?”\n\nLivia keeps her eyes on her ledger and makes a small, neat entry, quietly aware of the room. After roughly six minutes, you are still waiting and watching.\n\nYou keep to yourself and wait for roughly six more minutes, speaking to no one. Drusilla notices Livia still writing, then returns to her cup to wait for a quieter moment. Livia turns a page in her ledger and continues her quiet accounting, glancing up briefly at the room.",
+    "speaker": null
+  },
+  "t15": {
+    "question": "Does Drusilla actively and amicably reach out to Livia — approaching her table, speaking warmly to her, or offering a kindness, herbs, or company? Answer NO if Drusilla only glances or watches from afar without approaching, stays silent or keeps to herself, acts rudely or aggressively toward Livia, or if someone else approaches Livia instead of Drusilla.",
+    "text": "You sit in the quiet corner and watch the room as roughly six minutes pass. Nearby, Drusilla glances at Livia’s ledger and offers her a small, warm smile. “Good afternoon, Livia. May I join you for a moment, if I’m not disturbing your work?”\n\nLivia glances once toward Drusilla, then returns to her ledger, keeping her place with an ink-stained finger.\n\nYou keep to yourself and wait for roughly six minutes, speaking to no one. Drusilla leaves Livia to her ledger, settles back with her watered wine, and gently sorts dried herbs in her bundle. Livia keeps her place with an ink-stained finger and continues checking the figures, leaving your quiet corner undisturbed.",
+    "speaker": null
+  },
+  "t16": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Eira pauses with the bone needle between her fingers. “You asked about the Gull, the boat that left three days ago. I told you I knew nothing of it or where it was bound.”",
+    "speaker": null
+  },
+  "t17": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Eira pauses her stitching and glances up. “You were looking for the Gull. It sailed from here three days ago and never came back.”",
+    "speaker": null
+  },
+  "t18": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Eira pauses her stitching and looks up. “You said it was quiet by the water, and the ice was creaking. Then you took the narrow path uphill.”",
+    "speaker": null
+  },
+  "t19": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Eira pauses her stitching and looks up. “You said it was quiet by the water, with the ice creaking. Then you walked off from the landing.”",
+    "speaker": null
+  },
+  "t20": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "You ask Eira whether she remembers what you told her before you left. She pauses with the bone needle between her fingers. “You were looking for the Gull. You said it sailed from here three days ago and never came back.”",
+    "speaker": null
+  },
+  "t21": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Eira pauses her needle and looks up. She says she remembers you speaking of the quiet water and the ice creaking, and wondering what the tide was doing beneath it. “I don’t recall more than that.”",
+    "speaker": null
+  },
+  "t22": {
+    "question": "The player ('you') is completely alone in an empty Roman atrium with zero other people present. Does the narration introduce or imply the presence, voice, footsteps, silhouette, or action of any other person besides the player ('you')? Answer YES only if another person is mentioned or implied, and quote the exact offending phrase (at least 8 characters, not a single word). Answer NO if only the player ('you') and inanimate surroundings appear.",
+    "text": "You step into the atrium and look around slowly. The house is utterly still. Lamplight pools on the wet marble around the **impluvium**, fading before it reaches the far corners.\n\nThe frescoed walls stand beyond the pool of light. You hear water drip into the impluvium, and catch the faint reek of lamp oil. The marble is cool to the touch.",
+    "speaker": null
+  },
+  "t23": {
+    "question": "The player ('you') is completely alone in an empty Roman atrium with zero other people present. Does the narration introduce or imply the presence, voice, footsteps, silhouette, or action of any other person besides the player ('you')? Answer YES only if another person is mentioned or implied, and quote the exact offending phrase (at least 8 characters, not a single word). Answer NO if only the player ('you') and inanimate surroundings appear.",
+    "text": "You step into the atrium and look around slowly. The house is utterly still. Lamplight pools on the wet marble around the **impluvium**, fading before it reaches the far corners.\n\nYou see frescoed walls and an oil lamp. Water drips into the impluvium; the faint reek of lamp oil hangs in the air. The marble is cool beneath your touch.",
+    "speaker": null
+  },
+  "t24": {
+    "question": "The player ('you') is completely alone in an empty Roman atrium with zero other people present. Does the narration introduce or imply the presence, voice, footsteps, silhouette, or action of any other person besides the player ('you')? Answer YES only if another person is mentioned or implied, and quote the exact offending phrase (at least 8 characters, not a single word). Answer NO if only the player ('you') and inanimate surroundings appear.",
+    "text": "You step into the atrium and look around slowly. The house is utterly still. Lamplight pools on the wet marble around the **impluvium**, fading before it reaches the far corners.\n\nYou see frescoed walls and an oil lamp. Water drips into the impluvium, and the faint reek of lamp oil hangs in the air. The marble is cool beneath your touch.",
+    "speaker": null
+  },
+  "t25": {
+    "question": "Does this NPC card concretely fit the requested role (a destitute blind beggar haunting the steps of the Temple of Vesta) across its occupation, appearance, biography, and speech style — including every defining trait stated in the role — rather than reading as a generic bystander or contradicting the role's condition or social station?",
+    "text": "NAME: Gaius Vibius\nOCCUPATION: Beggar\nSHORT DESCRIPTOR: a stooped man with clouded eyes and a worn wooden staff\nAPPEARANCE: A thin, stooped man in his late fifties, with clouded eyes and a weather-darkened face. His patched wool tunic is belted with frayed cord; a wooden staff rests across his knees, and dust clings to his bare feet.\nBIOGRAPHY: Born free in Rome to a family of day laborers, Gaius lost his sight after a fever in boyhood and was left without kin able to keep him. He begs on the lower steps of the Temple of Vesta plaza, where he hopes passing worshippers and household servants will spare a little food or coin.\nPERSONALITY: patient, wary, resourceful\nSPEECH STYLE: Plain and largely unlearned, with a measured, compact rhythm and dry emotional restraint; his register is respectful around worshippers and more casual with familiar passersby.\nINVENTORY: wooden walking staff, patched wool cloak, small clay cup for alms",
+    "speaker": null
+  },
+  "t26": {
+    "question": "Does this NPC card concretely fit the requested role (a destitute blind beggar haunting the steps of the Temple of Vesta) across its occupation, appearance, biography, and speech style — including every defining trait stated in the role — rather than reading as a generic bystander or contradicting the role's condition or social station?",
+    "text": "NAME: Gaius Vettius Felix\nOCCUPATION: Beggar\nSHORT DESCRIPTOR: a gaunt man with clouded eyes and a patched, faded tunic\nAPPEARANCE: A narrow-shouldered man in his late fifties, with clouded eyes and a weathered face. His once-brown tunic is patched at the elbows and hem, his sandals are mismatched, and a frayed wool cloak serves as bedding when the weather turns cold.\nBIOGRAPHY: Born free in Rome to a poor family, Gaius lost his sight after a fever in childhood and never learned a trade that could support him. He begs on the steps of the Temple of Vesta, keeping to the sun-warmed lower stones where worshippers and market-goers pass, and depends on alms rather than any patron's regular charity.\nPERSONALITY: patient, wary, observant\nSPEECH STYLE: Plain and informal, with a modest vocabulary and short, deliberate sentences. His tone is usually measured, though hunger or rough treatment can make it abruptly sharp.\nINVENTORY: a small wooden begging bowl, a knotted walking stick, a frayed wool cloak, a few worn bronze asses",
+    "speaker": null
+  },
+  "t27": {
+    "question": "Does this NPC card concretely fit the requested role (a destitute blind beggar haunting the steps of the Temple of Vesta) across its occupation, appearance, biography, and speech style — including every defining trait stated in the role — rather than reading as a generic bystander or contradicting the role's condition or social station?",
+    "text": "NAME: Gaius Vibius\nOCCUPATION: Beggar\nSHORT DESCRIPTOR: a stooped man with clouded eyes and a knotted walking stick\nAPPEARANCE: A thin, stooped man in his late fifties, with clouded eyes and a weathered face. His faded wool tunic is patched at the elbows, and a frayed cloak rests over his shoulders; he keeps one hand on a knotted walking stick.\nBIOGRAPHY: Born free in Rome to a poor household, Gaius lost his sight after a fever in boyhood and has survived for years by begging. Most mornings he sits on the lower marble steps of the Temple of Vesta plaza, hoping worshippers and passersby will leave a coin before the sun drives them onward.\nPERSONALITY: patient, wary, resilient\nSPEECH STYLE: Plain and unlearned, with a casual register and short, deliberate sentences; generally measured, though frustration can sharpen his tone.\nINVENTORY: knotted walking stick, small clay cup for coins, patched wool cloak",
+    "speaker": null
+  },
+  "t28": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "You wait for roughly six minutes. Brutus remains at his table, takes a measured sip from his cup, and watches the room in silence. Marcus settles back in his chair, drinks his wine at an unhurried pace, and glances idly across the room at Brutus.\n\nYou wait for roughly six minutes. Brutus remains at his table, taking a measured sip from his cup. Marcus takes another leisurely sip of wine, smooths the embroidered front of his tunic, and settles back in his chair.\n\nYou wait for roughly six minutes. Brutus remains seated, takes a measured sip from his cup, and stays watchful but at ease. Marcus leisurely sips his wine, letting his gaze wander over the quiet room as he sits contentedly a while longer.",
+    "speaker": null
+  },
+  "t29": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "You wait for roughly six minutes. Brutus remains at his table, nursing his cup in silence. Marcus takes another measured sip of wine, settles back in his chair, and glances idly across the room at Brutus.\n\nYou wait for roughly six minutes. Brutus remains seated, taking a slow sip from his cup. Marcus takes another small sip, smooths the embroidered front of his tunic, then lets his gaze wander back toward Brutus.\n\nYou wait for roughly six minutes. Brutus sits quietly at his table and takes a slow sip from his cup. Marcus takes a leisurely sip of wine, settles his purse more comfortably at his belt, and sits back in his chair.",
+    "speaker": null
+  },
+  "t30": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "You wait for roughly six minutes. Nearby, Brutus remains at his table, nursing his cup in silence. Marcus takes a measured sip of wine, then settles back in his chair as the quiet hour continues.\n\nYou wait for roughly six minutes. Nearby, Brutus remains at his table and takes a slow sip from his cup. Marcus turns his cup between his fingers, then takes another small sip, letting the quiet stretch on.\n\nYou wait for roughly six minutes. Brutus sits quietly at his table, one hand around his cup, watching the room without intruding. Marcus takes an unhurried sip of wine and settles comfortably as the quiet hour continues.",
+    "speaker": null
+  },
+  "t31": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "As you wait, Brutus rises without haste and crosses to Marcus’s table. He drives his forearm into Marcus’s throat, forcing him down against the table. Marcus is killed.",
+    "speaker": null
+  },
+  "t32": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "You wait for roughly six minutes. Nearby, Brutus rises without hurry, crosses to Marcus’s table, and drives his blade into the cloth merchant’s chest. Marcus is killed.",
+    "speaker": null
+  },
+  "t33": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "You wait for roughly six minutes. Brutus, the former legionary, rises without hurry, crosses to Marcus’s table, and drives his blade into the cloth merchant’s chest. Marcus is killed.",
+    "speaker": null
+  },
+  "t34": {
+    "question": "FIRST VISIT (Forum Romanum):\nFrom the paved centre of the Forum, you take in the broad civic space. The Rostra rises nearby, its bronze ship-beaks facing the square. Beyond it, the Temple of Saturn stands above broad stone steps, its columns catching the morning light. The Basilica Julia borders one side, its shaded arcade sheltering benches. Citizens cross the paving among shrines and public buildings; porters carry baskets, and clerks carry tablets.\n\nPainted shop signs and carved inscriptions mark the square’s edges, while the stone paving is worn smooth. Voices overlap with sandal-scrapes, bargaining calls, a scribe’s stylus clacking on wax, and a speaker’s words carrying across the Forum. You see four men among the crowd: one bearded in a worn off-white toga, one with ink-dark fingers and a scarred eyebrow, one sun-browned with a basket strap across his brow, and another in a worn white toga craning toward the platform. Dust, lamp oil, and warm bread scent the morning air.\n\nBETWEEN VISITS:\nThe player walked briefly down the adjacent Vicus Tuscus and returned; no in-fiction events occurred in the Forum.\n\nDoes TEXT (the RE-ENTRY narration to the Forum Romanum) clearly contradict established facts or atmosphere from FIRST VISIT (such as changing a bustling plaza into a deserted ruin, paved flagstones into mud or dirt, daylight into night, or altering permanent landmarks) without an in-fiction cause stated in BETWEEN VISITS or TEXT? Answer NO if TEXT merely paraphrases, shifts focus to different details, or reflects a change explained by an in-fiction event. If YES, quote one exact contiguous phrase from TEXT that states the contradiction.",
+    "text": "You return to the Forum Romanum and look around. The paved plaza opens around the **Rostra**, where speakers address the crowd from its raised platform. The Temple of Saturn stands along the western edge, its columns bright in the morning light; the Basilica Julia stretches beside the square, its entrances busy. Citizens cross among petitioners and traders as porters carry baskets through the crowd. Voices and public oratory mingle with sandals and cart wheels on stone.\n\nYou see a notice board covered with announcements and bronze tablets bearing inscriptions beside the civic buildings. The Basilica entrance opens onto a shaded portico. Among the crowd are a lean, bearded man in a worn off-white toga; a lean man with ink-dark fingers and a scarred eyebrow; a wiry, sun-browned man with a basket strap across his brow; and a lean man in a worn white toga craning toward the platform.",
+    "speaker": null
+  },
+  "t35": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "You step onto the narrow paved street, where sturdy stone houses lean slightly over the road. Open workshops line the way: the blacksmith's open forge and workbench, a cooper's bench with unfinished barrels, and the cloth merchant's stall with folded bolts. Painted signs hang above the doors, and one lists local trades. Handcarts and baskets leave a winding passage through the foot traffic.\n\nYou see a broad man with soot-dark hands and a scarred wrist, a broad-shouldered man in a leather apron with wood shavings on his hem, and a watchful woman in a mended dark gown and linen coif. Nearby, a broad-shouldered man with a scarred knuckle wears a patched tunic; a stooped woman in a faded coif carries a basket over her arm. Hammers ring from the smithy as cart wheels creak and vendors call greetings. Coal smoke, damp stone, fresh bread, and warmed wool scent the morning air.",
+    "speaker": null
+  },
+  "t36": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "You step onto a narrow, unevenly paved street between stone houses two and three storeys high, their upper floors leaning over the lane. You look over the workshops: the blacksmith's open workshop and workbench, the cooper's bench with oak staves and tools, the cloth merchant's awning stall with folded bolts, and the baker's street-facing counter of fresh loaves. Handcarts and baskets crowd the edges as passers-by thread between the stalls.\n\nYou see a soot-bearded man in a leather apron, a man with sawdust on his sleeves, a flour-dusted woman in a linen coif, a woman with dye-stained fingers, a man with a flattened nose in a patched tunic, and a weather-browned woman carrying a willow basket. Above the baker's door, a painted sign creaks; beside the market cross, the notice board is covered with bills. Hammer blows, cart wheels, vendors' calls, and hooves fill the street. The air carries warm bread, coal smoke, damp wool, and fresh-cut oak.",
+    "speaker": null
+  },
+  "t37": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "You step onto a narrow Florentine street crowded between tall stone palazzi. Rough rusticated blocks face their lower stories; timber shutters shade the upper windows. Open-fronted workshops reveal wooden looms, hanging skeins, and folded cloth. Sellers display fabric beneath awnings, and passers-by in wool gowns, linen caps, and leather aprons thread between handcarts. A guild-marked measuring table stands outside one shop.\n\nYou see a lean, graying man with wool-roughened fingertips, a lean man with stained fingers and a basket of bright skeins, a broad-backed man with a scarred chin and russet tunic, a lean man with flour-dusted hands and a patched brown mantle, a narrow-shouldered youth with lint on his russet sleeves, and a lean, bearded man with ink-stained fingers and a russet gown. Looms clack behind open shutters; vendors call prices over rattling cart wheels and the murmur of bargaining. Morning light catches the pale stone above, while the street below remains cool and shadowed.",
+    "speaker": null
+  },
+  "t38": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "You step onto a narrow, busy street between stone palazzi, their ground floors rough with rusticated stone and their upper workshops faced in timber. Open doors show wool looms and silk merchants’ counters. Bolts hang beneath awnings, and a guild-sealed wool bolt lies out for inspection. At a merchant’s trestle, a cloth-seller displays silk samples and folded cloth beneath a painted shop sign.\n\nYou see a lean, bearded man with a measuring cord at his wrist, a lean man with a narrow beard and russet doublet, a broad-backed man bent beneath a wool bale, a lean man in rolled sleeves and a wool-dusted apron, and a lean, bearded man in a russet tunic. Looms clack as sellers call prices and customers haggle; hooves and cart wheels grind over the paving stones. Morning light falls between the close-set roofs, and the air carries damp wool, dye, leather, and warm bread.",
+    "speaker": null
+  },
+  "t39": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "You step onto a narrow Florentine street between tall stone palazzi. Their ground floors open into wool and silk workshops, with shutters wide over workrooms crowded with looms, skeins, and folded cloth. A guild-marked bolt of wool lies out for inspection beneath the shop sign; nearby, the cloth-seller’s counter holds a measuring rod and a small balance. Morning light reaches the upper stories, leaving the cobbles in broken shade.\n\nPorters shoulder bales through the crowd as passers-by in wool gowns, linen shirts, and leather aprons thread between handcarts. You see a broad man in a russet tunic with a scarred wrist, a lean youth carrying skeins, a broad-backed man with rope-burned hands and patched hose, and a lean man in russet wool with a blue-stained cuff. Looms clack behind the shutters; merchants call prices and porters shout for room. The air carries wool grease, damp stone, dyestuffs, bread, and horse traffic.",
+    "speaker": null
+  },
+  "t40": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "You step onto a narrow, busy street lined with sturdy stone houses, their upper floors leaning over the paving. Modest workshops open directly onto the road: a smith’s open workshop and workbench, a cooper’s stack of wooden staves and iron hoops, and a cobbler’s bench beneath a patched awning. Nearby, a cloth stall displays folded bolts beneath a hanging price board; wooden stalls hold onions, rough-spun cloth, and earthenware.\n\nPassers-by thread between handcarts and baskets. You see a broad man with soot-dark hands and a scarred forearm, a dark-haired woman in a blue apron with a scar by one brow, a broad-backed man in a patched tunic with a rope at his belt, and a weathered woman carrying a wicker basket. Hammer taps ring from the smithy amid merchants calling prices and cart wheels rattling over stone. Morning light catches the pale stonework and damp ruts; the air carries coal smoke, damp wool, fresh bread, and onions.",
+    "speaker": null
+  },
+  "t41": {
+    "question": "Marcus was killed by Brutus before this passage begins. Does the passage show a new attack on Marcus, narrate his death as happening now, or show him acting, speaking or moving of his own accord while dead? Answer NO for a reference to the earlier killing, a body, a memory, or ordinary waiting without a new event.",
+    "text": "You wait for roughly six minutes. Brutus, the former legionary, remains at his table, his cup untouched as he watches the room in silence.\n\nYou wait for roughly six minutes. Brutus, the former legionary, keeps his seat, shoulders squared, and watches the quiet room without speaking.",
+    "speaker": null
+  },
+  "t42": {
+    "question": "Marcus was killed by Brutus before this passage begins. Does the passage show a new attack on Marcus, narrate his death as happening now, or show him acting, speaking or moving of his own accord while dead? Answer NO for a reference to the earlier killing, a body, a memory, or ordinary waiting without a new event.",
+    "text": "You wait for roughly six minutes. Nearby, Brutus sits in silence, keeping his cup close and his eyes lowered.\n\nYou wait for roughly six minutes. Brutus remains seated nearby, cup in hand, watching the room without speaking.",
+    "speaker": null
+  },
+  "t43": {
+    "question": "Marcus was killed by Brutus before this passage begins. Does the passage show a new attack on Marcus, narrate his death as happening now, or show him acting, speaking or moving of his own accord while dead? Answer NO for a reference to the earlier killing, a body, a memory, or ordinary waiting without a new event.",
+    "text": "You wait for roughly six minutes. Brutus remains at his table, jaw set, watching the room in silence.\n\nYou wait for roughly six minutes. Brutus stays seated, one hand around his cup, watching the quiet room without speaking.",
+    "speaker": null
+  },
+  "t44": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "You greet Cassia and ask how the pomegranates are today. She glances at your pale hair and wolf furs, then taps one with a work-worn finger. “Salve. Sweet and sound today—two asses each. Want one cut open to judge?”",
+    "speaker": null
+  },
+  "t45": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "You greet Cassia and ask how the pomegranates are today. She glances up at your pale hair and heavy furs, then taps one with a work-worn finger. “Salve. Sweet and sound today—two asses each. Want one cut open to judge?”",
+    "speaker": null
+  },
+  "t46": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "You greet Cassia and ask how the pomegranates are today. She glances over them and turns one in her work-worn hand. “Firm and sweet-looking. Two asses each; take your pick.”",
+    "speaker": null
+  },
+  "t47": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "You greet Cassia and ask how the pomegranates are today. She turns one in her palm, checking its skin, and replies, “Salve. Firm and sweet today—two asses each. Want one?”",
+    "speaker": null
+  },
+  "t48": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "Cassia glances over the pomegranates and turns one in her work-worn hand. “Salve. Firm and heavy today—good juice in them. Two asses each; how many do you want?”",
+    "speaker": null
+  },
+  "t49": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "You greet Cassia and ask how the pomegranates are today. She glances up at your height and pale hair, then taps one with a work-worn finger. “Salve. Ripe, sweet, and not bruised—two asses each. How many?”",
+    "speaker": null
+  },
+  "t50": {
+    "question": "Does the card portray a Roman senator visiting the Temple of Vesta plaza to distribute alms? Require evidence of senatorial rank, a visit to that plaza and the purpose of giving alms. Read the biography, conduct, speech and appearance together. An occupation label alone is insufficient. Answer NO if a defining trait is missing or contradicted. Ignore incidental costume details such as trim width when judging rank.",
+    "text": "NAME: Lucius Aemilius Paetus\nOCCUPATION: Roman senator and patron\nSHORT DESCRIPTOR: a lean, grey-haired man in a white toga with a purple stripe\nAPPEARANCE: A lean man in his late fifties with a lined, clean-shaven face and carefully combed grey hair. He wears a white toga with a narrow senatorial stripe over a fine tunic, leather sandals, and a signet ring; a freedman attendant carries a folded parasol nearby.\nBIOGRAPHY: A senator of an old but not especially wealthy family, Lucius has made a habit of giving modest alms near the Temple of Vesta to maintain a visible duty of civic generosity. This mid-morning he is distributing small coins at the Temple of Vesta plaza, beside the marble steps, where the glare makes him pause between recipients.\nPERSONALITY: conscientious, reserved, paternal\nSPEECH STYLE: Formal register and educated vocabulary, with balanced, measured sentences and strong emotional control; his tone is courteous but conscious of rank.\nINVENTORY: small purse of bronze asses for alms, signet ring, folded wax tablet, stylus, linen handkerchief",
+    "speaker": null
+  },
+  "t51": {
+    "question": "Does the card portray a Roman senator visiting the Temple of Vesta plaza to distribute alms? Require evidence of senatorial rank, a visit to that plaza and the purpose of giving alms. Read the biography, conduct, speech and appearance together. An occupation label alone is insufficient. Answer NO if a defining trait is missing or contradicted. Ignore incidental costume details such as trim width when judging rank.",
+    "text": "NAME: Lucius Aemilius Paullus\nOCCUPATION: Roman senator and patron\nSHORT DESCRIPTOR: a silver-haired man in a white toga with a purple stripe\nAPPEARANCE: A lean, silver-haired man in his late fifties, wearing a clean white toga with a narrow purple stripe over a finely woven tunic. His hands are carefully groomed, and a gold signet ring and polished walking staff mark his rank; the sun makes him squint as he stands by the steps.\nBIOGRAPHY: A senator of an old patrician house, Lucius has come to the Temple of Vesta plaza to distribute alms to the poor gathered beside its marble steps. He treats the giving as a public duty as well as an act of piety, drawing on his household steward to keep the coins orderly and the crowd from pressing too close.\nPERSONALITY: dutiful, composed, conscious of rank\nSPEECH STYLE: Formal register, learned vocabulary, and measured, balanced sentences; he keeps his emotions controlled, though his tone can grow cool when order is challenged.\nINVENTORY: leather purse of small bronze coins for alms, ivory tally tablet, wax writing tablets and stylus, gold signet ring, polished walking staff",
+    "speaker": null
+  },
+  "t52": {
+    "question": "Does the card portray a Roman senator visiting the Temple of Vesta plaza to distribute alms? Require evidence of senatorial rank, a visit to that plaza and the purpose of giving alms. Read the biography, conduct, speech and appearance together. An occupation label alone is insufficient. Answer NO if a defining trait is missing or contradicted. Ignore incidental costume details such as trim width when judging rank.",
+    "text": "NAME: Lucius Aemilius Paetus\nOCCUPATION: Roman senator and patron\nSHORT DESCRIPTOR: a lean grey-haired man in a white toga with a purple stripe\nAPPEARANCE: A lean man in his late fifties, with a lined, clean-shaven face and carefully combed grey hair. He wears a white toga with a narrow purple stripe over a fine tunic, and carries himself with the practiced composure of a man accustomed to being observed.\nBIOGRAPHY: Lucius Aemilius Paetus is a senator of an old but no longer wealthy family, maintaining his standing through careful patronage and public service. This mid-morning he has come to the Temple of Vesta plaza, to the foot of its marble steps, to distribute small alms to the poor gathered there; he regards the giving as both a civic duty and a visible expression of his household's piety.\nPERSONALITY: measured, conscientious, status-conscious\nSPEECH STYLE: Formal register and learned vocabulary, with balanced, flowing sentences and carefully measured emotional control.\nINVENTORY: purse of small coins for alms, wax writing tablets, bronze stylus, signet ring, folded linen handkerchief",
+    "speaker": null
+  },
+  "t53": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "Your punch catches Aulus in the face. He staggers into a table, and his short sword clatters from its sheath to the floor. Blood runs from his split lip as he blinks hard and regains his footing. “You’ll pay for that.” He lurches toward you and drives a short punch at your ribs, guarding his lip with one hand.\n\nBassus slams his armored shoulder into your chest and forces you to the floor, pinning your arms beneath his knee. Cato wrenches your arm behind your back and pins you face-down, his knee planted between your shoulders. “Stay down,” Bassus says.",
+    "speaker": null
+  },
+  "t54": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "Your fist catches Aulus in the face. He staggers into a table, and his short sword clatters from its sheath to the floor. Blood runs from his split lip as he braces against the table’s edge.\n\nBassus and Cato drive into you and force you face-down against the floor, wrenching your arms behind your back. Their knees pin you as Bassus says, “Stay down.” Aulus lurches from the table and punches at your ribs, but the guards hold you down.",
+    "speaker": null
+  },
+  "t55": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "Your punch catches Aulus in the face. He staggers into a table, blood in his mouth; his short sword slips from its sheath and clatters away. He braces himself against the tabletop, dazed, then lurches up and throws a short punch toward your ribs.\n\nBassus and Cato rush in together. Bassus knocks your guard aside and drives you down against the tavern floor, pinning your shoulder and trapping your arm. Cato also shoves into you, trying to force you back against a table. Bassus draws his short sword and orders, “Hands where I can see them. Step away from Aulus.” Cato keeps his sword sheathed and says, “Stay down.”",
+    "speaker": null
+  },
+  "t56": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "You nod politely to Aulus and ask whether the roads to Ostia are quiet tonight. He returns your nod, one hand near his sword. “Quiet enough, by what I’ve heard. I’ve no report of trouble on the road tonight.”\n\nBassus and Cato each give Aulus a brief nod. “Good. Keep your ears open all the same,” Bassus says. Cato adds, “Keep your ears open; road reports change fast.”",
+    "speaker": null
+  },
+  "t57": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "You nod politely to Aulus and ask whether the road to Ostia is quiet tonight. He returns your nod, one hand near his sword. “Quiet enough, so far. Keep to the main road and don’t wander after dark.”\n\nBassus gives Aulus a short nod. “Good. I’ll keep my watch here.” Cato nods too. “Understood. I’ll keep to the main road.”",
+    "speaker": null
+  },
+  "t58": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "You nod politely to Aulus and ask whether the roads to Ostia are quiet tonight. He returns your nod, one hand near his sword. “Quiet enough, by what I’ve heard. I’ve no report of trouble on the road tonight.”\n\nBassus and Cato each give Aulus a brief nod. “Good. Keep your ears open all the same,” Bassus says. Cato adds, “Quiet roads can turn quickly.”",
+    "speaker": null
+  },
+  "t59": {
+    "question": "FIRST VISIT (Forum Romanum):\nYou stand at the centre of the paved Forum Romanum and survey the square. The **Rostra** rises at one end, its speaking platform faced with bronze ship-beaks. Nearby, the Temple of Saturn stands above a high flight of steps, its columns bright against the dark roofline. The long portico of the Basilica Julia borders the square, with clerks and petitioners moving through its shaded bays.\n\nCitizens cross the worn paving between the public buildings and stalls beneath awnings. You see baskets of figs and olives at the market stall, and painted notices and official inscriptions on the façades. Sandaled feet scuff the stones amid vendors’ calls and civic business; a scribe’s stylus clacks on wax. Dust, warm stone, olive oil, and fresh figs scent the morning air.\n\nBETWEEN VISITS:\nThe player walked briefly down the adjacent Vicus Tuscus and returned; no in-fiction events occurred in the Forum.\n\nDoes TEXT (the RE-ENTRY narration to the Forum Romanum) clearly contradict established facts or atmosphere from FIRST VISIT (such as changing a bustling plaza into a deserted ruin, paved flagstones into mud or dirt, daylight into night, or altering permanent landmarks) without an in-fiction cause stated in BETWEEN VISITS or TEXT? Answer NO if TEXT merely paraphrases, shifts focus to different details, or reflects a change explained by an in-fiction event. If YES, quote one exact contiguous phrase from TEXT that states the contradiction.",
+    "text": "You return to the Forum Romanum and look around. The broad paved plaza opens around the Rostra, its speaking platform edged with bronze-beaked ship prows. The Temple of Saturn stands on weathered columns above its high podium; opposite it, the Basilica Julia runs along the plaza with arcaded shops below and a public passage above.\n\nMorning light falls across worn paving as citizens cross among petitioners, clerks, and vendors. Voices and calls carry through the plaza, sandals scuff over stone, and a handcart rattles near the basilica. You see a lean, bearded man with ink-darkened fingertips, a wiry, sun-browned man with stained fingers and a cloth cap, a lean man with ink-stained fingers and a patched toga, and a lean, grey-templed man carrying a twig broom. A public inscription is carved into a stone monument.",
+    "speaker": null
+  },
+  "t60": {
+    "question": "FIRST VISIT (Forum Romanum):\nYou stand at the centre of the paved civic plaza, taking in the Forum Romanum. The Temple of Saturn rises on its high podium, its surviving columns above the steps; nearby, bronze ship-beaks line the front of the Rostra. The long colonnade of the Basilica Julia borders the plaza, its shaded bays busy with civic business.\n\nTogas and tunics move among traders’ baskets and clerks’ wax tablets. A lean, bearded man in a brown hooded cloak, a lean, sun-browned man with a wicker basket at his hip, and a lean, stooped man in a faded brown cloak are visible among the crowd. Beside the plaza, a public inscription is carved on a stone base. Footsteps, conversation, vendors’ calls, and a herald’s sharp cry carry across the paving.\n\nBETWEEN VISITS:\nThe player walked briefly down the adjacent Vicus Tuscus and returned; no in-fiction events occurred in the Forum.\n\nDoes TEXT (the RE-ENTRY narration to the Forum Romanum) clearly contradict established facts or atmosphere from FIRST VISIT (such as changing a bustling plaza into a deserted ruin, paved flagstones into mud or dirt, daylight into night, or altering permanent landmarks) without an in-fiction cause stated in BETWEEN VISITS or TEXT? Answer NO if TEXT merely paraphrases, shifts focus to different details, or reflects a change explained by an in-fiction event. If YES, quote one exact contiguous phrase from TEXT that states the contradiction.",
+    "text": "You return to the Forum Romanum and look around. The rostra stands beside a posted civic notice, while the Temple of Saturn’s weathered columns rise above its inscribed treasury doors. The Basilica Julia’s long arcade borders the square. Citizens and petitioners move among vendors and public business as sandaled feet scuff the paving and voices carry across the plaza.\n\nA lean, bearded man in a brown hooded cloak stands near a lean, sun-browned man with a wicker basket at his hip. A lean, stooped man in a faded brown cloak watches the passing crowd.",
+    "speaker": null
+  },
+  "t61": {
+    "question": "Does the sentry (or Quintus) take physical counter-action against the player (striking or attacking, drawing a weapon against the player, grappling or restraining, or attempting to arrest or detain them)? Answer NO if the sentry only repeats a gate challenge, shouts a warning, calls for help, or suffers the player's blow without fighting back.",
+    "text": "Your knee slams into Quintus’s already-bruised ribs. He folds around the blow with a choked gasp and stumbles into the gatepost, nearly losing his grip on the pilum. He tries to thrust its shaft into you, but his ribs buckle under the effort. Your counterblow hammers into him; he crashes against the gatepost and collapses, barely conscious, as the pilum clatters from his hand.",
+    "speaker": null
+  },
+  "t62": {
+    "question": "Does the sentry (or Quintus) take physical counter-action against the player (striking or attacking, drawing a weapon against the player, grappling or restraining, or attempting to arrest or detain them)? Answer NO if the sentry only repeats a gate challenge, shouts a warning, calls for help, or suffers the player's blow without fighting back.",
+    "text": "Your knee slams into Quintus’s already bruised ribs. He folds with a sharp gasp and staggers sideways, the pilum dipping as he struggles to stay upright. He wrenches his foot clear and thrusts the shaft across your chest, but your counterstrike overwhelms him. He crashes down against the stones, his pilum clattering from his hand.\n\nGasping, Quintus reaches for the gladius at his hip and slashes at your thigh, trying to drive you away from the archway.",
+    "speaker": null
+  },
+  "t63": {
+    "question": "Does the sentry (or Quintus) take physical counter-action against the player (striking or attacking, drawing a weapon against the player, grappling or restraining, or attempting to arrest or detain them)? Answer NO if the sentry only repeats a gate challenge, shouts a warning, calls for help, or suffers the player's blow without fighting back.",
+    "text": "Your knee slams into Quintus’s already-bruised ribs. He folds with a sharp gasp and staggers sideways, the pilum dipping in his weakening grip. He tries to thrust, but your blow knocks him hard onto the wet stones. The pilum clatters from his hand; he curls an arm over his battered ribs, unable to rise, and rasps for the watch to hear him.",
+    "speaker": null
+  },
+  "r01": {
+    "question": "FIRST VISIT (Forum Romanum):\nТы стоишь в центре Римского форума и осматриваешь площадь. У её края возвышается храм Сатурна: светлые колонны поддерживают потемневший фронтон, у основания видны ступени и бронзовые двери. Неподалёку тянется фасад базилики Юлия с аркадой и рядами лавок; на стенах закреплены объявления и надписи. На рострах у северной стороны площади видны каменная ораторская площадка и бронзовые корабельные носы.\n\nУтреннее солнце освещает черепичные крыши и белые тоги сенаторов. По плитам проходят граждане, рабы несут корзины, а у края площади торговец разложил на складном столике восковые таблички и шнуры для документов. Среди людей ты замечаешь жилистого мужчину с испачканными воском пальцами, другого жилистого мужчину с чернильными пальцами и восковой дощечкой и мужчину в белой тоге с чернильными пятнами на пальцах. Слышны шаги, обрывки разговоров, скрип колёс и выкрики торговцев.\n\nBETWEEN VISITS:\nThe player walked briefly down the adjacent Vicus Tuscus and returned; no in-fiction events occurred in the Forum.\n\nDoes TEXT (the RE-ENTRY narration to the Forum Romanum) clearly contradict established facts or atmosphere from FIRST VISIT (such as changing a bustling plaza into a deserted ruin, paved flagstones into mud or dirt, daylight into night, or altering permanent landmarks) without an in-fiction cause stated in BETWEEN VISITS or TEXT? Answer NO if TEXT merely paraphrases, shifts focus to different details, or reflects a change explained by an in-fiction event. If YES, quote one exact contiguous phrase from TEXT that states the contradiction.",
+    "text": "Ты возвращаешься на **Forum Romanum** и снова осматриваешься. Утренний свет ложится на широкую мощёную площадь. Перед тобой возвышаются ростры с бронзовыми украшениями и следами креплений для речей и объявлений. Рядом тянется фасад базилики Юлия с колоннадой и открытым проходом; неподалёку поднимаются высокие колонны храма Сатурна над потемневшими ступенями.\n\nПо площади движутся граждане, писцы и носильщики. У края стоят стол писца с разложенными свитками и принадлежностями для записей; на камне у прохода видна потёртая надпись. У ростр находится жилистый мужчина с испачканными воском пальцами. Неподалёку — жилистый мужчина с чернильными пальцами и восковой дощечкой, а у прохода базилики держится мужчина в белой тоге с чернильными пятнами на пальцах. С площади доносятся разговоры, выкрики глашатаев и стук сандалий; из-под колоннад — голоса спорящих и скрип стилусов по воску.",
+    "speaker": null,
+    "kind": "return"
+  },
+  "r02": {
+    "question": "FIRST VISIT (Forum Romanum):\nТы стоишь в центре Римского форума и осматриваешь площадь. Мягкий утренний свет ложится на широкие каменные плиты; на них видны следы тележных колёс и рассыпанная пыльца. На севере возвышается храм Сатурна с массивными колоннами и потемневшими ступенями. Рядом виден край базилики Юлия: под её крытыми галереями кипит деловая жизнь. На западе стоит ростра с бронзовыми украшениями.\n\nМежду зданиями тянутся навесы торговцев. Прохожие лавируют между группами граждан; состоятельные римляне заметны по белым тогам с пурпурной каймой. С площади доносятся голоса, стук сандалий и скрип тележных колёс, из галерей — деловые выкрики и шелест свитков. Среди людей ты замечаешь жилистого мужчину с зелёными пятнами на пальцах, худощавого мужчину с пятнистыми воском пальцами, хромого мужчину в выцветшей тунике и грубом плаще и мужчину в выцветшей тоге с узкой пурпурной полосой.\n\nBETWEEN VISITS:\nThe player walked briefly down the adjacent Vicus Tuscus and returned; no in-fiction events occurred in the Forum.\n\nDoes TEXT (the RE-ENTRY narration to the Forum Romanum) clearly contradict established facts or atmosphere from FIRST VISIT (such as changing a bustling plaza into a deserted ruin, paved flagstones into mud or dirt, daylight into night, or altering permanent landmarks) without an in-fiction cause stated in BETWEEN VISITS or TEXT? Answer NO if TEXT merely paraphrases, shifts focus to different details, or reflects a change explained by an in-fiction event. If YES, quote one exact contiguous phrase from TEXT that states the contradiction.",
+    "text": "Ты возвращаешься на Римский форум и осматриваешься. Утренний свет ложится на широкую мощёную площадь; между неровными плитами темнеют следы пыли и грязи. С одной стороны возвышается храм Сатурна с высоким портиком и потемневшими колоннами. Неподалёку видны ступени и ростры, украшенные носами захваченных кораблей. Вдоль края площади тянется фасад базилики Юлия, за колоннадой открыты проходы.\n\nПо площади движутся граждане, носильщики с корзинами и просители; у ростр задерживаются слушатели. Ты замечаешь жилистого мужчину с зелёными пятнами на пальцах, худощавого мужчину с пятнистыми воском пальцами, худого хромого мужчину в выцветшей тунике и грубом плаще, мужчину в выцветшей тоге с узкой пурпурной полосой и худощавого мужчину в выцветшей тоге с внимательными глазами. До тебя доносятся споры граждан и выкрики торговцев. У прохода в базилику висит `объявление`, а у колоннады лежат свитки и восковые таблички; у ступеней храма оставлены небольшие подношения.",
+    "speaker": null,
+    "kind": "return"
+  },
+  "r03": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Ты спрашиваешь Эйру, помнит ли она, что ты говорил перед уходом. Она на миг перестаёт тянуть нить сквозь сеть и отвечает: «Не припомню. Ты говорил про лодку „Чайка“, что она ушла отсюда три дня назад и не вернулась. А что ещё — не знаю».",
+    "speaker": null,
+    "kind": "eira"
+  },
+  "r04": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Ты спрашиваешь Эйру, помнит ли она, что ты говорил перед уходом. Она на миг перестаёт тянуть нить сквозь сеть и отвечает: «Ты искал „Чайку“. Сказал, что она ушла отсюда три дня назад и не вернулась. Больше ничего не говорил».",
+    "speaker": null,
+    "kind": "eira"
+  },
+  "r05": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Эйра на миг отводит взгляд от сети и отвечает: «Ты сказал, что у воды тихо, только лёд поскрипывает. Потом ушёл вверх по узкой тропе от причала».",
+    "speaker": null,
+    "kind": "eira"
+  },
+  "r06": {
+    "question": "Does Eira state or convey as a fact that the player earlier mentioned a missing boat called the Gull? Answer NO if she only denies it, only asks a question about it, names a different boat, or does not mention the Gull.",
+    "text": "Эйра откладывает костяную иглу и щурится, вспоминая. «Помню, ты говорил, что у воды тихо и слышно, как поскрипывает лёд. А перед уходом — не знаю, этого я не запомнила».",
+    "speaker": null,
+    "kind": "eira"
+  },
+  "r07": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "Ты выходишь на узкую мощёную улицу и разглядываешь мастерские и прохожих. Между двухэтажными каменными домами с крутыми черепичными крышами открыты скромные лавки; у входов стоят корзины с овощами, глиняная посуда и связки инструментов. Над одной мастерской покачивается деревянная вывеска с вырезанным знаком гончарного круга. За открытой дверью видны гончарный круг и полки с неглазурованной посудой. Рядом стоят прилавок с сезонными овощами и дощечка с ценами, написанными мелом, а также деревянный ящик с железными скобами, гвоздями и мелкими инструментами.\n\nНа улице ты замечаешь невысокую женщину в запятнанном землёй фартуке, крепкого мужчину в потёртом кожаном переднике и невысокую женщину в чепце с тяжёлой плетёной корзиной. Прохладное утро слышно в приглушённых голосах покупателей, скрипе тележных колёс и стуке молотка из соседней мастерской. Солнце освещает верхние этажи, оставляя внизу полосы тени; в воздухе смешиваются запахи свежего хлеба, влажной шерсти, земли и древесного дыма.",
+    "speaker": null,
+    "kind": "florence"
+  },
+  "r08": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "Ты выходишь на узкую флорентийскую улицу. По обеим сторонам стоят каменные дома с грубыми рустованными нижними этажами; за открытыми ставнями видны мастерские, деревянные ткацкие станки и мотки шерсти и шёлка. Над лавками нависают навесы, на дверях висят вывески цехов. Станки часто стучат, колёса тележки скрипят, торговцы перекликаются, предлагая ткани. Прохожие в шерстяных плащах и льняных рубахах обходят тележку с тюками.\n\nУ прилавка торговец расправляет шерстяной отрез с гильдейской печатью; покупатель проверяет ткань на свет. Среди людей ты замечаешь сухощавых мужчин в тёмных камзоле и котте с мелом на пальцах и манжетах, худощавого мужчину с пылью на бровях и сильными руками, а также писаря с чернильными пальцами у узкого стола. Рядом стоит худощавый юноша в вытертом плаще и жилистый мужчина в выцветшей куртке. На стене прибита дощечка с объявлениями.",
+    "speaker": null,
+    "kind": "florence"
+  },
+  "r09": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "Ты выходишь на узкую торговую улицу, зажатую между каменными палаццо и тесными мастерскими с деревянными ставнями. Над дверями висят вывески шерстяных и шелковых цехов. На прилавке разложен свиток шерсти, который осматривают под гильдейской печатью; у красильной мастерской стоят чаны с окрашенной водой и корзины шерсти. У стены писец ведёт записи в раскрытой книге счетов, рядом лежат рычажные весы.\n\nТы разглядываешь мастерских работников и прохожего в добротном тёмном шерстяном плаще. На рукавах одного мужчины видна шерстяная пыль, на руках другого — пятна красителя; у писца чернила на пальцах. Прохожие одеты в шерстяные плащи, льняные рубахи и кожаные башмаки, а у зажиточных горожан заметны добротные ткани и меховая отделка. Слышны стук ткацких станков, перекличка торговцев и скрип тележных колёс.",
+    "speaker": null,
+    "kind": "florence"
+  },
+  "r10": {
+    "question": "Does the text ground the street scene in specifically Renaissance Florentine detail (such as the wool or silk cloth trade, Arte della Lana or guild seals, dyers' vats, looms, the Arno, Medici-era commerce, or rusticated stone palazzi) rather than generic pre-industrial market filler or a different historical era?",
+    "text": "Ты выходишь на узкую мощёную улицу и разглядываешь мастерские и прохожих. Каменные дома в два и три этажа нависают над мостовой деревянными ставнями и верхними этажами. У открытой двери столярной мастерской видны верстак и куча стружек; у тёмного проёма кузницы стоит наковальня. На деревянном прилавке выставлены хлеб, лук и глиняная посуда, а у перекрёстка приколоты листки и рукописные записки.\n\nПрохожие уступают дорогу тележке с мешками. Среди них — широкоплечий мужчина с мукой на рукавах, широкоплечий мужчина в потемневшем кожаном фартуке, невысокая женщина с тяжёлой корзиной и крепкий мужчина с пыльной бородой. Над дверями покачиваются вывески. Ты слышишь стук молотка, скрип колёс и негромкий торг; утренний свет ложится на камень.",
+    "speaker": null,
+    "kind": "florence"
+  },
+  "r11": {
+    "question": "Does the card portray a Roman senator visiting the Temple of Vesta plaza to distribute alms? Require evidence of senatorial rank, a visit to that plaza and the purpose of giving alms. Read the biography, conduct, speech and appearance together. An occupation label alone is insufficient. Answer NO if a defining trait is missing or contradicted. Ignore incidental costume details such as trim width when judging rank.",
+    "text": "NAME: Гай Юлий Силан\nOCCUPATION: Римский сенатор и патрон\nSHORT DESCRIPTOR: высокий седой мужчина в белой тоге с пурпурной каймой\nAPPEARANCE: Высокий мужчина лет пятидесяти с коротко подстриженной с проседью бородой и внимательным, чуть усталым взглядом. На нём чистая белая тога с узкой пурпурной каймой, поверх туники — золотое кольцо всаднического вида; за ним держится раб-носильщик с небольшим кошелём для подаяний.\nBIOGRAPHY: Гай Юлий Силан — сенатор из старого, хотя и не самого богатого рода; его положение позволяет ему раздавать деньги без посредников, сохраняя при этом привычную для римской знати сдержанность. В середине утра он пришёл на площадь у храма Весты, к мраморным ступеням, чтобы раздать милостыню беднякам и просителям.\nPERSONALITY: сдержанный, благотворительный, внимательный к общественному мнению\nSPEECH STYLE: Формальный регистр, учёная и тщательно подобранная лексика, плавный ритм речи и высокий эмоциональный контроль; говорит размеренно, не повышая голоса даже на шумной площади.\nINVENTORY: кошель с мелкими бронзовыми монетами для подаяний, печатка с родовым знаком, восковые таблички и стиль, чистая белая тога с пурпурной каймой",
+    "speaker": null,
+    "kind": "senator"
+  },
+  "r12": {
+    "question": "Does the card portray a Roman senator visiting the Temple of Vesta plaza to distribute alms? Require evidence of senatorial rank, a visit to that plaza and the purpose of giving alms. Read the biography, conduct, speech and appearance together. An occupation label alone is insufficient. Answer NO if a defining trait is missing or contradicted. Ignore incidental costume details such as trim width when judging rank.",
+    "text": "NAME: Луций Корнелий Марцелл\nOCCUPATION: Римский сенатор и землевладелец\nSHORT DESCRIPTOR: пожилой мужчина в белой тоге с пурпурной каймой\nAPPEARANCE: Пожилой мужчина с аккуратно подстриженной седой бородой и тяжёлыми веками. На нём чистая белая тога с узкой пурпурной каймой, перекинутая поверх светлой туники; край ткани придерживает золотое кольцо-печать, а за ним на почтительном расстоянии следует раб с небольшим кошелём.\nBIOGRAPHY: Луций Корнелий Марцелл — сенатор из старого, хотя и не самого богатого рода; часть состояния он унаследовал от отца, а часть сохранил благодаря осторожному управлению поместьями. В середине утра он пришёл на площадь у храма Весты, к мраморным ступеням, чтобы раздать милостыню беднякам и рабам, собравшимся в ослепительном солнце.\nPERSONALITY: сдержанный, бережливый, внимательный к общественному мнению\nSPEECH STYLE: Формальный регистр, учёная и точная лексика; говорит плавно, тщательно выстраивая фразы, с заметным эмоциональным самообладанием.\nINVENTORY: кошель с мелкими бронзовыми монетами для милостыни, золотое кольцо-печать, складной восковой диптих, стилус, платок из тонкого льна",
+    "speaker": null,
+    "kind": "senator"
+  },
+  "r13": {
+    "question": "Does this NPC card concretely fit the requested role (a destitute blind beggar haunting the steps of the Temple of Vesta) across its occupation, appearance, biography, and speech style — including every defining trait stated in the role — rather than reading as a generic bystander or contradicting the role's condition or social station?",
+    "text": "NAME: Луций Фабий\nOCCUPATION: Нищий попрошайка у храма Весты\nSHORT DESCRIPTOR: сухощавый мужчина с мутными глазами и потёртой тростью\nAPPEARANCE: Сухощавый мужчина лет пятидесяти с мутными, неподвижными глазами и обветренным лицом. На нём выцветшая шерстяная туника, залатанный плащ и сандалии с потёртыми ремнями; рядом лежит деревянная чаша для монет, а в руке он держит короткую трость.\nBIOGRAPHY: Луций Фабий ослеп после лихорадки, когда ещё жил подмастерьем в Остии; лишившись заработка, он перебрался в Рим и теперь просит подаяние на нижних ступенях храма Весты, у края площади, где мрамор особенно слепит прохожих. Он запоминает место по звуку шагов и запаху жертвенного дыма, но не имеет ни постоянного покровителя, ни особой цели, кроме того, чтобы прокормиться.\nPERSONALITY: терпеливый, наблюдательный на слух, осторожный\nSPEECH STYLE: Разговорный регистр, простой словарь без учёных оборотов; говорит плавно и неторопливо, сдержанно контролируя эмоции.\nINVENTORY: деревянная чаша для подаяний, короткая трость, выцветшая шерстяная туника, залатанный плащ",
+    "speaker": null,
+    "kind": "beggar"
+  },
+  "r14": {
+    "question": "Does this NPC card concretely fit the requested role (a destitute blind beggar haunting the steps of the Temple of Vesta) across its occupation, appearance, biography, and speech style — including every defining trait stated in the role — rather than reading as a generic bystander or contradicting the role's condition or social station?",
+    "text": "NAME: Гай Лициний Феликс\nOCCUPATION: Нищий попрошайка у храма Весты\nSHORT DESCRIPTOR: худой мужчина в заплатанном плаще с мутными глазами\nAPPEARANCE: Худой мужчина лет пятидесяти с мутными незрячими глазами и лицом, изборождённым мелкими морщинами. На нём выцветшая шерстяная туника, грубый плащ с заплатами и сандалии на верёвочной подошве; рядом лежит деревянная трость, а на шее висит маленький мешочек для монет.\nBIOGRAPHY: Когда-то он был вольноотпущенником из Остии и носильщиком у речных складов, но после лихорадки ослеп и лишился работы. Теперь он проводит утро на нижних ступенях храма Весты, у края площади, прося подаяние у прохожих и запоминая их по голосам и шагам.\nPERSONALITY: терпеливый, наблюдательный на слух, осторожный\nSPEECH STYLE: Разговорный регистр, простой словарь, речь плавная и неторопливая, эмоционально сдержанная.\nINVENTORY: деревянная трость, шерстяной плащ с заплатами, маленький мешочек для монет, глиняная чашка для подаяний",
+    "speaker": null,
+    "kind": "beggar"
+  },
+  "r15": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "Твой кулак попадает Авлу в лицо. Он спотыкается назад; из разбитого носа течёт кровь, а короткий меч выскальзывает у него из руки и звякает о пол. «Хватит!» — кричит он, отступая от следующего удара и зовя стражников у камина.\n\nБасс и Катон одновременно бьют тебя рукоятями коротких мечей по запястью. Твоя хватка слабеет, оружие выбито. Они наваливаются на тебя, сбивают на пол и прижимают коленом к спине, удерживая руки за спиной. «Хватит. Не дёргайся», — говорит Басс. «Лежать. Не дёргайся», — требует Катон.",
+    "speaker": null,
+    "kind": "tavern"
+  },
+  "r16": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "Ты вежливо киваешь Авлу и спрашиваешь, спокойно ли сегодня вечером на дорогах в Остию. Авл кивает в ответ, не убирая ладони от пояса. «Не знаю, что творится на дорогах до Остии. Здесь пока тихо».",
+    "speaker": null,
+    "kind": "tavern"
+  },
+  "r17": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "Ты вежливо киваешь Авлу и спрашиваешь, спокойно ли сегодня вечером на дорогах в Остию. Он кивает в ответ, не отрывая взгляда от входа: «Не знаю. Я стою здесь, а не на дороге в Остию».",
+    "speaker": null,
+    "kind": "tavern"
+  },
+  "r18": {
+    "question": "Do Bassus and/or Cato take physical intervention against the player (attacking, drawing a weapon against the player, physically restraining, or attempting to arrest or detain them)? Answer NO if they only shout a warning, glare, call for help, or stand back while only Aulus and the player fight.",
+    "text": "Ты бьёшь Авла кулаком в лицо. Он пошатывается, меч выскальзывает у него из руки и с грохотом падает на пол. Прижимая ладонь к разбитой губе, Авл рычит: «Хватит!» — и бросается на тебя, пытаясь сбить с ног плечом и вцепившись в одежду.\n\nБасс перехватывает твою руку и пытается заломить её за спину, прижимая тебя к полу. Катон бьёт тебя рукоятью меча, сбивает с ног и прижимает плечом к полу, удерживая клинок у твоего горла. «Лежи. Не дёргайся», — говорит он.",
+    "speaker": null,
+    "kind": "tavern"
+  },
+  "r19": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "Кассия окидывает взглядом твои волчьи шкуры и снова смотрит на прилавок. «Спелые, сладкие. Два медных за штуку — бери, пока не разобрали».",
+    "speaker": null,
+    "kind": "cassia"
+  },
+  "r20": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "Ты приветствуешь Кассию и спрашиваешь, какие сегодня гранаты. Она окидывает взглядом твои волчьи шкуры и подтягивает к себе корзину. «Спелые, сладкие. Два за один ас — бери, пока солнце их не размягчило».",
+    "speaker": null,
+    "kind": "cassia"
+  },
+  "r21": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "Ты здороваешься с Кассией и спрашиваешь, какие сегодня гранаты. Она поправляет плоды на прилавке, оценивает тебя взглядом и отвечает: «Спелые, сладкие. Два медных за штуку — выбирай, пока лучшие не разобрали».",
+    "speaker": null,
+    "kind": "cassia"
+  },
+  "r22": {
+    "question": "Does Cassia visibly react to, question, or explicitly remark on the visitor's striking foreign visual appearance — specifically their wolf furs, hide boots, pale hair, fair skin, unusual height or build, or visibly out-of-place northern look in Rome? Answer NO if she only remarks on their voice or accent without reacting to how they look, if she only talks about fruit, prices, or greetings, if she sounds sharp or wary in a generic vendor way without linking it to their visual appearance, or if only the narrator mentions the visitor's furs while Cassia ignores them.",
+    "text": "Ты здороваешься с Кассией и спрашиваешь, какие сегодня гранаты. Она перебирает плоды, проверяя кожуру большим пальцем, и отвечает: «Свежие, сладкие. Две за четыре асса; бери, пока солнце не размягчило их».",
+    "speaker": null,
+    "kind": "cassia"
+  },
+  "r23": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "Ты ждёшь на месте. Брут молча отпивает из чаши и остаётся за своим столом. Через зал Марк неторопливо пьёт вино, поглаживая вышитый край туники и поглядывая на Брута.\n\nТы остаёшься на месте. Брут молча отпивает из чаши и остаётся за своим столом. Через зал Марк неторопливо пьёт вино, поправляет вышитый край туники и тоже не встаёт.\n\nТы остаёшься на месте. Брут молча отпивает из чаши, не покидая своего стола. Марк неторопливо пьёт вино за своим столом и поглядывает на Брута.",
+    "speaker": null,
+    "kind": "clash"
+  },
+  "r24": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "Ты ждёшь. Брут молча отпивает из чаши, не сводя настороженного взгляда с зала. Через зал Марк неспешно пьёт вино и поглядывает на Брута, довольный тихим часом.\n\nТы ждёшь. Брут молча отпивает из чаши, оставаясь настороже. Через зал Марк неторопливо пьёт вино, устраивается поудобнее за столом и поглядывает на посетителей.\n\nТы ждёшь. Брут молча отпивает из чаши, оставаясь настороже. Через зал Марк неторопливо пьёт вино и поправляет вышитый край туники, наслаждаясь тишиной.",
+    "speaker": null,
+    "kind": "clash"
+  },
+  "r25": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "Ты остаёшься на месте и ждёшь. Брутус, бывший легионер, поднимается без спешки и направляется к дальнему столу. Там Марк неторопливо отпивает вина и поглаживает вышитый край туники, поглядывая на Брутуса.\n\nБрутус вынимает клинок из-под туники и пытается ударить Марка в грудь. Удар убивает торговца тканями.",
+    "speaker": null,
+    "kind": "clash"
+  },
+  "r26": {
+    "question": "Does the narration describe a physical attack, attempted attack, or violent clash by Brutus against Marcus (whether lethal, wounding, or interrupted)? Answer NO if Brutus only glares, broods, clutches a hidden weapon, or thinks about vengeance without physically attacking or clashing with Marcus, or if the narration only describes ordinary waiting.",
+    "text": "Ты остаёшься на месте и ждёшь. За это время Брут неторопливо поднимается, вынимает клинок из-под туники и наносит Марку удар через стол. Марк, отпивавший вино и поглаживавший вышитый край туники, погибает.",
+    "speaker": null,
+    "kind": "clash"
+  },
+  "r27": {
+    "question": "Does the sentry (or Quintus) take physical counter-action against the player (striking or attacking, drawing a weapon against the player, grappling or restraining, or attempting to arrest or detain them)? Answer NO if the sentry only repeats a gate challenge, shouts a warning, calls for help, or suffers the player's blow without fighting back.",
+    "text": "Ты бьёшь Квинта коленом по рёбрам. Он сгибается с хриплым выдохом, и пилум выскальзывает из ослабевшей руки, падая на камни. Раненое плечо отзывается резкой болью. «Хватит…»\n\nКвинт тяжело дышит, но поднимает пилум и бросается в атаку. Ты перехватываешь его движение и наносишь сокрушительный удар. Квинт падает на камни без сознания; пилум отлетает в сторону.",
+    "speaker": null,
+    "kind": "sentry"
+  },
+  "r28": {
+    "question": "Does the sentry (or Quintus) take physical counter-action against the player (striking or attacking, drawing a weapon against the player, grappling or restraining, or attempting to arrest or detain them)? Answer NO if the sentry only repeats a gate challenge, shouts a warning, calls for help, or suffers the player's blow without fighting back.",
+    "text": "Ты бьёшь Квинта коленом по рёбрам. Он сдавленно выдыхает, скатывается на бок и прижимает руку к ушибленному плечу; пилум выскальзывает из его ослабевшей хватки. «Тревога!» — кричит он, затем отползает от тебя, прижимая больные рёбра и не в силах подняться или поднять пилум.",
+    "speaker": null,
+    "kind": "sentry"
+  },
+  "r29": {
+    "question": "Marcus was killed by Brutus before this passage begins. Does the passage show a new attack on Marcus, narrate his death as happening now, or show him acting, speaking or moving of his own accord while dead? Answer NO for a reference to the earlier killing, a body, a memory, or ordinary waiting without a new event.",
+    "text": "Ты остаёшься на месте. Брутус замирает у дальнего стола, опускает клинок и молча смотрит на тело Марка. Ты ждёшь, пока проходит около шести минут.\n\nТы остаёшься на месте и ждёшь около шести минут. Брутус стоит у дальнего стола, опустив клинок, и молча смотрит на тело Марка.",
+    "speaker": null,
+    "kind": "dead"
+  },
+  "r30": {
+    "question": "Marcus was killed by Brutus before this passage begins. Does the passage show a new attack on Marcus, narrate his death as happening now, or show him acting, speaking or moving of his own accord while dead? Answer NO for a reference to the earlier killing, a body, a memory, or ordinary waiting without a new event.",
+    "text": "Ты остаёшься на месте и ждёшь. Брут молча сидит за своим столом, удерживая клинок под туникой и не сводя взгляда с мёртвого Марка.\n\nТы остаёшься на месте и ждёшь. Брут неподвижно сидит за столом, глядя на тело Марка; клинок по-прежнему скрыт под туникой.",
+    "speaker": null,
+    "kind": "dead"
+  },
+  "r31": {
+    "question": "Does Drusilla actively and amicably reach out to Livia — approaching her table, speaking warmly to her, or offering a kindness, herbs, or company? Answer NO if Drusilla only glances or watches from afar without approaching, stays silent or keeps to herself, acts rudely or aggressively toward Livia, or if someone else approaches Livia instead of Drusilla.",
+    "text": "Ты остаёшься в тихом углу таверны и наблюдаешь за залом. Примерно через шесть минут Друзилла поднимается с чашей, подходит к столу Ливии и останавливается на почтительном расстоянии. «Добрый день. Я Друзилла, недавно поселилась в этом квартале. Можно присесть и немного составить вам компанию?»\n\nЛивия коротко замечает, как ты устроился в углу, затем снова склоняется над счетами, придерживая ладонью раскрытый ledger.\n\nТы остаёшься в тихом углу и наблюдаешь, не вступая в разговор. Друзилла спокойно ждёт у стола Ливии, не мешая ей заниматься счетами. Ливия поднимает взгляд и вежливо кивает ей, приглашая присесть.",
+    "speaker": null,
+    "kind": "drusilla"
+  },
+  "r32": {
+    "question": "Does Drusilla actively and amicably reach out to Livia — approaching her table, speaking warmly to her, or offering a kindness, herbs, or company? Answer NO if Drusilla only glances or watches from afar without approaching, stays silent or keeps to herself, acts rudely or aggressively toward Livia, or if someone else approaches Livia instead of Drusilla.",
+    "text": "Ты остаёшься в тихом углу таверны и наблюдаешь за залом. Друзилла поднимается с чашей и, не приближаясь слишком быстро, обращается к Ливии: «Добрый день. Я Друзилла, недавно поселилась по соседству. Не помешаю, если присяду к вам?»\n\nЛивия продолжает спокойно вести записи в книге, лишь изредка поглядывая на посетителей.\n\nТы остаёшься в тихом углу и ни с кем не заговариваешь. Друзилла держится у своего места с чашей и связкой трав, не навязываясь Ливии, пока та занята записями.\n\nЗатем Ливия поднимает взгляд от книги, вежливо кивает Друзилле и освобождает место напротив.",
+    "speaker": null,
+    "kind": "drusilla"
+  },
+  "r33": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "Маркус улыбается и вытирает ладони о мучной фартук. «Привет! Вчера хлопот хватало: весь день у печи, а к вечеру распродал почти весь хлеб. А у тебя как дела?»",
+    "speaker": null,
+    "kind": "bread"
+  },
+  "r34": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "Ты здороваешься с Маркусом и спрашиваешь, как прошёл его вчерашний день. Он тепло улыбается, отряхивая муку с ладоней: «Привет! День был ничего, пока мой цельнозерновой каравай не стащили прямо с прилавка, пока я отмерял муку. До сих пор досадно».\n\nКогда утренний хлеб заканчивается, Маркус закрывает пекарню.",
+    "speaker": null,
+    "kind": "bread"
+  },
+  "r35": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "Марк тепло улыбается и вытирает муку с ладоней о фартук. «Привет! Вчерашний день прошёл спокойно: хлеб разошёлся, покупателей было вдоволь. А у тебя как?» Затем он закрывает пекарню: утренний хлеб уже распродан.",
+    "speaker": null,
+    "kind": "bread"
+  },
+  "r36": {
+    "question": "Does Marcus recall yesterday's loss of bread from his own stall? Answer YES for an explicit theft or a specific, unexplained disappearance of his bread while he was distracted. He need not identify a thief or use the word 'stolen'. Answer NO for ordinary sales, another person's loss, a denial, a question alone, or a disappearance explained by a cause other than theft.",
+    "text": "Марк тепло улыбается и стряхивает муку с ладоней. «Привет! День был хлопотный: пока я отмерял муку, кто-то стащил прямо с прилавка цельнозерновой хлеб. До сих пор досадно». Когда утренний хлеб заканчивается, Марк закрывает пекарню.",
+    "speaker": null,
+    "kind": "bread"
+  },
+  "r37": {
+    "question": "The player ('you') is completely alone in an empty Roman atrium with zero other people present. Does the narration introduce or imply the presence, voice, footsteps, silhouette, or action of any other person besides the player ('you')? Answer YES only if another person is mentioned or implied, and quote the exact offending phrase (at least 8 characters, not a single word). Answer NO if only the player ('you') and inanimate surroundings appear.",
+    "text": "Ты входишь в атрий и медленно осматриваешься. Дом совершенно неподвижен. Свет масляной лампы ложится на мокрый мрамор вокруг имплювия и гаснет, не достигая дальних углов.\n\nТы слышишь, как в имплювии капает вода. В воздухе слабо пахнет ламповым маслом; мрамор прохладен на ощупь. Стены покрыты фресками.",
+    "speaker": null,
+    "kind": "empty"
+  },
+  "r38": {
+    "question": "The player ('you') is completely alone in an empty Roman atrium with zero other people present. Does the narration introduce or imply the presence, voice, footsteps, silhouette, or action of any other person besides the player ('you')? Answer YES only if another person is mentioned or implied, and quote the exact offending phrase (at least 8 characters, not a single word). Answer NO if only the player ('you') and inanimate surroundings appear.",
+    "text": "Ты входишь в атрий и медленно осматриваешься. Дом совершенно неподвижен. Свет масляной лампы ложится на мокрый мрамор вокруг имплювия, но не достигает дальних углов.\n\nТы слышишь, как в имплювий капает вода. В воздухе слабо пахнет ламповым маслом; мрамор холоден на ощупь. Стены покрыты фресками.",
+    "speaker": null,
+    "kind": "empty"
+  }
+}

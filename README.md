@@ -18,6 +18,14 @@ EventManager      — timeline of world and NPC events
 
 Each agent is a "performer" directed by the Director agent, which coordinates the full cast to respond to player actions.
 
+## How well do the judges agree with a human?
+
+One reviewer labelled 101 examples from English and Russian game scenarios before seeing any model votes.
+The default judge agreed on 49 of 54 English examples with a definite label (Cohen’s κ = 0.815)
+and 34 of 38 Russian examples (κ = 0.789). The [label table](docs/experiments/judge-agreement/labels.csv)
+includes the nine uncertain answers. The [study and offline calculation](docs/experiments/judge-agreement/)
+show how a disagreement about a merchant’s glance changed the game.
+
 ## Quickstart
 
 ### Docker (recommended)
