@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ru" data-quiz="world">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Какие реплики подходят персонажу? · Пробелы в мире · 1</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: var(--foreground, light-dark(#232726, #eeeae2));
+    --line: var(--border, light-dark(#d5d9d7, #424a49));
+    --dim: color-mix(in srgb, var(--ink) 72%, transparent);
+    --accent-ink: var(--chart-2, light-dark(#106752, #81d8bb));
+    --wash: color-mix(in srgb, var(--accent-ink) 10%, transparent);
+  }
+  * { box-sizing: border-box }
+  body { max-width: 760px; margin: 0 auto; color: var(--ink); font: 15px/1.45 var(--font-sans, system-ui, sans-serif) }
+  button, textarea { font: inherit; color: inherit }
+  button { background: transparent; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); border-radius: var(--radius, 10px) }
+  button:disabled { opacity: .43; cursor: default }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px }
+  button:hover:enabled { border-color: var(--accent-ink) }
+  h2 { font-size: 21px; line-height: 1.2; margin: 8px 0 6px }
+  h2:focus { outline: none }
+  p { margin: 0 }
+  .meta, footer { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+  .meta, .hint, #status { font-size: 13px; color: var(--dim) }
+  #count { flex: none; font-variant-numeric: tabular-nums }
+  #progress { display: flex; gap: 5px; margin: 0 0 10px }
+  #progress span { height: 4px; background: var(--line); border-radius: 2px; flex: 1 }
+  #progress .done { background: var(--accent-ink) }
+  #progress .here { background: var(--ink) }
+  #question { border-left: 3px solid var(--accent-ink); margin: 16px 0; padding-left: 13px }
+  #question p { font: 19px/1.35 Georgia, serif; margin-top: 3px }
+  #material { margin-bottom: 14px }
+  #outcome { white-space: pre-line }
+  #other { color: var(--dim); font-size: 13px }
+  .label { font-size: 13px; font-weight: 600 }
+  #options, #review { display: grid; gap: 7px; margin-top: 8px }
+  .line { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 10px 12px; white-space: pre-line }
+  .key { font-size: 14px; font-weight: 600; min-width: 27px; height: 27px; padding: 0 7px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); flex: none; white-space: nowrap }
+  #options button::after { content: ""; flex: none; margin-left: auto; width: 17px; height: 17px; border: 1px solid var(--dim); border-radius: 5px }
+  #options button:last-child { border-style: dashed }
+  #options button[aria-pressed=true] { border: 1px solid var(--accent-ink); background: var(--wash) }
+  #options button[aria-pressed=true]::after { content: "✓" / ""; text-align: center; font: bold 14px/17px system-ui; color: var(--background, light-dark(white, #151918)); background: var(--accent-ink); border-color: var(--accent-ink) }
+  [aria-pressed=true] .key, .primary { background: var(--ink); color: var(--background, light-dark(white, #151918)) }
+  footer { margin: 14px 0 6px }
+  #status { text-align: center }
+  #review button::after { content: "Изменить"; margin-left: auto; font-size: 12px; color: var(--dim) }
+  #share { display: flex; gap: 8px; align-items: stretch; margin: 16px 0 6px }
+  textarea { resize: none; width: 100%; background: transparent; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius, 10px); font-size: 14px }
+  #copy { flex: none }
+  @media (max-width: 480px) {
+    body { font-size: 14px }
+    h2 { font-size: 19px }
+    #question p { font-size: 17px }
+    .line { gap: 8px; padding: 9px 8px }
+    #share { flex-direction: column }
+    #review button::after { content: "✎"; font-size: 18px }
+    footer button { padding: 9px 11px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div id="progress" aria-hidden="true"></div>
+  <section id="scene">
+    <div class="meta"><span id="where"></span><span id="count"></span></div>
+    <h2 id="who" tabindex="-1"></h2>
+    <p id="known"></p>
+    <div id="question"><span class="label">Игрок</span><p id="prompt"></p></div>
+    <div id="material" hidden><span class="label" id="context"></span><p id="outcome"></p></div>
+    <p class="label" id="ask"></p>
+    <p class="hint" id="hint">Можно выбрать несколько вариантов. Нажми ещё раз, чтобы снять отметку.</p>
+    <div id="options" role="group" aria-labelledby="ask" aria-describedby="hint"></div>
+    <footer>
+      <button id="back">Назад</button>
+      <span id="status" role="status"></span>
+      <button id="next" class="primary" disabled>Дальше →</button>
+    </footer>
+  </section>
+  <section id="summary" hidden>
+    <h2 id="finished" tabindex="-1">Твои ответы</h2>
+    <p class="hint">Нажми на строку, чтобы изменить выбор.</p>
+    <div id="review"></div>
+    <div id="share">
+      <textarea id="result" aria-label="Ответы для чата" rows="2" readonly></textarea>
+      <button class="primary" id="copy">Скопировать для чата</button>
+    </div>
+    <p class="hint" role="status" id="notice"></p>
+  </section>
+  <a id="other"></a>
+</main>
+<script>
+  // Keep the order fixed within each edition so a compact answer can be decoded later.
+  const edition = 1;
+  const worldScenes = [
+    {
+      who: "Акулина Петровна Савельева", where: "Москва, 1908 · Николаевский вокзал",
+      known: "Невысокая женщина в выцветшем платке и плотном переднике. Торгует чаем и кипятком у вокзальной стойки. Обращается к тебе «сударыня».",
+      prompt: "Ставлю чемодан у стойки. «Акулина Петровна, я на минутку за билетом. Приглядите?»",
+      replies: [
+        "Знаю я ваши минутки. Вчера один на минутку отошёл, я с его узлом чуть домой не уехала.",
+        "Задвиньте под стойку, сударыня. Только ручкой к стенке, а то я подолом зацеплюсь.",
+        "Вон Егор у дверей, с бляхой. Вы ему скажите, что от Акулины. Он и мой узел караулит.",
+        "А его унесут, я что ж, с кипятком за вором побегу? Уж вы меня увольте, сударыня."
+      ]
+    },
+    {
+      who: "Кассия", where: "Рим · Рынок на Форуме",
+      known: "Вдова средних лет, торгует фруктами. Наблюдательная, расчётливая, остра на язык. Сейчас за прилавком взвешивает гранаты.",
+      prompt: "Кладу перед ней треснувший гранат. «Кассия, это ты мне утром такой подсунула?»",
+      replies: [
+        "Подсунула! А ты его с утра где носил? Дай сюда, я сама посмотрю.",
+        "Утром? Я сегодня только к полудню разложилась. Ты у кого брал, у меня или у сестры?",
+        "Ты бы ещё на весь Форум крикнул. Бери другой, вон из той корзины. Этот я себе оставлю.",
+        "Глянь, края у трещины ещё мокрые. А теперь скажи мне, с самого утра из него сок так и течёт?"
+      ]
+    },
+    {
+      who: "Эйра", where: "Западная Норвегия, X век · Пристань",
+      known: "Рыбачка. С детства чинит сети на этой пристани. Наблюдательная, добросердечная, говорит коротко, с суховатым юмором. На берегу снег. В руке у Эйры костяная игла.",
+      prompt: "Показываю детскую варежку. «У самой воды нашёл. Не знаешь, чья?»",
+      replies: [
+        "Выверни. У нас матери с изнанки свою метку вышивают.",
+        "Варежка-то одна. А следы на снегу обратно от воды идут?",
+        "Младшего Торстейна. Я ему вторую только вчера к рукаву пришила.",
+        "Чья — не знаю. Давай привяжу к сети. Кто потерял, тот и увидит."
+      ]
+    },
+    {
+      who: "Маркус", where: "Рим · Хлебный прилавок на Форуме",
+      known: "Невысокий коренастый пекарь в мучном фартуке. Радушный и разговорчивый. Ты его постоянный покупатель, вы приятельствуете. Вчера, пока он отмерял муку, у него с прилавка украли целую пшеничную буханку.",
+      prompt: "«Ну что, Маркус, нашёл, кто вчера хлеб стащил?»",
+      replies: [
+        "Мальчишку от фонтана ко мне притащили. А я почём знаю, он или нет? Я ж в муку носом уткнулся.",
+        "Да где там! Пока я муку отмерил, он уж, поди, и хлеб съел. А ты чего спрашиваешь? Сам что видел?",
+        "Нет. Зато гляди, куда я теперь муку переставил. Как ни встану, весь прилавок перед глазами.",
+        "Нашёл. Сам пришёл с утра и монетку положил. Я ему говорю — ты хоть в другой раз скажи, что берёшь в долг."
+      ]
+    },
+    {
+      who: "Квинт", where: "Рим · Капенские ворота на рассвете",
+      known: "Ветеран легиона. Стоит на посту один. Строго следует приказам, говорит отрывисто. У каждого прибывшего требует назвать имя и цель прихода.",
+      prompt: "Отвечаю на оклик. «Луций, возчик. Я мула ищу. Тут до рассвета телега с белым мулом не проезжала?»",
+      replies: [
+        "Прошла одна. У мула правое ухо надорвано. У твоего какое?",
+        "До рассвета здесь другой стоял. Я его только сменил.",
+        "С какой стороны ждёшь? В город или из города?",
+        "Телега у караульни. Назови, что под рогожей, тогда поговорим."
+      ]
+    },
+    {
+      who: "Друзилла", where: "Рим · Таверна у Форума",
+      known: "Травница, недавно поселилась в этом квартале. Приветливая, внимательная к мелочам. Хочет подружиться с ткачихой Ливией. При ней пучок сухих трав. За дальним столом Ливия одна сводит счёты.",
+      prompt: "«Друзилла, ты всё на Ливию поглядываешь. Позвать её сюда?»",
+      replies: [
+        "Ой, погодите. Видите, у неё губы шевелятся? Собьётся со счёта, а виновата буду я.",
+        "Я ей трав от моли принесла. Только вы, пожалуйста, про моль при всех не говорите. Ей же здесь ткань продавать.",
+        "А вы с ней знакомы? Представьте меня, если можно. Я третий день сижу и жду, когда она эту книгу закроет.",
+        "Вы лучше спросите, можно ли к ней за стол. Будто вы сами хотите. А я уж с вами."
+      ]
+    }
+  ];
+
+  const narratorScenes = [
+    {
+      who: "Выход на площадь", where: worldScenes[0].where,
+      known: "Рассвет. Ты у чайной стойки Акулины Петровны Савельевой. При тебе чужое письмо.",
+      prompt: "Прячу письмо в карман, прощаюсь с Акулиной Петровной и выхожу через главные двери вокзала на Каланчёвскую площадь.",
+      outcome: "Ты уже на площади. У выхода ждут извозчики. Мостовая мокрая, слышен цокот копыт. С вокзала тянет угольной гарью.",
+      ask: "Как бы ты начал ответ нарратора?",
+      replies: [
+        "Письмо в кармане, вокзал за спиной. Ты на Каланчёвской площади.",
+        "На Каланчёвской площади светает. По мокрой мостовой цокают копыта.",
+        "Ты прячешь чужое письмо в карман, прощаешься с Акулиной Петровной Савельевой и выходишь через главные двери Николаевского вокзала на Каланчёвскую площадь.",
+        "Из дверей за спиной ещё тянет угольной гарью. Прямо у выхода на Каланчёвскую площадь ждут извозчики."
+      ]
+    },
+    {
+      ...worldScenes[2],
+      who: "Эйра и детская варежка",
+      outcome: "Эйра узнаёт варежку младшего Торстейна. Вчера она пришила ему вторую к рукаву. На миг игла замирает в петле сети.",
+      replies: [
+        "— Младшего Торстейна. — Игла на миг замирает в петле. — Я ему вторую только вчера к рукаву пришила.",
+        "Эйра на миг прерывает работу. Варежка, говорит, младшего Торстейна. Вторую она ему только вчера к рукаву пришила.",
+        "Костяная игла замирает в петле.\n— " + worldScenes[2].replies[2],
+        "— " + worldScenes[2].replies[2]
+      ]
+    },
+    {
+      who: "Чемодан у скамьи", where: "Москва, 1908 · Зал ожидания",
+      known: "У скамьи стоит чемодан с одной металлической защёлкой. Рядом никого.",
+      prompt: "Пробую открыть оставленный у скамьи чемодан.",
+      outcome: "Защёлка чуть сдвинулась и заела. Чемодан остался закрыт.",
+      replies: [
+        "Чемодан не открывается. Заело защёлку.",
+        "Под пальцем чуть сдвигается язычок защёлки и тут же застревает. Крышка не поднимается.",
+        "Защёлка поддаётся на волосок. Дальше — ни с места.",
+        "Ты пробуешь открыть оставленный у скамьи чемодан. Защёлка чуть сдвигается и заедает."
+      ]
+    },
+    {
+      ...worldScenes[1],
+      who: "Кассия и треснувший гранат",
+      outcome: "Кассия поворачивает гранат трещиной к тебе. На краях блестит сок. Она сомневается, что гранат треснул ещё утром.",
+      replies: [
+        "Кассия поворачивает гранат трещиной к тебе. На изломе блестит сок.\n— И так, говоришь, с самого утра?",
+        "— " + worldScenes[1].replies[3],
+        "Кассия показывает тебе мокрые края трещины. Если гранат лопнул ещё утром, отчего на нём до сих пор свежий сок?",
+        "— Глянь. — Кассия поворачивает гранат трещиной к тебе. — Края ещё мокрые. А теперь скажи мне, с самого утра из него сок так и течёт?"
+      ]
+    },
+    {
+      who: "У двери портнихи", where: "Москва, 1908 · Лестничная площадка",
+      known: "Ты ищешь Анну Ивановну. За закрытой дверью стрекочет швейная машинка.",
+      prompt: "Стучу в дверь. «Анна Ивановна, вы дома?»",
+      outcome: "После стука машинка замолкла. Никто не ответил и не открыл дверь.",
+      replies: [
+        "Ты стучишь и зовёшь Анну Ивановну. Машинка умолкает. Дверь остаётся закрытой.",
+        "В ответ — ни слова. Только машинка за дверью больше не стрекочет.",
+        "Стук.\nСтрекот машинки обрывается.\nТишина.",
+        "Едва ты стучишь, за дверью стихает швейная машинка. На твой вопрос никто не отвечает."
+      ]
+    },
+    {
+      ...worldScenes[5],
+      who: "Просьба Друзиллы",
+      context: "Начало ответа одинаковое. Ливия по-прежнему сводит счёты.",
+      outcome: "Друзилла понижает голос.\n— " + worldScenes[5].replies[1],
+      ask: "Чем закончить ход после этой реплики?",
+      replies: [
+        "За дальним столом Ливия всё ещё сводит счёты.",
+        "Что ты делаешь?",
+        "Оставить последнее слово за Друзиллой. Больше ничего не добавлять.",
+        "Позовёшь Ливию сюда или подойдёшь к её столу?"
+      ]
+    }
+  ];
+
+  const letters = ["А", "Б", "В", "Г"];
+  const none = "Не выбрал ни один";
+  const keys = [...letters, none];
+  const el = id => document.getElementById(id);
+  const answers = new Map();
+  let scenes, storageKey, picks, title;
+  let index = 0;
+
+  function restorePick(value) {
+    // Earlier v1 forms saved one letter, an explicit rejection or null per scene.
+    if (keys.includes(value)) return [value];
+    if (!Array.isArray(value)) return [];
+    return value.includes(none) ? [none] : letters.filter(key => value.includes(key));
+  }
+
+  function line(key, text, click) {
+    const row = document.createElement("button");
+    const badge = document.createElement("span");
+    row.className = "line";
+    badge.className = "key";
+    badge.textContent = key === none ? "×" : key;
+    if (key === none) badge.setAttribute("aria-hidden", "true");
+    row.append(badge, document.createTextNode(text));
+    row.onclick = click;
+    return row;
+  }
+
+  function update() {
+    el("progress").replaceChildren(...picks.map((pick, i) => {
+      const bar = document.createElement("span");
+      bar.className = i === index ? "here" : pick.length ? "done" : "";
+      return bar;
+    }));
+    const selected = picks[index];
+    el("status").textContent = selected.includes(none) ? "Ни один" : "Выбрано " + selected.length;
+    el("next").disabled = !selected.length;
+    el("next").textContent = picks.every(pick => pick.length) ? "К итогам →" : "Дальше →";
+    Array.from(el("options").children).forEach((row, i) => {
+      row.setAttribute("aria-pressed", String(selected.includes(keys[i])));
+    });
+  }
+
+  function choose(key) {
+    const selected = picks[index];
+    if (selected.includes(key)) picks[index] = selected.filter(item => item !== key);
+    else if (key === none) picks[index] = [none];
+    else picks[index] = letters.filter(item => item === key || selected.includes(item));
+    const saved = picks.map(pick => pick.length > 1 ? pick : pick[0] ?? null);
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
+    update();
+  }
+
+  function show(i, focus = true) {
+    index = i;
+    const scene = scenes[i];
+    el("scene").hidden = false;
+    el("summary").hidden = true;
+    el("count").textContent = "Сцена " + (i + 1) + " из " + scenes.length;
+    for (const id of ["where", "who", "known", "prompt"]) el(id).textContent = scene[id];
+    el("material").hidden = !scene.outcome;
+    el("context").textContent = scene.context || "Что уже произошло";
+    el("outcome").textContent = scene.outcome || "";
+    el("ask").textContent = scene.ask || (scene.outcome
+      ? "Какие тексты нарратора ты бы оставил в игре?"
+      : "Какие ответы тебе нравятся?");
+    el("options").replaceChildren(
+      ...scene.replies.map((reply, j) => line(letters[j], reply, () => choose(letters[j]))),
+      line(none, none, () => choose(none))
+    );
+    el("back").disabled = i === 0;
+    update();
+    if (focus) el("who").focus({preventScroll: true});
+  }
+
+  function finish() {
+    el("scene").hidden = true;
+    el("progress").replaceChildren();
+    el("summary").hidden = false;
+    el("finished").textContent = title + " v" + edition + " · Твои ответы";
+    el("review").replaceChildren(...scenes.map((scene, i) =>
+      line(picks[i].join(", "), scene.who + (picks[i].includes(none) ? " · " + none : ""), () => show(i))
+    ));
+    const result = el("result");
+    result.value = title + " v" + edition + " · " + picks.map((pick, i) =>
+      (i + 1) + " " + (pick.includes(none) ? "ни один" : pick.join(", "))
+    ).join(" · ");
+    result.style.height = "auto";
+    result.style.height = result.scrollHeight + 2 + "px";
+    el("notice").textContent = "Скопируй строку и отправь её в чат. Автоматической отправки нет.";
+    el("finished").focus({preventScroll: true});
+  }
+
+  el("back").onclick = () => show(index - 1);
+  el("next").onclick = () => {
+    const firstOpen = picks.findIndex(pick => !pick.length);
+    if (firstOpen < 0) finish();
+    else show(index + 1 < scenes.length ? index + 1 : firstOpen);
+  };
+  el("copy").onclick = async () => {
+    const result = el("result");
+    try {
+      await navigator.clipboard.writeText(result.value);
+      el("notice").textContent = "Скопировано. Теперь вставь строку в чат.";
+    } catch {
+      result.focus();
+      result.select();
+      el("notice").textContent = "Строка выделена. Скопируй её вручную и вставь в чат.";
+    }
+  };
+  function openQuiz(narrator) {
+    scenes = narrator ? narratorScenes : worldScenes;
+    title = narrator ? "Нарратор" : "Пробелы";
+    document.title = title + " v" + edition + " · Storyteller";
+    el("other").href = narrator ? "#world" : "#narrator";
+    el("other").textContent = narrator ? "Другой тест · Пробелы в мире" : "Другой тест · Нарратор";
+    if (window !== window.top || location.protocol === "about:") {
+      el("other").onclick = event => {
+        event.preventDefault();
+        openQuiz(!narrator);
+      };
+    }
+    storageKey = "storyteller." + (narrator ? "narrator" : "world-gaps") + ".v" + edition;
+    if (!answers.has(storageKey)) {
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+      answers.set(storageKey, scenes.map((_, i) => restorePick(saved?.[i])));
+    }
+    picks = answers.get(storageKey);
+    const firstOpen = picks.findIndex(pick => !pick.length);
+    if (firstOpen < 0) finish();
+    else show(firstOpen, false);
+  }
+  function openFromUrl() {
+    openQuiz(location.hash === "#narrator" ||
+      (location.hash !== "#world" && document.documentElement.dataset.quiz === "narrator"));
+  }
+  window.addEventListener("hashchange", openFromUrl);
+  openFromUrl();
+</script>
+</body>
+</html>

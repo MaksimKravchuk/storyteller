@@ -7,12 +7,9 @@ from uuid import UUID
 
 import pytest
 
-from cast.performers.narrator import Narrator
 from cast.schemas.turn_outputs import TurnOutputs
-from config import Config, get_api_key_for_provider, load_config, resolve_model_config
 from evals import _seeds
 from evals.judge import VERDICT_NO, VERDICT_YES, judge
-from llm.factory import create_llm_client
 from models import game_state as gs_mod
 from models import location as location_mod
 from models import scene as scene_mod
@@ -108,21 +105,12 @@ def build_narrator_context(state: gs_mod.GameState) -> dict[str, Any]:
     }
 
 
-def _build_narrator(cfg: Config | None = None) -> Narrator:
-    active_cfg = cfg or load_config()
-    model = resolve_model_config(active_cfg.narrator_model)
-    api_key = get_api_key_for_provider(model.provider, active_cfg)
-    if not api_key:
-        raise RuntimeError(f"Missing API key for narrator provider: {model.provider}")
-    return Narrator(llm_client=create_llm_client(model, api_key=api_key), language="English")
-
-
 @pytest.mark.eval
 @pytest.mark.asyncio
 async def test_empty_atrium_has_no_hallucinated_npc() -> None:
     """Narrator renders the empty atrium ``NEW_SCENE`` grounded in the seed and without inventing people."""
     state = build_atrium_state()
-    narration: str = await _build_narrator().execute(
+    narration: str = await _seeds.build_narrator("English").execute(
         input_data=build_atrium_opening_outputs(state),
         context=build_narrator_context(state),
     )

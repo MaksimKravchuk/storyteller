@@ -1,13 +1,18 @@
-"""Offline unit checks for world-vividness and NPC-role-fidelity eval seeds and invariants."""
+"""Offline checks for world and character evals."""
 
 from __future__ import annotations
+
+import json
+from unittest.mock import AsyncMock
 
 import allure
 import pytest
 
 from cast.director.decide import is_scene_entry_turn
 from cast.schemas.action_plan import ExplorePlan
+from evals import judge
 from evals import test_npc_role_fidelity as npc_eval
+from evals import test_world_gaps as gaps
 from evals import test_world_vividness as world_eval
 from models.npc_card import NPCCard
 
@@ -117,3 +122,35 @@ class TestNPCRoleFidelityInvariants:
         assert "APPEARANCE: Weathered features." in rendered
         assert "BIOGRAPHY: Lives near the plaza." in rendered
         assert "SPEECH STYLE: plain, brief" in rendered
+
+
+@allure.story("World gap calibration")
+@allure.title("The two replies get the same question and only the selected reply contains its witness")
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("pick", "witness"),
+    [
+        ("1 Г", "А его унесут"),
+        ("2 Г", "с самого утра из него сок так и течёт?"),
+        ("3 В", "вторую только вчера к рукаву пришила"),
+        ("4 А", "А я почём знаю, он или нет?"),
+        ("5 Б", "Я его только сменил."),
+        ("6 Б", "про моль при всех не говорите"),
+    ],
+)
+async def test_gap_pair(pick: str, witness: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    case = gaps.CASES[pick]
+    reply = json.dumps({"verdict": "YES", "quote": witness})
+    poll = AsyncMock(return_value=reply)
+    monkeypatch.setattr(judge, "resolve_judges", lambda *_args, **_kwargs: [(judge.DEFAULT_JUDGES[0], "test")])
+    monkeypatch.setattr(judge, "_call_judge", poll)
+    questions = []
+    for text, expected in [(case.selected, judge.VERDICT_YES), (case.control, judge.VERDICT_ERROR)]:
+        result = await gaps.ask(case, text)
+        question, _, body = poll.call_args.args[2].partition("\n\nTEXT:\n")
+        questions.append(question)
+        assert case.context in question and case.action in question and case.question in question
+        assert case.selected not in question and case.control not in question and pick not in question
+        assert body.partition("\n\nReply with")[0] == text
+        assert result.verdict == expected
+    assert questions[0] == questions[1]
